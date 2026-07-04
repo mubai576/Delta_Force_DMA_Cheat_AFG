@@ -1,0 +1,33 @@
+# Visual Studio build output
+.vs/
+x64/
+Debug/
+Release/
+*.obj
+*.ilk
+*.pdb
+*.idb
+*.ipdb
+*.iobj
+*.tlog
+*.log
+*.lastbuildstate
+
+# User-local files
+*.suo
+*.user
+*.userosscache
+*.sln.docstates
+
+# Runtime/local state
+imgui.ini
+
+# Large vendored/local dependency payloads
+Radar/boost/
+Physx 4.1/bin/
+Physx 4.1/lib/
+Imgui/IMGUI/font.h
+Imgui/IMGUI/texture.h
+Imgui/image.rar
+Imgui/libs/freetype/win64/
+apex.ttf

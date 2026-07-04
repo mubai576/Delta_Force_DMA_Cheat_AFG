@@ -1,0 +1,301 @@
+﻿#include "imguibase.h"
+#include "../Imgui/IMGUI/texture.h"
+#include "../Imgui/IMGUI/font.h"
+#include "../Menu/Menu.h"
+#include "../Function/Function.h"
+#include"../struct.h"
+
+
+DWORD picker_flags = ImGuiColorEditFlags_NoSidePreview | ImGuiColorEditFlags_AlphaBar | ImGuiColorEditFlags_NoInputs | ImGuiColorEditFlags_AlphaPreview;
+ImGuiWindowFlags window_flags = ImGuiWindowFlags_NoSavedSettings | ImGuiWindowFlags_NoBringToFrontOnFocus | ImGuiWindowFlags_NoDecoration | ImGuiWindowFlags_NoBackground | ImGuiWindowFlags_NoScrollbar | ImGuiWindowFlags_NoScrollWithMouse;
+ID3D11Device* g_pd3dDevice = nullptr;
+ID3D11DeviceContext* g_pd3dDeviceContext = nullptr;
+IDXGISwapChain* g_pSwapChain = nullptr;
+ID3D11RenderTargetView* g_mainRenderTargetView = nullptr;
+UINT g_ResizeWidth = 0, g_ResizeHeight = 0;
+std::vector<std::string> zdyfonts;
+bool 模型文件存在 = false;
+
+
+namespace font
+{
+   ImFont* calibri_bold = nullptr;
+   ImFont* calibri_bold_hint = nullptr;
+   ImFont* calibri_bold_hint2 = nullptr;
+   std::vector<ImFont*> calibri_zdyfonts;
+   ImFont* calibri_regular = nullptr;
+   ImFont* icomoon_default = nullptr;
+   ImFont* icomoon_menu = nullptr;
+   ImFont* pixel_7_small = nullptr;
+   ImFont* weapon_val = nullptr;
+   ImFont* icomoon = nullptr;
+   ImFont* DrawFont = nullptr;
+}
+
+namespace texture
+{
+    ID3D11ShaderResourceView* left_background = nullptr;
+    ID3D11ShaderResourceView* modelbackground = nullptr;
+    ID3D11ShaderResourceView* background = nullptr;
+    ID3D11ShaderResourceView* logo = nullptr;
+    ID3D11ShaderResourceView* arrow = nullptr;
+    ID3D11ShaderResourceView* playermoder = nullptr;
+    ID3D11ShaderResourceView* brimstoneimage = nullptr;
+    ID3D11ShaderResourceView* item = nullptr;
+
+    ID3D11ShaderResourceView* healthy_sp_l_hand = nullptr;
+    ID3D11ShaderResourceView* healthy_sp_r_hand = nullptr;
+    ID3D11ShaderResourceView* healthy_sp_head = nullptr;
+    ID3D11ShaderResourceView* healthy_sp_upbody = nullptr;
+    ID3D11ShaderResourceView* healthy_sp_dnbody = nullptr;
+    ID3D11ShaderResourceView* healthy_sp_l_leg = nullptr;
+    ID3D11ShaderResourceView* healthy_sp_r_leg = nullptr;
+}
+
+void CreateRenderTarget()
+{
+    ID3D11Texture2D* pBackBuffer;
+    g_pSwapChain->GetBuffer(0, IID_PPV_ARGS(&pBackBuffer));
+    g_pd3dDevice->CreateRenderTargetView(pBackBuffer, nullptr, &g_mainRenderTargetView);
+    pBackBuffer->Release();
+}
+
+bool CreateDeviceD3D(HWND hWnd)
+{
+    DXGI_SWAP_CHAIN_DESC sd;
+    ZeroMemory(&sd, sizeof(sd));
+    sd.BufferCount = 2;
+    sd.BufferDesc.Width = 0;
+    sd.BufferDesc.Height = 0;
+    sd.BufferDesc.Format = DXGI_FORMAT_R8G8B8A8_UNORM;
+    sd.BufferDesc.RefreshRate.Numerator = 60;
+    sd.BufferDesc.RefreshRate.Denominator = 1;
+    sd.Flags = DXGI_SWAP_CHAIN_FLAG_ALLOW_MODE_SWITCH;
+    sd.BufferUsage = DXGI_USAGE_RENDER_TARGET_OUTPUT;
+    sd.OutputWindow = hWnd;
+    sd.SampleDesc.Count = 1;
+    sd.SampleDesc.Quality = 0;
+    sd.Windowed = TRUE;
+    sd.SwapEffect = DXGI_SWAP_EFFECT_DISCARD;
+
+    UINT createDeviceFlags = 0;
+
+    D3D_FEATURE_LEVEL featureLevel;
+    const D3D_FEATURE_LEVEL featureLevelArray[2] = { D3D_FEATURE_LEVEL_11_0, D3D_FEATURE_LEVEL_10_0, };
+    HRESULT res = D3D11CreateDeviceAndSwapChain(nullptr, D3D_DRIVER_TYPE_HARDWARE, nullptr, createDeviceFlags, featureLevelArray, 2, D3D11_SDK_VERSION, &sd, &g_pSwapChain, &g_pd3dDevice, &featureLevel, &g_pd3dDeviceContext);
+    if (res == DXGI_ERROR_UNSUPPORTED)
+        res = D3D11CreateDeviceAndSwapChain(nullptr, D3D_DRIVER_TYPE_WARP, nullptr, createDeviceFlags, featureLevelArray, 2, D3D11_SDK_VERSION, &sd, &g_pSwapChain, &g_pd3dDevice, &featureLevel, &g_pd3dDeviceContext);
+    if (res != S_OK)
+        return false;
+
+    CreateRenderTarget();
+    return true;
+}
+
+void CleanupRenderTarget()
+{
+    if (g_mainRenderTargetView) { g_mainRenderTargetView->Release(); g_mainRenderTargetView = nullptr; }
+}
+
+void CleanupDeviceD3D()
+{
+    CleanupRenderTarget();
+    if (g_pSwapChain) { g_pSwapChain->Release(); g_pSwapChain = nullptr; }
+    if (g_pd3dDeviceContext) { g_pd3dDeviceContext->Release(); g_pd3dDeviceContext = nullptr; }
+    if (g_pd3dDevice) { g_pd3dDevice->Release(); g_pd3dDevice = nullptr; }
+}
+
+extern IMGUI_IMPL_API LRESULT ImGui_ImplWin32_WndProcHandler(HWND hWnd, UINT msg, WPARAM wParam, LPARAM lParam);
+
+LRESULT WINAPI WndProc(HWND hWnd, UINT msg, WPARAM wParam, LPARAM lParam)
+{
+    if (ImGui_ImplWin32_WndProcHandler(hWnd, msg, wParam, lParam))
+        return true;
+
+    switch (msg)
+    {
+    case WM_SIZE:
+        if (wParam == SIZE_MINIMIZED)
+            return 0;
+        g_ResizeWidth = (UINT)LOWORD(lParam);
+        g_ResizeHeight = (UINT)HIWORD(lParam);
+        return 0;
+    case WM_SYSCOMMAND:
+        if ((wParam & 0xfff0) == SC_KEYMENU)
+            return 0;
+        break;
+    case WM_DESTROY:
+        ::PostQuitMessage(0);
+        return 0;
+    }
+    return ::DefWindowProcW(hWnd, msg, wParam, lParam);
+}
+
+LRESULT WINAPI WndProc_External(HWND hWnd, UINT msg, WPARAM wParam, LPARAM lParam)
+{
+    if (ImGui_ImplWin32_WndProcHandler(hWnd, msg, wParam, lParam))
+        return true;
+
+    switch (msg)
+    {
+    case WM_CREATE:
+    {
+        MARGINS     Margin = { -1 };
+        DwmExtendFrameIntoClientArea(hWnd, &Margin);
+        break;
+    }
+    case WM_SIZE:
+        if (g_pd3dDevice != NULL && wParam != SIZE_MINIMIZED)
+        {
+            CleanupRenderTarget();
+            g_pSwapChain->ResizeBuffers(0, (UINT)LOWORD(lParam), (UINT)HIWORD(lParam), DXGI_FORMAT_UNKNOWN, 0);
+            CreateRenderTarget();
+        }
+        return 0;
+    case WM_SYSCOMMAND:
+        if ((wParam & 0xfff0) == SC_KEYMENU)
+            return 0;
+        break;
+    case WM_DESTROY:
+        ::PostQuitMessage(0);
+        return 0;
+    }
+    return ::DefWindowProcW(hWnd, msg, wParam, lParam);
+}
+
+//IMGUI初始化
+void ImGUI_Init(int X, int Y)
+{
+    WNDCLASSEXW wc = { sizeof(wc), CS_CLASSDC, WndProc_External, 0L, 0L, GetModuleHandle(nullptr), nullptr, nullptr, nullptr, nullptr, L"ImGui Example", nullptr };
+    ::RegisterClassExW(&wc);
+    HWND hwnd = ::CreateWindowW(wc.lpszClassName, L"Dear ImGui DirectX11 Example", WS_POPUP, 0, 0, X, Y, nullptr, nullptr, wc.hInstance, nullptr);
+    if (!CreateDeviceD3D(hwnd))
+    {
+        CleanupDeviceD3D();
+        ::UnregisterClassW(wc.lpszClassName, wc.hInstance);
+    }
+
+    ::ShowWindow(hwnd, SW_SHOWDEFAULT);
+    ::UpdateWindow(hwnd);
+
+    LONG exStyle = GetWindowLong(hwnd, GWL_EXSTYLE);
+    exStyle |= WS_EX_TRANSPARENT | WS_EX_LAYERED | WS_EX_TOOLWINDOW;
+    SetWindowLong(hwnd, GWL_EXSTYLE, exStyle);//鼠标穿透
+    ShowWindow(hwnd, SW_HIDE);  // 隐藏窗口
+
+    IMGUI_CHECKVERSION();
+    ImGui::CreateContext();
+    ImGuiIO& io = ImGui::GetIO(); (void)io;
+    io.ConfigFlags |= ImGuiConfigFlags_NavEnableKeyboard;
+    io.ConfigFlags |= ImGuiConfigFlags_NavEnableGamepad;
+
+    ImFontConfig cfg;
+    ImFontConfig cfg_regular;
+
+    cfg.FontBuilderFlags = ImGuiFreeTypeBuilderFlags_ForceAutoHint | ImGuiFreeTypeBuilderFlags_LightHinting | ImGuiFreeTypeBuilderFlags_LoadColor | ImGuiFreeTypeBuilderFlags_Bitmap;
+    cfg_regular.FontBuilderFlags = ImGuiFreeTypeBuilderFlags_ForceAutoHint | ImGuiFreeTypeBuilderFlags_LightHinting | ImGuiFreeTypeBuilderFlags_LoadColor;
+
+    font::calibri_bold = io.Fonts->AddFontFromFileTTF("c:/windows/fonts/msyh.ttc", 12.f, &cfg, io.Fonts->GetGlyphRangesChineseFull());
+    font::calibri_bold_hint = io.Fonts->AddFontFromFileTTF("c:/windows/fonts/msyhbd.ttc", 16.f, &cfg, io.Fonts->GetGlyphRangesChineseFull());
+    font::calibri_bold_hint2 = font::calibri_bold_hint;
+    std::vector<const char*> fontFileNames;
+    for (int i = 0; i < zdyfonts.size(); i++)
+    {
+        const std::string& font = zdyfonts[i];
+        fontFileNames.push_back(font.c_str());
+        ImFont* temp = io.Fonts->AddFontFromFileTTF(fontFileNames[i], 16.f, &cfg, io.Fonts->GetGlyphRangesChineseFull());
+        font::calibri_zdyfonts.push_back(temp);
+    }
+    font::calibri_regular = io.Fonts->AddFontFromFileTTF("c:/windows/fonts/msyh.ttc", 16.f, &cfg_regular, io.Fonts->GetGlyphRangesChineseFull());
+    font::icomoon_default = io.Fonts->AddFontFromMemoryTTF(icomoon_sizeof, sizeof(icomoon_sizeof), 35.f, &cfg, io.Fonts->GetGlyphRangesCyrillic());
+    font::icomoon_menu = io.Fonts->AddFontFromMemoryTTF(icomoon_sizeof, sizeof(icomoon_sizeof), 17.f, &cfg, io.Fonts->GetGlyphRangesCyrillic());
+    font::pixel_7_small = io.Fonts->AddFontFromMemoryTTF(pixel_7_small, sizeof(pixel_7_small), 10.f, &cfg, io.Fonts->GetGlyphRangesCyrillic());
+    font::icomoon = io.Fonts->AddFontFromMemoryTTF(icomoon, sizeof(icomoon), 20, &cfg, io.Fonts->GetGlyphRangesCyrillic());
+    font::weapon_val = io.Fonts->AddFontFromMemoryTTF(weapon_icon, sizeof(weapon_icon), 20, &cfg, io.Fonts->GetGlyphRangesCyrillic());
+
+    ImGui_ImplWin32_Init(hwnd);
+    ImGui_ImplDX11_Init(g_pd3dDevice, g_pd3dDeviceContext);
+
+
+    ImVec4 clear_color = ImVec4(0.00f, 0.00f, 0.00f, 0.00f);
+
+    D3DX11_IMAGE_LOAD_INFO info; ID3DX11ThreadPump* pump{ nullptr };
+    if (texture::left_background == nullptr) D3DX11CreateShaderResourceViewFromMemory(g_pd3dDevice, left_background, sizeof(left_background), &info, pump, &texture::left_background, 0);
+    if (texture::modelbackground == nullptr) D3DX11CreateShaderResourceViewFromMemory(g_pd3dDevice, modelbackground, sizeof(modelbackground), &info, pump, &texture::modelbackground, 0);
+    if (texture::logo == nullptr) D3DX11CreateShaderResourceViewFromMemory(g_pd3dDevice, logo, sizeof(logo), &info, pump, &texture::logo, 0);
+    if (texture::playermoder == nullptr) D3DX11CreateShaderResourceViewFromMemory(g_pd3dDevice, playermoder_size, sizeof(playermoder_size), &info, pump, &texture::playermoder, 0);
+    if (texture::brimstoneimage == nullptr) D3DX11CreateShaderResourceViewFromMemory(g_pd3dDevice, brimstoneimage, sizeof(brimstoneimage), &info, pump, &texture::brimstoneimage, 0);
+    if (texture::item == nullptr) D3DX11CreateShaderResourceViewFromMemory(g_pd3dDevice, item, sizeof(item), &info, pump, &texture::item, 0);
+
+    if (texture::healthy_sp_l_hand == nullptr) D3DX11CreateShaderResourceViewFromMemory(g_pd3dDevice, healthy_sp_l_hand, sizeof(healthy_sp_l_hand), &info, pump, &texture::healthy_sp_l_hand, 0);
+    if (texture::healthy_sp_r_hand == nullptr) D3DX11CreateShaderResourceViewFromMemory(g_pd3dDevice, healthy_sp_r_hand, sizeof(healthy_sp_r_hand), &info, pump, &texture::healthy_sp_r_hand, 0);
+    if (texture::healthy_sp_head == nullptr) D3DX11CreateShaderResourceViewFromMemory(g_pd3dDevice, healthy_sp_head, sizeof(healthy_sp_head), &info, pump, &texture::healthy_sp_head, 0);
+    if (texture::healthy_sp_upbody == nullptr) D3DX11CreateShaderResourceViewFromMemory(g_pd3dDevice, healthy_sp_upbody, sizeof(healthy_sp_upbody), &info, pump, &texture::healthy_sp_upbody, 0);
+    if (texture::healthy_sp_dnbody == nullptr) D3DX11CreateShaderResourceViewFromMemory(g_pd3dDevice, healthy_sp_dnbody, sizeof(healthy_sp_dnbody), &info, pump, &texture::healthy_sp_dnbody, 0);
+    if (texture::healthy_sp_l_leg == nullptr) D3DX11CreateShaderResourceViewFromMemory(g_pd3dDevice, healthy_sp_l_leg, sizeof(healthy_sp_l_leg), &info, pump, &texture::healthy_sp_l_leg, 0);
+    if (texture::healthy_sp_r_leg == nullptr) D3DX11CreateShaderResourceViewFromMemory(g_pd3dDevice, healthy_sp_r_leg, sizeof(healthy_sp_r_leg), &info, pump, &texture::healthy_sp_r_leg, 0);
+    初始化图片();
+    ItemMap = initializeItem();
+    bool done = false;
+    while (!done)
+    {
+        MSG msg;
+        while (::PeekMessage(&msg, nullptr, 0U, 0U, PM_REMOVE))
+        {
+            ::TranslateMessage(&msg);
+            ::DispatchMessage(&msg);
+            if (msg.message == WM_QUIT)
+                done = true;
+        }
+        if (done) break;
+
+        if (g_ResizeWidth != 0 && g_ResizeHeight != 0)
+        {
+            CleanupRenderTarget();
+            g_pSwapChain->ResizeBuffers(0, g_ResizeWidth, g_ResizeHeight, DXGI_FORMAT_UNKNOWN, 0);
+            g_ResizeWidth = g_ResizeHeight = 0;
+            CreateRenderTarget();
+        }
+
+
+        {
+            SetWindowPos(hwnd, HWND_TOPMOST,0, 0, X, Y, SWP_SHOWWINDOW);
+
+            // 控制窗口状态切换
+            POINT MousePos;
+            GetCursorPos(&MousePos);
+            ScreenToClient(hwnd, &MousePos);
+            ImGui::GetIO().MousePos.x = static_cast<float>(MousePos.x);
+            ImGui::GetIO().MousePos.y = static_cast<float>(MousePos.y);
+
+            if (ImGui::GetIO().WantCaptureMouse)
+                SetWindowLong(hwnd, GWL_EXSTYLE, GetWindowLong(hwnd, GWL_EXSTYLE) & (~WS_EX_LAYERED));
+            else
+                SetWindowLong(hwnd, GWL_EXSTYLE, GetWindowLong(hwnd, GWL_EXSTYLE) | WS_EX_LAYERED);
+        }
+
+        ImGui_ImplDX11_NewFrame();
+        ImGui_ImplWin32_NewFrame();
+        ImGui::NewFrame();
+
+        //菜单绘制函数
+        Menu();
+        ImGui::EndFrame();
+        ImGui::Render();
+
+        const float clear_color_with_alpha[4] = { 0.0f, 0.0f, 0.0f, 0.0f }; //背景完全透明
+        const float clear_color_with_alpha2[4] = { 0.0f, 0.0f, 0.0f, 1.0f }; //融合器黑色背景
+        g_pd3dDeviceContext->OMSetRenderTargets(1, &g_mainRenderTargetView, nullptr);
+        g_pd3dDeviceContext->ClearRenderTargetView(g_mainRenderTargetView, 开关.融合器模式 ? clear_color_with_alpha2 : clear_color_with_alpha);
+        ImGui_ImplDX11_RenderDrawData(ImGui::GetDrawData());
+        g_pSwapChain->Present(开关.垂直同步, 0);
+    }
+
+    ImGui_ImplDX11_Shutdown();
+    ImGui_ImplWin32_Shutdown();
+    ImGui::DestroyContext();
+
+    CleanupDeviceD3D();
+    ::DestroyWindow(hwnd);
+    ::UnregisterClassW(wc.lpszClassName, wc.hInstance);
+}

@@ -1,0 +1,362 @@
+﻿#pragma once
+#include "../Memory/Mem.h"
+#include "../Imguibase/imguibase.h"
+#include "../Function/Function.h"
+#include"../struct.h"
+#include <mutex>
+#include <unordered_set>
+#include <shared_mutex>
+extern Offset Off;
+extern 菜单开关 开关;
+extern std::mutex DataA;
+extern std::mutex DataAA;
+extern std::mutex DataB;
+extern std::shared_mutex DrawA;
+extern std::shared_mutex DrawB;
+extern std::shared_mutex DrawC;
+
+
+bool CheckClassName(
+    const std::string& ClassName,
+    const std::vector<char>& requiredOrder,
+    size_t maxOffset = 3 // 允许字符间隔的阈值（最大相距 maxOffset 个字符）
+);
+
+class GameData {
+public:
+    uint64_t Uworld;
+    uint64_t ADFMGameState;
+    uint32_t MapConfig;
+    uint64_t ULevel;
+    uint64_t WorldArray;
+    DWORD32 WorldArray_Count;
+    uint64_t NetDriver;
+    uint64_t NetDriverArray;
+    DWORD32 NetDriverArray_Count;
+    uint64_t ULevels;
+    int ULevelsCount;
+    GameData();
+    void GameData::UpdateData(uint64_t Base);
+};
+
+class GActor
+{
+public:
+    uint64_t Objaddr;
+    std::string ClassName;
+    int ID;
+    int Type;//1是人，2是物品，3是盒子
+
+    void Scatter_Prepare(VMMDLL_SCATTER_HANDLE Handle);
+    void Scatter_Read(VMMDLL_SCATTER_HANDLE Handle);
+
+
+    GActor() : Objaddr(0), ClassName("") {}
+    //GActor(uint64_t Addr, int ID);
+
+    GActor(uint64_t Addr, int ID) {
+        {
+            this->Objaddr = Addr;
+            this->ID = ID;
+        }
+    }
+
+    bool  GActor::IsMan() {
+
+        if (
+            ClassName == "CharacterEquip"
+            || ClassName == "CharacterFashionComponent"
+            || ClassName == "DFMCharacterAmbientAudioFSM"
+            || ClassName == "BP_PropertyReplicationCharacterHealth_C_PropertyReplicationActor_UniqueName"
+            || ClassName == "AICharacterSignificanceComponent"
+            || ClassName == "SOLCharacterEquipComponent"
+            || ClassName == "DFMCharacterBattleClass"
+            || ClassName == "DFMCharacterFSM_Main_C"
+            || ClassName == "BP_DFMCharacter_SafeHouse_C"
+            || ClassName == "BP_CharacterLODSystem_C"
+            || ClassName == "BP_HallCharacter_C"
+            || ClassName == "BP_DFMCharacter_CS1P"
+            || ClassName == "BP_HallCharacter"
+            )
+        {
+            return false;
+        }
+
+        if (ClassName.find("Character") != ClassName.npos) return true;
+        return false;
+    }
+
+    bool GActor::IsPickup() {
+        if (ClassName.find("BP_InventoryPickup_C") != ClassName.npos) return true;
+        return false;
+    }
+
+    bool GActor::IsPackBox() {
+        if (CheckClassName(ClassName, { 'B', '_', 'n', 'e', 'a', 't' })) return true;
+        return false;
+    }
+
+    bool GActor::IsCodedLock() {
+        if (ClassName.find("BP_Interactor_CodedLock") != ClassName.npos) return true;
+        if (ClassName.find("BP_Interact_PC_") != ClassName.npos) return true;
+        if (ClassName.find("BP_Interact_Computer") != ClassName.npos) return true;
+        if (CheckClassName(ClassName, { 'B', '_', 'n', 'e', 'a', 't', 'C', 'm', 'u', 'e' })) return true;
+        return false;
+    }
+
+    bool GActor::IsExit() {
+        if (ClassName.find("BP_PlayerExit") != ClassName.npos) return true;
+        if (ClassName.find("ExitTrigger") != ClassName.npos) return true;
+        return false;
+    }
+
+    bool GActor::IsAActor() {
+        if (Objaddr == 0)  return false;
+        Type = 0;
+        if (IsMan()) Type = 1;
+
+        if (IsPickup()) Type = 2;
+
+        if (开关.密码显示)
+        {
+            if (IsCodedLock())Type = 3;
+        }
+
+        if (开关.拉闸点显示 || 开关.撤离点显示)
+        {
+            if (IsExit())Type = 7;
+        }
+
+        if (Type == 0 && IsPackBox())
+        {
+            Type = 4;
+        }
+
+        if (开关.调试模式 && Type == 0)
+        {
+            //printf("%s\n",ClassName.c_str());
+            Type = 6;
+        }
+
+        return (Type > 0) ? true : false;
+    }
+};
+
+extern std::vector<GActor> AFPrt;
+extern std::vector <uint64_t>PackBoxlevel;
+extern std::vector<uintptr_t> ValidArrayAddrs;
+extern std::vector<int> ValidArrayCounts;
+
+class Character : public GActor
+{
+public:
+
+
+
+    std::vector<int> BoneID = {
+      32,//头
+      30,//锁骨
+      4,//胸口
+      3,//腹部
+      1,//裆
+
+      6,//右肩膀
+      7,//右手肘
+      8,//右手腱子
+      10,//右手腕
+
+      34,//左肩膀
+      35,//左手肘
+      36,//左腱子
+      38,//左手掌
+
+      62,//右屁股
+      63,//右膝盖
+      64,//右脚跟
+
+      58,//左屁股
+      59,//左膝盖
+      60,//左脚跟
+    };
+
+    FVector BonePos[18];
+    FTransform BoneTransform[18];
+    bool BoneIsVisible[18];
+    uint64_t RootComponent;
+    FVector RelativeLocation;
+    FVector ComponentVelocity;
+    float RotationYaw;
+    bool bisMy;
+    uint64_t APlayerState;
+    bool bIsAI = false;
+    bool bFinishGame;
+    DWORD32 camp;
+    DWORD32 TeamId = 0;
+    bool BisMyTeam = false;
+    int HeroID;
+    std::string PlayerNamePrivate;
+    uint64_t CachedAttributeSetFireMode;
+    uint64_t CachedAttributeSetWeaponAmmo;
+    uint64_t FireRecoil;
+    FRotator Recoil;
+    uint64_t USkeletalMeshComponent;
+    int cotne = 0;
+    uint64_t CharacterMovement;
+    FVector Velocity;
+    uint64_t BoneArray;
+    uint64_t BoneArrayB;
+    FTransform FActor;
+    float LastRenderTimeOnScreen;
+    float LastSubmitTime;
+    uint64_t PlayerController;
+    uint64_t HealthComp;
+    uint64_t GPAttributeSetHealth;
+    uint64_t ImpendingDeathHealth;
+    float CurHealth;
+    float MaxHealth;
+    float DeathHealth;
+    float IsAlive;
+    bool bIsVisual = false;
+    uint64_t BlackBoard;
+
+    uint64_t Controller;
+
+    uint64_t CharacterEquip;
+    uint64_t EquipedArmorInfoArray;
+    DWORD32 EquipedArmorInfoArray_Count;
+    int EquipTarryType[2];
+    int EquipTarryLevel[2];
+    float ArmorHP[2];
+
+    uint64_t AICharacterTags;
+    uint8_t AITags;
+
+    int Dis;
+    uint64_t CurrentWeapon;
+    uint64_t WeaponID;
+    uint64_t WeaponGUID;
+    int WeaponType;
+    float FOV;
+    bool bIsZooming;
+    bool bIsFiring;
+    uint64_t LastOwnerUin;
+    float WeaponAmmoCount;
+    float FiringMode;
+    void Update();
+
+    float GetBulletSpeed();
+    void Scatter_Prepare(VMMDLL_SCATTER_HANDLE Handle);
+    void Scatter_Read(VMMDLL_SCATTER_HANDLE Handle);
+    void Bone_Prepare(VMMDLL_SCATTER_HANDLE Handle);
+    void Bone_Read(VMMDLL_SCATTER_HANDLE Handle);
+    Character() : HeroID(0) {}
+    Character(uint64_t Addr, std::string Fname) {
+        {
+            this->Objaddr = Addr;
+            this->ClassName = Fname;
+        }
+    }
+    FVector GetVelocity(FVector Pos, FVector Location, float BulletSpeed);
+
+private:
+    void GetPlayerName();
+    std::string GetAIName(uint8_t id);
+};
+
+class Pickup : public GActor
+{
+public:
+    FVector RelativeLocation;
+    uint64_t FDFMCommonItemRow;
+    std::string Name;
+    ID3D11ShaderResourceView* Image = NULL;
+    std::string ItemID;
+    int32_t GameItemType;//类型
+    int32_t Quality; //品质
+    uint32_t ItemCount;
+    int32_t Length; // 长
+    int32_t Width; // 宽
+    int32_t InitialGuidePrice; // 价值
+    float Price;//转换单位后的价值;
+    Pickup(uint64_t Addr) {
+        {
+            this->Objaddr = Addr;
+        }
+    }
+    Pickup() : FDFMCommonItemRow(0) {}
+    void UpPickupData();//在缓存中 更新物品数据
+    void UpItemRow(uint64_t FDFMCommonItemRow);
+    void UpItemRow2(uint64_t FDFMCommonItemRow);
+};
+
+class Box : public Pickup
+{
+public:
+    std::vector<Pickup> Items;
+    std::string Name;
+    FVector RelativeLocation;
+    bool bHasOpened;
+    uint64_t CurrentLootingPlayers = 0;
+    uint32_t boxId;
+    uint64_t RepItemArray;
+    int RepItemCount;
+    ImColor Color;
+    void UpBoxData();
+    Box(uint64_t Addr) {
+        {
+            this->Objaddr = Addr;
+        }
+    }
+};
+
+class CodedLock : public GActor
+{
+public:
+    FVector RelativeLocation;
+    CodedLock(uint64_t Addr) {
+        {
+            this->Objaddr = Addr;
+        }
+    }
+    uint32_t PwdSum;
+
+};
+
+class Exit : public GActor
+{
+public:
+    FVector RelativeLocation;
+    Exit(uint64_t Addr) {
+        {
+            this->Objaddr = Addr;
+        }
+    }
+    std::string Name;
+    bool bIsTriggerActive;
+};
+
+namespace GData
+{
+    extern std::vector<GActor> AActor;
+    extern std::vector<Character> ACharacter;
+    extern std::vector<Character> DrawACharacter;
+    extern std::vector<Box> DrawABox;
+    extern std::vector<Box> DrawADBox;
+    extern std::vector<Pickup> APickup;
+    extern std::vector<Pickup> ADbug;
+    extern std::vector<Box> ABox;
+    extern std::vector<Box> ADBox;
+    extern std::vector<CodedLock> ACodedLock;
+    extern std::vector<Exit> AExit;
+    extern GameData Game;
+    extern uint64_t LastWeaponID;
+    extern uint64_t LastWeaponGUID;
+    extern FLOAT LastBulletSpeed;
+    extern uint64_t PlayerController;
+    extern uint64_t APawn;
+    extern Character LPlayere;
+    extern uint64_t FCameraCacheEntry;
+    extern FMinimalViewInfo ACamera;
+    extern uint64_t MatrixPrt;
+    extern FMatrix AMatrix;
+}
