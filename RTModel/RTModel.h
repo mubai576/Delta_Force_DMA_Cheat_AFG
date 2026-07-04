@@ -1,0 +1,30 @@
+﻿#pragma once
+#include <PxPhysicsAPI.h>
+#include <vector>
+#include "../Memory/Mem.h"
+#include "../ImguiBase/imguibase.h"
+#include <unordered_map>
+
+extern bool 已有模型加载;
+extern bool 模型可卸载;
+extern std::vector<Ver> vccc;
+extern Ver pzmode;
+extern FVector HitPos;
+extern uint32_t Time;
+namespace RTModel
+{
+    void Init();
+    bool DelModel();
+    bool OfflineUpdate(std::string Name);
+    void OfflineUpdate3(uint64_t PxScene);
+
+    bool IsVisible(FVector Start, FVector End);
+    bool DeBugIsVisible(FVector Start, FVector End);
+    void addmodels();
+    void bachang();
+    void linghaodaba();
+    void changgongxigu();
+    void bakeshen();
+    void hangtianjidi();
+    void chaoxijianyu();
+}

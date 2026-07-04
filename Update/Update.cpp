@@ -1,0 +1,670 @@
+﻿#include "Update.h"
+#include "../Function/Function.h"
+
+#include <wininet.h>      // WinINet 库的核心头文件
+#pragma comment(lib, "wininet.lib")
+
+Offset Off;
+菜单开关 开关;
+std::mutex DataA;
+std::mutex DataAA;
+std::mutex DataB;
+std::shared_mutex DrawA;
+std::shared_mutex DrawB;
+std::shared_mutex DrawC;
+
+std::vector<GActor> AFPrt;
+std::vector < uint64_t> PackBoxlevel;
+std::vector<uintptr_t> ValidArrayAddrs;
+std::vector<int> ValidArrayCounts;
+
+bool CheckClassName(
+    const std::string& ClassName,
+    const std::vector<char>& requiredOrder,
+    size_t maxOffset // 允许字符间隔的阈值（最大相距 maxOffset 个字符）
+) {
+    size_t start = 0; // 查找起始位置
+    for (char target : requiredOrder) {
+        size_t end = start + maxOffset + 1; // 允许间隔 maxOffset 字符（最多检查到 start + maxOffset 位置）
+        // 找到第一个符合的字符位置
+        size_t pos = ClassName.find(target, start);
+        if (pos == std::string::npos || pos > end) {
+            return false;
+        }
+        start = pos + 1;
+    }
+    return true;
+}
+
+
+namespace GData
+{
+    std::vector<GActor> AActor;
+    std::vector<Character> ACharacter;
+    std::vector<Pickup> APickup;
+    std::vector<Pickup> ADbug;
+    std::vector<Box> ABox;
+    std::vector<Box> ADBox;
+    std::vector<CodedLock> ACodedLock;
+    std::vector<Exit> AExit;
+    std::vector<Character> DrawACharacter;
+    std::vector<Box> DrawABox;
+    std::vector<Box> DrawADBox;
+    uint64_t PlayerController;
+    uint64_t APawn;
+    Character LPlayere;
+    GameData Game;
+    uint64_t LastWeaponGUID;
+    uint64_t LastWeaponID;
+    float LastBulletSpeed = 5000;
+    uint64_t FCameraCacheEntry;
+    FMinimalViewInfo ACamera;
+    uint64_t MatrixPrt;
+    FMatrix AMatrix;
+}
+
+GameData::GameData()
+{
+}
+
+uint64_t GetNewPrt(uint64_t Base , uint64_t Prt) {
+
+    uint64_t AULevel = mem::ReadEx<uintptr_t>(Prt);
+    int EncLevel = mem::ReadEx<int>(Prt + 0x8);
+    int func_index = mem::ReadEx<int>(Base + (开关.国际服 ? 0x13119D00 : 0x12F4C3C0));
+    long open_enc = mem::ReadEx<int>(Base + (开关.国际服 ? 0x13119D04 : 0x12F4C3C4));
+    int enc_param = mem::ReadEx<int>(Base + (开关.国际服 ? 0x13119D08 : 0x12F4C3C8));
+    if (EncLevel < 0x20 && _bittest(&open_enc, EncLevel))
+    {
+        func_index += EncLevel;
+        func_index = (func_index > 0xC9) ? 200 : func_index;
+
+        // 计算函数指针地址
+        uint64_t func_addr = Base + (开关.国际服 ? 0x12809790 : 0x1264AEB0) + func_index * 8;
+        uint64_t func_ptr = mem::ReadEx<uint64_t>(func_addr);
+
+        // 申请可执行内存
+        PVOID shellcode = VirtualAlloc(nullptr, 64, MEM_COMMIT, PAGE_EXECUTE_READWRITE);
+        if (!shellcode) {
+            // 处理分配失败
+            return AULevel;
+        }
+
+        // 复制函数代码到可执行内存
+        mem::Read(func_ptr, shellcode, 64);
+
+        // 定义并调用函数
+        using DecryptFunc = uint64_t(__fastcall*)(int);
+        DecryptFunc pDecrypt = reinterpret_cast<DecryptFunc>(shellcode);
+        uint64_t decryptionKey = pDecrypt(enc_param);
+
+        // 清理内存
+        VirtualFree(shellcode, 0, MEM_RELEASE);
+
+        // 应用解密结果
+        AULevel ^= decryptionKey;
+    }
+    return AULevel;
+}
+
+void GameData::UpdateData(uintptr_t Base)
+{
+    //刷新数据
+    UpOff();
+    //开关.调试模式 = true;
+    Uworld = mem::ReadEx<uintptr_t>(Base + Off.Uworld);
+
+    //检测到进入大厅或靶场逻辑
+    ADFMGameState = mem::ReadEx<uintptr_t>(Uworld + Off.GameState);
+    if (mem::ReadEx<int>(ADFMGameState + Off.FName) == 0 && !开关.台服)
+    {
+        ADFMGameState = GetNewPrt(Base, Uworld + Off.GameState);
+    }
+
+    if (GetFname(mem::ReadEx<int>(ADFMGameState + Off.FName)) == "BP_GameState_IrisSafeHouse_C")
+    {
+        开关.靶场 = true;
+        Map::MapObj = 0;
+        Map::MiniMapObj = 0;
+        PackBoxlevel.clear();
+        AFPrt.clear();
+        //mem::ClearAddressCache();
+    }
+    else
+    {
+        开关.靶场 = false;
+    }
+
+    MapConfig = mem::ReadEx<uint32_t>(ADFMGameState + Off.MapConfig + 0x10);
+
+    //printf("%d\n", MapConfig);
+
+    if (MapConfig == 0)
+    {
+        开关.当前地图 = u8"大厅";
+        开关.大战场 = false;
+    }
+    else if (MapConfig >= 2200 && MapConfig <= 2300)
+    {
+        开关.当前地图 = u8"零号大坝";
+        开关.大战场 = false;
+    }
+    else if (MapConfig >= 1900 && MapConfig <= 2000)
+    {
+        开关.当前地图 = u8"长弓溪谷";
+        开关.大战场 = false;
+    }
+    else if (MapConfig >= 8100 && MapConfig <= 8200)
+    {
+        开关.当前地图 = u8"巴克什";
+        开关.大战场 = false;
+    }
+    else if (MapConfig >= 3900 && MapConfig <= 4000)
+    {
+        开关.当前地图 = u8"航天基地";
+        开关.大战场 = false;
+    }
+    else if (MapConfig >= 8800 && MapConfig <= 8900)
+    {
+        开关.当前地图 = u8"潮汐监狱";
+        开关.大战场 = false;
+    }
+    else {
+
+        开关.当前地图 = u8"未知";
+        开关.大战场 = true;
+    }
+
+
+    uintptr_t MatrixTemp = mem::ReadEx<uintptr_t>(Base + Off.Matrix);
+    //是否加密判断
+    开关.已加密 = !mem::IsValidPointer(MatrixTemp);
+    //开关.已加密 = true;
+
+    /*if (开关.已加密 && MatrixTemp == 0)
+    {
+        printf("检测到游戏进程已结束 正在准备重置\n");
+        VMMDLL_ConfigSet(DmaData::vHandle, VMMDLL_OPT_REFRESH_ALL, 1);
+        DmaData::PID = mem::Get_Process_Id("DeltaForceClient-Win64-Shipping.exe");
+        mem::Baseaddr = mem::Get_Moduleaddr(DmaData::vHandle, DmaData::PID, "DeltaForceClient-Win64-Shipping.exe");
+        g_FnameCache.clear();
+    }*/
+
+    GData::MatrixPrt = mem::ReadEx<uintptr_t>(MatrixTemp + 0x20) + 0x280;
+
+    uintptr_t GameInstance = mem::ReadEx<uintptr_t>(GData::Game.Uworld + Off.GameInstance);
+    uintptr_t LocalPlayers = mem::ReadEx<uintptr_t>(GameInstance + Off.LocalPlayers);
+    uintptr_t UPlayer = mem::ReadEx<uintptr_t>(LocalPlayers + Off.UPlayer);
+
+    GData::PlayerController = mem::ReadEx<uintptr_t>(UPlayer + Off.PlayerController);
+    if (!mem::IsValidPointer(GData::PlayerController) || 开关.已加密)
+    {
+        auto ServerConnection = mem::ReadEx<uintptr_t>(NetDriver + Off.ServerConnection);
+        GData::PlayerController = mem::ReadEx<uintptr_t>(ServerConnection + Off.PlayerController);
+    }
+
+    GData::APawn = mem::ReadEx<uintptr_t>(GData::PlayerController + Off.APawn);
+    if (mem::ReadEx<int>(GData::APawn + Off.FName) == 0 && !开关.台服)
+    {
+        GData::APawn = GetNewPrt(Base, GData::PlayerController + Off.APawn);
+    }
+
+    if (开关.当前地图 != u8"大厅" && !开关.靶场)
+    {
+        NetDriver = mem::ReadEx<uintptr_t>(Uworld + Off.NetDriver);
+
+        if (开关.已加密)
+        {
+            NetDriverArray = mem::ReadEx<uintptr_t>(NetDriver + Off.NetDriverArray);
+            NetDriverArray_Count = mem::ReadEx<int>(NetDriver + Off.NetDriverArray_Count);
+
+        }
+        else
+        {
+            NetDriverArray = mem::ReadEx<uintptr_t>(NetDriver + Off.NetDriverArray2);
+            NetDriverArray_Count = mem::ReadEx<int>(NetDriver + Off.NetDriverArray2_Count);
+        }
+
+        if (NetDriverArray_Count < 0 || NetDriverArray_Count > 8000) NetDriverArray_Count = 8000;
+    }
+    else {
+        NetDriverArray_Count = 0;
+    }
+
+
+
+
+    ULevels = mem::ReadEx<uintptr_t>(Uworld + Off.ULevelArray);
+    ULevelsCount = mem::ReadEx<int>(Uworld + Off.ULevelArray_Count);
+
+    //包含大部分对象的数组
+    if (开关.当前地图 == u8"大厅" && !开关.大战场 && 开关.靶场)
+    {
+        ULevel = mem::ReadEx<uintptr_t>(ULevels);
+        WorldArray = mem::ReadEx<uintptr_t>(ULevel + Off.WorldArray);
+        WorldArray_Count = mem::ReadEx<int>(ULevel + Off.WorldArray_Count);
+        if (WorldArray_Count < 0 || WorldArray_Count > 3000) WorldArray_Count = 3000;
+    }
+    else {
+        WorldArray_Count = 0;
+    }
+
+    static bool 上次需要融合 = false;
+    static std::chrono::steady_clock::time_point 上次更新时间 = std::chrono::steady_clock::now();
+    bool 当前需要融合 = (!开关.靶场);
+
+    if (开关.已加密)
+    {
+        auto 当前时间 = std::chrono::steady_clock::now();
+        auto 时间间隔 = std::chrono::duration_cast<std::chrono::seconds>(当前时间 - 上次更新时间).count();
+
+        if (当前需要融合)
+        {
+            if (!上次需要融合 || 时间间隔 >= 30)
+            {
+                if (!上次需要融合)
+                {
+                    ValidArrayAddrs.clear();
+                    ValidArrayCounts.clear();
+                }
+
+                //printf("[ULevel Update] 开始更新有效数组...\n");
+                for (int i = 0; i < ULevelsCount; i++)
+                {
+                    uintptr_t levelAddr = mem::ReadEx<uintptr_t>(ULevels + i * 0x8);
+                    if (!mem::IsValidPointer(levelAddr)) continue;
+                    uintptr_t actorArray = mem::ReadEx<uintptr_t>(levelAddr + Off.WorldArray);
+                    int actorCount = mem::ReadEx<int>(levelAddr + Off.WorldArray + 8);
+                    if (!mem::IsValidPointer(actorArray) || actorCount <= 0) continue;
+
+                    std::vector<uint64_t> levelActors(actorCount);
+                    mem::ReadTArry(actorArray, actorCount, levelActors.data());
+
+                    int validCount = 0;
+                    for (int j = 0; j < actorCount; j++)
+                    {
+                        uint64_t objaddr = levelActors[j];
+                        if (!mem::IsValidPointer(objaddr)) continue;
+
+                        // 检查是否已存在（不仅在AFPrt中，也在现有的ValidArrayAddrs中）
+                        bool isDuplicate = false;
+                        for (const auto& a : AFPrt)
+                        {
+                            if (objaddr == a.Objaddr)
+                            {
+                                isDuplicate = true;
+                                break;
+                            }
+                        }
+                        if (isDuplicate) continue;
+
+                        // 检查是否已在现有数组中存在
+                        bool alreadyInArray = false;
+                        for (const auto& addr : ValidArrayAddrs)
+                        {
+                            if (actorArray == addr)
+                            {
+                                alreadyInArray = true;
+                                break;
+                            }
+                        }
+
+                        if (!alreadyInArray)
+                        {
+                            int id = mem::ReadEx<int>(objaddr + Off.FName);
+                            std::string name = GetFname(id);
+                            GActor actor(objaddr, id);
+                            actor.ClassName = name;
+
+                            if (actor.IsAActor())
+                            {
+                                validCount++;
+                            }
+                        }
+                    }
+
+                    if (validCount > 0)
+                    {
+                        bool exists = false;
+                        for (const auto& addr : ValidArrayAddrs)
+                        {
+                            if (actorArray == addr)
+                            {
+                                exists = true;
+                                break;
+                            }
+                        }
+
+                        if (!exists)
+                        {
+                            ValidArrayAddrs.push_back(actorArray);
+                            ValidArrayCounts.push_back(actorCount);
+                            //printf("   [ULevel %d] 新增有效对象: %d | Addr: %p\n", i, validCount, actorArray);
+                        }
+                    }
+                }
+                //printf("[ULevel Update] 更新完成，当前缓存数组数量: %zu\n", ValidArrayAddrs.size());
+                上次更新时间 = 当前时间;
+            }
+        }
+        else if (上次需要融合)
+        {
+            ValidArrayAddrs.clear();
+            ValidArrayCounts.clear();
+            //printf("[ULevel] 停止融合，清空缓存数组\n");
+        }
+
+        上次需要融合 = 当前需要融合;
+    }
+
+}
+
+
+void Character::Update()
+{
+    if (this->Objaddr == GData::APawn) {
+        bisMy = true;
+    }
+       
+    HealthComp = mem::ReadEx<uintptr_t>(this->Objaddr + Off.HealthComp);
+    GPAttributeSetHealth = mem::ReadEx<uintptr_t>(HealthComp + Off.GPAttributeSetHealth);
+    IsAlive = mem::ReadEx<float>(GPAttributeSetHealth + Off.IsAlive);
+    //printf("111");
+    if (IsAlive == 2)
+        this->Objaddr = 0;
+
+    if (this->Objaddr)
+    {
+        APlayerState = mem::ReadEx<uintptr_t>(this->Objaddr + Off.APlayerState);
+        if (mem::IsValidPointer(APlayerState))
+        {
+            bIsAI = false;
+        }
+        else
+        {
+            bIsAI = true;
+        }
+        //判断是否人机进行细分读取，减少一丢丢读取
+        if (!bIsAI)
+        {
+            APlayerState = mem::ReadEx<uintptr_t>(this->Objaddr + Off.APlayerState);
+            bFinishGame = mem::ReadEx<bool>(APlayerState + Off.bFinishGame);
+            if (bFinishGame)
+                this->Objaddr = 0;
+
+            TeamId = mem::ReadEx<DWORD32>(APlayerState + Off.TeamId);
+            camp = mem::ReadEx<DWORD32>(APlayerState + Off.camp);
+            
+            if (开关.大战场)
+            {
+                TeamId = camp;
+
+                if (TeamId == GData::LPlayere.TeamId)
+                    this->Objaddr = 0;
+            }
+            else
+            {
+                if (TeamId == GData::LPlayere.TeamId)
+                    BisMyTeam = true;
+            }
+            
+            HeroID = mem::ReadEx<int>(APlayerState + Off.HeroID);
+            GetPlayerName();
+            BlackBoard = mem::ReadEx<uintptr_t>(this->Objaddr + Off.BlackBoard);
+        }
+        else
+        {
+            AICharacterTags = mem::ReadEx<uint64_t>(this->Objaddr + Off.AICharacterTags);
+            AITags = mem::ReadEx<uint8_t>(AICharacterTags);
+            PlayerNamePrivate = GetAIName(AITags);
+        }
+
+        //printf("%p %d\n", mem::ReadEx<int>(mem::ReadEx<uintptr_t>(this->Objaddr + 0x29E8)+0x2a8), mem::ReadEx<int>(mem::ReadEx<uintptr_t>(this->Objaddr + 0x29E8)+ 0x2b0));
+
+        RootComponent = mem::ReadEx<uintptr_t>(this->Objaddr + Off.RootComponent);
+        USkeletalMeshComponent = mem::ReadEx<uintptr_t>(this->Objaddr + Off.USkeletalMeshComponent);
+        cotne = mem::ReadEx<int>(USkeletalMeshComponent + Off.BoneArray + 0x8);
+        CharacterEquip = mem::ReadEx<uintptr_t>(this->Objaddr + Off.CharacterEquip);
+        EquipedArmorInfoArray = mem::ReadEx<uintptr_t>(CharacterEquip + Off.EquipedArmorInfoArray);
+        EquipTarryLevel[0] = getArmorLevel(mem::ReadEx<uint64_t>(EquipedArmorInfoArray + 0x30));
+        EquipTarryLevel[1] = getHelmetLevel(mem::ReadEx<uint64_t>(EquipedArmorInfoArray + 0xF0));
+        ArmorHP[0] = mem::ReadEx<float>(EquipedArmorInfoArray + 0x30 + 0x18);
+        ArmorHP[1] = mem::ReadEx<float>(EquipedArmorInfoArray + 0xF0 + 0x18);
+        CharacterMovement = mem::ReadEx<uintptr_t>(this->Objaddr + Off.CharacterMovement);
+        MaxHealth = mem::ReadEx<float>(GPAttributeSetHealth + Off.MaxHealth);
+    }
+
+}
+
+void Character::Scatter_Prepare(VMMDLL_SCATTER_HANDLE Handle)
+{
+    mem::scatterPrep(Handle, USkeletalMeshComponent + Off.FActor, sizeof(FTransform));
+
+    if (!bIsAI) {
+        mem::scatterPrep(Handle, RootComponent + Off.RelativeRotation + 0x4, sizeof(float));//Yaw
+    }
+    mem::scatterPrep(Handle, GPAttributeSetHealth + Off.Health, sizeof(float));//curhp
+
+    if (!BisMyTeam)
+    {
+        mem::scatterPrep(Handle, CharacterMovement + Off.Velocity, sizeof(FVector));//Velocity
+        mem::scatterPrep(Handle, GPAttributeSetHealth + Off.ImpendingDeathHealth, sizeof(float));//DeathHealth
+        mem::scatterPrep(Handle, GPAttributeSetHealth + Off.IsAlive, sizeof(float));//IsAlive
+        mem::scatterPrep(Handle, USkeletalMeshComponent + Off.BoneArray, sizeof(uintptr_t));//骨骼数组
+        mem::scatterPrep(Handle, USkeletalMeshComponent + Off.BoneArray + 0x10, sizeof(uintptr_t));
+
+        mem::scatterPrep(Handle, USkeletalMeshComponent + Off.LastRenderTimeOnScreen, sizeof(float));
+        mem::scatterPrep(Handle, USkeletalMeshComponent + Off.LastSubmitTime, sizeof(float));
+        if (!bIsAI)
+        {
+            mem::scatterPrep(Handle, BlackBoard + Off.CurrentWeapon, sizeof(uintptr_t));
+        }
+    }
+    
+}
+
+float Character::GetBulletSpeed() {
+    uintptr_t UWeaponDataComponentFiring = mem::ReadEx<uintptr_t>(CurrentWeapon + Off.UWeaponDataComponentFiring);
+    uintptr_t UGPWeaponFireRecoilBase = mem::ReadEx<uintptr_t>(UWeaponDataComponentFiring + Off.UGPWeaponFireRecoilBase);
+    uintptr_t UGPWeaponFuncComponentFiring = mem::ReadEx<uintptr_t>(UGPWeaponFireRecoilBase + Off.UGPWeaponFuncComponentFiring);
+    uintptr_t UGPWeaponFireModeBase = mem::ReadEx<uintptr_t>(UGPWeaponFuncComponentFiring + Off.UGPWeaponFireModeBase);
+    uintptr_t UGPWeaponFireModeParamsBase = mem::ReadEx<uintptr_t>(UGPWeaponFireModeBase + Off.UGPWeaponFireModeParamsBase);
+
+    uintptr_t tempaddr = mem::ReadEx<uintptr_t>(CurrentWeapon + Off.FiringAnimOff);
+
+    if (mem::IsValidPointer(tempaddr))
+    {
+        int tempacon = mem::ReadEx<int>(CurrentWeapon + Off.FiringAnimOff + 0x8);
+        if (tempacon > 0 && tempacon < 300)
+        {
+            for (int i = 0; i < tempacon; i++)
+            {
+                uint64_t add = mem::ReadEx<uintptr_t>(tempaddr + i * 0x10);
+                int id = mem::ReadEx<int>(add + Off.FName);
+                if (GetFname(id) == "WeaponFuncComponentFiringAnim")
+                {
+                    FireRecoil = add + Off.FireRecoil;
+                    //printf("%p\n", FireRecoil);
+                }
+            }
+        }
+    }
+    return mem::ReadEx<float>(UGPWeaponFireModeParamsBase + Off.BulletBaseParam);
+}
+
+void Character::Bone_Prepare(VMMDLL_SCATTER_HANDLE Handle) {
+    if (!bIsAI && !BisMyTeam)
+    {
+        mem::scatterPrep(Handle, CurrentWeapon + Off.WeaponID, sizeof(uint64_t));//武器id
+    }
+
+    if (!BisMyTeam)
+    {
+        for (size_t i = 0; i < BoneID.size(); i++)
+        {
+            mem::scatterPrep(Handle, BoneArray + BoneID[i] * 0x30, sizeof(FTransform));
+        }
+    }
+}
+
+
+FVector Character::GetVelocity(FVector Pos, FVector Location, FLOAT BulletSpeed) {
+    FLOAT FlyTime = Pos.Distance(Location) / BulletSpeed;
+    FVector Vel = {
+        Pos.X + Velocity.X * FlyTime,
+        Pos.Y + Velocity.Y * FlyTime,
+        Pos.Z + (Velocity.Z * FlyTime) + (230.f * FlyTime * FlyTime)
+    };
+    return Vel;
+}
+
+void Character::GetPlayerName()
+{
+    wchar_t Name[18] = { '\0' };
+    uintptr_t addr = mem::ReadEx<uintptr_t>(APlayerState + Off.PlayerNamePrivate);
+    mem::Readdata(addr, &Name, sizeof(Name));
+    PlayerNamePrivate = WstringToUTF8(Name);
+}
+
+std::string Character::GetAIName(uint8_t id)
+{
+    if (EAICharacterTag.find(id) != EAICharacterTag.end()) {
+        return EAICharacterTag[id];
+    }
+    else {
+        return "AI";
+    }
+}
+
+void Pickup::UpPickupData()
+{
+    FDFMCommonItemRow = mem::ReadEx<uintptr_t>(Objaddr + Off.FDFMCommonItemRow);//struct AInventoryPickup : APickupBase  char pad_CF*[0x10];
+    RelativeLocation = mem::ReadEx<FVector>(mem::ReadEx<uintptr_t>(Objaddr + Off.RootComponent) + Off.RelativeLocation);
+}
+
+void Pickup::UpItemRow(uint64_t FDFMCommonItemRow)
+{
+    ItemID = GetFname(mem::ReadEx<int>(FDFMCommonItemRow + 0x10));
+    if (ItemID != "None" && ItemID.length() <= 15)
+    {
+        Item RET = GetItemData(ItemID, ItemMap);
+        Quality = RET.Quality;
+        Image = RET.ItemImage;
+        Name = RET.ItemName;
+        InitialGuidePrice = mem::ReadEx<DWORD>(FDFMCommonItemRow + Off.InitialGuidePrice);
+        if (Name == u8"未录入")
+        {
+            Quality = mem::ReadEx<DWORD>(FDFMCommonItemRow + Off.Quality);
+            Name += ItemID;
+        }
+
+
+        //if (Image == NULL) // 如果图片为空
+        //{
+        //    // 1. 定义图片存储路径（程序目录下的NewImage文件夹）
+        //    std::string folderPath = "NewImage";
+
+        //    // 2. 检查文件夹是否存在，不存在则创建
+        //    if (!std::filesystem::exists(folderPath))
+        //    {
+        //        std::filesystem::create_directory(folderPath);
+        //    }
+        //    // 3. 构造完整图片路径（如：NewImage/12345.png）
+        //    std::string imagePath = folderPath + "/" + "A" + ItemID + ".png";
+
+        //    // 4. 如果图片不存在本地
+        //    if (!std::filesystem::exists(imagePath))
+        //    {
+        //        // 构造QQ服务器图片URL
+        //        std::string url = "https://playerhub.df.qq.com/playerhub/60004/object/p_" + ItemID + ".png";
+
+        //        // 使用WinINet下载图片
+        //        HINTERNET hInternet = InternetOpenA("DF_Image_Downloader", INTERNET_OPEN_TYPE_DIRECT, NULL, NULL, 0);
+        //        if (hInternet)
+        //        {
+        //            HINTERNET hUrl = InternetOpenUrlA(hInternet, url.c_str(), NULL, 0, INTERNET_FLAG_RELOAD, 0);
+        //            if (hUrl)
+        //            {
+        //                // 创建本地图片文件
+        //                HANDLE hFile = CreateFileA(imagePath.c_str(), GENERIC_WRITE, 0, NULL, CREATE_ALWAYS, FILE_ATTRIBUTE_NORMAL, NULL);
+        //                if (hFile != INVALID_HANDLE_VALUE)
+        //                {
+        //                    BYTE buffer[1024];
+        //                    DWORD bytesRead;
+
+        //                    // 从网络读取数据并写入文件
+        //                    while (InternetReadFile(hUrl, buffer, sizeof(buffer), &bytesRead) && bytesRead > 0)
+        //                    {
+        //                        DWORD bytesWritten;
+        //                        WriteFile(hFile, buffer, bytesRead, &bytesWritten, NULL);
+        //                    }
+        //                    CloseHandle(hFile);
+        //                    std::cout << "下载成功: " << ItemID << ".png" << std::endl;
+        //                }
+        //                InternetCloseHandle(hUrl);
+        //            }
+        //            InternetCloseHandle(hInternet);
+        //        }
+        //    }
+        //}
+
+    }
+    else {
+        this->Objaddr = 0;
+    }
+}
+
+void Box::UpBoxData() {
+    RelativeLocation = mem::ReadEx<FVector>(mem::ReadEx<uintptr_t>(Objaddr + Off.RootComponent) + Off.RelativeLocation);
+}
+
+void Character::Scatter_Read(VMMDLL_SCATTER_HANDLE Handle)
+{
+    DWORD bytesRead = 0;
+    mem::scatterRead(Handle, USkeletalMeshComponent + Off.FActor, sizeof(FTransform), (PBYTE)&FActor, &bytesRead);
+
+    if (!bIsAI) {
+        mem::scatterRead(Handle, RootComponent + Off.RelativeRotation + 0x4, sizeof(float), (PBYTE)&RotationYaw, &bytesRead);
+    }
+    mem::scatterRead(Handle, GPAttributeSetHealth + Off.Health, sizeof(FLOAT), (PBYTE)&CurHealth, &bytesRead);
+
+    if (!BisMyTeam)
+    {
+        mem::scatterRead(Handle, CharacterMovement + Off.Velocity, sizeof(FVector), (PBYTE)&Velocity, &bytesRead);
+        mem::scatterRead(Handle, GPAttributeSetHealth + Off.ImpendingDeathHealth, sizeof(FLOAT), (PBYTE)&DeathHealth, &bytesRead);
+        mem::scatterRead(Handle, GPAttributeSetHealth + Off.IsAlive, sizeof(FLOAT), (PBYTE)&IsAlive, &bytesRead);
+
+        mem::scatterRead(Handle, USkeletalMeshComponent + Off.BoneArray, sizeof(uintptr_t), (PBYTE)&BoneArray, &bytesRead);
+        mem::scatterRead(Handle, USkeletalMeshComponent + Off.BoneArray + 0x10, sizeof(uintptr_t), (PBYTE)&BoneArrayB, &bytesRead);
+        mem::scatterRead(Handle, USkeletalMeshComponent + Off.LastRenderTimeOnScreen, sizeof(float), (PBYTE)&LastRenderTimeOnScreen, &bytesRead);
+        mem::scatterRead(Handle, USkeletalMeshComponent + Off.LastSubmitTime, sizeof(float), (PBYTE)&LastSubmitTime, &bytesRead);
+        if (!bIsAI)
+        {
+            mem::scatterRead(Handle, BlackBoard + Off.CurrentWeapon, sizeof(uintptr_t), (PBYTE)&CurrentWeapon, &bytesRead);
+        }
+        BoneArray = BoneArray != 0 ? BoneArray : BoneArrayB;
+    }
+    //这里开始每个对象的二次分散设置
+}
+
+void Character::Bone_Read(VMMDLL_SCATTER_HANDLE Handle) {
+    DWORD bytesRead = 0;
+
+    if (!bIsAI && !BisMyTeam)
+    {
+        mem::scatterRead(Handle, CurrentWeapon + Off.WeaponID, sizeof(uint64_t), (PBYTE)&WeaponID, &bytesRead);
+    }
+
+    FMatrix Actor = FActor.ToMatrixWithScale();
+
+    if (!BisMyTeam)
+    {
+        for (size_t i = 0; i < BoneID.size(); i++)
+        {
+            FTransform bone;
+            mem::scatterRead(Handle, BoneArray + BoneID[i] * 0x30, sizeof(FTransform), (PBYTE)&bone, &bytesRead);
+            FMatrix boneMatrix = bone.ToMatrixWithScale();
+            BonePos[i] = bone.MarixToVector(boneMatrix.MatrixMulti(Actor));
+        }
+    }
+}

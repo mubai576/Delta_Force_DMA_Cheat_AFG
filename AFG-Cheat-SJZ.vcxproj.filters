@@ -1,0 +1,278 @@
+﻿<?xml version="1.0" encoding="utf-8"?>
+<Project ToolsVersion="4.0" xmlns="http://schemas.microsoft.com/developer/msbuild/2003">
+  <ItemGroup>
+    <Filter Include="源文件">
+      <UniqueIdentifier>{4FC737F1-C7A5-4376-A066-2A32D752A2FF}</UniqueIdentifier>
+      <Extensions>cpp;c;cc;cxx;c++;cppm;ixx;def;odl;idl;hpj;bat;asm;asmx</Extensions>
+    </Filter>
+    <Filter Include="资源文件">
+      <UniqueIdentifier>{67DA6AB6-F800-4c08-8B7A-83BB121AAD01}</UniqueIdentifier>
+      <Extensions>rc;ico;cur;bmp;dlg;rc2;rct;bin;rgs;gif;jpg;jpeg;jpe;resx;tiff;tif;png;wav;mfcribbon-ms</Extensions>
+    </Filter>
+    <Filter Include="Draw">
+      <UniqueIdentifier>{80ea3257-969e-47cb-93f3-3c3161343f44}</UniqueIdentifier>
+    </Filter>
+    <Filter Include="Function">
+      <UniqueIdentifier>{25db55f5-8067-4815-a6ab-257492735a55}</UniqueIdentifier>
+    </Filter>
+    <Filter Include="Imgui">
+      <UniqueIdentifier>{715285c0-6a2e-4f0a-8d47-38bd89c4385d}</UniqueIdentifier>
+    </Filter>
+    <Filter Include="ImguiBase">
+      <UniqueIdentifier>{318e2d7b-9343-4076-bde2-cc4d7afef6a7}</UniqueIdentifier>
+    </Filter>
+    <Filter Include="KmBox">
+      <UniqueIdentifier>{f0d970fd-885a-4eb1-8ca9-18e65ef47e19}</UniqueIdentifier>
+    </Filter>
+    <Filter Include="Memory">
+      <UniqueIdentifier>{b04cb143-5e77-4624-874a-54acec812b58}</UniqueIdentifier>
+    </Filter>
+    <Filter Include="Menu">
+      <UniqueIdentifier>{870e86e3-66d7-4e9e-a280-d4265ed69996}</UniqueIdentifier>
+    </Filter>
+    <Filter Include="Read">
+      <UniqueIdentifier>{8cfa41e5-bcee-4d18-988d-70bf0d15b1a1}</UniqueIdentifier>
+    </Filter>
+    <Filter Include="UE4Math">
+      <UniqueIdentifier>{ba9ac72c-6112-4614-a385-58436706c78a}</UniqueIdentifier>
+    </Filter>
+    <Filter Include="KmBox\Net">
+      <UniqueIdentifier>{a7ac8540-d584-48a5-a4a9-18614f7a6ae2}</UniqueIdentifier>
+    </Filter>
+    <Filter Include="KmBox\Bpro">
+      <UniqueIdentifier>{4b805fc6-d692-4878-a8d3-34bb194b5341}</UniqueIdentifier>
+    </Filter>
+    <Filter Include="Update">
+      <UniqueIdentifier>{dfbf8c73-2736-4180-9fb0-7b8400ddf3ce}</UniqueIdentifier>
+    </Filter>
+    <Filter Include="AimBot">
+      <UniqueIdentifier>{719c4b6d-967c-40a4-8c85-81b185f59890}</UniqueIdentifier>
+    </Filter>
+    <Filter Include="RTModel">
+      <UniqueIdentifier>{73d9e1d9-ac5a-4c60-ba4b-a08e137c5cf7}</UniqueIdentifier>
+    </Filter>
+    <Filter Include="Radar">
+      <UniqueIdentifier>{0411b96a-7f14-4063-a8bc-5a0a15805688}</UniqueIdentifier>
+    </Filter>
+  </ItemGroup>
+  <ItemGroup>
+    <ClCompile Include="main.cpp">
+      <Filter>源文件</Filter>
+    </ClCompile>
+    <ClCompile Include="UE4Math\quat.cpp">
+      <Filter>UE4Math</Filter>
+    </ClCompile>
+    <ClCompile Include="UE4Math\rotator.cpp">
+      <Filter>UE4Math</Filter>
+    </ClCompile>
+    <ClCompile Include="UE4Math\transform.cpp">
+      <Filter>UE4Math</Filter>
+    </ClCompile>
+    <ClCompile Include="UE4Math\vector.cpp">
+      <Filter>UE4Math</Filter>
+    </ClCompile>
+    <ClCompile Include="UE4Math\matrix.cpp">
+      <Filter>UE4Math</Filter>
+    </ClCompile>
+    <ClCompile Include="Memory\Mem.cpp">
+      <Filter>Memory</Filter>
+    </ClCompile>
+    <ClCompile Include="Memory\pch.cpp">
+      <Filter>Memory</Filter>
+    </ClCompile>
+    <ClCompile Include="KmBox\Net\kmboxNet.cpp">
+      <Filter>KmBox\Net</Filter>
+    </ClCompile>
+    <ClCompile Include="KmBox\Bpro\KmBox.cpp">
+      <Filter>KmBox\Bpro</Filter>
+    </ClCompile>
+    <ClCompile Include="Imgui\IMGUI\imgui_freetype.cpp">
+      <Filter>Imgui</Filter>
+    </ClCompile>
+    <ClCompile Include="Imgui\IMGUI\imgui_knobs.cpp">
+      <Filter>Imgui</Filter>
+    </ClCompile>
+    <ClCompile Include="Imgui\IMGUI\imgui_tables.cpp">
+      <Filter>Imgui</Filter>
+    </ClCompile>
+    <ClCompile Include="Imgui\IMGUI\imgui_widgets.cpp">
+      <Filter>Imgui</Filter>
+    </ClCompile>
+    <ClCompile Include="Imgui\IMGUI\esp_preview.cpp">
+      <Filter>Imgui</Filter>
+    </ClCompile>
+    <ClCompile Include="Imgui\IMGUI\imgui.cpp">
+      <Filter>Imgui</Filter>
+    </ClCompile>
+    <ClCompile Include="Imgui\IMGUI\imgui_draw.cpp">
+      <Filter>Imgui</Filter>
+    </ClCompile>
+    <ClCompile Include="ImguiBase\imguibase.cpp">
+      <Filter>ImguiBase</Filter>
+    </ClCompile>
+    <ClCompile Include="Imgui\IMGUI\imgui_impl_win32.cpp">
+      <Filter>Imgui</Filter>
+    </ClCompile>
+    <ClCompile Include="Imgui\IMGUI\imgui_impl_dx11.cpp">
+      <Filter>Imgui</Filter>
+    </ClCompile>
+    <ClCompile Include="Menu\Menu.cpp">
+      <Filter>Menu</Filter>
+    </ClCompile>
+    <ClCompile Include="Function\Function.cpp">
+      <Filter>Function</Filter>
+    </ClCompile>
+    <ClCompile Include="Draw\Draw.cpp">
+      <Filter>Draw</Filter>
+    </ClCompile>
+    <ClCompile Include="Read\Read.cpp">
+      <Filter>Read</Filter>
+    </ClCompile>
+    <ClCompile Include="Update\Update.cpp">
+      <Filter>Update</Filter>
+    </ClCompile>
+    <ClCompile Include="AimBot\AimBot.cpp">
+      <Filter>AimBot</Filter>
+    </ClCompile>
+    <ClCompile Include="RTModel\RTModel.cpp">
+      <Filter>RTModel</Filter>
+    </ClCompile>
+    <ClCompile Include="Radar\Radar.cpp">
+      <Filter>Radar</Filter>
+    </ClCompile>
+    <ClCompile Include="Memory\MemIO.cpp">
+      <Filter>Memory</Filter>
+    </ClCompile>
+  </ItemGroup>
+  <ItemGroup>
+    <ClInclude Include="main.h">
+      <Filter>源文件</Filter>
+    </ClInclude>
+    <ClInclude Include="UE4Math\quat.h">
+      <Filter>UE4Math</Filter>
+    </ClInclude>
+    <ClInclude Include="UE4Math\rotator.h">
+      <Filter>UE4Math</Filter>
+    </ClInclude>
+    <ClInclude Include="UE4Math\transform.h">
+      <Filter>UE4Math</Filter>
+    </ClInclude>
+    <ClInclude Include="UE4Math\ue4math.h">
+      <Filter>UE4Math</Filter>
+    </ClInclude>
+    <ClInclude Include="UE4Math\vector.h">
+      <Filter>UE4Math</Filter>
+    </ClInclude>
+    <ClInclude Include="UE4Math\matrix.h">
+      <Filter>UE4Math</Filter>
+    </ClInclude>
+    <ClInclude Include="Memory\Mem.h">
+      <Filter>Memory</Filter>
+    </ClInclude>
+    <ClInclude Include="Memory\pch.h">
+      <Filter>Memory</Filter>
+    </ClInclude>
+    <ClInclude Include="Memory\framework.h">
+      <Filter>Memory</Filter>
+    </ClInclude>
+    <ClInclude Include="KmBox\Net\HidTable.h">
+      <Filter>KmBox\Net</Filter>
+    </ClInclude>
+    <ClInclude Include="KmBox\Net\kmboxNet.h">
+      <Filter>KmBox\Net</Filter>
+    </ClInclude>
+    <ClInclude Include="KmBox\Bpro\COM.h">
+      <Filter>KmBox\Bpro</Filter>
+    </ClInclude>
+    <ClInclude Include="KmBox\Bpro\KmBox.h">
+      <Filter>KmBox\Bpro</Filter>
+    </ClInclude>
+    <ClInclude Include="Imgui\IMGUI\imgui_freetype.h">
+      <Filter>Imgui</Filter>
+    </ClInclude>
+    <ClInclude Include="Imgui\IMGUI\imgui_internal.h">
+      <Filter>Imgui</Filter>
+    </ClInclude>
+    <ClInclude Include="Imgui\IMGUI\imgui_knobs.h">
+      <Filter>Imgui</Filter>
+    </ClInclude>
+    <ClInclude Include="Imgui\IMGUI\imgui_settings.h">
+      <Filter>Imgui</Filter>
+    </ClInclude>
+    <ClInclude Include="Imgui\IMGUI\imstb_rectpack.h">
+      <Filter>Imgui</Filter>
+    </ClInclude>
+    <ClInclude Include="Imgui\IMGUI\imstb_textedit.h">
+      <Filter>Imgui</Filter>
+    </ClInclude>
+    <ClInclude Include="Imgui\IMGUI\imstb_truetype.h">
+      <Filter>Imgui</Filter>
+    </ClInclude>
+    <ClInclude Include="Imgui\IMGUI\notify.h">
+      <Filter>Imgui</Filter>
+    </ClInclude>
+    <ClInclude Include="Imgui\IMGUI\texture.h">
+      <Filter>Imgui</Filter>
+    </ClInclude>
+    <ClInclude Include="Imgui\IMGUI\esp_preview.h">
+      <Filter>Imgui</Filter>
+    </ClInclude>
+    <ClInclude Include="Imgui\IMGUI\font.h">
+      <Filter>Imgui</Filter>
+    </ClInclude>
+    <ClInclude Include="Imgui\IMGUI\imconfig.h">
+      <Filter>Imgui</Filter>
+    </ClInclude>
+    <ClInclude Include="Imgui\IMGUI\imgui.h">
+      <Filter>Imgui</Filter>
+    </ClInclude>
+    <ClInclude Include="Imgui\IMGUI\imgui_elements.h">
+      <Filter>Imgui</Filter>
+    </ClInclude>
+    <ClInclude Include="ImguiBase\imguibase.h">
+      <Filter>ImguiBase</Filter>
+    </ClInclude>
+    <ClInclude Include="struct.h">
+      <Filter>源文件</Filter>
+    </ClInclude>
+    <ClInclude Include="Imgui\IMGUI\imgui_impl_dx11.h">
+      <Filter>Imgui</Filter>
+    </ClInclude>
+    <ClInclude Include="Imgui\IMGUI\imgui_impl_win32.h">
+      <Filter>Imgui</Filter>
+    </ClInclude>
+    <ClInclude Include="Menu\Menu.h">
+      <Filter>Menu</Filter>
+    </ClInclude>
+    <ClInclude Include="Function\Function.h">
+      <Filter>Function</Filter>
+    </ClInclude>
+    <ClInclude Include="Draw\Draw.h">
+      <Filter>Draw</Filter>
+    </ClInclude>
+    <ClInclude Include="Read\Read.h">
+      <Filter>Read</Filter>
+    </ClInclude>
+    <ClInclude Include="Update\Update.h">
+      <Filter>Update</Filter>
+    </ClInclude>
+    <ClInclude Include="AimBot\AimBot.h">
+      <Filter>AimBot</Filter>
+    </ClInclude>
+    <ClInclude Include="RTModel\RTModel.h">
+      <Filter>RTModel</Filter>
+    </ClInclude>
+    <ClInclude Include="Radar\Radar.h">
+      <Filter>Radar</Filter>
+    </ClInclude>
+    <ClInclude Include="Imgui\IMGUI\stb_image_write.h">
+      <Filter>Imgui</Filter>
+    </ClInclude>
+    <ClInclude Include="Imgui\IMGUI\stb_image.h">
+      <Filter>Imgui</Filter>
+    </ClInclude>
+    <ClInclude Include="Memory\MemIO.h">
+      <Filter>Memory</Filter>
+    </ClInclude>
+  </ItemGroup>
+</Project>
