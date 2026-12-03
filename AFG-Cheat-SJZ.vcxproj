@@ -71,8 +71,8 @@
   </ImportGroup>
   <PropertyGroup Label="UserMacros" />
   <PropertyGroup Condition="'$(Configuration)|$(Platform)'=='Release|x64'">
-    <IncludePath>C:\Program Files (x86)\Microsoft DirectX SDK (June 2010)\Include;C:\Program Files (x86)\Microsoft Visual Studio\freetype\include;Radar;$(IncludePath)</IncludePath>
-    <LibraryPath>C:\Program Files (x86)\Microsoft DirectX SDK (June 2010)\Lib\x64;C:\Program Files (x86)\Microsoft Visual Studio\freetype\win64;$(LibraryPath)</LibraryPath>
+    <IncludePath>$(SolutionDir)..\deps\vcpkg\installed\x64-windows\include;C:\Program Files (x86)\Microsoft DirectX SDK (June 2010)\Include;C:\Program Files (x86)\Microsoft Visual Studio\freetype\include;Radar;$(IncludePath)</IncludePath>
+    <LibraryPath>$(SolutionDir)..\deps\vcpkg\installed\x64-windows\lib;C:\Program Files (x86)\Microsoft DirectX SDK (June 2010)\Lib\x64;C:\Program Files (x86)\Microsoft Visual Studio\freetype\win64;$(LibraryPath)</LibraryPath>
   </PropertyGroup>
   <ItemDefinitionGroup Condition="'$(Configuration)|$(Platform)'=='Debug|Win32'">
     <ClCompile>
@@ -135,7 +135,7 @@
       <OptimizeReferences>true</OptimizeReferences>
       <GenerateDebugInformation>true</GenerateDebugInformation>
       <AdditionalLibraryDirectories>Physx 4.1\lib\relsase;Imgui\libs\freetype\win64;Memory\libs;%(AdditionalLibraryDirectories)</AdditionalLibraryDirectories>
-      <AdditionalDependencies>d3d11.lib;d3dcompiler.lib;dxgi.lib;freetype.lib;DbgHelp.lib;wldap32.lib;Crypt32.lib;SetupAPI.lib;ws2_32.lib;leechcore.lib;vmm.lib;PhysX_64.lib;PhysXCommon_64.lib;PhysXFoundation_64.lib;PhysXCooking_64.lib;PhysXExtensions_static_64.lib;%(AdditionalDependencies)</AdditionalDependencies>
+      <AdditionalDependencies>d3d11.lib;d3dcompiler.lib;dxgi.lib;freetype.lib;DbgHelp.lib;wldap32.lib;Crypt32.lib;SetupAPI.lib;ws2_32.lib;leechcore.lib;vmm.lib;PhysX_64.lib;PhysXCommon_64.lib;PhysXFoundation_64.lib;PhysXCooking_64.lib;PhysXExtensions_static_64.lib;qrencode.lib;libz.lib;%(AdditionalDependencies)</AdditionalDependencies>
     </Link>
   </ItemDefinitionGroup>
   <ItemGroup>
@@ -161,6 +161,7 @@
     <ClCompile Include="Menu\Menu.cpp" />
     <ClCompile Include="Radar\Radar.cpp" />
     <ClCompile Include="Read\Read.cpp" />
+    <ClCompile Include="Read\Coordinates.cpp" />
     <ClCompile Include="RTModel\RTModel.cpp" />
     <ClCompile Include="UE4Math\matrix.cpp" />
     <ClCompile Include="UE4Math\quat.cpp" />
@@ -199,11 +200,21 @@
     <ClInclude Include="main.h" />
     <ClInclude Include="Memory\framework.h" />
     <ClInclude Include="Memory\Mem.h" />
+    <ClInclude Include="Memory\ExactReader.hpp" />
+    <ClInclude Include="Function\NamePool.hpp" />
     <ClInclude Include="Memory\MemIO.h" />
     <ClInclude Include="Memory\pch.h" />
     <ClInclude Include="Menu\Menu.h" />
     <ClInclude Include="Radar\Radar.h" />
     <ClInclude Include="Read\Read.h" />
+    <ClInclude Include="Read\Coordinates.h" />
+    <ClInclude Include="Read\CoordinateReader.hpp" />
+    <ClInclude Include="Read\Coord1203\coord_core.hpp" />
+    <ClInclude Include="Read\Coord1203\coord_key.hpp" />
+    <ClInclude Include="Read\Coord1203\coord_offsets.hpp" />
+    <ClInclude Include="Read\Coord1203\coord_backend.hpp" />
+    <ClInclude Include="Read\Coord1203\coord_decoder.hpp" />
+    <ClInclude Include="Read\Coord1203\coord_types.hpp" />
     <ClInclude Include="RTModel\RTModel.h" />
     <ClInclude Include="struct.h" />
     <ClInclude Include="UE4Math\matrix.h" />

@@ -1,0 +1,84 @@
+#pragma once
+#include "Coord1203/coord_decoder.hpp"
+
+namespace game_coordinates {
+// Layout shared by the 2026-12-03 reference traverser and the DMA adapter.
+constexpr dfcoord::Address RootPointerMask = 0xFFFFFFFFFFULL;
+constexpr dfcoord::Address ActorRootOffset = 0x180;
+constexpr dfcoord::Address ActorNameOffset = 0x1C;
+constexpr dfcoord::Address LevelActorsOffset = 0x98;
+constexpr dfcoord::Address LevelActorCountOffset = 0xA0;
+constexpr dfcoord::Address PositionOffset = 0x220;
+constexpr dfcoord::Address HandlerOffset = 0x240;
+
+class PositionReader {
+    dfcoord::Reader read_;
+    dfcoord::Address base_;
+    coord_new::ExternalSnapshotDecoder snapshot_;
+    bool version_verified_ = false;
+
+    template<class T> bool Read(dfcoord::Address a, T& value) const {
+        return read_(a, &value, sizeof(value));
+    }
+    bool VerifyVersion() {
+        if (version_verified_) return true;
+        std::uint16_t mz=0, machine=0;
+        std::uint32_t pe=0;
+        std::int32_t nt=0;
+        const std::array<std::uint8_t,11> signature{
+            0x40,0x53,0x48,0x83,0xEC,0x30,0x44,0x0F,0xB6,0x4A,0x03};
+        std::array<std::uint8_t,11> code{};
+        std::array<std::uint8_t,4> accessor_code{};
+        dfcoord::Address accessor=0;
+        version_verified_ = coord_new::Ptr(base_) && Read(base_,mz) && mz==0x5A4D &&
+            Read(base_+0x3C,nt) && nt>=0x40 && nt<0x100000 &&
+            Read(base_+nt,pe) && pe==0x4550 && Read(base_+nt+4,machine) && machine==0x8664 &&
+            read_(base_+coord_current::DispatcherRva,code.data(),code.size()) && code==signature &&
+            Read(base_+coord_current::SnapshotAccessorSlotRva,accessor) &&
+            accessor==base_+coord_current::SnapshotAccessorRva &&
+            read_(accessor,accessor_code.data(),accessor_code.size()) &&
+            accessor_code==std::array<std::uint8_t,4>{0x48,0x8B,0x01,0xC3};
+        return version_verified_;
+    }
+public:
+    PositionReader(dfcoord::Reader read, dfcoord::Address base)
+        : read_(std::move(read)), base_(base), snapshot_(read_,base) {}
+
+    coord_new::Result Decode(dfcoord::Address component) {
+        coord_new::Result result;
+        if (!coord_new::Ptr(component) || (component&7) ||
+            component>0x7FFFFFFFFFFFULL-HandlerOffset-4) {
+            result.reason="invalid component"; return result;
+        }
+        std::array<std::uint8_t,4> before{},after{};
+        if (!read_(component+HandlerOffset,before.data(),before.size())) {
+            result.reason="handler unreadable"; return result;
+        }
+        const unsigned tag=before[0]|(unsigned(before[1])<<8);
+        if (before[2] && tag!=0xFFFF) {
+            if (!VerifyVersion()) { result.reason="version_mismatch"; return result; }
+            // The reference CLI may spend 2.5 seconds on ONE component. Keep
+            // the render collection loop bounded and retry on the next update.
+            snapshot_.ResetKeySamples();
+            result=snapshot_.Decode(component,4);
+            if (!result.ok) result=coord_new::DecodeCurrentValue(read_,base_,component);
+            if (!result.ok) return result;
+        } else {
+            if (!read_(component+PositionOffset,result.value.bytes.data(),16)) {
+                result.reason="plaintext position unreadable"; return result;
+            }
+            result.ok=true; result.reason="plaintext";
+        }
+        if (!read_(component+HandlerOffset,after.data(),after.size()) || before!=after) {
+            result.ok=false; result.reason="handler changed during read"; return result;
+        }
+        const auto xyz=result.value.xyz();
+        if (!std::isfinite(xyz[0]) || !std::isfinite(xyz[1]) || !std::isfinite(xyz[2])) {
+            result.ok=false; result.reason="non-finite position";
+        } else if (xyz[0]==0 && xyz[1]==0 && xyz[2]==0) {
+            result.ok=false; result.reason="zero position";
+        }
+        return result;
+    }
+};
+} // namespace game_coordinates

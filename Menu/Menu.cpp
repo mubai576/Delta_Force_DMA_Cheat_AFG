@@ -2237,7 +2237,7 @@ void Menu() {
                                 VMMDLL_ConfigSet(DmaData::vHandle, VMMDLL_OPT_REFRESH_ALL, 1);
                                 DmaData::PID = mem::Get_Process_Id(Process);
                                 mem::Baseaddr = mem::Get_Moduleaddr(DmaData::vHandle, DmaData::PID, Process);
-                                g_FnameCache.clear();
+                                ClearFnameCache();
                             }
                             悬浮提示(u8"换号需要等到大厅后按下该按按钮才有效果");
                         }

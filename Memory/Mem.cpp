@@ -1,4 +1,5 @@
 ﻿#include"Mem.h"
+#include "ExactReader.hpp"
 #include <thread>
 
 using namespace std;
@@ -84,16 +85,25 @@ int mem::Get_Process_Id(const char* process_name)
 
 bool mem::Read(uintptr_t address, void* buffer, size_t size)
 {
-    DWORD read_size = 0;
-
-
-    if (!VMMDLL_MemReadEx(DmaData::vHandle, DmaData::PID, address, static_cast<PBYTE>(buffer), size, &read_size, VMMDLL_FLAG_NOCACHE))
-    {
-        return false;
-    }
-
-
-    return (read_size == size);
+    const auto handle = DmaData::vHandle;
+    const auto pid = DmaData::PID;
+    const bool physicalMode = isCr3;
+    if (!handle || !pid) return false;
+    const auto sameSession = [=]() {
+        return handle == DmaData::vHandle && pid == DmaData::PID && physicalMode == isCr3;
+    };
+    const auto readComplete = [=](DWORD targetPid, uint64_t at, void* out, size_t bytes) {
+        DWORD read_size = 0;
+        return sameSession() && VMMDLL_MemReadEx(handle, targetPid, at,
+            static_cast<PBYTE>(out), static_cast<DWORD>(bytes), &read_size,
+            VMMDLL_FLAG_NOCACHE) && read_size == bytes && sameSession();
+    };
+    return exact_memory::Read(address, buffer, size, physicalMode,
+        [=](uint64_t at, void* out, size_t bytes) { return readComplete(pid, at, out, bytes); },
+        [=](uint64_t at, uint64_t& physical) {
+            return sameSession() && VMMDLL_MemVirt2Phys(handle, pid, at, &physical) && sameSession();
+        },
+        [=](uint64_t at, void* out, size_t bytes) { return readComplete(DWORD(-1), at, out, bytes); });
 }
 
 

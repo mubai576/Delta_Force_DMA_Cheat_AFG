@@ -13,6 +13,9 @@ Release/
 *.log
 *.lastbuildstate
 
+# Offline reader test output
+tests/build/
+
 # User-local files
 *.suo
 *.user
