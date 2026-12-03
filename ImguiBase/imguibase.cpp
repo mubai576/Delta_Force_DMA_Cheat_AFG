@@ -195,6 +195,9 @@ void ImGUI_Init(int X, int Y)
     cfg.FontBuilderFlags = ImGuiFreeTypeBuilderFlags_ForceAutoHint | ImGuiFreeTypeBuilderFlags_LightHinting | ImGuiFreeTypeBuilderFlags_LoadColor | ImGuiFreeTypeBuilderFlags_Bitmap;
     cfg_regular.FontBuilderFlags = ImGuiFreeTypeBuilderFlags_ForceAutoHint | ImGuiFreeTypeBuilderFlags_LightHinting | ImGuiFreeTypeBuilderFlags_LoadColor;
 
+    // font.h 中的字体数据是静态数组，禁止 ImGui 在销毁时释放它们
+    cfg.FontDataOwnedByAtlas = false;
+
     font::calibri_bold = io.Fonts->AddFontFromFileTTF("c:/windows/fonts/msyh.ttc", 12.f, &cfg, io.Fonts->GetGlyphRangesChineseFull());
     font::calibri_bold_hint = io.Fonts->AddFontFromFileTTF("c:/windows/fonts/msyhbd.ttc", 16.f, &cfg, io.Fonts->GetGlyphRangesChineseFull());
     font::calibri_bold_hint2 = font::calibri_bold_hint;

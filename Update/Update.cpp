@@ -1,5 +1,7 @@
 ﻿#include "Update.h"
 #include "../Function/Function.h"
+#include "../Read/Coordinates.h"
+#include "../Read/CoordinateReader.hpp"
 
 #include <wininet.h>      // WinINet 库的核心头文件
 #pragma comment(lib, "wininet.lib")
@@ -112,11 +114,22 @@ void GameData::UpdateData(uintptr_t Base)
     //刷新数据
     UpOff();
     //开关.调试模式 = true;
-    Uworld = mem::ReadEx<uintptr_t>(Base + Off.Uworld);
+    const bool current = GameCoordinates::CurrentBuild();
+    if (current) {
+        if (!mem::Read(Base + Off.Uworld, &Uworld, sizeof(Uworld))) Uworld = 0;
+        GameCoordinates::SetWorld(Uworld);
+        if (!mem::IsValidPointer(Uworld)) {
+            Uworld = 0;
+            return;
+        }
+    } else {
+        Uworld = mem::ReadEx<uintptr_t>(Base + Off.Uworld);
+    }
+    NetDriver = mem::ReadEx<uintptr_t>(Uworld + Off.NetDriver);
 
     //检测到进入大厅或靶场逻辑
     ADFMGameState = mem::ReadEx<uintptr_t>(Uworld + Off.GameState);
-    if (mem::ReadEx<int>(ADFMGameState + Off.FName) == 0 && !开关.台服)
+    if (mem::ReadEx<int>(ADFMGameState + Off.FName) == 0 && !开关.台服 && !current)
     {
         ADFMGameState = GetNewPrt(Base, Uworld + Off.GameState);
     }
@@ -176,9 +189,11 @@ void GameData::UpdateData(uintptr_t Base)
     }
 
 
-    uintptr_t MatrixTemp = mem::ReadEx<uintptr_t>(Base + Off.Matrix);
-    //是否加密判断
-    开关.已加密 = !mem::IsValidPointer(MatrixTemp);
+    // No matrix RVA is supplied for this version; use the existing camera
+    // projection path rather than dereferencing the previous build's RVA.
+    uintptr_t MatrixTemp = current ? 0 : mem::ReadEx<uintptr_t>(Base + Off.Matrix);
+    // Whether projection uses camera information (component decoding is separate).
+    开关.已加密 = current || !mem::IsValidPointer(MatrixTemp);
     //开关.已加密 = true;
 
     /*if (开关.已加密 && MatrixTemp == 0)
@@ -190,21 +205,21 @@ void GameData::UpdateData(uintptr_t Base)
         g_FnameCache.clear();
     }*/
 
-    GData::MatrixPrt = mem::ReadEx<uintptr_t>(MatrixTemp + 0x20) + 0x280;
+    GData::MatrixPrt = current ? 0 : mem::ReadEx<uintptr_t>(MatrixTemp + 0x20) + 0x280;
 
-    uintptr_t GameInstance = mem::ReadEx<uintptr_t>(GData::Game.Uworld + Off.GameInstance);
+    uintptr_t GameInstance = mem::ReadEx<uintptr_t>(Uworld + Off.GameInstance);
     uintptr_t LocalPlayers = mem::ReadEx<uintptr_t>(GameInstance + Off.LocalPlayers);
     uintptr_t UPlayer = mem::ReadEx<uintptr_t>(LocalPlayers + Off.UPlayer);
 
     GData::PlayerController = mem::ReadEx<uintptr_t>(UPlayer + Off.PlayerController);
-    if (!mem::IsValidPointer(GData::PlayerController) || 开关.已加密)
+    if (!mem::IsValidPointer(GData::PlayerController) || (!current && 开关.已加密))
     {
         auto ServerConnection = mem::ReadEx<uintptr_t>(NetDriver + Off.ServerConnection);
         GData::PlayerController = mem::ReadEx<uintptr_t>(ServerConnection + Off.PlayerController);
     }
 
     GData::APawn = mem::ReadEx<uintptr_t>(GData::PlayerController + Off.APawn);
-    if (mem::ReadEx<int>(GData::APawn + Off.FName) == 0 && !开关.台服)
+    if (mem::ReadEx<int>(GData::APawn + Off.FName) == 0 && !开关.台服 && !current)
     {
         GData::APawn = GetNewPrt(Base, GData::PlayerController + Off.APawn);
     }
@@ -234,11 +249,26 @@ void GameData::UpdateData(uintptr_t Base)
 
 
 
-    ULevels = mem::ReadEx<uintptr_t>(Uworld + Off.ULevelArray);
-    ULevelsCount = mem::ReadEx<int>(Uworld + Off.ULevelArray_Count);
+    if (current) {
+        if (!mem::Read(Uworld + Off.ULevelArray, &ULevels, sizeof(ULevels)) ||
+            !mem::Read(Uworld + Off.ULevelArray_Count, &ULevelsCount, sizeof(ULevelsCount))) ULevelsCount = 0;
+    } else {
+        ULevels = mem::ReadEx<uintptr_t>(Uworld + Off.ULevelArray);
+        ULevelsCount = mem::ReadEx<int>(Uworld + Off.ULevelArray_Count);
+    }
 
-    //包含大部分对象的数组
-    if (开关.当前地图 == u8"大厅" && !开关.大战场 && 开关.靶场)
+    if (ULevelsCount < 0 || ULevelsCount > 4096 || !mem::IsValidPointer(ULevels)) ULevelsCount = 0;
+
+    // The current reference traverses Levels[0]->Actors in every scene.
+    // Actor arrays are ULevel fields, not UWorld::StreamingLevels.
+    if (current) {
+        if (ULevelsCount > 0 && mem::Read(ULevels, &ULevel, sizeof(ULevel)) && mem::IsValidPointer(ULevel)) {
+            mem::Read(ULevel + Off.WorldArray, &WorldArray, sizeof(WorldArray));
+            mem::Read(ULevel + Off.WorldArray_Count, &WorldArray_Count, sizeof(WorldArray_Count));
+            if (!mem::IsValidPointer(WorldArray) || WorldArray_Count > 200000) WorldArray_Count = 0;
+        }
+    }
+    else if (开关.当前地图 == u8"大厅" && !开关.大战场 && 开关.靶场)
     {
         ULevel = mem::ReadEx<uintptr_t>(ULevels);
         WorldArray = mem::ReadEx<uintptr_t>(ULevel + Off.WorldArray);
@@ -253,7 +283,7 @@ void GameData::UpdateData(uintptr_t Base)
     static std::chrono::steady_clock::time_point 上次更新时间 = std::chrono::steady_clock::now();
     bool 当前需要融合 = (!开关.靶场);
 
-    if (开关.已加密)
+    if (!current && 开关.已加密)
     {
         auto 当前时间 = std::chrono::steady_clock::now();
         auto 时间间隔 = std::chrono::duration_cast<std::chrono::seconds>(当前时间 - 上次更新时间).count();
@@ -421,7 +451,7 @@ void Character::Update()
 
         //printf("%p %d\n", mem::ReadEx<int>(mem::ReadEx<uintptr_t>(this->Objaddr + 0x29E8)+0x2a8), mem::ReadEx<int>(mem::ReadEx<uintptr_t>(this->Objaddr + 0x29E8)+ 0x2b0));
 
-        RootComponent = mem::ReadEx<uintptr_t>(this->Objaddr + Off.RootComponent);
+        RootComponent = GameCoordinates::RootComponent(this->Objaddr);
         USkeletalMeshComponent = mem::ReadEx<uintptr_t>(this->Objaddr + Off.USkeletalMeshComponent);
         cotne = mem::ReadEx<int>(USkeletalMeshComponent + Off.BoneArray + 0x8);
         CharacterEquip = mem::ReadEx<uintptr_t>(this->Objaddr + Off.CharacterEquip);
@@ -539,7 +569,7 @@ std::string Character::GetAIName(uint8_t id)
 void Pickup::UpPickupData()
 {
     FDFMCommonItemRow = mem::ReadEx<uintptr_t>(Objaddr + Off.FDFMCommonItemRow);//struct AInventoryPickup : APickupBase  char pad_CF*[0x10];
-    RelativeLocation = mem::ReadEx<FVector>(mem::ReadEx<uintptr_t>(Objaddr + Off.RootComponent) + Off.RelativeLocation);
+    GameCoordinates::ReadActor(Objaddr, RelativeLocation);
 }
 
 void Pickup::UpItemRow(uint64_t FDFMCommonItemRow)
@@ -615,13 +645,25 @@ void Pickup::UpItemRow(uint64_t FDFMCommonItemRow)
 }
 
 void Box::UpBoxData() {
-    RelativeLocation = mem::ReadEx<FVector>(mem::ReadEx<uintptr_t>(Objaddr + Off.RootComponent) + Off.RelativeLocation);
+    GameCoordinates::ReadActor(Objaddr, RelativeLocation);
 }
 
 void Character::Scatter_Read(VMMDLL_SCATTER_HANDLE Handle)
 {
     DWORD bytesRead = 0;
     mem::scatterRead(Handle, USkeletalMeshComponent + Off.FActor, sizeof(FTransform), (PBYTE)&FActor, &bytesRead);
+    PositionValid = bytesRead == sizeof(FTransform);
+    if (GameCoordinates::CurrentBuild()) {
+        // Decode the mesh's own world translation. Substituting the capsule
+        // root position here would shift the complete skeleton vertically.
+        FVector position;
+        PositionValid = PositionValid && GameCoordinates::ReadComponent(USkeletalMeshComponent, position);
+        if (PositionValid) FActor.Translation = position;
+    }
+    PositionValid = PositionValid && std::isfinite(FActor.Translation.X) &&
+        std::isfinite(FActor.Translation.Y) && std::isfinite(FActor.Translation.Z) &&
+        (FActor.Translation.X != 0 || FActor.Translation.Y != 0 || FActor.Translation.Z != 0);
+    if (PositionValid) RelativeLocation = FActor.Translation;
 
     if (!bIsAI) {
         mem::scatterRead(Handle, RootComponent + Off.RelativeRotation + 0x4, sizeof(float), (PBYTE)&RotationYaw, &bytesRead);

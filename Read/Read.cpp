@@ -5,6 +5,8 @@
 #include "../Draw/Draw.h"
 #include "../RTModel/RTModel.h"
 #include "../Radar/Radar.h"
+#include "Coordinates.h"
+#include "CoordinateReader.hpp"
 
 namespace Map {
     uintptr_t MapObj;
@@ -139,6 +141,14 @@ void GetData() {
 
         Game.UpdateData(mem::Baseaddr);
         GData::Game = Game;
+        if (GameCoordinates::CurrentBuild()) {
+            static uint64_t previousWorld = 0;
+            if (previousWorld != Game.Uworld) {
+                AFPrt.clear(); ValidArrayAddrs.clear(); ValidArrayCounts.clear();
+                ClearFnameCache();
+                previousWorld = Game.Uworld;
+            }
+        }
 
         std::vector<GActor> AActor;
         std::vector<Character> ACharacter;
@@ -154,6 +164,45 @@ void GetData() {
 
         
 
+        if (GameCoordinates::CurrentBuild()) {
+            // Read the current Levels actor arrays directly. This path does
+            // not depend on old NetDriver entries or a successful map-name read.
+            AFPrt.clear();
+            actors.clear();
+            std::unordered_set<uint64_t> seen;
+            for (int levelIndex = 0; levelIndex < Game.ULevelsCount; ++levelIndex) {
+                uint64_t level = 0, array = 0;
+                uint32_t actorCount = 0;
+                if (!mem::Read(Game.ULevels + 8ULL * levelIndex, &level, sizeof(level)) ||
+                    !mem::IsValidPointer(level) ||
+                    !mem::Read(level + Off.WorldArray, &array, sizeof(array)) ||
+                    !mem::IsValidPointer(array) ||
+                    !mem::Read(level + Off.WorldArray_Count, &actorCount, sizeof(actorCount)) ||
+                    actorCount == 0 || actorCount > 200000) continue;
+                std::vector<uint64_t> levelActors(actorCount);
+                if (!mem::Read(array, levelActors.data(), levelActors.size() * sizeof(uint64_t))) continue;
+                for (const auto actor : levelActors) {
+                    if (mem::IsValidPointer(actor) && seen.insert(actor).second) actors.push_back(actor);
+                }
+            }
+            count = actors.size();
+            valuesAt0x24Array.assign(count, 0);
+            for (const auto actor : actors) mem::scatterPrep(Cache, actor + Off.FName, sizeof(int));
+            if (count) mem::scatterExec(Cache);
+            DWORD nameBytesRead = 0;
+            for (size_t i = 0; i < count; ++i) {
+                mem::scatterRead(Cache, actors[i] + Off.FName, sizeof(int),
+                    reinterpret_cast<PBYTE>(&valuesAt0x24Array[i]), &nameBytesRead);
+                if (nameBytesRead != sizeof(int)) actors[i] = 0;
+            }
+            mem::scatterClear(Cache);
+            static auto lastReport = std::chrono::steady_clock::now() - std::chrono::seconds(5);
+            const auto now = std::chrono::steady_clock::now();
+            if (now - lastReport >= std::chrono::seconds(5)) {
+                printf("[Coord1203] world=0x%llX levels=%d actors=%zu\n", Game.Uworld, Game.ULevelsCount, count);
+                lastReport = now;
+            }
+        } else {
         // 判断使用哪种数组
         if (开关.靶场) {
             count = Game.WorldArray_Count;
@@ -236,6 +285,8 @@ void GetData() {
             }
         }
 
+        } // legacy NetDriver/level selection
+
         for (int i = 0; i < count; i++)
         {
             uint64_t objadr = actors[i];
@@ -261,7 +312,7 @@ void GetData() {
         }
 
 
-        if (开关.已加密)
+        if (!GameCoordinates::CurrentBuild() && 开关.已加密)
         {
             // 融合
             if (!ValidArrayAddrs.empty()) {
@@ -298,7 +349,7 @@ void GetData() {
 
                     DWORD bytesRead = 0;
                     for (auto& pair : scatterList) {
-                        mem::scatterRead(Cache, pair.first + Off.FName, sizeof(uint64_t), (PBYTE)&pair.second, &bytesRead);
+                        mem::scatterRead(Cache, pair.first + Off.FName, sizeof(pair.second), (PBYTE)&pair.second, &bytesRead);
                     }
 
                     mem::scatterClear(Cache);
@@ -363,7 +414,7 @@ void GetData() {
                 //是电脑
                 if (Actor.Type == 3) {
                     CodedLock AACodedLock = CodedLock(Actor.Objaddr);
-                    AACodedLock.RelativeLocation = mem::ReadEx<FVector>(mem::ReadEx<uintptr_t>(Actor.Objaddr + Off.RootComponent) + Off.RelativeLocation);
+                    if (!GameCoordinates::ReadActor(Actor.Objaddr, AACodedLock.RelativeLocation)) continue;
                     AACodedLock.PwdSum = mem::ReadEx<uint32_t>(Actor.Objaddr + Off.PwdSum);//int32_t PwdSum; // 0xca0(0x04)
                     if (Actor.ClassName.find("BP_Interact_PC_") != Actor.ClassName.npos
                         || Actor.ClassName.find("BP_Interact_Computer") != Actor.ClassName.npos
@@ -407,7 +458,7 @@ void GetData() {
                     Box AADBox = Box(Actor.Objaddr);
                     if (mem::IsValidPointer(Actor.Objaddr))
                     {
-                        AADBox.RelativeLocation = mem::ReadEx<FVector>(mem::ReadEx<uintptr_t>(Objaddr + Off.RootComponent) + Off.RelativeLocation - 0x1C);//盒子只有这个坐标
+                        if (!GameCoordinates::ReadActor(Objaddr, AADBox.RelativeLocation, -0x1C)) continue;
                         if (AADBox.RelativeLocation.X == 0 && AADBox.RelativeLocation.Y == 0 && AADBox.RelativeLocation.Z == 0)continue;
 
                         uint64_t APlayerState = mem::ReadEx<uintptr_t>(Actor.Objaddr + Off.APlayerState);
@@ -449,7 +500,7 @@ void GetData() {
                     if (开关.撤离点显示 && Actor.ClassName.find("BP_PlayerExit") != Actor.ClassName.npos)
                     {
                         Exit AAExit = Exit(Actor.Objaddr);
-                        AAExit.RelativeLocation = mem::ReadEx<FVector>(mem::ReadEx<uintptr_t>(Actor.Objaddr + Off.RootComponent) + Off.RelativeLocation);
+                        if (!GameCoordinates::ReadActor(Actor.Objaddr, AAExit.RelativeLocation)) continue;
                         if (AAExit.RelativeLocation.X == 0 && AAExit.RelativeLocation.Y == 0 && AAExit.RelativeLocation.Z == 0)continue;
 
                         AAExit.Name = u8"撤离点";
@@ -459,7 +510,7 @@ void GetData() {
                     if (开关.拉闸点显示 && Actor.ClassName.find("ExitTrigger") != Actor.ClassName.npos)
                     {
                         Exit AAExit = Exit(Actor.Objaddr);
-                        AAExit.RelativeLocation = mem::ReadEx<FVector>(mem::ReadEx<uintptr_t>(Actor.Objaddr + Off.RootComponent) + Off.RelativeLocation);
+                        if (!GameCoordinates::ReadActor(Actor.Objaddr, AAExit.RelativeLocation)) continue;
                         if (AAExit.RelativeLocation.X == 0 && AAExit.RelativeLocation.Y == 0 && AAExit.RelativeLocation.Z == 0)continue;
                         AAExit.Name = u8"拉闸点";
                         AExit.push_back(AAExit);
@@ -577,10 +628,15 @@ void ScatterData() {
 
         //printf("X->%.1f|Y->%.1f|W->%.1f|H->%.1f|MapX->%.1f|MapY->%.1f\n", Map::Map.X, Map::Map.Y, Map::Map.W, Map::Map.H, Map::Map.MapX, Map::Map.MapY);
 
+        // Reject a failed encrypted position before preparing bones or
+        // publishing the entity. Ciphertext can otherwise look like finite XYZ.
+        for (auto& character : ACharacter) character.Scatter_Read(data);
+        ACharacter.erase(std::remove_if(ACharacter.begin(), ACharacter.end(),
+            [](const Character& character) { return !character.PositionValid; }), ACharacter.end());
+
         //拿基础信息的同时分散骨骼信息
         for (size_t i = 0; i < ACharacter.size(); i++)
         {
-            ACharacter[i].Scatter_Read(data);
             if (ACharacter[i].FActor.Translation.X == 0 && ACharacter[i].FActor.Translation.Y == 0 && ACharacter[i].FActor.Translation.Z == 0)continue;
 
             if (ACharacter[i].IsAlive == 3)//倒地切换濒死血量
@@ -599,11 +655,8 @@ void ScatterData() {
         }
 
         //所有信息都拿完,清除分散数据，准备为绘制做数据交换
-        if (ACharacter.size())
-        {
-            mem::scatterClear(data);
-            mem::scatterClear(bone);
-        }
+        mem::scatterClear(data);
+        mem::scatterClear(bone);
 
         DrawB.lock();
         GData::DrawACharacter = ACharacter;

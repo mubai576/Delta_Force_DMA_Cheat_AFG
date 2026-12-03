@@ -4,6 +4,7 @@
 #include <SetupAPI.h>
 #include "../RTModel/RTModel.h"
 #include <unordered_set>
+#include "NamePool.hpp"
 
 #define STB_IMAGE_IMPLEMENTATION
 #include "../Imgui/stb_image.h"
@@ -115,41 +116,44 @@ uint64_t decrypt_buffer(unsigned int bufferSize, unsigned char* buffer) {
     return result;
 }
 
+// Retained for source compatibility; GetFname uses the synchronized resolver cache.
+// Call ClearFnameCache(), rather than clearing this legacy map, to invalidate names.
 std::map<int, std::string> g_FnameCache;
+namespace {
+    name_pool::Resolver& FnameResolver() {
+        static name_pool::Resolver resolver;
+        return resolver;
+    }
+}
+
+void ClearFnameCache() {
+    FnameResolver().ClearCache();
+}
+
 std::string GetFname(int Index) {
-    //检查缓存中是否已经存在该Index
-    auto it = g_FnameCache.find(Index);
-    if (it != g_FnameCache.end()) {
-        // 如果缓存中有，直接返回缓存的类名
-        return it->second;
-    }
-    //如果缓存中没有该Index，则继续执行读取操作
-    unsigned __int64 Block = 0;
-    unsigned __int64 Page = 0;
-    mem::Read(mem::Baseaddr + Off.GFName + 8 * (Index >> 18) + 8, (PBYTE)&Block, 8);
-    Page = Block + 2 * (0x3FFFF & Index);
-
-    unsigned __int16 Head = 0;
-    mem::Read(Page, (PBYTE)&Head, 2);
-    char Buffer[1024] = { 0 };
-    mem::Read(Page + 2, (PBYTE)&Buffer, 1024);
-
-    short Len = Head >> 6;
-
-    decrypt_buffer(Len, (unsigned char*)Buffer);
-
-    Buffer[Len] = '\0';
-    // 检查解码后的Buffer是否有效
-    std::string result(Buffer);
-
-    // 如果结果为空或包含无效字符，则返回"None"
-    if (result.empty()) {
-        g_FnameCache[Index] = "None";
-        return "None";
-    }
-
-    g_FnameCache[Index] = result;
-    return result;
+    // Capture one reader/session identity; do not mix live globals inside a scan.
+    const auto handle = DmaData::vHandle;
+    const auto pid = DmaData::PID;
+    const auto base = mem::Baseaddr;
+    const bool isCr3 = mem::isCr3;
+    const std::uint64_t version = static_cast<std::uint64_t>(开关.国际服) |
+        (static_cast<std::uint64_t>(开关.台服) << 1) | (static_cast<std::uint64_t>(isCr3) << 2);
+    const name_pool::Context context{
+        base, static_cast<std::uint32_t>(pid), Off.GFName,
+        version, reinterpret_cast<std::uintptr_t>(handle)
+    };
+    const name_pool::Reader reader = [handle, pid, base, isCr3](std::uint64_t address, void* buffer, std::size_t size) {
+        const auto sameSession = [=]() {
+            return DmaData::vHandle == handle && DmaData::PID == pid &&
+                mem::Baseaddr == base && mem::isCr3 == isCr3;
+        };
+        if (!handle || pid <= 0 || size > 0xFFFFFFFFULL || !sameSession()) return false;
+        // mem::Read enforces complete, fresh reads and handles the active CR3 mode.
+        return mem::Read(address, buffer, size) && sameSession();
+    };
+    return FnameResolver().Resolve(context, Index, reader,
+        [](unsigned int length, unsigned char* buffer) { decrypt_buffer(length, buffer); },
+        [](const std::string& message) { LOG("[NamePool] %s\n", message.c_str()); });
 }
 
 std::vector<KeyRoom>GetKtyroom(std::string MapName) {
@@ -965,105 +969,105 @@ int getHelmetLevel(uint64_t HelmetItemID)
 
 
 void UpOff() {
-    //国服
+    //国服 (class offsets updated from SJZSDK1130; ⚠=SDK未导出/无法确认，保留原值)
     if (!开关.国际服)
     {
-        Off.Uworld = 0x1264B580 + 0x1008;//48 8b 1d ?? ?? ?? ?? eb 2f
+        Off.Uworld = 0x1E11E3D8; // 解密1203 coord_current::WorldRva
         Off.Matrix = 0x1263C520;
         Off.GFName = 0x12F50400;////48 8D 0D ?? ?? ?? ?? E8 ?? ?? ?? ?? 48 8B F0 C6
 
-        Off.GameState = 0x158; // World -> GameState
-        Off.MapConfig = 0x660; // DFMGameState -> MapConfig
-        Off.ULevelArray = 0x178; // World -> Levels
-        Off.ULevelArray_Count = 0x180; // World -> Levels
-        Off.ULevel = 0x108; // World -> PersistentLevel
-        Off.WorldArray = 0xB0; // World -> StreamingLevels
-        Off.WorldArray_Count = 0xB8; // World -> StreamingLevels
-        Off.NetDriver = 0x38; // World -> NetDriver
-        Off.NetDriverArray = 0x520; // NetDriver -> Time
-        Off.NetDriverArray_Count = 0x528; // NetDriver -> Time
-        Off.NetDriverArray2 = 0x570; // NetDriver -> Time
-        Off.NetDriverArray2_Count = 0x578; // NetDriver -> Time
-        Off.FName = 0x24;
-        Off.GameInstance = 0x1B0; // World -> OwningGameInstance
-        Off.LocalPlayers = 0x48; // GameInstance -> LocalPlayers
+        Off.GameState = 0x140; // World -> GameState
+        Off.MapConfig = 0x660; // ⚠ GPGameState/DFMGameState -> MapConfig (SDK未导出)
+        Off.ULevelArray = 0x158; // World -> Levels
+        Off.ULevelArray_Count = 0x160; // World -> Levels
+        Off.ULevel = 0xF8; // World -> PersistentLevel
+        Off.WorldArray = 0x98; // 解密1203: ULevel -> Actors (not World.StreamingLevels)
+        Off.WorldArray_Count = 0xA0; // ULevel -> Actors.Num
+        Off.NetDriver = 0x30; // World -> NetDriver
+        Off.NetDriverArray = 0x528; // ⚠ NetDriver -> 原生数组(按+8偏移推断)
+        Off.NetDriverArray_Count = 0x530; // ⚠
+        Off.NetDriverArray2 = 0x578; // ⚠ NetDriver -> 原生数组(按+8偏移推断)
+        Off.NetDriverArray2_Count = 0x580; // ⚠
+        Off.FName = 0x1C; // 解密1203: Actor name ID
+        Off.GameInstance = 0x190; // World -> OwningGameInstance
+        Off.LocalPlayers = 0x38; // GameInstance -> LocalPlayers
         Off.UPlayer = 0x0;
-        Off.PlayerController = 0x38; // Player -> PlayerController
-        Off.APlayerCameraManager = 0x430; // PlayerController -> PlayerCameraManager
-        Off.CameraCachePrivate = 0x2F310; // PlayerCameraManager -> CameraCachePrivate
-        Off.ViewTarget = 0x2DEF0; // PlayerCameraManager -> ViewTarget
-        Off.APawn = 0x410; // PlayerController -> AcknowledgedPawn
-        Off.Controller = 0x128; // Actor -> Owner
-        Off.ServerConnection = 0x90; // NetDriver -> ServerConnection
-        Off.APlayerState = 0x3A0; // Pawn -> PlayerState
-        Off.bFinishGame = 0x4D8; // GPPlayerState -> bFinishGame
-        Off.TeamId = 0x67C; // GPPlayerState -> TeamId
-        Off.camp = 0x680; // GPPlayerState -> Camp
-        Off.HeroID = 0x9B8; // DFMPlayerState -> HeroID
-        Off.PlayerNamePrivate = 0x488; // PlayerState -> PlayerNamePrivate
-        Off.HealthComp = 0xF00; // GPCharacterBase -> HealthComp
-        Off.GPAttributeSetHealth = 0x250; // GPHealthDataComponent -> HealthSet
-        Off.Health = 0x48 + 0x14; // GPAttributeSetHealth -> Health
-        Off.MaxHealth = 0x68 + 0x14; // GPAttributeSetHealth -> MaxHealth
-        Off.ImpendingDeathHealth = 0x168 + 0x14; // GPAttributeSetHealth -> ImpendingDeathHealth
-        Off.IsAlive = 0x1A8 + 0x14; // GPAttributeSetHealth -> IsAlive
-        Off.RootComponent = 0x188; // Actor -> RootComponent
-        Off.RelativeLocation = 0x16C; // SceneComponent -> RelativeLocation
+        Off.PlayerController = 0x30; // Player -> PlayerController
+        Off.APlayerCameraManager = 0x408; // PlayerController -> PlayerCameraManager
+        Off.CameraCachePrivate = 0x32260; // PlayerCameraManager -> CameraCachePrivate
+        Off.ViewTarget = 0x30D00; // PlayerCameraManager -> ViewTarget
+        Off.APawn = 0x3F0; // PlayerController -> AcknowledgedPawn
+        Off.Controller = 0x120; // Actor -> Owner
+        Off.ServerConnection = 0x98; // NetDriver -> ServerConnection
+        Off.APlayerState = 0x390; // Pawn -> PlayerState
+        Off.bFinishGame = 0x4C8; // ⚠ GPPlayerState -> bFinishGame (SDK未导出, 按-0x10偏移推断)
+        Off.TeamId = 0x668; // GPPlayerState -> TeamID
+        Off.camp = 0x66C; // GPPlayerState -> Camp
+        Off.HeroID = 0xA90; // DFMPlayerState -> HeroId
+        Off.PlayerNamePrivate = 0x478; // PlayerState -> PlayerNamePrivate
+        Off.HealthComp = 0x10F8; // GPCharacterBase -> HealthComp
+        Off.GPAttributeSetHealth = 0x280; // GPHealthDataComponent -> HealthSet
+        Off.Health = 0x30 + 0x8; // GPAttributeSetHealth -> Health(BaseValue)
+        Off.MaxHealth = 0x48 + 0x8; // GPAttributeSetHealth -> MaxHealth(BaseValue)
+        Off.ImpendingDeathHealth = 0x108 + 0x8; // GPAttributeSetHealth -> ImpendingDeathHealth(BaseValue)
+        Off.IsAlive = 0x128 + 0x8; // GPAttributeSetHealth -> IsAlive(BaseValue)
+        Off.RootComponent = 0x180; // Actor -> RootComponent
+        Off.RelativeLocation = 0x168; // SceneComponent -> RelativeLocation
         Off.RelativeRotation = 0x178; // SceneComponent -> RelativeRotation
-        Off.BlackBoard = 0xE68; // GPCharacterBase -> BlackBoard
-        Off.bIsZooming = 0x515; // GPBlackboardComponent -> bIsZooming
-        Off.bIsFiring = 0x516; // GPBlackboardComponent -> bIsFiring
-        Off.CurrentWeapon = 0x4A8; // GPBlackboardComponent -> CurrentWeapon
-        Off.CachedAttributeSetFireMode = 0x1120; // WeaponBase -> CachedAttributeSetFireMode
-        Off.FiringMode = 0x120 + 0xC; // GPWeaponAttributeSetFireMode -> FiringMode
-        Off.CachedAttributeSetWeaponAmmo = 0x1128; // WeaponBase -> CachedAttributeSetWeaponAmmo
-        Off.WeaponAmmoCount = 0x50; // GPWeaponAttributeSetWeaponAmmo -> WeaponAmmoCount
-        Off.WeaponID = 0x828; // WeaponBase -> WeaponID
-        Off.WeaponGUID = 0x830; // WeaponBase -> WeaponGuid
-        Off.UWeaponDataComponentFiring = 0x440; //
-        Off.UGPWeaponFireRecoilBase = 0x518; // GPWeaponDataComponentFiring -> FireRecoilMethod
-        Off.UGPWeaponFuncComponentFiring = 0x40; // GPWeaponFireRecoilBase -> FCFiring
-        Off.UGPWeaponFireModeBase = 0x180; // GPWeaponFuncComponentFiring -> CurrentFireMode
-        Off.UGPWeaponFireModeParamsBase = 0xD0; // GPWeaponFireModeBase -> Params
-        Off.BulletBaseParam = 0x50 + 0x24; // GPWeaponFireModeParamsBase -> BulletBaseParam
-        Off.LastOwnerUin = 0x1810; // GPCharacter -> LastOwnerUin
-        Off.CharacterEquip = 0x1F50; // DFMCharacter -> CharacterEquipComponentCache
-        Off.EquipedArmorInfoArray = 0x1E0; // CharacterEquipComponent -> EquipmentInfoArray
-        Off.LootingBox = 0x7F8; // DFMHealthDataComponent -> LootingBox
-        Off.RepItemArray = 0x17C8; // InventoryPickup_Container -> RepItemArray
+        Off.BlackBoard = 0x1058; // GPCharacterBase -> Blackboard
+        Off.bIsZooming = 0x663; // GPBlackboardComponent -> bIsZooming
+        Off.bIsFiring = 0x664; // GPBlackboardComponent -> bIsFiring
+        Off.CurrentWeapon = 0x5A8; // GPBlackboardComponent -> CurrentWeapon
+        Off.CachedAttributeSetFireMode = 0x1278; // WeaponBase -> CachedAttributeSetFireMode
+        Off.FiringMode = 0x120 + 0xC; // ⚠ GPWeaponAttributeSetFireMode -> FiringMode (SDK未导出属性)
+        Off.CachedAttributeSetWeaponAmmo = 0x1280; // WeaponBase -> CachedAttributeSetWeaponAmmo
+        Off.WeaponAmmoCount = 0x50; // ⚠ GPWeaponAttributeSetWeaponAmmo -> WeaponAmmoCount (SDK未导出属性)
+        Off.WeaponID = 0x900; // ⚠ WeaponBase -> ModularReplicateInfo.PoorItemId
+        Off.WeaponGUID = 0x9D8; // ⚠ WeaponBase -> ServerActorName (换枪变化检测)
+        Off.UWeaponDataComponentFiring = 0x440; // ⚠ WeaponBase -> GPWeaponDataComponentFiring (SDK未导出)
+        Off.UGPWeaponFireRecoilBase = 0x580; // GPWeaponDataComponentFiring -> FireRecoilMethod
+        Off.UGPWeaponFuncComponentFiring = 0x38; // GPWeaponFireRecoilBase -> FCFiring
+        Off.UGPWeaponFireModeBase = 0x1E0; // GPWeaponFuncComponentFiring -> CurrentFireMode
+        Off.UGPWeaponFireModeParamsBase = 0xC8; // GPWeaponFireModeBase -> Params
+        Off.BulletBaseParam = 0x48 + 0x24; // GPWeaponFireModeParamsBase -> BulletBaseParam.InitSpeed
+        Off.LastOwnerUin = 0x1BC8; // GPCharacter -> LastOwnerUin
+        Off.CharacterEquip = 0x25B0; // DFMCharacter -> CharacterEquipComponentCache
+        Off.EquipedArmorInfoArray = 0x1E8; // CharacterEquipComponent -> EquipedArmorInfoArray
+        Off.LootingBox = 0xD58; // DFMHealthDataComponent -> LootingBox
+        Off.RepItemArray = 0x2138; // InventoryPickup_Container -> RepItemArray
         Off.Items = 0x108; // ItemArray -> Items
-        Off.USkeletalMeshComponent = 0x3E8; // CHARACTER -> Mesh
-        Off.CharacterMovement = 0x3F0; // CHARACTER -> CharacterMovement
-        Off.Velocity = 0x114; // MovementComponent -> Velocity
-        Off.BoneArray = 0x720; // SkinnedMeshComponent -> MasterPoseComponent
-        Off.FActor = 0x210; // PrimitiveComponent -> MinDrawDistance
-        Off.LastRenderTimeOnScreen = 0x2E8; // PrimitiveComponent -> BoundsScale
-        Off.LastSubmitTime = 0x2EC; // PrimitiveComponent -> BoundsScale
-        Off.AICharacterTags = 0x3170; // DFMAICharacter -> CharacterTags
-        Off.FDFMCommonItemRow = 0xE40; // InventoryPickup -> AttachInfo
+        Off.USkeletalMeshComponent = 0x3D0; // CHARACTER -> Mesh
+        Off.CharacterMovement = 0x3D8; // CHARACTER -> CharacterMovement
+        Off.Velocity = 0x10C; // MovementComponent -> Velocity
+        Off.BoneArray = 0xA18; // SkeletalMeshComponent -> CachedBoneSpaceTransforms
+        Off.FActor = 0x210; // ⚠ 原生 ComponentToWorld (SDK未导出)
+        Off.LastRenderTimeOnScreen = 0x2E8; // ⚠ 原生字段 (SDK未导出)
+        Off.LastSubmitTime = 0x2EC; // ⚠ 原生字段 (SDK未导出)
+        Off.AICharacterTags = 0x3FC0; // DFMAICharacter -> CharacterTags
+        Off.FDFMCommonItemRow = 0xE40; // ⚠ InventoryPickup -> ItemRow (SDK未导出, 新版改为ItemID结构)
         Off.Name = 0x18; // DFMCommonItemRow -> Name
         Off.GameItemType = 0x48; // DFMCommonItemRow -> GameItemType
         Off.Quality = 0x68; // DFMCommonItemRow -> Quality
         Off.Length = 0x74; // DFMCommonItemRow -> Length
-        Off.Width = 0x78; // DFMCommonItemRow -> Width
-        Off.InitialGuidePrice = 0xD8; // DFMCommonItemRow -> InitialGuidePrice
-        Off.CurrentLootingPlayers = 0x19C8; // InventoryPickup_Container -> CurrentLootingPlayers
-        Off.bHasOpened = 0x1C54; // InventoryPickup_OpenBox -> bHasOpened
-        Off.boxId = 0x1C48; // InventoryPickup_OpenBox -> boxId
-        Off.PwdSum = 0xDA0; // Interactor_CodedLock -> PwdSum
-        Off.Password = 0xD44; // Interactor_HackPC -> Password
-        Off.FInventoryItemInfo = 0x5B0; // InventoryItemInfo -> BindPlayerId
-        Off.FFDFMCommonItemRow = 0x538; // InventoryItemInfo -> BindPlayerId
-        Off.DeadBodyBoxInfo = 0x1F38; // InventoryPickup_DeadBody -> DeadBodyBoxInfo
-        Off.MyHUD = 0x428; // PlayerController -> MyHUD
-        Off.HUDarray = 0x478; // BaseHUD -> Controllers
-        Off.ChildControllers = 0xB8; // BatchUIController -> ChildControllers
-        Off.View = 0x90; // BaseUIController -> View
-        Off.preShouldDrawOffset = 0x93C; // BigMapHUDView -> preShouldDraw
-        Off.MapinfoOffset = 0x838; // BigMapHUDView -> MarkSoundEvent
-        Off.CurrentScaleOffset = 0x540; // MapBaseHUDView -> CurrentScale
-        Off.FiringAnimOff = 0x230; // Actor -> BlueprintCreatedComponents
-        Off.FireRecoil = 0x2818; // WeaponFuncComponentFiringAnim -> DCState
+        Off.Width = 0x78; // DFMCommonItemRow -> width
+        Off.InitialGuidePrice = 0xDC; // DFMCommonItemRow -> InitialGuidePrice
+        Off.CurrentLootingPlayers = 0x2308; // InventoryPickup_Container -> CurrentLootingPlayers
+        Off.bHasOpened = 0x1C54; // ⚠ InventoryPickup_OpenBox -> bHasOpened (BP字段)
+        Off.boxId = 0x1C48; // ⚠ InventoryPickup_OpenBox -> boxId (BP字段)
+        Off.PwdSum = 0xDA0; // ⚠ Interactor_CodedLock -> PwdSum (BP字段)
+        Off.Password = 0xD44; // ⚠ Interactor_HackPC -> Password (BP字段)
+        Off.FInventoryItemInfo = 0x898; // InventoryItemInfo 结构大小 (数组stride)
+        Off.FFDFMCommonItemRow = 0x538; // ⚠ InventoryItemInfo -> ItemRow (SDK未导出)
+        Off.DeadBodyBoxInfo = 0x2B30; // InventoryPickup_DeadBody -> DeadBodyBoxInfo
+        Off.MyHUD = 0x400; // PlayerController -> MyHUD
+        Off.HUDarray = 0x490; // BaseHUD -> HUDComponents
+        Off.ChildControllers = 0xB0; // BatchUIController -> ChildControllers
+        Off.View = 0x88; // BaseUIController -> View
+        Off.preShouldDrawOffset = 0x9CC; // DFBigMapHUDView -> preShouldDraw
+        Off.MapinfoOffset = 0x8A8; // DFBigMapHUDView -> MarkSoundEvent
+        Off.CurrentScaleOffset = 0x5B0; // DFMapBaseHUDView -> CurrentScale
+        Off.FiringAnimOff = 0x280; // Actor -> BlueprintCreatedComponents
+        Off.FireRecoil = 0x2818; // ⚠ WeaponFuncComponentFiringAnim -> 后坐力 (SDK未导出FRotator)
     }
 
     //国际服

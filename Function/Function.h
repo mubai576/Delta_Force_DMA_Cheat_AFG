@@ -9,6 +9,7 @@
 #include <map>
 
 extern std::map<int, std::string> g_FnameCache;
+void ClearFnameCache(); // Thread-safe invalidation of the active GetFname cache.
 extern std::vector<KeyRoom>GetKtyroom(std::string MapName);
 extern bool LoadTextureFromFile(const char* filename, ID3D11ShaderResourceView** out_srv, int* out_width, int* out_height);
 extern std::map<std::string, Item> ItemMap;

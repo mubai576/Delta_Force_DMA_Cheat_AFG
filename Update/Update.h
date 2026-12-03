@@ -24,17 +24,17 @@ bool CheckClassName(
 
 class GameData {
 public:
-    uint64_t Uworld;
-    uint64_t ADFMGameState;
-    uint32_t MapConfig;
-    uint64_t ULevel;
-    uint64_t WorldArray;
-    DWORD32 WorldArray_Count;
-    uint64_t NetDriver;
-    uint64_t NetDriverArray;
-    DWORD32 NetDriverArray_Count;
-    uint64_t ULevels;
-    int ULevelsCount;
+    uint64_t Uworld = 0;
+    uint64_t ADFMGameState = 0;
+    uint32_t MapConfig = 0;
+    uint64_t ULevel = 0;
+    uint64_t WorldArray = 0;
+    DWORD32 WorldArray_Count = 0;
+    uint64_t NetDriver = 0;
+    uint64_t NetDriverArray = 0;
+    DWORD32 NetDriverArray_Count = 0;
+    uint64_t ULevels = 0;
+    int ULevelsCount = 0;
     GameData();
     void GameData::UpdateData(uint64_t Base);
 };
@@ -182,7 +182,8 @@ public:
     FVector BonePos[18];
     FTransform BoneTransform[18];
     bool BoneIsVisible[18];
-    uint64_t RootComponent;
+    uint64_t RootComponent = 0;
+    bool PositionValid = false;
     FVector RelativeLocation;
     FVector ComponentVelocity;
     float RotationYaw;
