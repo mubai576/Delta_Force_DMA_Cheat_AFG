@@ -687,7 +687,11 @@ void Character::Scatter_Read(VMMDLL_SCATTER_HANDLE Handle)
         // Decode the mesh's own world translation. Substituting the capsule
         // root position here would shift the complete skeleton vertically.
         FVector position;
-        PositionValid = PositionValid && GameCoordinates::ReadComponent(USkeletalMeshComponent, position);
+        // Remote players are simulated proxies: TenProtect zeroes the visible
+        // RelativeLocation (X,Y only). The server-replicated world position
+        // lives at actor+0x1CD4 (ReplicatedMovement.Location). Fall back to
+        // it whenever the decoded/plain transform comes back as (0,0).
+        constexpr uintptr_t kRemoteLoc = 0x1CD4ULL; bool meshOk = PositionValid && GameCoordinates::ReadComponent(USkeletalMeshComponent, position); if (!meshOk && RootComponent) { FVector rp2; if (GameCoordinates::ReadComponent(RootComponent, rp2)) { position = rp2; meshOk = true; } } if (!meshOk) { position = FActor.Translation; } if (fabsf(position.X) < 1.f && fabsf(position.Y) < 1.f && Objaddr) { uintptr_t rpA = Objaddr + kRemoteLoc; float rx = mem::ReadEx<float>(rpA), ry = mem::ReadEx<float>(rpA + 4), rz = mem::ReadEx<float>(rpA + 8); if (std::isfinite(rx) && std::isfinite(ry) && std::isfinite(rz) && (fabsf(rx) > 1.f || fabsf(ry) > 1.f) && fabsf(rx) < 200000.f && fabsf(ry) < 200000.f && fabsf(rz) < 50000.f) { position = FVector(rx, ry, rz); } } PositionValid = meshOk || (position.X != 0.f || position.Y != 0.f || position.Z != 0.f);
         if (PositionValid) FActor.Translation = position;
     }
     PositionValid = PositionValid && std::isfinite(FActor.Translation.X) &&
