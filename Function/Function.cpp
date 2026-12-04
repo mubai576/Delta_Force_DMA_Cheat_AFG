@@ -1,4 +1,4 @@
-﻿#include "Function.h"
+#include "Function.h"
 #include "../Menu/Menu.h"
 #include <devguid.h>
 #include <SetupAPI.h>
@@ -12,8 +12,8 @@
 std::map<std::string, Item> ItemMap;
 Camera GameCamera;
 float px, py;
-bool KmBoxNet状态 = false;
-bool KmBoxBPro状态 = false;
+bool KmBoxNet״̬ = false;
+bool KmBoxBPro״̬ = false;
 
 static int LastWeaponID = -1;
 static float LastFOV = -1;
@@ -136,8 +136,8 @@ std::string GetFname(int Index) {
     const auto pid = DmaData::PID;
     const auto base = mem::Baseaddr;
     const bool isCr3 = mem::isCr3;
-    const std::uint64_t version = static_cast<std::uint64_t>(开关.国际服) |
-        (static_cast<std::uint64_t>(开关.台服) << 1) | (static_cast<std::uint64_t>(isCr3) << 2);
+    const std::uint64_t version = static_cast<std::uint64_t>(����.���ʷ�) |
+        (static_cast<std::uint64_t>(����.̨��) << 1) | (static_cast<std::uint64_t>(isCr3) << 2);
     const name_pool::Context context{
         base, static_cast<std::uint32_t>(pid), Off.GFName,
         version, static_cast<std::uintptr_t>(identity)
@@ -160,73 +160,73 @@ std::string GetFname(int Index) {
 
 std::vector<KeyRoom>GetKtyroom(std::string MapName) {
 
-    if (MapName == u8"零号大坝")
+    if (MapName == u8"��Ŵ��")
     {
         static const std::vector<KeyRoom> DBKey = {
-            KeyRoom{u8"东楼经理室",6,FVector(10029.812500,-16203.713867,724.484131)},
-            KeyRoom{u8"变电站技术室",6,FVector(12028.637695,7191.133301,525.814941)},
-            KeyRoom{u8"西楼调控房",5,FVector(4893.195801,-21366.078125,728.762939)},
-            KeyRoom{u8"西楼监视室",5,FVector(6257.988281,-18204.814453,729.673584)},
-            KeyRoom{u8"售票办公室",4,FVector(35494.761719,25123.781250,3153.968506)},
-            KeyRoom{u8"军营保管室",4,FVector(-20237.244141,-25270.808594,1758.612427)},
-            KeyRoom{u8"设备领用室",5,FVector(12267.282227,-17873.195312,199.348618)},
-            KeyRoom{u8"水泥厂宿舍201",4,FVector(-27527.087891,-3785.617676,298.301575)},
-            KeyRoom{u8"中心贵宾室",4,FVector(36890.476562,20949.390625,3885.793213)},
-            KeyRoom{u8"水泥厂办公室",4,FVector(-19404.158203,530.051025,-84.251022)},
-            KeyRoom{u8"地下通道钥匙",4,FVector(1073.791016,-225.485291,-2512.289795)},
-            KeyRoom{u8"西楼医务室",3,FVector(6316.950195,-18361.904297,185.159409)},
-            KeyRoom{u8"西楼医务室",3,FVector(5708.073730,13542.834961,313.095764)},
+            KeyRoom{u8"��¥������",6,FVector(10029.812500,-16203.713867,724.484131)},
+            KeyRoom{u8"���վ������",6,FVector(12028.637695,7191.133301,525.814941)},
+            KeyRoom{u8"��¥���ط�",5,FVector(4893.195801,-21366.078125,728.762939)},
+            KeyRoom{u8"��¥������",5,FVector(6257.988281,-18204.814453,729.673584)},
+            KeyRoom{u8"��Ʊ�칫��",4,FVector(35494.761719,25123.781250,3153.968506)},
+            KeyRoom{u8"��Ӫ������",4,FVector(-20237.244141,-25270.808594,1758.612427)},
+            KeyRoom{u8"�豸������",5,FVector(12267.282227,-17873.195312,199.348618)},
+            KeyRoom{u8"ˮ�೧����201",4,FVector(-27527.087891,-3785.617676,298.301575)},
+            KeyRoom{u8"���Ĺ����",4,FVector(36890.476562,20949.390625,3885.793213)},
+            KeyRoom{u8"ˮ�೧�칫��",4,FVector(-19404.158203,530.051025,-84.251022)},
+            KeyRoom{u8"����ͨ��Կ��",4,FVector(1073.791016,-225.485291,-2512.289795)},
+            KeyRoom{u8"��¥ҽ����",3,FVector(6316.950195,-18361.904297,185.159409)},
+            KeyRoom{u8"��¥ҽ����",3,FVector(5708.073730,13542.834961,313.095764)},
         };
 
         return DBKey;
     }
 
-    if (MapName == u8"长弓溪谷")
+    if (MapName == u8"����Ϫ��")
     {
         static const std::vector<KeyRoom> CGKey = {
-            KeyRoom{u8"酒店国王房",6,FVector(25860.998047,12113.690430,452.258179)},
-            KeyRoom{u8"雷达无人机平台",6,FVector(-52777.457031,-743.846069,5366.166016)},
-            KeyRoom{u8"酒店王子房",5,FVector(22573.312500,10758.807617,-91.783325)},
-            KeyRoom{u8"雷达数据中心",5,FVector(-51893.339844,-489.767090,5378.565430)},
-            KeyRoom{u8"实验楼资料室",5,FVector(-37371.718750,-45.112183,2323.155762)},
-            KeyRoom{u8"酒店黑桃房",5,FVector(30966.001953,5716.739746,-105.284798)},
-            KeyRoom{u8"雷达站控制室",5,FVector(-52166.343750,110.197510,5378.652344)},
-            KeyRoom{u8"实验楼办公室",5,FVector(-37162.902344,670.450256,3430.226562)},
-            KeyRoom{u8"酒店将军房",5,FVector(27146.632812,12726.365234,-89.813843)},
-            KeyRoom{u8"酒店方片房",5,FVector(30966.337891,8802.279297,-106.527283)},
-            KeyRoom{u8"小镇餐厅",4,FVector(-779.509766,-21322.849609,2683.958496)},
-            //KeyRoom{u8"运输机会议室",4,FVector()},
-            KeyRoom{u8"雷达站会议室",4,FVector(-48454.773438,-1344.429199,3296.167480)},
-            KeyRoom{u8"检查站库房",3,FVector(48170.980469,28528.818359,-45.243591)},
-            KeyRoom{u8"雷达侧门钥匙",3,FVector(-48167.750000,6214.383789,3293.633789)},
-            KeyRoom{u8"牧场管理房",3,FVector(24733.779297,60734.871094,640.957764)},
-            KeyRoom{u8"铁脊车站售票室",3,FVector(5462.390625,-55394.363281,2276.620605)},
+            KeyRoom{u8"�Ƶ������",6,FVector(25860.998047,12113.690430,452.258179)},
+            KeyRoom{u8"�״����˻�ƽ̨",6,FVector(-52777.457031,-743.846069,5366.166016)},
+            KeyRoom{u8"�Ƶ����ӷ�",5,FVector(22573.312500,10758.807617,-91.783325)},
+            KeyRoom{u8"�״���������",5,FVector(-51893.339844,-489.767090,5378.565430)},
+            KeyRoom{u8"ʵ��¥������",5,FVector(-37371.718750,-45.112183,2323.155762)},
+            KeyRoom{u8"�Ƶ���ҷ�",5,FVector(30966.001953,5716.739746,-105.284798)},
+            KeyRoom{u8"�״�վ������",5,FVector(-52166.343750,110.197510,5378.652344)},
+            KeyRoom{u8"ʵ��¥�칫��",5,FVector(-37162.902344,670.450256,3430.226562)},
+            KeyRoom{u8"�Ƶ꽫����",5,FVector(27146.632812,12726.365234,-89.813843)},
+            KeyRoom{u8"�Ƶ귽Ƭ��",5,FVector(30966.337891,8802.279297,-106.527283)},
+            KeyRoom{u8"С�����",4,FVector(-779.509766,-21322.849609,2683.958496)},
+            //KeyRoom{u8"�����������",4,FVector()},
+            KeyRoom{u8"�״�վ������",4,FVector(-48454.773438,-1344.429199,3296.167480)},
+            KeyRoom{u8"���վ�ⷿ",3,FVector(48170.980469,28528.818359,-45.243591)},
+            KeyRoom{u8"�״����Կ��",3,FVector(-48167.750000,6214.383789,3293.633789)},
+            KeyRoom{u8"����������",3,FVector(24733.779297,60734.871094,640.957764)},
+            KeyRoom{u8"������վ��Ʊ��",3,FVector(5462.390625,-55394.363281,2276.620605)},
         };
 
         return CGKey;
     }
 
-    if (MapName == u8"巴克什")
+    if (MapName == u8"�Ϳ�ʲ")
     {
         static const std::vector<KeyRoom> BKSKey = {
-            KeyRoom{u8"地下金库储藏间",6,FVector(25860.998047,12113.690430,452.258179)},
-            KeyRoom{u8"总裁会议室",6,FVector(-52777.457031,-743.846069,5366.166016)},
-            KeyRoom{u8"旅店用餐间",6,FVector(22573.312500,10758.807617,-91.783325)},
-            KeyRoom{u8"Relink植入手术室",5,FVector(-51893.339844,-489.767090,5378.565430)},
-            KeyRoom{u8"博物馆展厅套间",6,FVector(-37371.718750,-45.112183,2323.155762)},
-            KeyRoom{u8"老浴场贵宾室",6,FVector(30966.001953,5716.739746,-105.284798)},
-            KeyRoom{u8"医疗会议室",5,FVector(-52166.343750,110.197510,5378.652344)},
-            KeyRoom{u8"博物馆废弃展厅",5,FVector(-37162.902344,670.450256,3430.226562)},
-            KeyRoom{u8"1号审讯室",5,FVector(27146.632812,12726.365234,-89.813843)},
-            KeyRoom{u8"生物数据机房",5,FVector(30966.337891,8802.279297,-106.527283)},
-            KeyRoom{u8"海洋监测厅",4,FVector(-779.509766,-21322.849609,2683.958496)},
-            KeyRoom{u8"老浴场餐厅",4,FVector(-48454.773438,-1344.429199,3296.167480)},
-            KeyRoom{u8"门诊室",5,FVector(48170.980469,28528.818359,-45.243591)},
-            KeyRoom{u8"旅店员工休息室",4,FVector(-48167.750000,6214.383789,3293.633789)},
-            KeyRoom{u8"博物馆监控室",5,FVector(24733.779297,60734.871094,640.957764)},
-            KeyRoom{u8"东城民宅卧室",4,FVector(5462.390625,-55394.363281,2276.620605)},
-            KeyRoom{u8"巴别塔供电权限卡",5,FVector(5462.390625,-55394.363281,2276.620605)},
-            KeyRoom{u8"西域民宅卧室",4,FVector(5462.390625,-55394.363281,2276.620605)},
+            KeyRoom{u8"���½�ⴢ�ؼ�",6,FVector(25860.998047,12113.690430,452.258179)},
+            KeyRoom{u8"�ܲû�����",6,FVector(-52777.457031,-743.846069,5366.166016)},
+            KeyRoom{u8"�õ��òͼ�",6,FVector(22573.312500,10758.807617,-91.783325)},
+            KeyRoom{u8"Relinkֲ��������",5,FVector(-51893.339844,-489.767090,5378.565430)},
+            KeyRoom{u8"�����չ���׼�",6,FVector(-37371.718750,-45.112183,2323.155762)},
+            KeyRoom{u8"��ԡ�������",6,FVector(30966.001953,5716.739746,-105.284798)},
+            KeyRoom{u8"ҽ�ƻ�����",5,FVector(-52166.343750,110.197510,5378.652344)},
+            KeyRoom{u8"����ݷ���չ��",5,FVector(-37162.902344,670.450256,3430.226562)},
+            KeyRoom{u8"1����Ѷ��",5,FVector(27146.632812,12726.365234,-89.813843)},
+            KeyRoom{u8"�������ݻ���",5,FVector(30966.337891,8802.279297,-106.527283)},
+            KeyRoom{u8"��������",4,FVector(-779.509766,-21322.849609,2683.958496)},
+            KeyRoom{u8"��ԡ������",4,FVector(-48454.773438,-1344.429199,3296.167480)},
+            KeyRoom{u8"������",5,FVector(48170.980469,28528.818359,-45.243591)},
+            KeyRoom{u8"�õ�Ա����Ϣ��",4,FVector(-48167.750000,6214.383789,3293.633789)},
+            KeyRoom{u8"����ݼ����",5,FVector(24733.779297,60734.871094,640.957764)},
+            KeyRoom{u8"������լ����",4,FVector(5462.390625,-55394.363281,2276.620605)},
+            KeyRoom{u8"�ͱ�������Ȩ�޿�",5,FVector(5462.390625,-55394.363281,2276.620605)},
+            KeyRoom{u8"������լ����",4,FVector(5462.390625,-55394.363281,2276.620605)},
         };
 
         return BKSKey;
@@ -282,7 +282,7 @@ bool LoadTextureFromFile(const char* filename, ID3D11ShaderResourceView** out_sr
     return true;
 }
 
-bool ReadWeaponConfig2(const std::string& filename, int weaponID, float fov, 菜单开关& settings) {
+bool ReadWeaponConfig2(const std::string& filename, int weaponID, float fov, �˵�����& settings) {
     std::ifstream infile(filename);
     if (infile.is_open()) {
         std::string line;
@@ -291,42 +291,42 @@ bool ReadWeaponConfig2(const std::string& filename, int weaponID, float fov, 菜
             WeaponConfig config{};
             if (iss >> config.WeaponID >> config.FOV >> config.XAxisStrength >> config.YAxisStrength >>
                 config.SecondStageDelay >> config.SecondStageXAxisStrength >> config.SecondStageYAxisStrength) {
-                // 如果找到匹配的WeaponID和FOV
+                // ����ҵ�ƥ���WeaponID��FOV
                 if (config.WeaponID == weaponID && config.FOV == fov) {
-                    // 将读取的数据赋值给开关对象
-                    settings.压枪X軸力度 = config.XAxisStrength;
-                    settings.压枪Y軸力度 = config.YAxisStrength;
-                    settings.第二阶段延迟 = config.SecondStageDelay;
-                    settings.第二阶段X軸力度 = config.SecondStageXAxisStrength;
-                    settings.第二阶段Y軸力度 = config.SecondStageYAxisStrength;
+                    // ����ȡ�����ݸ�ֵ�����ض���
+                    settings.ѹǹX�S���� = config.XAxisStrength;
+                    settings.ѹǹY�S���� = config.YAxisStrength;
+                    settings.�ڶ��׶��ӳ� = config.SecondStageDelay;
+                    settings.�ڶ��׶�X�S���� = config.SecondStageXAxisStrength;
+                    settings.�ڶ��׶�Y�S���� = config.SecondStageYAxisStrength;
                     infile.close();
-                    return true; // 成功找到并赋值
+                    return true; // �ɹ��ҵ�����ֵ
                 }
             }
         }
         infile.close();
     }
 
-    settings.压枪X軸力度 = 0;
-    settings.压枪Y軸力度 = 5;
-    settings.第二阶段延迟 = 50;
-    settings.第二阶段X軸力度 = 0;
-    settings.第二阶段Y軸力度 = 0;
+    settings.ѹǹX�S���� = 0;
+    settings.ѹǹY�S���� = 5;
+    settings.�ڶ��׶��ӳ� = 50;
+    settings.�ڶ��׶�X�S���� = 0;
+    settings.�ڶ��׶�Y�S���� = 0;
 
-    return false; // 未找到匹配的配置
+    return false; // δ�ҵ�ƥ�������
 }
 
 void CheckAndUpdateWeaponConfig() {
-    // 获取当前WeaponID和FOV
+    // ��ȡ��ǰWeaponID��FOV
     int currentWeaponID = GData::LPlayere.WeaponID;
     float currentFOV = GData::ACamera.FOV;
 
-    // 判断WeaponID和FOV是否变动
+    // �ж�WeaponID��FOV�Ƿ�䶯
     if (currentWeaponID != LastWeaponID || currentFOV != LastFOV) {
-        // 调用ReadWeaponConfig2加载新的配置
-        ReadWeaponConfig2("weapon_configs.txt", currentWeaponID, static_cast<int>(currentFOV), 开关);
+        // ����ReadWeaponConfig2�����µ�����
+        ReadWeaponConfig2("weapon_configs.txt", currentWeaponID, static_cast<int>(currentFOV), ����);
 
-        // 更新记录值
+        // ���¼�¼ֵ
         LastWeaponID = currentWeaponID;
         LastFOV = currentFOV;
     }
@@ -375,87 +375,87 @@ FVector2D DrawRadar(FVector2D MYxy, FVector2D Dxy, float MyYaw, float X, float Y
 
 bool GetBox(std::string BoxName) {
 
-    if (开关.快递箱 && BoxName == u8"快递箱")return true;
-    if (开关.医疗包 && BoxName == u8"医疗包")return true;
-    if (开关.收纳盒 && BoxName == u8"收纳盒")return true;
-    if (开关.电脑机箱 && BoxName == u8"电脑机箱")return true;
-    if (开关.垃圾箱 && BoxName == u8"垃圾箱")return true;
-    if (开关.抽屉柜 && BoxName == u8"抽屉柜")return true;
-    if (开关.一件衣服 && BoxName == u8"一件衣服")return true;
-    if (开关.保险箱 && BoxName == u8"保险箱")return true;
-    if (开关.大武器箱 && BoxName == u8"大武器箱")return true;
-    if (开关.旅行包 && BoxName == u8"旅行包")return true;
-    if (开关.鸟窝 && BoxName == u8"鸟窝")return true;
-    if (开关.弹药箱 && BoxName == u8"弹药箱")return true;
-    if (开关.高级旅行箱 && BoxName == u8"高级旅行箱")return true;
-    if (开关.工具柜 && BoxName == u8"工具柜")return true;
-    if (开关.服务器 && BoxName == u8"服务器")return true;
-    if (开关.手提箱 && BoxName == u8"手提箱")return true;
-    if (开关.医疗物资堆 && BoxName == u8"医疗物资堆")return true;
-    if (开关.航空储物箱 && BoxName == u8"航空储物箱")return true;
-    if (开关.藏匿物 && BoxName == u8"藏匿物")return true;
-    if (开关.野外物资箱 && BoxName == u8"野外物资箱")return true;
-    if (开关.小保险箱 && BoxName == u8"小保险箱")return true;
-    if (开关.登山包 && BoxName == u8"登山包")return true;
-    if (开关.高级储物箱 && BoxName == u8"高级储物箱")return true;
+    if (����.����� && BoxName == u8"�����")return true;
+    if (����.ҽ�ư� && BoxName == u8"ҽ�ư�")return true;
+    if (����.���ɺ� && BoxName == u8"���ɺ�")return true;
+    if (����.���Ի��� && BoxName == u8"���Ի���")return true;
+    if (����.������ && BoxName == u8"������")return true;
+    if (����.����� && BoxName == u8"�����")return true;
+    if (����.һ���·� && BoxName == u8"һ���·�")return true;
+    if (����.������ && BoxName == u8"������")return true;
+    if (����.�������� && BoxName == u8"��������")return true;
+    if (����.���а� && BoxName == u8"���а�")return true;
+    if (����.���� && BoxName == u8"����")return true;
+    if (����.��ҩ�� && BoxName == u8"��ҩ��")return true;
+    if (����.�߼������� && BoxName == u8"�߼�������")return true;
+    if (����.���߹� && BoxName == u8"���߹�")return true;
+    if (����.������ && BoxName == u8"������")return true;
+    if (����.������ && BoxName == u8"������")return true;
+    if (����.ҽ�����ʶ� && BoxName == u8"ҽ�����ʶ�")return true;
+    if (����.���մ����� && BoxName == u8"���մ�����")return true;
+    if (����.������ && BoxName == u8"������")return true;
+    if (����.Ұ�������� && BoxName == u8"Ұ��������")return true;
+    if (����.С������ && BoxName == u8"С������")return true;
+    if (����.��ɽ�� && BoxName == u8"��ɽ��")return true;
+    if (����.�߼������� && BoxName == u8"�߼�������")return true;
 
     return false;
 }
 
 PBox GetIsPBoxinfo(int BoxID) {
 
-    if (BoxID == 902)return { u8"快递箱", D快递箱,To_ImColor(开关.快递箱颜色) };
-    if (BoxID == 945)return { u8"快递箱", D快递箱 ,To_ImColor(开关.快递箱颜色) };
-    if (BoxID == 905)return { u8"医疗包", D医疗包 ,To_ImColor(开关.医疗包颜色) };
-    if (BoxID == 906)return { u8"收纳盒", D收纳盒 ,To_ImColor(开关.收纳盒颜色) };
-    if (BoxID == 909)return { u8"电脑机箱", D电脑机箱 ,To_ImColor(开关.电脑机箱颜色) };
-    if (BoxID == 913)return { u8"垃圾箱", D垃圾箱 ,To_ImColor(开关.垃圾箱颜色) };
-    if (BoxID == 914)return { u8"抽屉柜", D抽屉柜 ,To_ImColor(开关.抽屉柜颜色) };
-    if (BoxID == 916)return { u8"一件衣服", D一件衣服 ,To_ImColor(开关.一件衣服颜色) };
-    if (BoxID == 947)return { u8"一件衣服", D一件衣服 ,To_ImColor(开关.一件衣服颜色) };
-    if (BoxID == 920)return { u8"保险箱", D保险箱 ,To_ImColor(开关.保险箱颜色) };
-    if (BoxID == 926)return { u8"大武器箱", D大武器箱 ,To_ImColor(开关.大武器箱颜色) };
-    if (BoxID == 927)return { u8"旅行包", D旅行包 ,To_ImColor(开关.旅行包颜色) };
-    if (BoxID == 930)return { u8"鸟窝", D鸟窝 ,To_ImColor(开关.鸟窝颜色) };
-    if (BoxID == 933)return { u8"弹药箱", D弹药箱 ,To_ImColor(开关.弹药箱颜色) };
-    if (BoxID == 934)return { u8"高级旅行箱", D高级旅行箱 ,To_ImColor(开关.高级旅行箱颜色) };
-    if (BoxID == 936)return { u8"工具柜", D工具柜 ,To_ImColor(开关.工具柜颜色) };
-    if (BoxID == 937)return { u8"服务器", D服务器 ,To_ImColor(开关.服务器颜色) };
-    if (BoxID == 938)return { u8"手提箱", D手提箱 ,To_ImColor(开关.手提箱颜色) };
-    if (BoxID == 940)return { u8"医疗物资堆", D医疗物资堆 ,To_ImColor(开关.医疗物资堆颜色) };
-    if (BoxID == 943)return { u8"航空储物箱", D航空储物箱 ,To_ImColor(开关.航空储物箱颜色) };
-    if (BoxID == 946)return { u8"藏匿物", D藏匿物 ,To_ImColor(开关.藏匿物颜色) };
-    if (BoxID == 948)return { u8"野外物资箱", D野外物资箱 ,To_ImColor(开关.野外物资箱颜色) };
-    if (BoxID == 950)return { u8"小保险箱", D小保险箱 ,To_ImColor(开关.小保险箱颜色) };
-    if (BoxID == 956)return { u8"登山包", D登山包 ,To_ImColor(开关.登山包颜色) };
-    if (BoxID == 957)return { u8"高级储物箱", D高级储物箱 ,To_ImColor(开关.高级储物箱颜色) };
-    if (BoxID == 962)return { u8"哈夫克返回舱", D保险箱 ,To_ImColor(开关.保险箱颜色) };
+    if (BoxID == 902)return { u8"�����", D�����,To_ImColor(����.�������ɫ) };
+    if (BoxID == 945)return { u8"�����", D����� ,To_ImColor(����.�������ɫ) };
+    if (BoxID == 905)return { u8"ҽ�ư�", Dҽ�ư� ,To_ImColor(����.ҽ�ư���ɫ) };
+    if (BoxID == 906)return { u8"���ɺ�", D���ɺ� ,To_ImColor(����.���ɺ���ɫ) };
+    if (BoxID == 909)return { u8"���Ի���", D���Ի��� ,To_ImColor(����.���Ի�����ɫ) };
+    if (BoxID == 913)return { u8"������", D������ ,To_ImColor(����.��������ɫ) };
+    if (BoxID == 914)return { u8"�����", D����� ,To_ImColor(����.�������ɫ) };
+    if (BoxID == 916)return { u8"һ���·�", Dһ���·� ,To_ImColor(����.һ���·���ɫ) };
+    if (BoxID == 947)return { u8"һ���·�", Dһ���·� ,To_ImColor(����.һ���·���ɫ) };
+    if (BoxID == 920)return { u8"������", D������ ,To_ImColor(����.��������ɫ) };
+    if (BoxID == 926)return { u8"��������", D�������� ,To_ImColor(����.����������ɫ) };
+    if (BoxID == 927)return { u8"���а�", D���а� ,To_ImColor(����.���а���ɫ) };
+    if (BoxID == 930)return { u8"����", D���� ,To_ImColor(����.������ɫ) };
+    if (BoxID == 933)return { u8"��ҩ��", D��ҩ�� ,To_ImColor(����.��ҩ����ɫ) };
+    if (BoxID == 934)return { u8"�߼�������", D�߼������� ,To_ImColor(����.�߼���������ɫ) };
+    if (BoxID == 936)return { u8"���߹�", D���߹� ,To_ImColor(����.���߹���ɫ) };
+    if (BoxID == 937)return { u8"������", D������ ,To_ImColor(����.��������ɫ) };
+    if (BoxID == 938)return { u8"������", D������ ,To_ImColor(����.��������ɫ) };
+    if (BoxID == 940)return { u8"ҽ�����ʶ�", Dҽ�����ʶ� ,To_ImColor(����.ҽ�����ʶ���ɫ) };
+    if (BoxID == 943)return { u8"���մ�����", D���մ����� ,To_ImColor(����.���մ�������ɫ) };
+    if (BoxID == 946)return { u8"������", D������ ,To_ImColor(����.��������ɫ) };
+    if (BoxID == 948)return { u8"Ұ��������", DҰ�������� ,To_ImColor(����.Ұ����������ɫ) };
+    if (BoxID == 950)return { u8"С������", DС������ ,To_ImColor(����.С��������ɫ) };
+    if (BoxID == 956)return { u8"��ɽ��", D��ɽ�� ,To_ImColor(����.��ɽ����ɫ) };
+    if (BoxID == 957)return { u8"�߼�������", D�߼������� ,To_ImColor(����.�߼���������ɫ) };
+    if (BoxID == 962)return { u8"����˷��ز�", D������ ,To_ImColor(����.��������ɫ) };
 
     //return { std::to_string(BoxID).c_str(), NULL};
     return { "None", NULL };
 }
 
-// 封装绘制物品详细信息的函数
+// ��װ������Ʒ��ϸ��Ϣ�ĺ���
 void DrawItemDetails(
-    int Itemindex,                   // 当前物品的索引
-    float 大小比例,                    // 缩放比例
-    float 列表左边,                    // 列表的左边界位置
-    float 列表顶边,                    // 列表的顶部位置
-    std::string Name,          // 物品名称
-    float Price,                      // 物品价格
-    int Dis,                        // 距离
-    ImTextureID Image,                // 物品图片
-    ImColor Color              // 文本颜色
+    int Itemindex,                   // ��ǰ��Ʒ������
+    float ��С����,                    // ���ű���
+    float �б����,                    // �б�����߽�λ��
+    float �б�����,                    // �б��Ķ���λ��
+    std::string Name,          // ��Ʒ����
+    float Price,                      // ��Ʒ�۸�
+    int Dis,                        // ����
+    ImTextureID Image,                // ��ƷͼƬ
+    ImColor Color              // �ı���ɫ
 ) {
-    // 动态计算尺寸和位置
-    float itemHeight = 40.0f * 大小比例;
-    float paddingTop = 25.0f * 大小比例;
-    float paddingLeft = 50.0f * 大小比例;
-    float imageSize = 35.0f * 大小比例;
-    float fontScaling = 12.0f * 大小比例;
-    float lineGap = 1.0f * 大小比例; // 分割线与背景矩形之间的间隙
+    // ��̬����ߴ��λ��
+    float itemHeight = 40.0f * ��С����;
+    float paddingTop = 25.0f * ��С����;
+    float paddingLeft = 50.0f * ��С����;
+    float imageSize = 35.0f * ��С����;
+    float fontScaling = 12.0f * ��С����;
+    float lineGap = 1.0f * ��С����; // �ָ����뱳������֮��ļ�϶
 
-    // 格式化价格
+    // ��ʽ���۸�
     std::string priceText = "(";
     std::ostringstream oss;
     oss.precision(2);
@@ -468,69 +468,69 @@ void DrawItemDetails(
 
 
 
-    // 绘制背景矩形（为分割线留出间隙）
-    ImVec2 rectMin = { 列表左边, 列表顶边 + paddingTop + (Itemindex * itemHeight) };
-    ImVec2 rectMax = { 列表左边 + 180 * 大小比例, 列表顶边 + paddingTop + itemHeight + (Itemindex * itemHeight) - lineGap };
+    // ���Ʊ������Σ�Ϊ�ָ���������϶��
+    ImVec2 rectMin = { �б����, �б����� + paddingTop + (Itemindex * itemHeight) };
+    ImVec2 rectMax = { �б���� + 180 * ��С����, �б����� + paddingTop + itemHeight + (Itemindex * itemHeight) - lineGap };
     ImGui::GetForegroundDrawList()->AddRectFilled(rectMin, rectMax, ImColor(163, 163, 163, 255));
 
-    // 绘制物品图片
-    ImVec2 imageMin = { 列表左边 + 5 * 大小比例, 列表顶边 + paddingTop + 2 + (Itemindex * itemHeight) };
-    ImVec2 imageMax = { 列表左边 + 45 * 大小比例, 列表顶边 + paddingTop + 2 + imageSize + (Itemindex * itemHeight) - lineGap };
+    // ������ƷͼƬ
+    ImVec2 imageMin = { �б���� + 5 * ��С����, �б����� + paddingTop + 2 + (Itemindex * itemHeight) };
+    ImVec2 imageMax = { �б���� + 45 * ��С����, �б����� + paddingTop + 2 + imageSize + (Itemindex * itemHeight) - lineGap };
     ImGui::GetForegroundDrawList()->AddImage(Image, imageMin, imageMax);
 
-    // 绘制物品名称
-    ImVec2 namePos = { 列表左边 + paddingLeft, 列表顶边 + paddingTop + 2 + (Itemindex * itemHeight) };
-    绘制字体描边(fontScaling, namePos.x, namePos.y, Color, Name.c_str());
+    // ������Ʒ����
+    ImVec2 namePos = { �б���� + paddingLeft, �б����� + paddingTop + 2 + (Itemindex * itemHeight) };
+    �����������(fontScaling, namePos.x, namePos.y, Color, Name.c_str());
 
-    // 绘制价格文本
-    ImVec2 pricePos = { 列表左边 + paddingLeft, 列表顶边 + paddingTop + fontScaling + 4 + (Itemindex * itemHeight) };
-    绘制字体描边(fontScaling, pricePos.x, pricePos.y, Color, priceText.c_str());
+    // ���Ƽ۸��ı�
+    ImVec2 pricePos = { �б���� + paddingLeft, �б����� + paddingTop + fontScaling + 4 + (Itemindex * itemHeight) };
+    �����������(fontScaling, pricePos.x, pricePos.y, Color, priceText.c_str());
 
-    // 绘制分割线
-    ImVec2 lineStart = { 列表左边, 列表顶边 + paddingTop + itemHeight + (Itemindex * itemHeight) - lineGap };
-    ImVec2 lineEnd = { 列表左边 + 180 * 大小比例, 列表顶边 + paddingTop + itemHeight + (Itemindex * itemHeight) - lineGap };
-    ImGui::GetForegroundDrawList()->AddLine(lineStart, lineEnd, ImColor(255, 255, 255, 255), 1.0f * 大小比例);
+    // ���Ʒָ���
+    ImVec2 lineStart = { �б����, �б����� + paddingTop + itemHeight + (Itemindex * itemHeight) - lineGap };
+    ImVec2 lineEnd = { �б���� + 180 * ��С����, �б����� + paddingTop + itemHeight + (Itemindex * itemHeight) - lineGap };
+    ImGui::GetForegroundDrawList()->AddLine(lineStart, lineEnd, ImColor(255, 255, 255, 255), 1.0f * ��С����);
 
 }
 
-// 封装绘制高价值物资列表头部的函数
-void DrawHighValueHeader(float 大小比例, float 列表左边, float 列表顶边, std::string 标题文本) {
-    // 填充颜色（RGBA）
+// ��װ���Ƹ߼�ֵ�����б�ͷ���ĺ���
+void DrawHighValueHeader(float ��С����, float �б����, float �б�����, std::string �����ı�) {
+    // �����ɫ��RGBA��
     ImColor fillColor(130, 209, 255, 255);
 
-    // 动态计算尺寸和位置
-    float headerHeight = 25.0f * 大小比例; // 标题高度
-    float headerWidth = 180.0f * 大小比例; // 标题宽度
-    float lineThickness = 1.0f * 大小比例; // 线条粗细
-    float textOffsetX = 40.0f * 大小比例;  // 文字水平偏移
-    float textOffsetY = 5.0f * 大小比例;   // 文字垂直偏移
-    float fontSize = 14.0f * 大小比例;     // 字体大小
+    // ��̬����ߴ��λ��
+    float headerHeight = 25.0f * ��С����; // ����߶�
+    float headerWidth = 180.0f * ��С����; // �������
+    float lineThickness = 1.0f * ��С����; // ������ϸ
+    float textOffsetX = 40.0f * ��С����;  // ����ˮƽƫ��
+    float textOffsetY = 5.0f * ��С����;   // ���ִ�ֱƫ��
+    float fontSize = 14.0f * ��С����;     // �����С
 
-    // 绘制背景填充矩形
-    ImVec2 rectMin = { 列表左边, 列表顶边 };
-    ImVec2 rectMax = { 列表左边 + headerWidth, 列表顶边 + headerHeight };
+    // ���Ʊ���������
+    ImVec2 rectMin = { �б����, �б����� };
+    ImVec2 rectMax = { �б���� + headerWidth, �б����� + headerHeight };
     ImGui::GetForegroundDrawList()->AddRectFilled(rectMin, rectMax, ImColor(163, 163, 163, 255));
 
-    // 绘制顶部填充矩形（用于高亮或其他效果）
-    ImVec2 headerFillMin = { 列表左边, 列表顶边 };
-    ImVec2 headerFillMax = { 列表左边 + headerWidth, 列表顶边 + 5 * 大小比例 };
+    // ���ƶ��������Σ����ڸ���������Ч����
+    ImVec2 headerFillMin = { �б����, �б����� };
+    ImVec2 headerFillMax = { �б���� + headerWidth, �б����� + 5 * ��С���� };
     ImGui::GetForegroundDrawList()->AddRectFilled(headerFillMin, headerFillMax, fillColor);
 
-    // 绘制标题文本
-    // 假设有一个函数 `绘制字体描边` 用于绘制带描边的文本
-    ImVec2 textPos = { 列表左边 + textOffsetX, 列表顶边 + textOffsetY };
-    绘制字体描边(fontSize, textPos.x, textPos.y + 2, ImColor(255, 255, 255, 255), 标题文本.c_str());
+    // ���Ʊ����ı�
+    // ������һ������ `�����������` ���ڻ��ƴ���ߵ��ı�
+    ImVec2 textPos = { �б���� + textOffsetX, �б����� + textOffsetY };
+    �����������(fontSize, textPos.x, textPos.y + 2, ImColor(255, 255, 255, 255), �����ı�.c_str());
 
-    // 绘制分割线
-    ImVec2 lineStart = { 列表左边, 列表顶边 + headerHeight };
-    ImVec2 lineEnd = { 列表左边 + headerWidth, 列表顶边 + headerHeight };
+    // ���Ʒָ���
+    ImVec2 lineStart = { �б����, �б����� + headerHeight };
+    ImVec2 lineEnd = { �б���� + headerWidth, �б����� + headerHeight };
     ImGui::GetForegroundDrawList()->AddLine(lineStart, lineEnd, ImColor(255, 255, 255, 255), lineThickness);
 }
 
 Item GetItemData(std::string itemId, const std::map<std::string, Item>& itemDatabase) {
     auto it = itemDatabase.find(itemId);
     if (it == itemDatabase.end()) {
-        return Item{ u8"未录入", NULL, 6, 0 };  // Indicates item not found
+        return Item{ u8"δ¼��", NULL, 6, 0 };  // Indicates item not found
     }
     else {
         return it->second;  // Indicates item not found
@@ -538,14 +538,14 @@ Item GetItemData(std::string itemId, const std::map<std::string, Item>& itemData
 }
 
 
-// 归一化向量
+// ��һ������
 ImVec2 Normalize(ImVec2 Vec)
 {
     float Length = sqrt(Vec.x * Vec.x + Vec.y * Vec.y);
     return ImVec2(Vec.x / Length, Vec.y / Length);
 }
 
-FVector2D 内存自瞄算法(FVector ZZpos, FVector DRpos) {
+FVector2D �ڴ������㷨(FVector ZZpos, FVector DRpos) {
 
     FVector2D PointingAngle;
     FVector zbc;
@@ -566,75 +566,75 @@ bool bIsProp(uint64_t weaponCode) {
     static const std::unordered_set<uint64_t> propWeapons = {
         18080000002,  // RPG-7
         18080000003,  // AT-4
-        18080000006,  // AT-4针式导弹发射器
-        18080000007,  // RPG-AI专用
-        18080000009,  // 巡飞弹
-        18080000010,  // 三联装手炮
-        18080000011,  // 虎蹲炮
-        18070000030,  // 激素枪
-        18100000001,  // 喷枪
-        18100000003,  // 多功能维修工具
-        18100000004,  // 除颤仪
-        21010000001,  // 破片手雷
-        21010000012,  // 磁吸炸弹
-        21010000005,  // 速凝掩体
-        21010000006,  // 复合型燃烧弹
-        18130000001,  // 电击箭矢
-        18130000002,  // 侦察箭矢
-        21020300006,  // 声波陷阱
-        21010000018,  // 致盲毒雾
-        21010000017   // 流萤集群系统
+        18080000006,  // AT-4��ʽ����������
+        18080000007,  // RPG-AIר��
+        18080000009,  // Ѳ�ɵ�
+        18080000010,  // ����װ����
+        18080000011,  // ������
+        18070000030,  // ����ǹ
+        18100000001,  // ��ǹ
+        18100000003,  // �๦��ά�޹���
+        18100000004,  // ������
+        21010000001,  // ��Ƭ����
+        21010000012,  // ����ը��
+        21010000005,  // ��������
+        21010000006,  // ������ȼ�յ�
+        18130000001,  // �����ʸ
+        18130000002,  // ����ʸ
+        21020300006,  // ��������
+        21010000018,  // ��ä����
+        21010000017   // ��ө��Ⱥϵͳ
     };
 
     return propWeapons.find(weaponCode) != propWeapons.end();
 }
 
 ImColor GetTeamColor(int TeamId) {
-    // 预定义 20 种不同的颜色
+    // Ԥ���� 20 �ֲ�ͬ����ɫ
     static const ImColor colors[] = {
-        ImColor(255, 0, 0),        // 红色
-        ImColor(0, 255, 0),        // 绿色
-        ImColor(0, 0, 255),        // 蓝色
-        ImColor(255, 255, 0),      // 黄色
-        ImColor(255, 0, 255),      // 紫色
-        ImColor(0, 255, 255),      // 青色
-        ImColor(255, 165, 0),      // 橙色
-        ImColor(128, 0, 128),      // 深紫色
-        ImColor(255, 192, 203),    // 粉色
-        ImColor(128, 128, 0),      // 橄榄色
-        ImColor(0, 128, 128),      // 蓝绿色
-        ImColor(128, 0, 0),        // 深红色
-        ImColor(0, 128, 0),        // 深绿色
-        ImColor(0, 0, 128),        // 深蓝色
-        ImColor(128, 128, 128),    // 灰色
-        ImColor(75, 0, 130),       // 靛蓝色
-        ImColor(139, 69, 19),      // 棕色
-        ImColor(255, 20, 147),     // 深粉色
-        ImColor(0, 255, 127),      // 春绿色
-        ImColor(70, 130, 180)      // 钢蓝色
+        ImColor(255, 0, 0),        // ��ɫ
+        ImColor(0, 255, 0),        // ��ɫ
+        ImColor(0, 0, 255),        // ��ɫ
+        ImColor(255, 255, 0),      // ��ɫ
+        ImColor(255, 0, 255),      // ��ɫ
+        ImColor(0, 255, 255),      // ��ɫ
+        ImColor(255, 165, 0),      // ��ɫ
+        ImColor(128, 0, 128),      // ����ɫ
+        ImColor(255, 192, 203),    // ��ɫ
+        ImColor(128, 128, 0),      // ���ɫ
+        ImColor(0, 128, 128),      // ����ɫ
+        ImColor(128, 0, 0),        // ���ɫ
+        ImColor(0, 128, 0),        // ����ɫ
+        ImColor(0, 0, 128),        // ����ɫ
+        ImColor(128, 128, 128),    // ��ɫ
+        ImColor(75, 0, 130),       // ����ɫ
+        ImColor(139, 69, 19),      // ��ɫ
+        ImColor(255, 20, 147),     // ���ɫ
+        ImColor(0, 255, 127),      // ����ɫ
+        ImColor(70, 130, 180)      // ����ɫ
     };
 
-    // 确保 TeamId 在合法范围内
+    // ȷ�� TeamId �ںϷ���Χ��
     if (TeamId >= 0 && TeamId < 20) {
         return colors[TeamId];
     }
 
-    // 如果 TeamId 超出范围，返回默认颜色（白色）
+    // ��� TeamId ������Χ������Ĭ����ɫ����ɫ��
     return ImColor(255, 255, 255);
 }
 
 std::map<int, std::string> operatorMap = {
-    {2100654110,u8"红狼"},
-    {2100654105,u8"威龙"},
-    {2100654107,u8"蜂医"},
-    {2100654109,u8"牧羊人"},
-    {2100654108,u8"露娜"},
-    {2100654106,u8"骇爪"},
-    {2100654115,u8"乌鲁鲁"},
-    {2100654116,u8"佐亚" },
-    {2100654117,u8"深蓝" },
-    {2100654118,u8"无名" },
-    {2100654119,u8"疾风" }
+    {2100654110,u8"����"},
+    {2100654105,u8"����"},
+    {2100654107,u8"��ҽ"},
+    {2100654109,u8"������"},
+    {2100654108,u8"¶��"},
+    {2100654106,u8"��צ"},
+    {2100654115,u8"��³³"},
+    {2100654116,u8"����" },
+    {2100654117,u8"����" },
+    {2100654118,u8"����" },
+    {2100654119,u8"����" }
 };
 
 std::string GetHeroName(uint64_t operatorCode) {
@@ -649,53 +649,53 @@ std::string GetHeroName(uint64_t operatorCode) {
 ImColor LevelGetColor(int L) {
 
     if (L == 1)
-        return  To_ImColor(开关.一级物品颜色);
+        return  To_ImColor(����.һ����Ʒ��ɫ);
     if (L == 2)
-        return  To_ImColor(开关.二级物品颜色);
+        return  To_ImColor(����.������Ʒ��ɫ);
     if (L == 3)
-        return  To_ImColor(开关.三级物品颜色);
+        return  To_ImColor(����.������Ʒ��ɫ);
     if (L == 4)
-        return  To_ImColor(开关.四级物品颜色);
+        return  To_ImColor(����.�ļ���Ʒ��ɫ);
     if (L == 5)
-        return  To_ImColor(开关.五级物品颜色);
+        return  To_ImColor(����.�弶��Ʒ��ɫ);
     if (L == 6)
-        return  To_ImColor(开关.六级物品颜色);
+        return  To_ImColor(����.������Ʒ��ɫ);
 
-    return To_ImColor(开关.一级物品颜色);
+    return To_ImColor(����.һ����Ʒ��ɫ);
 }
 
 void DrawHealth(float Health, float MaxHealth, ImColor HealthColor, FQuat position) {
 
-    // 计算血量填充比例
-    float healthRatio = Health / MaxHealth;  // 比例，0到1之间
+    // ����Ѫ��������
+    float healthRatio = Health / MaxHealth;  // ������0��1֮��
 
-    // 设置条的尺寸
-    float fillWidth = position.W * healthRatio;  // 横向条的填充宽度（根据血量比例）
+    // �������ĳߴ�
+    float fillWidth = position.W * healthRatio;  // �������������ȣ�����Ѫ��������
     float fillHeight = position.Z * healthRatio;
 
     ImRect rect;
-    if (开关.血条位置 == 0)
+    if (����.Ѫ��λ�� == 0)
     {
         rect.Min.x = position.X;
         rect.Min.y = position.Y - 8;
         rect.Max.x = position.X + position.W;
         rect.Max.y = position.Y - 5;
     }
-    if (开关.血条位置 == 1)
+    if (����.Ѫ��λ�� == 1)
     {
         rect.Min.x = position.X;
         rect.Min.y = position.Y + position.Z + 8;
         rect.Max.x = position.X + position.W;
         rect.Max.y = position.Y + position.Z + 5;
     }
-    if (开关.血条位置 == 2)
+    if (����.Ѫ��λ�� == 2)
     {
         rect.Min.x = position.X - 8;
         rect.Min.y = position.Y;
         rect.Max.x = rect.Min.x + 3;
         rect.Max.y = position.Z + position.Y;
     }
-    if (开关.血条位置 == 3)
+    if (����.Ѫ��λ�� == 3)
     {
         rect.Min.x = position.X + position.W + 8;
         rect.Min.y = position.Y;
@@ -703,67 +703,67 @@ void DrawHealth(float Health, float MaxHealth, ImColor HealthColor, FQuat positi
         rect.Max.y = position.Z + position.Y;
     }
 
-    //边框
+    //�߿�
     ImGui::GetForegroundDrawList()->AddRect(rect.Min, rect.Max, ImColor(HealthColor.Value.x, HealthColor.Value.y, HealthColor.Value.z, HealthColor.Value.w - 180));
 
-    //健康条填充上边下边
-    if (开关.血条位置 == 0 || 开关.血条位置 == 1)
+    //����������ϱ��±�
+    if (����.Ѫ��λ�� == 0 || ����.Ѫ��λ�� == 1)
     {
-        // 绘制分隔线
+        // ���Ʒָ���
         float interval = rect.GetWidth() / 7;
         for (int i = 1; i <= 6; i++)
         {
             ImVec2 start = ImVec2(rect.Min.x + i * interval, rect.Min.y);
             ImVec2 end = ImVec2(rect.Min.x + i * interval, rect.Max.y);
-            ImGui::GetForegroundDrawList()->AddLine(start, end, IM_COL32(0, 0, 0, 255), 1.0f);  // 绘制垂直分隔线
+            ImGui::GetForegroundDrawList()->AddLine(start, end, IM_COL32(0, 0, 0, 255), 1.0f);  // ���ƴ�ֱ�ָ���
         }
 
-        ImRect fill_rect = ImRect(rect.Min, rect.Min + ImVec2(fillWidth, rect.GetHeight())); // 横向填充
-        if (开关.玩家健康类型 == 0)
-            ImGui::GetForegroundDrawList()->AddRectFilledMultiColor(fill_rect.Min, fill_rect.Max, HealthColor, ImColor(252, 245, 222), ImColor(252, 245, 222), HealthColor);  // 渐变填充
-        else if (开关.玩家健康类型 == 1)
-            ImGui::GetForegroundDrawList()->AddRectFilled(fill_rect.Min, fill_rect.Max, HealthColor);  // 单色填充
+        ImRect fill_rect = ImRect(rect.Min, rect.Min + ImVec2(fillWidth, rect.GetHeight())); // �������
+        if (����.��ҽ������� == 0)
+            ImGui::GetForegroundDrawList()->AddRectFilledMultiColor(fill_rect.Min, fill_rect.Max, HealthColor, ImColor(252, 245, 222), ImColor(252, 245, 222), HealthColor);  // �������
+        else if (����.��ҽ������� == 1)
+            ImGui::GetForegroundDrawList()->AddRectFilled(fill_rect.Min, fill_rect.Max, HealthColor);  // ��ɫ���
 
     }
 
-    //健康条填充左边右边
-    if (开关.血条位置 == 2 || 开关.血条位置 == 3)
+    //�������������ұ�
+    if (����.Ѫ��λ�� == 2 || ����.Ѫ��λ�� == 3)
     {
-        // 绘制分隔线
+        // ���Ʒָ���
         float interval = rect.GetHeight() / 7;
         for (int i = 1; i <= 6; i++)
         {
             ImVec2 start = ImVec2(rect.Min.x, rect.Min.y + i * interval);
             ImVec2 end = ImVec2(rect.Max.x, rect.Min.y + i * interval);
-            ImGui::GetForegroundDrawList()->AddLine(start, end, IM_COL32(0, 0, 0, 255), 1.0f);  // 绘制水平分隔线
+            ImGui::GetForegroundDrawList()->AddLine(start, end, IM_COL32(0, 0, 0, 255), 1.0f);  // ����ˮƽ�ָ���
         }
 
         ImRect fill_rect = ImRect(rect.Min.x, rect.Min.y + (rect.GetHeight() - fillHeight), rect.Max.x, rect.Max.y);
-        if (开关.玩家健康类型 == 0)
-            ImGui::GetForegroundDrawList()->AddRectFilledMultiColor(fill_rect.Min, fill_rect.Max, ImColor(252, 245, 222), ImColor(252, 245, 222), HealthColor, HealthColor); // 渐变填充
-        else if (开关.玩家健康类型 == 1)
-            ImGui::GetForegroundDrawList()->AddRectFilled(fill_rect.Min, fill_rect.Max, HealthColor);  // 单色填充
+        if (����.��ҽ������� == 0)
+            ImGui::GetForegroundDrawList()->AddRectFilledMultiColor(fill_rect.Min, fill_rect.Max, ImColor(252, 245, 222), ImColor(252, 245, 222), HealthColor, HealthColor); // �������
+        else if (����.��ҽ������� == 1)
+            ImGui::GetForegroundDrawList()->AddRectFilled(fill_rect.Min, fill_rect.Max, HealthColor);  // ��ɫ���
     }
 }
 
-void 绘制字体描边(float size, int x, int y, ImColor color, const char* str)
+void �����������(float size, int x, int y, ImColor color, const char* str)
 {
     auto Draw = ImGui::GetForegroundDrawList();
 
-    Draw->AddText(font::calibri_bold_hint, size, ImVec2(x - 开关.字体描边粗细, y + 开关.字体描边粗细), To_ImColor(开关.字体描边颜色), str);
-    Draw->AddText(font::calibri_bold_hint, size, ImVec2(x - 开关.字体描边粗细, y - 开关.字体描边粗细), To_ImColor(开关.字体描边颜色), str);
-    Draw->AddText(font::calibri_bold_hint, size, ImVec2(x + 开关.字体描边粗细, y + 开关.字体描边粗细), To_ImColor(开关.字体描边颜色), str);
-    Draw->AddText(font::calibri_bold_hint, size, ImVec2(x + 开关.字体描边粗细, y - 开关.字体描边粗细), To_ImColor(开关.字体描边颜色), str);
+    Draw->AddText(font::calibri_bold_hint, size, ImVec2(x - ����.������ߴ�ϸ, y + ����.������ߴ�ϸ), To_ImColor(����.���������ɫ), str);
+    Draw->AddText(font::calibri_bold_hint, size, ImVec2(x - ����.������ߴ�ϸ, y - ����.������ߴ�ϸ), To_ImColor(����.���������ɫ), str);
+    Draw->AddText(font::calibri_bold_hint, size, ImVec2(x + ����.������ߴ�ϸ, y + ����.������ߴ�ϸ), To_ImColor(����.���������ɫ), str);
+    Draw->AddText(font::calibri_bold_hint, size, ImVec2(x + ����.������ߴ�ϸ, y - ����.������ߴ�ϸ), To_ImColor(����.���������ɫ), str);
     Draw->AddText(font::calibri_bold_hint, size, ImVec2(x, y), color, str);
 }
 
 void DrawBox(ImVec2 position, ImVec2 size, float Color[4], float fineness) {
 
-    if (开关.玩家方框类型 == 0)
+    if (����.��ҷ������� == 0)
     {
         ImGui::GetForegroundDrawList()->AddRect(position, position + size, To_ImColor(Color), 0, 0, fineness);
     }
-    else if (开关.玩家方框类型 == 1)
+    else if (����.��ҷ������� == 1)
     {
         ImGui::GetForegroundDrawList()->AddLine(position, position + ImVec2(0, size.y / 3), To_ImColor(Color), fineness);
         ImGui::GetForegroundDrawList()->AddLine(position, position + ImVec2(size.x / 3, 0), To_ImColor(Color), fineness);
@@ -780,9 +780,9 @@ bool WorldToScreen4D(FVector Position, FQuat& Screen, FMatrix Matrix, FMinimalVi
 {
     // if (Position.X == 0 && Position.Y == 0 && Position.Z == 0)return false;
 
-    if (!开关.已加密) {
+    if (!����.�Ѽ���) {
 
-        if (开关.绘制大地图雷达 && 开关.大地图雷达屏蔽绘制 && Map::DrawMap)
+        if (����.���ƴ��ͼ�״� && ����.���ͼ�״����λ��� && Map::DrawMap)
             return false;
 
 
@@ -803,9 +803,9 @@ bool WorldToScreen4D(FVector Position, FQuat& Screen, FMatrix Matrix, FMinimalVi
         Screen.X = testx - (Screen.W / 2);
         return true;
     }
-    else if (开关.已加密)
+    else if (����.�Ѽ���)
     {
-        if (开关.绘制大地图雷达 && 开关.大地图雷达屏蔽绘制 && Map::DrawMap)
+        if (����.���ƴ��ͼ�״� && ����.���ͼ�״����λ��� && Map::DrawMap)
             return false;
 
         FQuat TEST;
@@ -847,9 +847,9 @@ bool WorldToScreen2D(FVector Position, FVector2D& Screen, FMatrix Matrix, FMinim
 {
     //if (Position.X == 0 && Position.Y == 0 && Position.Z == 0)return false;
 
-    if (!开关.已加密) {
+    if (!����.�Ѽ���) {
 
-        if (开关.绘制大地图雷达 && 开关.大地图雷达屏蔽绘制 && Map::DrawMap)
+        if (����.���ƴ��ͼ�״� && ����.���ͼ�״����λ��� && Map::DrawMap)
             return false;
 
         float ScreenW = (Matrix._14 * Position.X) + (Matrix._24 * Position.Y) + (Matrix._34 * Position.Z + Matrix._44);
@@ -864,9 +864,9 @@ bool WorldToScreen2D(FVector Position, FVector2D& Screen, FMatrix Matrix, FMinim
         return true;
 
     }
-    else  if (开关.已加密)
+    else  if (����.�Ѽ���)
     {
-        if (开关.绘制大地图雷达 && 开关.大地图雷达屏蔽绘制 && Map::DrawMap)
+        if (����.���ƴ��ͼ�״� && ����.���ͼ�״����λ��� && Map::DrawMap)
             return false;
         FVector2D ScreenLocation;
         FMatrix RotationMatrix = Camera.Rotation.GetMatrix();
@@ -902,19 +902,19 @@ int GetDis(FVector MyPos, FVector PlayerPos) {
 }
 
 std::map<uint8_t, std::string> EAICharacterTag = {
-    {1, u8"盾兵"},
-    {2, u8"普通兵"},
-    {3, u8"狙击兵"},
+    {1, u8"�ܱ�"},
+    {2, u8"��ͨ��"},
+    {3, u8"�ѻ���"},
     {4, u8"Shield"},
-    {5, u8"重甲兵"},
-    {6, u8"伞兵"},
-    {7, u8"近战兵"},
-    {8, u8"火焰兵"},
-    {9, u8"RPG兵"},
+    {5, u8"�ؼױ�"},
+    {6, u8"ɡ��"},
+    {7, u8"��ս��"},
+    {8, u8"�����"},
+    {9, u8"RPG��"},
     {10, u8"Boss"},
-    {11, u8"男团"},
-    {12, u8"鳄鱼"},
-    {13, u8"非人类" }
+    {11, u8"����"},
+    {12, u8"����"},
+    {13, u8"������" }
 };
 
 std::string WstringToUTF8(const std::wstring& wstr) {
@@ -923,7 +923,7 @@ std::string WstringToUTF8(const std::wstring& wstr) {
     if (len <= 0) {
         return res;
     }
-    res.resize(len - 1); // 减1去除末尾的 null 终止符
+    res.resize(len - 1); // ��1ȥ��ĩβ�� null ��ֹ��
     WideCharToMultiByte(CP_UTF8, 0, wstr.c_str(), -1, &res[0], len, nullptr, nullptr);
     return res;
 }
@@ -971,26 +971,26 @@ int getHelmetLevel(uint64_t HelmetItemID)
 
 
 void UpOff() {
-    //国服 (class offsets updated from SJZSDK1130; ⚠=SDK未导出/无法确认，保留原值)
-    if (!开关.国际服)
+    //���� (class offsets updated from SJZSDK1130; ?=SDKδ����/�޷�ȷ�ϣ�����ԭֵ)
+    if (!����.���ʷ�)
     {
-        Off.Uworld = 0x1E122428; // 解密1204 coord_current::WorldRva
+        Off.Uworld = 0x1E122428; // ����1204 coord_current::WorldRva
         Off.Matrix = 0x1263C520;
         Off.GFName = 0x1ECE8700;////2026-12-04 build: live-verified GNamePool (entry[0]=="None", idx1000=="InterpCurveVector2D")
 
         Off.GameState = 0x140; // World -> GameState
-        Off.MapConfig = 0x660; // ⚠ GPGameState/DFMGameState -> MapConfig (SDK未导出)
+        Off.MapConfig = 0x660; // ? GPGameState/DFMGameState -> MapConfig (SDKδ����)
         Off.ULevelArray = 0x158; // World -> Levels
         Off.ULevelArray_Count = 0x160; // World -> Levels
         Off.ULevel = 0xF8; // World -> PersistentLevel
-        Off.WorldArray = 0x98; // 解密1203: ULevel -> Actors (not World.StreamingLevels)
+        Off.WorldArray = 0x98; // ����1203: ULevel -> Actors (not World.StreamingLevels)
         Off.WorldArray_Count = 0xA0; // ULevel -> Actors.Num
         Off.NetDriver = 0x30; // World -> NetDriver
-        Off.NetDriverArray = 0x528; // ⚠ NetDriver -> 原生数组(按+8偏移推断)
-        Off.NetDriverArray_Count = 0x530; // ⚠
-        Off.NetDriverArray2 = 0x578; // ⚠ NetDriver -> 原生数组(按+8偏移推断)
-        Off.NetDriverArray2_Count = 0x580; // ⚠
-        Off.FName = 0x1C; // 解密1203: Actor 对象名 NamePrivate (dumper: 对象名@0x1C, 类名@0x28; 需支持 wide 条目)
+        Off.NetDriverArray = 0x528; // ? NetDriver -> ԭ������(��+8ƫ���ƶ�)
+        Off.NetDriverArray_Count = 0x530; // ?
+        Off.NetDriverArray2 = 0x578; // ? NetDriver -> ԭ������(��+8ƫ���ƶ�)
+        Off.NetDriverArray2_Count = 0x580; // ?
+        Off.FName = 0x1C; // ����1203: Actor ������ NamePrivate (dumper: ������@0x1C, ����@0x28; ��֧�� wide ��Ŀ)
         Off.GameInstance = 0x190; // World -> OwningGameInstance
         Off.LocalPlayers = 0x38; // GameInstance -> LocalPlayers
         Off.UPlayer = 0x0;
@@ -1002,7 +1002,7 @@ void UpOff() {
         Off.Controller = 0x120; // Actor -> Owner
         Off.ServerConnection = 0x98; // NetDriver -> ServerConnection
         Off.APlayerState = 0x390; // Pawn -> PlayerState
-        Off.bFinishGame = 0x4C8; // ⚠ GPPlayerState -> bFinishGame (SDK未导出, 按-0x10偏移推断)
+        Off.bFinishGame = 0x4C8; // ? GPPlayerState -> bFinishGame (SDKδ����, ��-0x10ƫ���ƶ�)
         Off.TeamId = 0x668; // GPPlayerState -> TeamID
         Off.camp = 0x66C; // GPPlayerState -> Camp
         Off.HeroID = 0xA90; // DFMPlayerState -> HeroId
@@ -1021,12 +1021,12 @@ void UpOff() {
         Off.bIsFiring = 0x664; // GPBlackboardComponent -> bIsFiring
         Off.CurrentWeapon = 0x5A8; // GPBlackboardComponent -> CurrentWeapon
         Off.CachedAttributeSetFireMode = 0x1278; // WeaponBase -> CachedAttributeSetFireMode
-        Off.FiringMode = 0x120 + 0xC; // ⚠ GPWeaponAttributeSetFireMode -> FiringMode (SDK未导出属性)
+        Off.FiringMode = 0x120 + 0xC; // ? GPWeaponAttributeSetFireMode -> FiringMode (SDKδ��������)
         Off.CachedAttributeSetWeaponAmmo = 0x1280; // WeaponBase -> CachedAttributeSetWeaponAmmo
-        Off.WeaponAmmoCount = 0x50; // ⚠ GPWeaponAttributeSetWeaponAmmo -> WeaponAmmoCount (SDK未导出属性)
-        Off.WeaponID = 0x900; // ⚠ WeaponBase -> ModularReplicateInfo.PoorItemId
-        Off.WeaponGUID = 0x9D8; // ⚠ WeaponBase -> ServerActorName (换枪变化检测)
-        Off.UWeaponDataComponentFiring = 0x440; // ⚠ WeaponBase -> GPWeaponDataComponentFiring (SDK未导出)
+        Off.WeaponAmmoCount = 0x50; // ? GPWeaponAttributeSetWeaponAmmo -> WeaponAmmoCount (SDKδ��������)
+        Off.WeaponID = 0x900; // ? WeaponBase -> ModularReplicateInfo.PoorItemId
+        Off.WeaponGUID = 0x9D8; // ? WeaponBase -> ServerActorName (��ǹ�仯���)
+        Off.UWeaponDataComponentFiring = 0x440; // ? WeaponBase -> GPWeaponDataComponentFiring (SDKδ����)
         Off.UGPWeaponFireRecoilBase = 0x580; // GPWeaponDataComponentFiring -> FireRecoilMethod
         Off.UGPWeaponFuncComponentFiring = 0x38; // GPWeaponFireRecoilBase -> FCFiring
         Off.UGPWeaponFireModeBase = 0x1E0; // GPWeaponFuncComponentFiring -> CurrentFireMode
@@ -1042,11 +1042,11 @@ void UpOff() {
         Off.CharacterMovement = 0x3D8; // CHARACTER -> CharacterMovement
         Off.Velocity = 0x10C; // MovementComponent -> Velocity
         Off.BoneArray = 0x760; // SkeletalMeshComponent -> CachedBoneSpaceTransforms (probe-verified: DataPtr@+0, Num=75@+0x8)
-        Off.FActor = 0x210; // ⚠ 原生 ComponentToWorld (SDK未导出)
-        Off.LastRenderTimeOnScreen = 0x2E8; // ⚠ 原生字段 (SDK未导出)
-        Off.LastSubmitTime = 0x2EC; // ⚠ 原生字段 (SDK未导出)
+        Off.FActor = 0x210; // ? ԭ�� ComponentToWorld (SDKδ����)
+        Off.LastRenderTimeOnScreen = 0x2E8; // ? ԭ���ֶ� (SDKδ����)
+        Off.LastSubmitTime = 0x2EC; // ? ԭ���ֶ� (SDKδ����)
         Off.AICharacterTags = 0x3FC0; // DFMAICharacter -> CharacterTags
-        Off.FDFMCommonItemRow = 0xE40; // ⚠ InventoryPickup -> ItemRow (SDK未导出, 新版改为ItemID结构)
+        Off.FDFMCommonItemRow = 0xE40; // ? InventoryPickup -> ItemRow (SDKδ����, �°��ΪItemID�ṹ)
         Off.Name = 0x18; // DFMCommonItemRow -> Name
         Off.GameItemType = 0x48; // DFMCommonItemRow -> GameItemType
         Off.Quality = 0x68; // DFMCommonItemRow -> Quality
@@ -1054,26 +1054,26 @@ void UpOff() {
         Off.Width = 0x78; // DFMCommonItemRow -> width
         Off.InitialGuidePrice = 0xDC; // DFMCommonItemRow -> InitialGuidePrice
         Off.CurrentLootingPlayers = 0x2308; // InventoryPickup_Container -> CurrentLootingPlayers
-        Off.bHasOpened = 0x1C54; // ⚠ InventoryPickup_OpenBox -> bHasOpened (BP字段)
-        Off.boxId = 0x1C48; // ⚠ InventoryPickup_OpenBox -> boxId (BP字段)
-        Off.PwdSum = 0xDA0; // ⚠ Interactor_CodedLock -> PwdSum (BP字段)
-        Off.Password = 0xD44; // ⚠ Interactor_HackPC -> Password (BP字段)
-        Off.FInventoryItemInfo = 0x898; // InventoryItemInfo 结构大小 (数组stride)
-        Off.FFDFMCommonItemRow = 0x538; // ⚠ InventoryItemInfo -> ItemRow (SDK未导出)
+        Off.bHasOpened = 0x1C54; // ? InventoryPickup_OpenBox -> bHasOpened (BP�ֶ�)
+        Off.boxId = 0x1C48; // ? InventoryPickup_OpenBox -> boxId (BP�ֶ�)
+        Off.PwdSum = 0xDA0; // ? Interactor_CodedLock -> PwdSum (BP�ֶ�)
+        Off.Password = 0xD44; // ? Interactor_HackPC -> Password (BP�ֶ�)
+        Off.FInventoryItemInfo = 0x898; // InventoryItemInfo �ṹ��С (����stride)
+        Off.FFDFMCommonItemRow = 0x538; // ? InventoryItemInfo -> ItemRow (SDKδ����)
         Off.DeadBodyBoxInfo = 0x2B30; // InventoryPickup_DeadBody -> DeadBodyBoxInfo
         Off.MyHUD = 0x400; // PlayerController -> MyHUD
         Off.HUDarray = 0x490; // BaseHUD -> HUDComponents
         Off.ChildControllers = 0xB0; // BatchUIController -> ChildControllers
         Off.View = 0x88; // BaseUIController -> View
         Off.preShouldDrawOffset = 0x9CC; // DFBigMapHUDView -> preShouldDraw
-        Off.MapinfoOffset = 0x8A8; // DFBigMapHUDView -> MarkSoundEvent
+        Off.MapinfoOffset = 0x8B0; // DFBigMapHUDView -> MarkSoundEvent
         Off.CurrentScaleOffset = 0x5B0; // DFMapBaseHUDView -> CurrentScale
         Off.FiringAnimOff = 0x280; // Actor -> BlueprintCreatedComponents
-        Off.FireRecoil = 0x2818; // ⚠ WeaponFuncComponentFiringAnim -> 后坐力 (SDK未导出FRotator)
+        Off.FireRecoil = 0x2818; // ? WeaponFuncComponentFiringAnim -> ������ (SDKδ����FRotator)
     }
 
-    //国际服
-    if (开关.国际服)
+    //���ʷ�
+    if (����.���ʷ�)
     {
         Off.Uworld = 0x12809E60 + 0x1008;//48 8b 1d ?? ?? ?? ?? eb 2f
         Off.Matrix = 0x127FAE00;
@@ -1173,8 +1173,8 @@ void UpOff() {
         Off.FireRecoil = 0x2818; // WeaponFuncComponentFiringAnim -> DCState
     }
 
-    //台服客户端
-    if (开关.台服)
+    //̨���ͻ���
+    if (����.̨��)
     {
         Off.Uworld = 0x1282A830 + 0x1008;//48 8b 1d ?? ?? ?? ?? eb 2f
         Off.Matrix = 0x1281B7D0;
@@ -1278,7 +1278,7 @@ void UpOff() {
     }
 }
 
-// 读取武器配置
+// ��ȡ��������
 std::vector<WeaponConfig> ReadWeaponConfigs(const std::string& filename) {
     std::vector<WeaponConfig> configs;
     std::ifstream infile(filename);
@@ -1297,26 +1297,26 @@ std::vector<WeaponConfig> ReadWeaponConfigs(const std::string& filename) {
     return configs;
 }
 
-// 保存武器配置
+// ������������
 void SaveWeaponConfig(const std::string& filename, const WeaponConfig& config) {
     std::vector<WeaponConfig> configs = ReadWeaponConfigs(filename);
 
-    // 检查是否有相同的WeaponID和FOV，如果有则更新
+    // ����Ƿ�����ͬ��WeaponID��FOV������������
     bool found = false;
     for (auto& cfg : configs) {
         if (cfg.WeaponID == config.WeaponID && cfg.FOV == config.FOV) {
-            cfg = config; // 覆盖配置
+            cfg = config; // ��������
             found = true;
             break;
         }
     }
 
-    // 如果没有找到，则添加新的配置
+    // ���û���ҵ����������µ�����
     if (!found) {
         configs.push_back(config);
     }
 
-    // 写回文件
+    // д���ļ�
     std::ofstream outfile(filename);
     if (outfile.is_open()) {
         for (const auto& cfg : configs) {
@@ -1328,7 +1328,7 @@ void SaveWeaponConfig(const std::string& filename, const WeaponConfig& config) {
 }
 
 std::map<uint64_t, std::string> weaponMap = {
-    //步枪
+    //��ǹ
   {18010000001, "M4A1"},
   {18010000006, "AKM"},
   {18010000008, "QBZ95-1"},
@@ -1341,45 +1341,45 @@ std::map<uint64_t, std::string> weaponMap = {
   {18010000016, "M7"},
   {18010000017, "SG552"},
   {18010000018, "AK-12"},
-  {18010000020, u8"橙色AK"},
+  {18010000020, u8"��ɫAK"},
   {18010000021, "SCAR-H"},
   {18010000022, "CZ805"},
   {18010000023, "G3"},
   {18010000024, "PTR-32"},
   {18010000031, "CAR-15"},
   {18010000037, "AS Val"},
-  {18010000038, u8"腾龙突击步枪"},
-  {18010000040, u8"K437突击步枪"},
-  {18010000042, u8"KC17突击步枪"},
+  {18010000038, u8"����ͻ����ǹ"},
+  {18010000040, u8"K437ͻ����ǹ"},
+  {18010000042, u8"KC17ͻ����ǹ"},
 
 
 
-  //冲锋枪
+  //���ǹ
   {18020000001, "MP5"},
   {18020000002, "P90"},
   {18020000003, "Vector"},
   {18020000004, "Uzi"},
-  {18020000005, u8"野牛"},
+  {18020000005, u8"Ұţ"},
   {18020000006, "SMG-45"},
   {18020000007, "Micro-Uzi"},
   {18020000008, "SR-3M"},
-  {18020000009, u8"勇士冲锋枪"},
-  {18020000010, u8"MP7"},//冲锋枪
-  {18020000011, u8"QCQ171"},//冲锋枪
+  {18020000009, u8"��ʿ���ǹ"},
+  {18020000010, u8"MP7"},//���ǹ
+  {18020000011, u8"QCQ171"},//���ǹ
 
-  //霰弹枪
+  //����ǹ
   {18030000001, "M1014"},
   {18030000002, "S12K"},
   {18030000004, "M870"},
-  {18030000005, u8"725双管霰弹枪"},
+  {18030000005, u8"725˫������ǹ"},
 
-  //轻机枪
+  //���ǹ
   {18040000001, "PKM"},
   {18040000002, "M249"},
   {18040000003, "M250"},
   {18040000004, "QJB201"},
 
-  //射手步枪
+  //���ֲ�ǹ
   {18050000001, "SKS"},
   {18050000002, "Mini14"},
   {18050000003, "VSS"},
@@ -1388,19 +1388,19 @@ std::map<uint64_t, std::string> weaponMap = {
   {18050000006, "SKS"},
   {18050000007, "SR-25"},
   {18050000008, "SR9"},
-  {18050000031, "PSG-1"},//精确射手步枪
+  {18050000031, "PSG-1"},//��ȷ���ֲ�ǹ
 
-  //狙击枪
-  {18060000001,u8"CS/LR5狙击枪"},
+  //�ѻ�ǹ
+  {18060000001,u8"CS/LR5�ѻ�ǹ"},
   {18060000007, "SV-98"},
   {18060000008, "R93"},
   {18060000009, "M700"},
   {18060000011, "AWM"},
 
-  //手枪
+  //��ǹ
   {18070000002, "QSZ92G"},
-  {18070000003, u8".357左轮"},
-  {18070000004, u8"沙漠之鹰"},
+  {18070000003, u8".357����"},
+  {18070000004, u8"ɳĮ֮ӥ"},
   {18070000005, "G18"},
   {18070000006, "93R"},
   {18070000007, "CF98-A"},
@@ -1409,59 +1409,59 @@ std::map<uint64_t, std::string> weaponMap = {
   {18070000010, "G17"},
   {18070000033, "M1911"},
 
-  //火炮
+  //����
   {18080000002, "RPG-7"},
   {18080000003, "AT-4"},
-  {18080000006, u8"AT-4针式导弹发射器"},
-  {18080000007, u8"RPG-AI专用"},
-  {18080000009, u8"巡飞弹"},
-  {18080000010, u8"三联装手炮"},
-  {18080000011, u8"虎蹲炮"},
+  {18080000006, u8"AT-4��ʽ����������"},
+  {18080000007, u8"RPG-AIר��"},
+  {18080000009, u8"Ѳ�ɵ�"},
+  {18080000010, u8"����װ����"},
+  {18080000011, u8"������"},
 
-  //战术道具
-    {18070000030, u8"激素枪"},
-    {18100000001, u8"喷枪"},
-    {18100000002, u8"战术匕首"},
-    {18100000003, u8"多功能维修工具"},
-    {18100000004, u8"除颤仪"},
-    {18110000001, u8"空手"},
-    {21010000001, u8"破片手雷"},
-    {21010000012, u8"磁吸炸弹"},
-    {21010000005, u8"速凝掩体"},
-    {21010000006, u8"复合型燃烧弹"},
-    {18130000001, u8"电击箭矢"},
-    {18130000002, u8"侦察箭矢"},
-    {21020300006, u8"声波陷阱"},
-    {21010000018, u8"致盲毒雾"},
-    {21010000017, u8"流萤集群系统"},
-    {21010000024, u8"旋刃飞行器"},
+  //ս������
+    {18070000030, u8"����ǹ"},
+    {18100000001, u8"��ǹ"},
+    {18100000002, u8"ս��ذ��"},
+    {18100000003, u8"�๦��ά�޹���"},
+    {18100000004, u8"������"},
+    {18110000001, u8"����"},
+    {21010000001, u8"��Ƭ����"},
+    {21010000012, u8"����ը��"},
+    {21010000005, u8"��������"},
+    {21010000006, u8"������ȼ�յ�"},
+    {18130000001, u8"�����ʸ"},
+    {18130000002, u8"����ʸ"},
+    {21020300006, u8"��������"},
+    {21010000018, u8"��ä����"},
+    {21010000017, u8"��ө��Ⱥϵͳ"},
+    {21010000024, u8"���з�����"},
 
-    //特殊武器
-    {18150000001, u8"复合弓" },
+    //��������
+    {18150000001, u8"���Ϲ�" },
 };
 
 
 
 int getWeaponType(uint64_t weaponID) {
-    // 定义枪械ID范围与枪械类型的映射关系
+    // ����ǹеID��Χ��ǹе���͵�ӳ���ϵ
     std::map<std::pair<uint64_t, uint64_t>, int> weaponTypeMap = {
-        {{18010000001, 18010000050}, 0},//步枪
-        {{18020000001, 18020000011}, 1},//冲锋枪
-        {{18030000001, 18030000005}, 2},//霰弹枪
-        {{18040000001, 18040000004}, 3},//轻机枪
-        {{18050000001, 18050000031}, 4},//射手步枪
-        {{18060000001, 18060000011}, 5},//狙击步枪
-        {{18150000001, 18150000002}, 5},//复合弓
-        {{18070000002, 18070000033}, 6}//手抢
+        {{18010000001, 18010000050}, 0},//��ǹ
+        {{18020000001, 18020000011}, 1},//���ǹ
+        {{18030000001, 18030000005}, 2},//����ǹ
+        {{18040000001, 18040000004}, 3},//���ǹ
+        {{18050000001, 18050000031}, 4},//���ֲ�ǹ
+        {{18060000001, 18060000011}, 5},//�ѻ���ǹ
+        {{18150000001, 18150000002}, 5},//���Ϲ�
+        {{18070000002, 18070000033}, 6}//����
     };
-    // 遍历映射关系，查找枪械类型
+    // ����ӳ���ϵ������ǹе����
     for (const auto& range : weaponTypeMap) {
         if (weaponID >= range.first.first && weaponID <= range.first.second) {
             return range.second;
         }
     }
 
-    return 8;//未知枪械
+    return 8;//δ֪ǹе
 }
 
 std::string GetWeaponName(uint64_t weaponCode) {
@@ -1469,7 +1469,7 @@ std::string GetWeaponName(uint64_t weaponCode) {
         return weaponMap[weaponCode];
     }
     else {
-        return reinterpret_cast<const char*>(u8"未知武器");
+        return reinterpret_cast<const char*>(u8"δ֪����");
     }
 }
 
@@ -1486,15 +1486,15 @@ std::vector<std::string> list_com_ports() {
         char buf[512];
         DWORD nSize = 0;
 
-        // 获取设备友好名称
+        // ��ȡ�豸�Ѻ�����
         if (SetupDiGetDeviceRegistryPropertyA(hDevInfo, &deviceInfoData, SPDRP_FRIENDLYNAME, NULL, (PBYTE)buf, sizeof(buf), &nSize) && nSize > 0) {
             buf[nSize] = '\0';
             std::string deviceDescription = buf;
 
-            // 查找 COM 端口
+            // ���� COM �˿�
             size_t comPos = deviceDescription.find("COM");
             if (comPos != std::string::npos) {
-                // 提取 COM 端口名称
+                // ��ȡ COM �˿�����
                 size_t endPos = deviceDescription.find(")", comPos);
                 if (endPos != std::string::npos) {
                     std::string comPort = deviceDescription.substr(comPos, endPos - comPos);
@@ -1509,34 +1509,34 @@ std::vector<std::string> list_com_ports() {
     return comPorts;
 }
 
-void 悬浮提示(const char* desc, float wrap_width_multiplier) {
+void ������ʾ(const char* desc, float wrap_width_multiplier) {
     if (ImGui::IsItemHovered()) {
-        // 保存当前的 ImGui 样式
+        // ���浱ǰ�� ImGui ��ʽ
         ImGuiStyle& style = ImGui::GetStyle();
         ImVec2 originalWindowPadding = style.WindowPadding;
         ImVec2 originalFramePadding = style.FramePadding;
 
-        // 去除内间距
-        style.WindowPadding = ImVec2(5.0f, 5.0f); // 设置窗口内间距为较小的值
+        // ȥ���ڼ��
+        style.WindowPadding = ImVec2(5.0f, 5.0f); // ���ô����ڼ��Ϊ��С��ֵ
 
-        // 设置工具提示的背景颜色和文本颜色
-        ImGui::PushStyleColor(ImGuiCol_PopupBg, ImGui::GetColorU32(c::accent)); // 背景颜色
-        ImGui::PushStyleColor(ImGuiCol_Text, IM_COL32(0, 0, 0, 255)); // 文本颜色为黑色
+        // ���ù�����ʾ�ı�����ɫ���ı���ɫ
+        ImGui::PushStyleColor(ImGuiCol_PopupBg, ImGui::GetColorU32(c::accent)); // ������ɫ
+        ImGui::PushStyleColor(ImGuiCol_Text, IM_COL32(0, 0, 0, 255)); // �ı���ɫΪ��ɫ
 
-        // 计算基于字体大小的换行宽度
+        // ������������С�Ļ��п���
         float wrap_width = ImGui::GetFontSize() * wrap_width_multiplier;
 
-        // 开始显示工具提示
+        // ��ʼ��ʾ������ʾ
         ImGui::BeginTooltip();
-        ImGui::PushTextWrapPos(wrap_width); // 设置换行宽度
-        ImGui::TextUnformatted(desc); // 显示提示内容
+        ImGui::PushTextWrapPos(wrap_width); // ���û��п���
+        ImGui::TextUnformatted(desc); // ��ʾ��ʾ����
         ImGui::PopTextWrapPos();
         ImGui::EndTooltip();
 
-        // 恢复原先的样式
-        ImGui::PopStyleColor(2); // 弹出两个颜色设置（背景颜色和文本颜色）
+        // �ָ�ԭ�ȵ���ʽ
+        ImGui::PopStyleColor(2); // ����������ɫ���ã�������ɫ���ı���ɫ��
 
-        // 恢复原始的 ImGui 样式
+        // �ָ�ԭʼ�� ImGui ��ʽ
         style.WindowPadding = originalWindowPadding;
         style.FramePadding = originalFramePadding;
     }
@@ -1581,15 +1581,15 @@ const char* scan_devices(LPCSTR deviceName)
 }
 
 bool ping(const std::string& ipAddress, int timeout) {
-    // 构造 ping 命令字符串，指定 ping.exe 的完整路径
+    // ���� ping �����ַ�����ָ�� ping.exe ������·��
     std::string command = "C:\\Windows\\System32\\ping.exe -n 1 -w " + std::to_string(timeout) + " " + ipAddress;
-    // 调用 system 函数执行命令
+    // ���� system ����ִ������
     int result = system(command.c_str());
-    // 根据 ping 命令的返回值判断是否成功
-    return result == 0;  // 返回值为 0 表示成功
+    // ���� ping ����ķ���ֵ�ж��Ƿ�ɹ�
+    return result == 0;  // ����ֵΪ 0 ��ʾ�ɹ�
 }
 
-// 辅助函数：去除字符串前后的空格
+// ����������ȥ���ַ���ǰ��Ŀո�
 std::string Trim(const std::string& str) {
     auto start = std::find_if_not(str.begin(), str.end(), [](unsigned char c) { return std::isspace(c); });
     auto end = std::find_if_not(str.rbegin(), str.rend(), [](unsigned char c) { return std::isspace(c); }).base();
@@ -1603,183 +1603,183 @@ void parsehitbox(const std::string& colorStr, bool color[19]) {
         >> comma >> color[4] >> comma >> color[5] >> comma >> color[6] >> comma >> color[7]
         >> comma >> color[8] >> comma >> color[9] >> comma >> color[10] >> comma >> color[11]
         >> comma >> color[12] >> comma >> color[13] >> comma >> color[14] >> comma >> color[15]
-        >> comma >> color[16] >> comma >> color[17] >> comma >> color[18] >> comma >> color[19]; // 解析并存储为 float
+        >> comma >> color[16] >> comma >> color[17] >> comma >> color[18] >> comma >> color[19]; // �������洢Ϊ float
 }
 
-void LoadWeaponConfig(std::array<武器配置, 9>& 武器, const std::string& filename) {
+void LoadWeaponConfig(std::array<��������, 9>& ����, const std::string& filename) {
     std::ifstream file(filename);
     if (!file.is_open()) {
-        std::cerr << "无法打开文件: " << filename << std::endl;
+        std::cerr << "�޷����ļ�: " << filename << std::endl;
         return;
     }
 
     std::string line;
-    int currentWeaponIndex = -1; // 当前正在加载的武器索引
+    int currentWeaponIndex = -1; // ��ǰ���ڼ��ص���������
 
     while (getline(file, line)) {
-        line = Trim(line); // 去除行首尾空格
+        line = Trim(line); // ȥ������β�ո�
         if (line.empty() || line[0] == '#') {
-            continue; // 跳过空行和注释行
+            continue; // �������к�ע����
         }
 
-        // 检查是否为新的武器配置块
+        // ����Ƿ�Ϊ�µ��������ÿ�
         if (line[0] == '[' && line.back() == ']') {
-            std::string weaponTag = Trim(line.substr(1, line.size() - 2)); // 去掉 '[' 和 ']'，并去除空格
-            currentWeaponIndex = std::stoi(weaponTag); // 提取武器索引	
-            if (currentWeaponIndex < 0 || currentWeaponIndex >= 武器.size()) {
-                currentWeaponIndex = -1; // 重置为无效索引
+            std::string weaponTag = Trim(line.substr(1, line.size() - 2)); // ȥ�� '[' �� ']'����ȥ���ո�
+            currentWeaponIndex = std::stoi(weaponTag); // ��ȡ��������	
+            if (currentWeaponIndex < 0 || currentWeaponIndex >= ����.size()) {
+                currentWeaponIndex = -1; // ����Ϊ��Ч����
             }
 
 
             continue;
         }
 
-        // 如果当前武器索引无效，跳过
+        // �����ǰ����������Ч������
         if (currentWeaponIndex == -1) {
-            //std::cerr << "当前武器索引无效，跳过行: " << line << std::endl;
+            //std::cerr << "��ǰ����������Ч��������: " << line << std::endl;
             continue;
         }
 
-        size_t pos = line.find('='); // 查找 '=' 的位置
+        size_t pos = line.find('='); // ���� '=' ��λ��
         if (pos == std::string::npos) {
-            //std::cerr << "行格式错误: " << line << std::endl;
+            //std::cerr << "�и�ʽ����: " << line << std::endl;
             continue;
         }
 
-        std::string key = Trim(line.substr(0, pos)); // 提取键并去除空格
-        std::string valueStr = Trim(line.substr(pos + 1)); // 提取值字符串并去除空格
+        std::string key = Trim(line.substr(0, pos)); // ��ȡ����ȥ���ո�
+        std::string valueStr = Trim(line.substr(pos + 1)); // ��ȡֵ�ַ�����ȥ���ո�
 
-        //std::cout << "正在加载配置项: key=" << key << ", value=" << valueStr << std::endl;
+        //std::cout << "���ڼ���������: key=" << key << ", value=" << valueStr << std::endl;
 
-        // 根据键设置相应的值
-        武器配置& config = 武器[currentWeaponIndex];
+        // ���ݼ�������Ӧ��ֵ
+        ��������& config = ����[currentWeaponIndex];
 
-        if (key == "自瞄按键1") config.自瞄按键1 = std::stoi(valueStr);
-        if (key == "自瞄按键2") config.自瞄按键2 = std::stoi(valueStr);
-        if (key == "切换部位按键") config.切换部位按键 = std::stoi(valueStr);
-        if (key == "锁头按键") config.锁头按键 = std::stoi(valueStr);
+        if (key == "���鰴��1") config.���鰴��1 = std::stoi(valueStr);
+        if (key == "���鰴��2") config.���鰴��2 = std::stoi(valueStr);
+        if (key == "�л���λ����") config.�л���λ���� = std::stoi(valueStr);
+        if (key == "��ͷ����") config.��ͷ���� = std::stoi(valueStr);
 
-        if (key == "判断子弹") config.判断子弹 = std::stoi(valueStr);
-        if (key == "判断开镜") config.判断开镜 = std::stoi(valueStr);
-        if (key == "算法压枪") config.算法压枪 = std::stoi(valueStr);
-        if (key == "算法压枪强度") {
+        if (key == "�ж��ӵ�") config.�ж��ӵ� = std::stoi(valueStr);
+        if (key == "�жϿ���") config.�жϿ��� = std::stoi(valueStr);
+        if (key == "�㷨ѹǹ") config.�㷨ѹǹ = std::stoi(valueStr);
+        if (key == "�㷨ѹǹǿ��") {
             std::istringstream iss(valueStr);
-            iss.imbue(std::locale("C"));  // 强制使用 C 语言本地化（小数点用 .）
+            iss.imbue(std::locale("C"));  // ǿ��ʹ�� C ���Ա��ػ���С������ .��
             float floatValue;
             iss >> floatValue;
-            config.算法压枪强度 = floatValue;
+            config.�㷨ѹǹǿ�� = floatValue;
         }
 
-        if (key == "启用自瞄") config.启用自瞄 = std::stoi(valueStr);
-        if (key == "显示范围") config.显示范围 = std::stoi(valueStr);
-        if (key == "自瞄动态范围") config.自瞄动态范围 = std::stoi(valueStr);
-        if (key == "自瞄射线") config.自瞄射线 = std::stoi(valueStr);
-        if (key == "启用预判") config.启用预判 = std::stoi(valueStr);
-        if (key == "忽略障碍") config.忽略障碍 = std::stoi(valueStr);
-        if (key == "忽略人机") config.忽略人机 = std::stoi(valueStr);
-        if (key == "忽略倒地") config.忽略倒地 = std::stoi(valueStr);
-        if (key == "持续锁定") config.持续锁定 = std::stoi(valueStr);
+        if (key == "��������") config.�������� = std::stoi(valueStr);
+        if (key == "��ʾ��Χ") config.��ʾ��Χ = std::stoi(valueStr);
+        if (key == "���鶯̬��Χ") config.���鶯̬��Χ = std::stoi(valueStr);
+        if (key == "��������") config.�������� = std::stoi(valueStr);
+        if (key == "����Ԥ��") config.����Ԥ�� = std::stoi(valueStr);
+        if (key == "�����ϰ�") config.�����ϰ� = std::stoi(valueStr);
+        if (key == "�����˻�") config.�����˻� = std::stoi(valueStr);
+        if (key == "���Ե���") config.���Ե��� = std::stoi(valueStr);
+        if (key == "��������") config.�������� = std::stoi(valueStr);
 
-        if (key == "切换目标延迟") config.切换目标延迟 = std::stof(valueStr);
-        if (key == "自瞄范围") config.自瞄范围 = std::stof(valueStr);
-        if (key == "自瞄平滑X") config.自瞄平滑X = std::stof(valueStr);
-        if (key == "自瞄平滑Y") config.自瞄平滑Y = std::stof(valueStr);
-        if (key == "自瞄强度") config.自瞄强度 = std::stof(valueStr);
-        if (key == "自瞄距离") config.自瞄距离 = std::stof(valueStr);
+        if (key == "�л�Ŀ���ӳ�") config.�л�Ŀ���ӳ� = std::stof(valueStr);
+        if (key == "���鷶Χ") config.���鷶Χ = std::stof(valueStr);
+        if (key == "����ƽ��X") config.����ƽ��X = std::stof(valueStr);
+        if (key == "����ƽ��Y") config.����ƽ��Y = std::stof(valueStr);
+        if (key == "����ǿ��") config.����ǿ�� = std::stof(valueStr);
+        if (key == "�������") config.������� = std::stof(valueStr);
 
         if (key == "hitbox") parsehitbox(valueStr, config.hitbox);
         if (key == "hitbox2") parsehitbox(valueStr, config.hitbox2);
 
-        if (key == "命中框逻辑") config.命中框逻辑 = std::stof(valueStr);
-        if (key == "开启优先部位") config.开启优先部位 = std::stoi(valueStr);
-        if (key == "自瞄部位") config.自瞄部位 = std::stoi(valueStr);
+        if (key == "���п��߼�") config.���п��߼� = std::stof(valueStr);
+        if (key == "�������Ȳ�λ") config.�������Ȳ�λ = std::stoi(valueStr);
+        if (key == "���鲿λ") config.���鲿λ = std::stoi(valueStr);
 
 
-        //以下磁性扳机
-        if (key == "扳机按键1") config.扳机按键1 = std::stoi(valueStr);
-        if (key == "扳机按键2") config.扳机按键2 = std::stoi(valueStr);
-        if (key == "扳机切换部位按键") config.扳机切换部位按键 = std::stoi(valueStr);
-        if (key == "扳机锁头按键") config.扳机锁头按键 = std::stoi(valueStr);
+        //���´��԰��
+        if (key == "�������1") config.�������1 = std::stoi(valueStr);
+        if (key == "�������2") config.�������2 = std::stoi(valueStr);
+        if (key == "����л���λ����") config.����л���λ���� = std::stoi(valueStr);
+        if (key == "�����ͷ����") config.�����ͷ���� = std::stoi(valueStr);
 
-        if (key == "扳机判断子弹") config.扳机判断子弹 = std::stoi(valueStr);
-        if (key == "扳机判断开镜") config.扳机判断开镜 = std::stoi(valueStr);
-        if (key == "扳机算法压枪") config.扳机算法压枪 = std::stoi(valueStr);
-        if (key == "扳机算法压枪强度") {
+        if (key == "����ж��ӵ�") config.����ж��ӵ� = std::stoi(valueStr);
+        if (key == "����жϿ���") config.����жϿ��� = std::stoi(valueStr);
+        if (key == "����㷨ѹǹ") config.����㷨ѹǹ = std::stoi(valueStr);
+        if (key == "����㷨ѹǹǿ��") {
             std::istringstream iss(valueStr);
-            iss.imbue(std::locale("C"));  // 强制使用 C 语言本地化（小数点用 .）
+            iss.imbue(std::locale("C"));  // ǿ��ʹ�� C ���Ա��ػ���С������ .��
             float floatValue;
             iss >> floatValue;
-            config.扳机算法压枪强度 = floatValue;
+            config.����㷨ѹǹǿ�� = floatValue;
         }
 
-        if (key == "启用扳机") config.启用扳机 = std::stoi(valueStr);
-        if (key == "磁性扳机") config.磁性扳机 = std::stoi(valueStr);
-        if (key == "扳机显示范围") config.扳机显示范围 = std::stoi(valueStr);
-        if (key == "扳机动态范围") config.扳机动态范围 = std::stoi(valueStr);
-        if (key == "扳机启用预判") config.扳机启用预判 = std::stoi(valueStr);
-        if (key == "扳机忽略人机") config.扳机忽略人机 = std::stoi(valueStr);
-        if (key == "扳机忽略倒地") config.扳机忽略倒地 = std::stoi(valueStr);
-        if (key == "扳机持续锁定") config.扳机持续锁定 = std::stoi(valueStr);
+        if (key == "���ð��") config.���ð�� = std::stoi(valueStr);
+        if (key == "���԰��") config.���԰�� = std::stoi(valueStr);
+        if (key == "�����ʾ��Χ") config.�����ʾ��Χ = std::stoi(valueStr);
+        if (key == "�����̬��Χ") config.�����̬��Χ = std::stoi(valueStr);
+        if (key == "�������Ԥ��") config.�������Ԥ�� = std::stoi(valueStr);
+        if (key == "��������˻�") config.��������˻� = std::stoi(valueStr);
+        if (key == "������Ե���") config.������Ե��� = std::stoi(valueStr);
+        if (key == "�����������") config.����������� = std::stoi(valueStr);
 
-        if (key == "扳机切换目标延迟") config.扳机切换目标延迟 = std::stof(valueStr);
-        if (key == "扳机范围") config.扳机范围 = std::stof(valueStr);
-        if (key == "扳机平滑X") config.扳机平滑X = std::stof(valueStr);
-        if (key == "扳机平滑Y") config.扳机平滑Y = std::stof(valueStr);
-        if (key == "扳机强度") config.扳机强度 = std::stof(valueStr);
-        if (key == "扳机距离") config.扳机距离 = std::stof(valueStr);
-        if (key == "全自动延迟") config.持续按住时间 = std::stof(valueStr);
+        if (key == "����л�Ŀ���ӳ�") config.����л�Ŀ���ӳ� = std::stof(valueStr);
+        if (key == "�����Χ") config.�����Χ = std::stof(valueStr);
+        if (key == "���ƽ��X") config.���ƽ��X = std::stof(valueStr);
+        if (key == "���ƽ��Y") config.���ƽ��Y = std::stof(valueStr);
+        if (key == "���ǿ��") config.���ǿ�� = std::stof(valueStr);
+        if (key == "�������") config.������� = std::stof(valueStr);
+        if (key == "ȫ�Զ��ӳ�") config.������סʱ�� = std::stof(valueStr);
 
-        if (key == "扳机hitbox") parsehitbox(valueStr, config.扳机hitbox);
-        if (key == "扳机hitbox2") parsehitbox(valueStr, config.扳机hitbox2);
+        if (key == "���hitbox") parsehitbox(valueStr, config.���hitbox);
+        if (key == "���hitbox2") parsehitbox(valueStr, config.���hitbox2);
 
-        if (key == "扳机命中框逻辑") config.扳机命中框逻辑 = std::stof(valueStr);
-        if (key == "扳机开启优先部位") config.扳机开启优先部位 = std::stoi(valueStr);
-        if (key == "扳机部位") config.扳机部位 = std::stoi(valueStr);
+        if (key == "������п��߼�") config.������п��߼� = std::stof(valueStr);
+        if (key == "����������Ȳ�λ") config.����������Ȳ�λ = std::stoi(valueStr);
+        if (key == "�����λ") config.�����λ = std::stoi(valueStr);
 
     }
 }
 
-void SaveWeaponConfig(const std::array<武器配置, 9>& 武器, const std::string& filename) {
+void SaveWeaponConfig(const std::array<��������, 9>& ����, const std::string& filename) {
     std::ofstream file(filename);
     if (!file.is_open()) {
-        std::cerr << "无法打开文件: " << filename << std::endl;
+        std::cerr << "�޷����ļ�: " << filename << std::endl;
         return;
     }
 
-    for (size_t i = 0; i < 武器.size(); ++i) {
-        const 武器配置& config = 武器[i];
+    for (size_t i = 0; i < ����.size(); ++i) {
+        const ��������& config = ����[i];
         file << "[" << i << "]\n";
-        file << "自瞄按键1=" << config.自瞄按键1 << "\n";
-        file << "自瞄按键2=" << config.自瞄按键2 << "\n";
-        file << "切换部位按键=" << config.切换部位按键 << "\n";
-        file << "锁头按键=" << config.锁头按键 << "\n";
+        file << "���鰴��1=" << config.���鰴��1 << "\n";
+        file << "���鰴��2=" << config.���鰴��2 << "\n";
+        file << "�л���λ����=" << config.�л���λ���� << "\n";
+        file << "��ͷ����=" << config.��ͷ���� << "\n";
 
-        file << "判断子弹=" << config.判断子弹 << "\n";
-        file << "判断开镜=" << config.判断开镜 << "\n";
-        file << "算法压枪=" << config.算法压枪 << "\n";
-        file << "算法压枪强度=" << config.算法压枪强度 << "\n";
+        file << "�ж��ӵ�=" << config.�ж��ӵ� << "\n";
+        file << "�жϿ���=" << config.�жϿ��� << "\n";
+        file << "�㷨ѹǹ=" << config.�㷨ѹǹ << "\n";
+        file << "�㷨ѹǹǿ��=" << config.�㷨ѹǹǿ�� << "\n";
 
-        file << "启用自瞄=" << config.启用自瞄 << "\n";
-        file << "显示范围=" << config.显示范围 << "\n";
-        file << "自瞄动态范围=" << config.自瞄动态范围 << "\n";
-        file << "自瞄射线=" << config.自瞄射线 << "\n";
-        file << "启用预判=" << config.启用预判 << "\n";
-        file << "忽略障碍=" << config.忽略障碍 << "\n";
-        file << "忽略人机=" << config.忽略人机 << "\n";
-        file << "忽略倒地=" << config.忽略倒地 << "\n";
-        file << "持续锁定=" << config.持续锁定 << "\n";
+        file << "��������=" << config.�������� << "\n";
+        file << "��ʾ��Χ=" << config.��ʾ��Χ << "\n";
+        file << "���鶯̬��Χ=" << config.���鶯̬��Χ << "\n";
+        file << "��������=" << config.�������� << "\n";
+        file << "����Ԥ��=" << config.����Ԥ�� << "\n";
+        file << "�����ϰ�=" << config.�����ϰ� << "\n";
+        file << "�����˻�=" << config.�����˻� << "\n";
+        file << "���Ե���=" << config.���Ե��� << "\n";
+        file << "��������=" << config.�������� << "\n";
 
-        file << "切换目标延迟=" << config.切换目标延迟 << "\n";
-        file << "自瞄范围=" << config.自瞄范围 << "\n";
-        file << "自瞄平滑X=" << config.自瞄平滑X << "\n";
-        file << "自瞄平滑Y=" << config.自瞄平滑Y << "\n";
-        file << "自瞄强度=" << config.自瞄强度 << "\n";
-        file << "自瞄距离=" << config.自瞄距离 << "\n";
+        file << "�л�Ŀ���ӳ�=" << config.�л�Ŀ���ӳ� << "\n";
+        file << "���鷶Χ=" << config.���鷶Χ << "\n";
+        file << "����ƽ��X=" << config.����ƽ��X << "\n";
+        file << "����ƽ��Y=" << config.����ƽ��Y << "\n";
+        file << "����ǿ��=" << config.����ǿ�� << "\n";
+        file << "�������=" << config.������� << "\n";
 
         file << "hitbox=";
         for (int i = 0; i < 19; i++) {
             file << config.hitbox[i];
-            if (i < 18) { // 最后一个元素后面不需要逗号
+            if (i < 18) { // ���һ��Ԫ�غ��治��Ҫ����
                 file << ",";
             }
         }
@@ -1787,373 +1787,373 @@ void SaveWeaponConfig(const std::array<武器配置, 9>& 武器, const std::stri
         file << "hitbox2=";
         for (int i = 0; i < 19; i++) {
             file << config.hitbox2[i];
-            if (i < 18) { // 最后一个元素后面不需要逗号
+            if (i < 18) { // ���һ��Ԫ�غ��治��Ҫ����
                 file << ",";
             }
         }
         file << "\n";
-        file << "命中框逻辑=" << config.命中框逻辑 << "\n";
+        file << "���п��߼�=" << config.���п��߼� << "\n";
 
 
-        file << "开启优先部位=" << config.开启优先部位 << "\n";
-        file << "自瞄部位=" << config.自瞄部位 << "\n";
+        file << "�������Ȳ�λ=" << config.�������Ȳ�λ << "\n";
+        file << "���鲿λ=" << config.���鲿λ << "\n";
 
-        //以下磁性扳机
-        file << "扳机按键1=" << config.扳机按键1 << "\n";
-        file << "扳机按键2=" << config.扳机按键2 << "\n";
-        file << "扳机切换部位按键=" << config.扳机切换部位按键 << "\n";
-        file << "扳机锁头按键=" << config.扳机锁头按键 << "\n";
+        //���´��԰��
+        file << "�������1=" << config.�������1 << "\n";
+        file << "�������2=" << config.�������2 << "\n";
+        file << "����л���λ����=" << config.����л���λ���� << "\n";
+        file << "�����ͷ����=" << config.�����ͷ���� << "\n";
 
-        file << "扳机判断子弹=" << config.扳机判断子弹 << "\n";
-        file << "扳机判断开镜=" << config.扳机判断开镜 << "\n";
-        file << "扳机算法压枪=" << config.扳机算法压枪 << "\n";
-        file << "扳机算法压枪强度=" << config.扳机算法压枪强度 << "\n";
+        file << "����ж��ӵ�=" << config.����ж��ӵ� << "\n";
+        file << "����жϿ���=" << config.����жϿ��� << "\n";
+        file << "����㷨ѹǹ=" << config.����㷨ѹǹ << "\n";
+        file << "����㷨ѹǹǿ��=" << config.����㷨ѹǹǿ�� << "\n";
 
-        file << "启用扳机=" << config.启用扳机 << "\n";
-        file << "磁性扳机=" << config.磁性扳机 << "\n";
-        file << "扳机显示范围=" << config.扳机显示范围 << "\n";
-        file << "扳机动态范围=" << config.扳机动态范围 << "\n";
-        file << "扳机启用预判=" << config.扳机启用预判 << "\n";
-        file << "扳机忽略人机=" << config.扳机忽略人机 << "\n";
-        file << "扳机忽略倒地=" << config.扳机忽略倒地 << "\n";
-        file << "扳机持续锁定=" << config.扳机持续锁定 << "\n";
+        file << "���ð��=" << config.���ð�� << "\n";
+        file << "���԰��=" << config.���԰�� << "\n";
+        file << "�����ʾ��Χ=" << config.�����ʾ��Χ << "\n";
+        file << "�����̬��Χ=" << config.�����̬��Χ << "\n";
+        file << "�������Ԥ��=" << config.�������Ԥ�� << "\n";
+        file << "��������˻�=" << config.��������˻� << "\n";
+        file << "������Ե���=" << config.������Ե��� << "\n";
+        file << "�����������=" << config.����������� << "\n";
 
-        file << "扳机切换目标延迟=" << config.扳机切换目标延迟 << "\n";
-        file << "扳机范围=" << config.扳机范围 << "\n";
-        file << "扳机平滑X=" << config.扳机平滑X << "\n";
-        file << "扳机平滑Y=" << config.扳机平滑Y << "\n";
-        file << "扳机强度=" << config.扳机强度 << "\n";
-        file << "扳机距离=" << config.扳机距离 << "\n";
-        file << "全自动延迟=" << config.持续按住时间 << "\n";
+        file << "����л�Ŀ���ӳ�=" << config.����л�Ŀ���ӳ� << "\n";
+        file << "�����Χ=" << config.�����Χ << "\n";
+        file << "���ƽ��X=" << config.���ƽ��X << "\n";
+        file << "���ƽ��Y=" << config.���ƽ��Y << "\n";
+        file << "���ǿ��=" << config.���ǿ�� << "\n";
+        file << "�������=" << config.������� << "\n";
+        file << "ȫ�Զ��ӳ�=" << config.������סʱ�� << "\n";
 
-        file << "扳机hitbox=";
+        file << "���hitbox=";
         for (int i = 0; i < 19; i++) {
-            file << config.扳机hitbox[i];
-            if (i < 18) { // 最后一个元素后面不需要逗号
+            file << config.���hitbox[i];
+            if (i < 18) { // ���һ��Ԫ�غ��治��Ҫ����
                 file << ",";
             }
         }
         file << "\n";
 
-        file << "扳机hitbox2=";
+        file << "���hitbox2=";
         for (int i = 0; i < 19; i++) {
-            file << config.扳机hitbox2[i];
-            if (i < 18) { // 最后一个元素后面不需要逗号
+            file << config.���hitbox2[i];
+            if (i < 18) { // ���һ��Ԫ�غ��治��Ҫ����
                 file << ",";
             }
         }
         file << "\n";
 
-        file << "扳机命中框逻辑=" << config.扳机命中框逻辑 << "\n";
+        file << "������п��߼�=" << config.������п��߼� << "\n";
 
 
-        file << "扳机开启优先部位=" << config.扳机开启优先部位 << "\n";
-        file << "扳机部位=" << config.扳机部位 << "\n";
+        file << "����������Ȳ�λ=" << config.����������Ȳ�λ << "\n";
+        file << "�����λ=" << config.�����λ << "\n";
 
-        file << "\n"; // 添加空行分隔不同的武器配置
+        file << "\n"; // ���ӿ��зָ���ͬ����������
     }
 }
 
-void SaveConfig(const 菜单开关& config, const std::string& filename) {
+void SaveConfig(const �˵�����& config, const std::string& filename) {
     std::ofstream file(filename);
     if (file.is_open()) {
 
-        file << "显示方框=" << config.玩家方框 << "\n";
-        file << "显示射線=" << config.玩家射线 << "\n";
-        file << "显示骨骼=" << config.玩家骨骼 << "\n";
-        file << "显示頭部=" << config.玩家头部 << "\n";
-        file << "显示視線=" << config.玩家视线 << "\n";
-        file << "显示距離=" << config.玩家距离 << "\n";
-        file << "显示名稱=" << config.玩家名称 << "\n";
-        file << "显示團隊=" << config.玩家团队 << "\n";
-        file << "显示英雄=" << config.玩家英雄 << "\n";
-        file << "显示头甲=" << config.玩家头甲 << "\n";
-        file << "头甲耐久=" << config.玩家头甲耐久 << "\n";
-        file << "显示手持=" << config.玩家手持 << "\n";
-        file << "显示健康=" << config.玩家健康 << "\n";
-        file << "被瞄射线=" << config.被瞄射线 << "\n";
+        file << "��ʾ����=" << config.��ҷ��� << "\n";
+        file << "��ʾ�侀=" << config.������� << "\n";
+        file << "��ʾ����=" << config.��ҹ��� << "\n";
+        file << "��ʾ�^��=" << config.���ͷ�� << "\n";
+        file << "��ʾҕ��=" << config.������� << "\n";
+        file << "��ʾ���x=" << config.��Ҿ��� << "\n";
+        file << "��ʾ���Q=" << config.������� << "\n";
+        file << "��ʾ�F�=" << config.����Ŷ� << "\n";
+        file << "��ʾӢ��=" << config.���Ӣ�� << "\n";
+        file << "��ʾͷ��=" << config.���ͷ�� << "\n";
+        file << "ͷ���;�=" << config.���ͷ���;� << "\n";
+        file << "��ʾ�ֳ�=" << config.����ֳ� << "\n";
+        file << "��ʾ����=" << config.��ҽ��� << "\n";
+        file << "��������=" << config.�������� << "\n";
 
-        file << "显示预警=" << config.玩家预警 << "\n";
-        file << "绘制预警距离=" << config.绘制预警距离 << "\n";
-        file << "预警大小=" << config.玩家预警大小 << "\n";
-        file << "显示预警距离=" << config.玩家预警距离 << "\n";
+        file << "��ʾԤ��=" << config.���Ԥ�� << "\n";
+        file << "����Ԥ������=" << config.����Ԥ������ << "\n";
+        file << "Ԥ����С=" << config.���Ԥ����С << "\n";
+        file << "��ʾԤ������=" << config.���Ԥ������ << "\n";
 
-        file << "透视距離=" << config.玩家显示距离 << "\n";
-        file << "玩家文本大小=" << config.玩家文本大小 << "\n";
-        file << "玩家方框粗细=" << config.玩家方框粗细 << "\n";
-        file << "玩家骨骼粗细=" << config.玩家骨骼粗细 << "\n";
+        file << "͸�Ӿ��x=" << config.�����ʾ���� << "\n";
+        file << "����ı���С=" << config.����ı���С << "\n";
+        file << "��ҷ����ϸ=" << config.��ҷ����ϸ << "\n";
+        file << "��ҹ�����ϸ=" << config.��ҹ�����ϸ << "\n";
 
-        file << "可視颜色=" << config.玩家可视颜色[0] << "," << config.玩家可视颜色[1] << "," << config.玩家可视颜色[2] << "," << config.玩家可视颜色[3] << "\n";
-        file << "方框颜色=" << config.玩家方框颜色[0] << "," << config.玩家方框颜色[1] << "," << config.玩家方框颜色[2] << "," << config.玩家方框颜色[3] << "\n";
-        file << "射線颜色=" << config.玩家射线颜色[0] << "," << config.玩家射线颜色[1] << "," << config.玩家射线颜色[2] << "," << config.玩家射线颜色[3] << "\n";
-        file << "骨骼颜色=" << config.玩家骨骼颜色[0] << "," << config.玩家骨骼颜色[1] << "," << config.玩家骨骼颜色[2] << "," << config.玩家骨骼颜色[3] << "\n";
-        file << "頭部颜色=" << config.玩家头部颜色[0] << "," << config.玩家头部颜色[1] << "," << config.玩家头部颜色[2] << "," << config.玩家头部颜色[3] << "\n";
-        file << "视线颜色=" << config.玩家视线颜色[0] << "," << config.玩家视线颜色[1] << "," << config.玩家视线颜色[2] << "," << config.玩家视线颜色[3] << "\n";
-        file << "距離颜色=" << config.玩家距离颜色[0] << "," << config.玩家距离颜色[1] << "," << config.玩家距离颜色[2] << "," << config.玩家距离颜色[3] << "\n";
-        file << "名称颜色=" << config.玩家名称颜色[0] << "," << config.玩家名称颜色[1] << "," << config.玩家名称颜色[2] << "," << config.玩家名称颜色[3] << "\n";
-        file << "手持颜色=" << config.玩家手持颜色[0] << "," << config.玩家手持颜色[1] << "," << config.玩家手持颜色[2] << "," << config.玩家手持颜色[3] << "\n";
-        file << "健康颜色=" << config.玩家健康颜色[0] << "," << config.玩家健康颜色[1] << "," << config.玩家健康颜色[2] << "," << config.玩家健康颜色[3] << "\n";
-        file << "被瞄颜色=" << config.被瞄射线颜色[0] << "," << config.被瞄射线颜色[1] << "," << config.被瞄射线颜色[2] << "," << config.被瞄射线颜色[3] << "\n";
-        file << "预警颜色=" << config.玩家预警颜色[0] << "," << config.玩家预警颜色[1] << "," << config.玩家预警颜色[2] << "," << config.玩家预警颜色[3] << "\n";
+        file << "��ҕ��ɫ=" << config.��ҿ�����ɫ[0] << "," << config.��ҿ�����ɫ[1] << "," << config.��ҿ�����ɫ[2] << "," << config.��ҿ�����ɫ[3] << "\n";
+        file << "������ɫ=" << config.��ҷ�����ɫ[0] << "," << config.��ҷ�����ɫ[1] << "," << config.��ҷ�����ɫ[2] << "," << config.��ҷ�����ɫ[3] << "\n";
+        file << "�侀��ɫ=" << config.���������ɫ[0] << "," << config.���������ɫ[1] << "," << config.���������ɫ[2] << "," << config.���������ɫ[3] << "\n";
+        file << "������ɫ=" << config.��ҹ�����ɫ[0] << "," << config.��ҹ�����ɫ[1] << "," << config.��ҹ�����ɫ[2] << "," << config.��ҹ�����ɫ[3] << "\n";
+        file << "�^����ɫ=" << config.���ͷ����ɫ[0] << "," << config.���ͷ����ɫ[1] << "," << config.���ͷ����ɫ[2] << "," << config.���ͷ����ɫ[3] << "\n";
+        file << "������ɫ=" << config.���������ɫ[0] << "," << config.���������ɫ[1] << "," << config.���������ɫ[2] << "," << config.���������ɫ[3] << "\n";
+        file << "���x��ɫ=" << config.��Ҿ�����ɫ[0] << "," << config.��Ҿ�����ɫ[1] << "," << config.��Ҿ�����ɫ[2] << "," << config.��Ҿ�����ɫ[3] << "\n";
+        file << "������ɫ=" << config.���������ɫ[0] << "," << config.���������ɫ[1] << "," << config.���������ɫ[2] << "," << config.���������ɫ[3] << "\n";
+        file << "�ֳ���ɫ=" << config.����ֳ���ɫ[0] << "," << config.����ֳ���ɫ[1] << "," << config.����ֳ���ɫ[2] << "," << config.����ֳ���ɫ[3] << "\n";
+        file << "������ɫ=" << config.��ҽ�����ɫ[0] << "," << config.��ҽ�����ɫ[1] << "," << config.��ҽ�����ɫ[2] << "," << config.��ҽ�����ɫ[3] << "\n";
+        file << "������ɫ=" << config.����������ɫ[0] << "," << config.����������ɫ[1] << "," << config.����������ɫ[2] << "," << config.����������ɫ[3] << "\n";
+        file << "Ԥ����ɫ=" << config.���Ԥ����ɫ[0] << "," << config.���Ԥ����ɫ[1] << "," << config.���Ԥ����ɫ[2] << "," << config.���Ԥ����ɫ[3] << "\n";
 
-        file << "方框類型=" << config.玩家方框类型 << "\n";
-        file << "健康類型=" << config.玩家健康类型 << "\n";
-        file << "血条位置=" << config.血条位置 << "\n";
-        file << "自定义样式=" << config.自定义样式 << "\n";
-        file << "顶部启用合并=" << config.顶部启用合并 << "\n";
-        file << "底部启用合并=" << config.底部启用合并 << "\n";
-        file << "顶部合并数量=" << config.顶部合并数量 << "\n";
-        file << "底部合并数量=" << config.底部合并数量 << "\n";
+        file << "�������=" << config.��ҷ������� << "\n";
+        file << "�������=" << config.��ҽ������� << "\n";
+        file << "Ѫ��λ��=" << config.Ѫ��λ�� << "\n";
+        file << "�Զ�����ʽ=" << config.�Զ�����ʽ << "\n";
+        file << "�������úϲ�=" << config.�������úϲ� << "\n";
+        file << "�ײ����úϲ�=" << config.�ײ����úϲ� << "\n";
+        file << "�����ϲ�����=" << config.�����ϲ����� << "\n";
+        file << "�ײ��ϲ�����=" << config.�ײ��ϲ����� << "\n";
 
-        //boss绘制
-        file << "Boss显示方框=" << config.老大方框 << "\n";
-        file << "Boss显示射線=" << config.老大射线 << "\n";
-        file << "Boss显示骨骼=" << config.老大骨骼 << "\n";
-        file << "Boss显示頭部=" << config.老大头部 << "\n";
-        file << "Boss显示距離=" << config.老大距离 << "\n";
-        file << "Boss显示名稱=" << config.老大名称 << "\n";
-        file << "Boss显示健康=" << config.老大健康 << "\n";
-        file << "Boss显示头甲=" << config.老大头甲 << "\n";
+        //boss����
+        file << "Boss��ʾ����=" << config.�ϴ󷽿� << "\n";
+        file << "Boss��ʾ�侀=" << config.�ϴ����� << "\n";
+        file << "Boss��ʾ����=" << config.�ϴ���� << "\n";
+        file << "Boss��ʾ�^��=" << config.�ϴ�ͷ�� << "\n";
+        file << "Boss��ʾ���x=" << config.�ϴ���� << "\n";
+        file << "Boss��ʾ���Q=" << config.�ϴ����� << "\n";
+        file << "Boss��ʾ����=" << config.�ϴ󽡿� << "\n";
+        file << "Boss��ʾͷ��=" << config.�ϴ�ͷ�� << "\n";
 
-        file << "Boss方框颜色=" << config.老大方框颜色[0] << "," << config.老大方框颜色[1] << "," << config.老大方框颜色[2] << "," << config.老大方框颜色[3] << "\n";
-        file << "Boss射線颜色=" << config.老大射线颜色[0] << "," << config.老大射线颜色[1] << "," << config.老大射线颜色[2] << "," << config.老大射线颜色[3] << "\n";
-        file << "Boss骨骼颜色=" << config.老大骨骼颜色[0] << "," << config.老大骨骼颜色[1] << "," << config.老大骨骼颜色[2] << "," << config.老大骨骼颜色[3] << "\n";
-        file << "Boss頭部颜色=" << config.老大头部颜色[0] << "," << config.老大头部颜色[1] << "," << config.老大头部颜色[2] << "," << config.老大头部颜色[3] << "\n";
-        file << "Boss距離颜色=" << config.老大距离颜色[0] << "," << config.老大距离颜色[1] << "," << config.老大距离颜色[2] << "," << config.老大距离颜色[3] << "\n";
-        file << "Boss名称颜色=" << config.老大名称颜色[0] << "," << config.老大名称颜色[1] << "," << config.老大名称颜色[2] << "," << config.老大名称颜色[3] << "\n";
-        file << "Boss健康颜色=" << config.老大健康颜色[0] << "," << config.老大健康颜色[1] << "," << config.老大健康颜色[2] << "," << config.老大健康颜色[3] << "\n";
-
-
-        file << "Boss透视距離=" << config.老大显示距离 << "\n";
-        file << "Boss文本大小=" << config.老大文本大小 << "\n";
-
-        //人机绘制
-        file << "AI显示方框=" << config.人机方框 << "\n";
-        file << "AI显示射線=" << config.人机射线 << "\n";
-        file << "AI显示骨骼=" << config.人机骨骼 << "\n";
-        file << "AI显示頭部=" << config.人机头部 << "\n";
-        file << "AI显示距離=" << config.人机距离 << "\n";
-        file << "AI显示名稱=" << config.人机名称 << "\n";
-        file << "AI显示健康=" << config.人机健康 << "\n";
-        file << "AI显示头甲=" << config.人机头甲 << "\n";
-
-        file << "AI方框颜色=" << config.人机方框颜色[0] << "," << config.人机方框颜色[1] << "," << config.人机方框颜色[2] << "," << config.人机方框颜色[3] << "\n";
-        file << "AI射線颜色=" << config.人机射线颜色[0] << "," << config.人机射线颜色[1] << "," << config.人机射线颜色[2] << "," << config.人机射线颜色[3] << "\n";
-        file << "AI骨骼颜色=" << config.人机骨骼颜色[0] << "," << config.人机骨骼颜色[1] << "," << config.人机骨骼颜色[2] << "," << config.人机骨骼颜色[3] << "\n";
-        file << "AI頭部颜色=" << config.人机头部颜色[0] << "," << config.人机头部颜色[1] << "," << config.人机头部颜色[2] << "," << config.人机头部颜色[3] << "\n";
-        file << "AI距離颜色=" << config.人机距离颜色[0] << "," << config.人机距离颜色[1] << "," << config.人机距离颜色[2] << "," << config.人机距离颜色[3] << "\n";
-        file << "AI名称颜色=" << config.人机名称颜色[0] << "," << config.人机名称颜色[1] << "," << config.人机名称颜色[2] << "," << config.人机名称颜色[3] << "\n";
-        file << "AI健康颜色=" << config.人机健康颜色[0] << "," << config.人机健康颜色[1] << "," << config.人机健康颜色[2] << "," << config.人机健康颜色[3] << "\n";
-
-        file << "AI透视距離=" << config.人机显示距离 << "\n";
-        file << "AI文本大小=" << config.人机文本大小 << "\n";
-        file << "AI智能过滤=" << config.人机智能过滤 << "\n";
+        file << "Boss������ɫ=" << config.�ϴ󷽿���ɫ[0] << "," << config.�ϴ󷽿���ɫ[1] << "," << config.�ϴ󷽿���ɫ[2] << "," << config.�ϴ󷽿���ɫ[3] << "\n";
+        file << "Boss�侀��ɫ=" << config.�ϴ�������ɫ[0] << "," << config.�ϴ�������ɫ[1] << "," << config.�ϴ�������ɫ[2] << "," << config.�ϴ�������ɫ[3] << "\n";
+        file << "Boss������ɫ=" << config.�ϴ������ɫ[0] << "," << config.�ϴ������ɫ[1] << "," << config.�ϴ������ɫ[2] << "," << config.�ϴ������ɫ[3] << "\n";
+        file << "Boss�^����ɫ=" << config.�ϴ�ͷ����ɫ[0] << "," << config.�ϴ�ͷ����ɫ[1] << "," << config.�ϴ�ͷ����ɫ[2] << "," << config.�ϴ�ͷ����ɫ[3] << "\n";
+        file << "Boss���x��ɫ=" << config.�ϴ������ɫ[0] << "," << config.�ϴ������ɫ[1] << "," << config.�ϴ������ɫ[2] << "," << config.�ϴ������ɫ[3] << "\n";
+        file << "Boss������ɫ=" << config.�ϴ�������ɫ[0] << "," << config.�ϴ�������ɫ[1] << "," << config.�ϴ�������ɫ[2] << "," << config.�ϴ�������ɫ[3] << "\n";
+        file << "Boss������ɫ=" << config.�ϴ󽡿���ɫ[0] << "," << config.�ϴ󽡿���ɫ[1] << "," << config.�ϴ󽡿���ɫ[2] << "," << config.�ϴ󽡿���ɫ[3] << "\n";
 
 
+        file << "Boss͸�Ӿ��x=" << config.�ϴ���ʾ���� << "\n";
+        file << "Boss�ı���С=" << config.�ϴ��ı���С << "\n";
 
-        file << "物品名稱=" << config.物品名称 << "\n";
-        file << "物品图片=" << config.物品图片 << "\n";
-        file << "物品距離=" << config.物品距离 << "\n";
-        file << "物品价值=" << config.物品价值 << "\n";
-        file << "一级物品=" << config.一级物品 << "\n";
-        file << "二级物品=" << config.二级物品 << "\n";
-        file << "三级物品=" << config.三级物品 << "\n";
-        file << "四级物品=" << config.四级物品 << "\n";
-        file << "五级物品=" << config.五级物品 << "\n";
-        file << "六级物品=" << config.六级物品 << "\n";
-        file << "物品价格过滤=" << config.物品价格过滤 << "\n";
-        file << "物品透视距離=" << config.物品显示距离 << "\n";
-        file << "物品文本大小=" << config.物品文本大小 << "\n";
-        file << "图片大小=" << config.图片大小比例 << "\n";
+        //�˻�����
+        file << "AI��ʾ����=" << config.�˻����� << "\n";
+        file << "AI��ʾ�侀=" << config.�˻����� << "\n";
+        file << "AI��ʾ����=" << config.�˻����� << "\n";
+        file << "AI��ʾ�^��=" << config.�˻�ͷ�� << "\n";
+        file << "AI��ʾ���x=" << config.�˻����� << "\n";
+        file << "AI��ʾ���Q=" << config.�˻����� << "\n";
+        file << "AI��ʾ����=" << config.�˻����� << "\n";
+        file << "AI��ʾͷ��=" << config.�˻�ͷ�� << "\n";
 
-        file << "一级物品颜色=" << config.一级物品颜色[0] << "," << config.一级物品颜色[1] << "," << config.一级物品颜色[2] << "," << config.一级物品颜色[3] << "\n";
-        file << "二级物品颜色=" << config.二级物品颜色[0] << "," << config.二级物品颜色[1] << "," << config.二级物品颜色[2] << "," << config.二级物品颜色[3] << "\n";
-        file << "三级物品颜色=" << config.三级物品颜色[0] << "," << config.三级物品颜色[1] << "," << config.三级物品颜色[2] << "," << config.三级物品颜色[3] << "\n";
-        file << "四级物品颜色=" << config.四级物品颜色[0] << "," << config.四级物品颜色[1] << "," << config.四级物品颜色[2] << "," << config.四级物品颜色[3] << "\n";
-        file << "五级物品颜色=" << config.五级物品颜色[0] << "," << config.五级物品颜色[1] << "," << config.五级物品颜色[2] << "," << config.五级物品颜色[3] << "\n";
-        file << "六级物品颜色=" << config.六级物品颜色[0] << "," << config.六级物品颜色[1] << "," << config.六级物品颜色[2] << "," << config.六级物品颜色[3] << "\n";
+        file << "AI������ɫ=" << config.�˻�������ɫ[0] << "," << config.�˻�������ɫ[1] << "," << config.�˻�������ɫ[2] << "," << config.�˻�������ɫ[3] << "\n";
+        file << "AI�侀��ɫ=" << config.�˻�������ɫ[0] << "," << config.�˻�������ɫ[1] << "," << config.�˻�������ɫ[2] << "," << config.�˻�������ɫ[3] << "\n";
+        file << "AI������ɫ=" << config.�˻�������ɫ[0] << "," << config.�˻�������ɫ[1] << "," << config.�˻�������ɫ[2] << "," << config.�˻�������ɫ[3] << "\n";
+        file << "AI�^����ɫ=" << config.�˻�ͷ����ɫ[0] << "," << config.�˻�ͷ����ɫ[1] << "," << config.�˻�ͷ����ɫ[2] << "," << config.�˻�ͷ����ɫ[3] << "\n";
+        file << "AI���x��ɫ=" << config.�˻�������ɫ[0] << "," << config.�˻�������ɫ[1] << "," << config.�˻�������ɫ[2] << "," << config.�˻�������ɫ[3] << "\n";
+        file << "AI������ɫ=" << config.�˻�������ɫ[0] << "," << config.�˻�������ɫ[1] << "," << config.�˻�������ɫ[2] << "," << config.�˻�������ɫ[3] << "\n";
+        file << "AI������ɫ=" << config.�˻�������ɫ[0] << "," << config.�˻�������ɫ[1] << "," << config.�˻�������ɫ[2] << "," << config.�˻�������ɫ[3] << "\n";
 
-        file << "高价值物资表=" << config.高价值物资表 << "\n";
-        file << "高价值大小比例=" << config.大小比例 << "\n";
-        file << "列表左边=" << config.列表左边 << "\n";
-        file << "列表顶边=" << config.列表顶边 << "\n";
-        file << "高价值物资表价格过滤=" << config.高价值物资表价格过滤 << "\n";
-        file << "高价值物资表数量过滤=" << config.高价值物资表数量过滤 << "\n";
-
-        //尸体
-        file << "玩家尸体=" << config.玩家尸体 << "\n";
-        file << "AI尸体=" << config.人机尸体 << "\n";
-        file << "老大尸体=" << config.老大尸体 << "\n";
-        file << "尸体名称=" << config.尸体名称 << "\n";
-        file << "尸体距离=" << config.尸体距离 << "\n";
-        file << "尸体显示距离=" << config.尸体显示距离 << "\n";
-        file << "尸体文本大小=" << config.尸体文本大小 << "\n";
-
-        file << "盒内物品=" << config.盒内物品 << "\n";
-        file << "盒内列表式呈现=" << config.盒内列表式呈现 << "\n";
-        file << "盒内绘制式呈现=" << config.盒内绘制式呈现 << "\n";
-        file << "盒内过滤价格=" << config.盒内过滤价格 << "\n";
-        file << "盒内显示距离=" << config.盒内显示距离 << "\n";
-        file << "盒内列表大小比例=" << config.盒内列表大小比例 << "\n";
-        file << "盒内列表左边=" << config.盒内列表左边 << "\n";
-        file << "盒内列表顶边=" << config.盒内列表顶边 << "\n";
-
-        file << "玩家尸体颜色=" << config.玩家尸体颜色[0] << "," << config.玩家尸体颜色[1] << "," << config.玩家尸体颜色[2] << "," << config.玩家尸体颜色[3] << "\n";
-        file << "AI尸体颜色=" << config.人机尸体颜色[0] << "," << config.人机尸体颜色[1] << "," << config.人机尸体颜色[2] << "," << config.人机尸体颜色[3] << "\n";
-        file << "Boss尸体颜色=" << config.老大尸体颜色[0] << "," << config.老大尸体颜色[1] << "," << config.老大尸体颜色[2] << "," << config.老大尸体颜色[3] << "\n";
-
-
-        file << "快递箱=" << config.快递箱 << "\n";
-        file << "医疗包=" << config.医疗包 << "\n";
-        file << "收纳盒=" << config.收纳盒 << "\n";
-        file << "电脑机箱=" << config.电脑机箱 << "\n";
-        file << "垃圾箱=" << config.垃圾箱 << "\n";
-        file << "抽屉柜=" << config.抽屉柜 << "\n";
-        file << "一件衣服=" << config.一件衣服 << "\n";
-        file << "保险箱=" << config.保险箱 << "\n";
-        file << "大武器箱=" << config.大武器箱 << "\n";
-        file << "旅行包=" << config.旅行包 << "\n";
-        file << "鸟窝=" << config.鸟窝 << "\n";
-        file << "弹药箱=" << config.弹药箱 << "\n";
-        file << "高级旅行箱=" << config.高级旅行箱 << "\n";
-        file << "工具柜=" << config.工具柜 << "\n";
-        file << "服务器=" << config.服务器 << "\n";
-        file << "手提箱=" << config.手提箱 << "\n";
-        file << "医疗物资堆=" << config.医疗物资堆 << "\n";
-        file << "航空储物箱=" << config.航空储物箱 << "\n";
-        file << "藏匿物=" << config.藏匿物 << "\n";
-        file << "野外物资箱=" << config.野外物资箱 << "\n";
-        file << "小保险箱=" << config.小保险箱 << "\n";
-        file << "登山包=" << config.登山包 << "\n";
-        file << "高级储物箱=" << config.高级储物箱 << "\n";
-
-        file << "快递箱颜色=" << config.快递箱颜色[0] << "," << config.快递箱颜色[1] << "," << config.快递箱颜色[2] << "," << config.快递箱颜色[3] << "\n";
-        file << "医疗包颜色=" << config.医疗包颜色[0] << "," << config.医疗包颜色[1] << "," << config.医疗包颜色[2] << "," << config.医疗包颜色[3] << "\n";
-        file << "收纳盒颜色=" << config.收纳盒颜色[0] << "," << config.收纳盒颜色[1] << "," << config.收纳盒颜色[2] << "," << config.收纳盒颜色[3] << "\n";
-        file << "电脑机箱颜色=" << config.电脑机箱颜色[0] << "," << config.电脑机箱颜色[1] << "," << config.电脑机箱颜色[2] << "," << config.电脑机箱颜色[3] << "\n";
-        file << "垃圾箱颜色=" << config.垃圾箱颜色[0] << "," << config.垃圾箱颜色[1] << "," << config.垃圾箱颜色[2] << "," << config.垃圾箱颜色[3] << "\n";
-        file << "抽屉柜颜色=" << config.抽屉柜颜色[0] << "," << config.抽屉柜颜色[1] << "," << config.抽屉柜颜色[2] << "," << config.抽屉柜颜色[3] << "\n";
-        file << "一件衣服颜色=" << config.一件衣服颜色[0] << "," << config.一件衣服颜色[1] << "," << config.一件衣服颜色[2] << "," << config.一件衣服颜色[3] << "\n";
-        file << "保险箱颜色=" << config.保险箱颜色[0] << "," << config.保险箱颜色[1] << "," << config.保险箱颜色[2] << "," << config.保险箱颜色[3] << "\n";
-        file << "大武器箱颜色=" << config.大武器箱颜色[0] << "," << config.大武器箱颜色[1] << "," << config.大武器箱颜色[2] << "," << config.大武器箱颜色[3] << "\n";
-        file << "旅行包颜色=" << config.旅行包颜色[0] << "," << config.旅行包颜色[1] << "," << config.旅行包颜色[2] << "," << config.旅行包颜色[3] << "\n";
-        file << "鸟窝颜色=" << config.鸟窝颜色[0] << "," << config.鸟窝颜色[1] << "," << config.鸟窝颜色[2] << "," << config.鸟窝颜色[3] << "\n";
-        file << "弹药箱颜色=" << config.弹药箱颜色[0] << "," << config.弹药箱颜色[1] << ", " << config.弹药箱颜色[2] << ", " << config.弹药箱颜色[3] << "\n";
-        file << "高级旅行箱颜色=" << config.高级旅行箱颜色[0] << "," << config.高级旅行箱颜色[1] << "," << config.高级旅行箱颜色[2] << "," << config.高级旅行箱颜色[3] << "\n";
-        file << "工具柜颜色=" << config.工具柜颜色[0] << "," << config.工具柜颜色[1] << "," << config.工具柜颜色[2] << "," << config.工具柜颜色[3] << "\n";
-        file << "服务器颜色=" << config.服务器颜色[0] << "," << config.服务器颜色[1] << "," << config.服务器颜色[2] << "," << config.服务器颜色[3] << "\n";
-        file << "手提箱颜色=" << config.手提箱颜色[0] << "," << config.手提箱颜色[1] << "," << config.手提箱颜色[2] << "," << config.手提箱颜色[3] << "\n";
-        file << "医疗物资堆颜色=" << config.医疗物资堆颜色[0] << "," << config.医疗物资堆颜色[1] << "," << config.医疗物资堆颜色[2] << "," << config.医疗物资堆颜色[3] << "\n";
-        file << "航空储物箱颜色=" << config.航空储物箱颜色[0] << "," << config.航空储物箱颜色[1] << "," << config.航空储物箱颜色[2] << "," << config.航空储物箱颜色[3] << "\n";
-        file << "藏匿物颜色=" << config.藏匿物颜色[0] << "," << config.藏匿物颜色[1] << "," << config.藏匿物颜色[2] << "," << config.藏匿物颜色[3] << "\n";
-        file << "野外物资箱颜色=" << config.野外物资箱颜色[0] << "," << config.野外物资箱颜色[1] << "," << config.野外物资箱颜色[2] << "," << config.野外物资箱颜色[3] << "\n";
-        file << "小保险箱颜色=" << config.小保险箱颜色[0] << "," << config.小保险箱颜色[1] << "," << config.小保险箱颜色[2] << "," << config.小保险箱颜色[3] << "\n";
-        file << "登山包颜色=" << config.登山包颜色[0] << "," << config.登山包颜色[1] << "," << config.登山包颜色[2] << "," << config.登山包颜色[3] << "\n";
-        file << "高级储物箱颜色=" << config.高级储物箱颜色[0] << "," << config.高级储物箱颜色[1] << "," << config.高级储物箱颜色[2] << "," << config.高级储物箱颜色[3] << "\n";
-
-
-        file << "容器全选=" << config.容器全选 << "\n";
-
-        file << "容器图片=" << config.容器图片 << "\n";
-        file << "容器名称=" << config.容器名称 << "\n";
-        file << "容器距离=" << config.容器距离 << "\n";
-        file << "容器忽略开启=" << config.容器忽略开启 << "\n";
-        file << "容器内物品=" << config.容器内物品 << "\n";
-        file << "容器内列表式呈现=" << config.容器内列表式呈现 << "\n";
-        file << "容器内绘制式呈现=" << config.容器内绘制式呈现 << "\n";
-        file << "容器内价格过滤=" << config.容器内价格过滤 << "\n";
-        file << "容器内显示距离=" << config.容器内显示距离 << "\n";
-        file << "容器显示距离=" << config.容器显示距离 << "\n";
-        file << "容器文本大小=" << config.容器文本大小 << "\n";
-        file << "容器内列表大小比例=" << config.容器内列表大小比例 << "\n";
-        file << "容器内列表左边=" << config.容器内列表左边 << "\n";
-        file << "容器内列表顶边=" << config.容器内列表顶边 << "\n";
-
-        file << "已开容器颜色=" << config.已开容器颜色[0] << "," << config.已开容器颜色[1] << "," << config.已开容器颜色[2] << "," << config.已开容器颜色[3] << "\n";
-
-        file << "雷達显示=" << config.绘制雷达 << "\n";
-        file << "绘制人机雷达=" << config.绘制人机雷达 << "\n";
-        file << "雷达左边=" << config.雷达左边 << "\n";
-        file << "雷达顶边=" << config.雷达顶边 << "\n";
-
-        file << "绘制大地图雷达=" << config.绘制大地图雷达 << "\n";
-        file << "绘制大地图AI雷达=" << config.绘制大地图人机雷达 << "\n";
-        file << "绘制大地图Boss雷达=" << config.绘制大地图老大雷达 << "\n";
-        file << "大地图雷达屏蔽绘制=" << config.大地图雷达屏蔽绘制 << "\n";
-        file << "显示自己=" << config.显示自己 << "\n";
-        file << "大地图雷达字体大小=" << config.大地图雷达字体大小 << "\n";
-        file << "大地图雷达圆点大小=" << config.大地图雷达圆点大小 << "\n";
-
-
-        file << "密码显示=" << config.密码显示 << "\n";
-        file << "撤离点显示=" << config.撤离点显示 << "\n";
-        file << "拉闸点显示=" << config.拉闸点显示 << "\n";
-        file << "显示准星=" << config.显示准星 << "\n";
+        file << "AI͸�Ӿ��x=" << config.�˻���ʾ���� << "\n";
+        file << "AI�ı���С=" << config.�˻��ı���С << "\n";
+        file << "AI���ܹ���=" << config.�˻����ܹ��� << "\n";
 
 
 
-        file << "密码锁颜色=" << config.密码锁颜色[0] << "," << config.密码锁颜色[1] << "," << config.密码锁颜色[2] << "," << config.密码锁颜色[3] << "\n";
-        file << "撤离点颜色=" << config.撤离点颜色[0] << "," << config.撤离点颜色[1] << "," << config.撤离点颜色[2] << "," << config.撤离点颜色[3] << "\n";
-        file << "拉闸点颜色=" << config.拉闸点颜色[0] << "," << config.拉闸点颜色[1] << "," << config.拉闸点颜色[2] << "," << config.拉闸点颜色[3] << "\n";
+        file << "��Ʒ���Q=" << config.��Ʒ���� << "\n";
+        file << "��ƷͼƬ=" << config.��ƷͼƬ << "\n";
+        file << "��Ʒ���x=" << config.��Ʒ���� << "\n";
+        file << "��Ʒ��ֵ=" << config.��Ʒ��ֵ << "\n";
+        file << "һ����Ʒ=" << config.һ����Ʒ << "\n";
+        file << "������Ʒ=" << config.������Ʒ << "\n";
+        file << "������Ʒ=" << config.������Ʒ << "\n";
+        file << "�ļ���Ʒ=" << config.�ļ���Ʒ << "\n";
+        file << "�弶��Ʒ=" << config.�弶��Ʒ << "\n";
+        file << "������Ʒ=" << config.������Ʒ << "\n";
+        file << "��Ʒ�۸����=" << config.��Ʒ�۸���� << "\n";
+        file << "��Ʒ͸�Ӿ��x=" << config.��Ʒ��ʾ���� << "\n";
+        file << "��Ʒ�ı���С=" << config.��Ʒ�ı���С << "\n";
+        file << "ͼƬ��С=" << config.ͼƬ��С���� << "\n";
 
-        file << "屏蔽距离=" << config.屏蔽距离 << "\n";
-        file << "屏蔽队伍=" << config.屏蔽队伍 << "\n";
-        file << "屏蔽英雄=" << config.屏蔽英雄 << "\n";
-        file << "屏蔽名称=" << config.屏蔽名称 << "\n";
-        file << "屏蔽头甲=" << config.屏蔽头甲 << "\n";
-        file << "屏蔽手持=" << config.屏蔽手持 << "\n";
-        file << "屏蔽人机=" << config.屏蔽人机 << "\n";
-        file << "屏蔽BOSS=" << config.屏蔽老大 << "\n";
-        file << "屏蔽高价值物资表=" << config.屏蔽高价值物资表 << "\n";
+        file << "һ����Ʒ��ɫ=" << config.һ����Ʒ��ɫ[0] << "," << config.һ����Ʒ��ɫ[1] << "," << config.һ����Ʒ��ɫ[2] << "," << config.һ����Ʒ��ɫ[3] << "\n";
+        file << "������Ʒ��ɫ=" << config.������Ʒ��ɫ[0] << "," << config.������Ʒ��ɫ[1] << "," << config.������Ʒ��ɫ[2] << "," << config.������Ʒ��ɫ[3] << "\n";
+        file << "������Ʒ��ɫ=" << config.������Ʒ��ɫ[0] << "," << config.������Ʒ��ɫ[1] << "," << config.������Ʒ��ɫ[2] << "," << config.������Ʒ��ɫ[3] << "\n";
+        file << "�ļ���Ʒ��ɫ=" << config.�ļ���Ʒ��ɫ[0] << "," << config.�ļ���Ʒ��ɫ[1] << "," << config.�ļ���Ʒ��ɫ[2] << "," << config.�ļ���Ʒ��ɫ[3] << "\n";
+        file << "�弶��Ʒ��ɫ=" << config.�弶��Ʒ��ɫ[0] << "," << config.�弶��Ʒ��ɫ[1] << "," << config.�弶��Ʒ��ɫ[2] << "," << config.�弶��Ʒ��ɫ[3] << "\n";
+        file << "������Ʒ��ɫ=" << config.������Ʒ��ɫ[0] << "," << config.������Ʒ��ɫ[1] << "," << config.������Ʒ��ɫ[2] << "," << config.������Ʒ��ɫ[3] << "\n";
 
-        file << "完整信息距离=" << config.完整信息距离 << "\n";
+        file << "�߼�ֵ���ʱ�=" << config.�߼�ֵ���ʱ� << "\n";
+        file << "�߼�ֵ��С����=" << config.��С���� << "\n";
+        file << "�б����=" << config.�б���� << "\n";
+        file << "�б�����=" << config.�б����� << "\n";
+        file << "�߼�ֵ���ʱ��۸����=" << config.�߼�ֵ���ʱ��۸���� << "\n";
+        file << "�߼�ֵ���ʱ���������=" << config.�߼�ֵ���ʱ��������� << "\n";
+
+        //ʬ��
+        file << "���ʬ��=" << config.���ʬ�� << "\n";
+        file << "AIʬ��=" << config.�˻�ʬ�� << "\n";
+        file << "�ϴ�ʬ��=" << config.�ϴ�ʬ�� << "\n";
+        file << "ʬ������=" << config.ʬ������ << "\n";
+        file << "ʬ�����=" << config.ʬ����� << "\n";
+        file << "ʬ����ʾ����=" << config.ʬ����ʾ���� << "\n";
+        file << "ʬ���ı���С=" << config.ʬ���ı���С << "\n";
+
+        file << "������Ʒ=" << config.������Ʒ << "\n";
+        file << "�����б�ʽ����=" << config.�����б�ʽ���� << "\n";
+        file << "���ڻ���ʽ����=" << config.���ڻ���ʽ���� << "\n";
+        file << "���ڹ��˼۸�=" << config.���ڹ��˼۸� << "\n";
+        file << "������ʾ����=" << config.������ʾ���� << "\n";
+        file << "�����б���С����=" << config.�����б���С���� << "\n";
+        file << "�����б����=" << config.�����б���� << "\n";
+        file << "�����б�����=" << config.�����б����� << "\n";
+
+        file << "���ʬ����ɫ=" << config.���ʬ����ɫ[0] << "," << config.���ʬ����ɫ[1] << "," << config.���ʬ����ɫ[2] << "," << config.���ʬ����ɫ[3] << "\n";
+        file << "AIʬ����ɫ=" << config.�˻�ʬ����ɫ[0] << "," << config.�˻�ʬ����ɫ[1] << "," << config.�˻�ʬ����ɫ[2] << "," << config.�˻�ʬ����ɫ[3] << "\n";
+        file << "Bossʬ����ɫ=" << config.�ϴ�ʬ����ɫ[0] << "," << config.�ϴ�ʬ����ɫ[1] << "," << config.�ϴ�ʬ����ɫ[2] << "," << config.�ϴ�ʬ����ɫ[3] << "\n";
+
+
+        file << "�����=" << config.����� << "\n";
+        file << "ҽ�ư�=" << config.ҽ�ư� << "\n";
+        file << "���ɺ�=" << config.���ɺ� << "\n";
+        file << "���Ի���=" << config.���Ի��� << "\n";
+        file << "������=" << config.������ << "\n";
+        file << "�����=" << config.����� << "\n";
+        file << "һ���·�=" << config.һ���·� << "\n";
+        file << "������=" << config.������ << "\n";
+        file << "��������=" << config.�������� << "\n";
+        file << "���а�=" << config.���а� << "\n";
+        file << "����=" << config.���� << "\n";
+        file << "��ҩ��=" << config.��ҩ�� << "\n";
+        file << "�߼�������=" << config.�߼������� << "\n";
+        file << "���߹�=" << config.���߹� << "\n";
+        file << "������=" << config.������ << "\n";
+        file << "������=" << config.������ << "\n";
+        file << "ҽ�����ʶ�=" << config.ҽ�����ʶ� << "\n";
+        file << "���մ�����=" << config.���մ����� << "\n";
+        file << "������=" << config.������ << "\n";
+        file << "Ұ��������=" << config.Ұ�������� << "\n";
+        file << "С������=" << config.С������ << "\n";
+        file << "��ɽ��=" << config.��ɽ�� << "\n";
+        file << "�߼�������=" << config.�߼������� << "\n";
+
+        file << "�������ɫ=" << config.�������ɫ[0] << "," << config.�������ɫ[1] << "," << config.�������ɫ[2] << "," << config.�������ɫ[3] << "\n";
+        file << "ҽ�ư���ɫ=" << config.ҽ�ư���ɫ[0] << "," << config.ҽ�ư���ɫ[1] << "," << config.ҽ�ư���ɫ[2] << "," << config.ҽ�ư���ɫ[3] << "\n";
+        file << "���ɺ���ɫ=" << config.���ɺ���ɫ[0] << "," << config.���ɺ���ɫ[1] << "," << config.���ɺ���ɫ[2] << "," << config.���ɺ���ɫ[3] << "\n";
+        file << "���Ի�����ɫ=" << config.���Ի�����ɫ[0] << "," << config.���Ի�����ɫ[1] << "," << config.���Ի�����ɫ[2] << "," << config.���Ի�����ɫ[3] << "\n";
+        file << "��������ɫ=" << config.��������ɫ[0] << "," << config.��������ɫ[1] << "," << config.��������ɫ[2] << "," << config.��������ɫ[3] << "\n";
+        file << "�������ɫ=" << config.�������ɫ[0] << "," << config.�������ɫ[1] << "," << config.�������ɫ[2] << "," << config.�������ɫ[3] << "\n";
+        file << "һ���·���ɫ=" << config.һ���·���ɫ[0] << "," << config.һ���·���ɫ[1] << "," << config.һ���·���ɫ[2] << "," << config.һ���·���ɫ[3] << "\n";
+        file << "��������ɫ=" << config.��������ɫ[0] << "," << config.��������ɫ[1] << "," << config.��������ɫ[2] << "," << config.��������ɫ[3] << "\n";
+        file << "����������ɫ=" << config.����������ɫ[0] << "," << config.����������ɫ[1] << "," << config.����������ɫ[2] << "," << config.����������ɫ[3] << "\n";
+        file << "���а���ɫ=" << config.���а���ɫ[0] << "," << config.���а���ɫ[1] << "," << config.���а���ɫ[2] << "," << config.���а���ɫ[3] << "\n";
+        file << "������ɫ=" << config.������ɫ[0] << "," << config.������ɫ[1] << "," << config.������ɫ[2] << "," << config.������ɫ[3] << "\n";
+        file << "��ҩ����ɫ=" << config.��ҩ����ɫ[0] << "," << config.��ҩ����ɫ[1] << ", " << config.��ҩ����ɫ[2] << ", " << config.��ҩ����ɫ[3] << "\n";
+        file << "�߼���������ɫ=" << config.�߼���������ɫ[0] << "," << config.�߼���������ɫ[1] << "," << config.�߼���������ɫ[2] << "," << config.�߼���������ɫ[3] << "\n";
+        file << "���߹���ɫ=" << config.���߹���ɫ[0] << "," << config.���߹���ɫ[1] << "," << config.���߹���ɫ[2] << "," << config.���߹���ɫ[3] << "\n";
+        file << "��������ɫ=" << config.��������ɫ[0] << "," << config.��������ɫ[1] << "," << config.��������ɫ[2] << "," << config.��������ɫ[3] << "\n";
+        file << "��������ɫ=" << config.��������ɫ[0] << "," << config.��������ɫ[1] << "," << config.��������ɫ[2] << "," << config.��������ɫ[3] << "\n";
+        file << "ҽ�����ʶ���ɫ=" << config.ҽ�����ʶ���ɫ[0] << "," << config.ҽ�����ʶ���ɫ[1] << "," << config.ҽ�����ʶ���ɫ[2] << "," << config.ҽ�����ʶ���ɫ[3] << "\n";
+        file << "���մ�������ɫ=" << config.���մ�������ɫ[0] << "," << config.���մ�������ɫ[1] << "," << config.���մ�������ɫ[2] << "," << config.���մ�������ɫ[3] << "\n";
+        file << "��������ɫ=" << config.��������ɫ[0] << "," << config.��������ɫ[1] << "," << config.��������ɫ[2] << "," << config.��������ɫ[3] << "\n";
+        file << "Ұ����������ɫ=" << config.Ұ����������ɫ[0] << "," << config.Ұ����������ɫ[1] << "," << config.Ұ����������ɫ[2] << "," << config.Ұ����������ɫ[3] << "\n";
+        file << "С��������ɫ=" << config.С��������ɫ[0] << "," << config.С��������ɫ[1] << "," << config.С��������ɫ[2] << "," << config.С��������ɫ[3] << "\n";
+        file << "��ɽ����ɫ=" << config.��ɽ����ɫ[0] << "," << config.��ɽ����ɫ[1] << "," << config.��ɽ����ɫ[2] << "," << config.��ɽ����ɫ[3] << "\n";
+        file << "�߼���������ɫ=" << config.�߼���������ɫ[0] << "," << config.�߼���������ɫ[1] << "," << config.�߼���������ɫ[2] << "," << config.�߼���������ɫ[3] << "\n";
+
+
+        file << "����ȫѡ=" << config.����ȫѡ << "\n";
+
+        file << "����ͼƬ=" << config.����ͼƬ << "\n";
+        file << "��������=" << config.�������� << "\n";
+        file << "��������=" << config.�������� << "\n";
+        file << "�������Կ���=" << config.�������Կ��� << "\n";
+        file << "��������Ʒ=" << config.��������Ʒ << "\n";
+        file << "�������б�ʽ����=" << config.�������б�ʽ���� << "\n";
+        file << "�����ڻ���ʽ����=" << config.�����ڻ���ʽ���� << "\n";
+        file << "�����ڼ۸����=" << config.�����ڼ۸���� << "\n";
+        file << "��������ʾ����=" << config.��������ʾ���� << "\n";
+        file << "������ʾ����=" << config.������ʾ���� << "\n";
+        file << "�����ı���С=" << config.�����ı���С << "\n";
+        file << "�������б���С����=" << config.�������б���С���� << "\n";
+        file << "�������б����=" << config.�������б���� << "\n";
+        file << "�������б�����=" << config.�������б����� << "\n";
+
+        file << "�ѿ�������ɫ=" << config.�ѿ�������ɫ[0] << "," << config.�ѿ�������ɫ[1] << "," << config.�ѿ�������ɫ[2] << "," << config.�ѿ�������ɫ[3] << "\n";
+
+        file << "���_��ʾ=" << config.�����״� << "\n";
+        file << "�����˻��״�=" << config.�����˻��״� << "\n";
+        file << "�״����=" << config.�״���� << "\n";
+        file << "�״ﶥ��=" << config.�״ﶥ�� << "\n";
+
+        file << "���ƴ��ͼ�״�=" << config.���ƴ��ͼ�״� << "\n";
+        file << "���ƴ��ͼAI�״�=" << config.���ƴ��ͼ�˻��״� << "\n";
+        file << "���ƴ��ͼBoss�״�=" << config.���ƴ��ͼ�ϴ��״� << "\n";
+        file << "���ͼ�״����λ���=" << config.���ͼ�״����λ��� << "\n";
+        file << "��ʾ�Լ�=" << config.��ʾ�Լ� << "\n";
+        file << "���ͼ�״������С=" << config.���ͼ�״������С << "\n";
+        file << "���ͼ�״�Բ���С=" << config.���ͼ�״�Բ���С << "\n";
+
+
+        file << "������ʾ=" << config.������ʾ << "\n";
+        file << "�������ʾ=" << config.�������ʾ << "\n";
+        file << "��բ����ʾ=" << config.��բ����ʾ << "\n";
+        file << "��ʾ׼��=" << config.��ʾ׼�� << "\n";
+
+
+
+        file << "��������ɫ=" << config.��������ɫ[0] << "," << config.��������ɫ[1] << "," << config.��������ɫ[2] << "," << config.��������ɫ[3] << "\n";
+        file << "�������ɫ=" << config.�������ɫ[0] << "," << config.�������ɫ[1] << "," << config.�������ɫ[2] << "," << config.�������ɫ[3] << "\n";
+        file << "��բ����ɫ=" << config.��բ����ɫ[0] << "," << config.��բ����ɫ[1] << "," << config.��բ����ɫ[2] << "," << config.��բ����ɫ[3] << "\n";
+
+        file << "���ξ���=" << config.���ξ��� << "\n";
+        file << "���ζ���=" << config.���ζ��� << "\n";
+        file << "����Ӣ��=" << config.����Ӣ�� << "\n";
+        file << "��������=" << config.�������� << "\n";
+        file << "����ͷ��=" << config.����ͷ�� << "\n";
+        file << "�����ֳ�=" << config.�����ֳ� << "\n";
+        file << "�����˻�=" << config.�����˻� << "\n";
+        file << "����BOSS=" << config.�����ϴ� << "\n";
+        file << "���θ߼�ֵ���ʱ�=" << config.���θ߼�ֵ���ʱ� << "\n";
+
+        file << "������Ϣ����=" << config.������Ϣ���� << "\n";
 
 
         file << "IP=" << config.IP << "\n";
         file << "Port=" << config.Port << "\n";
         file << "UUID=" << config.UUID << "\n";
-        file << "波特率=" << config.波特率 << "\n";
-        file << "自动连接Net=" << config.自动连接Net << "\n";
-        file << "自动连接bpro=" << config.自动连接bpro << "\n";
-        file << "Bpro延迟=" << config.Bpro延迟 << "\n";
+        file << "������=" << config.������ << "\n";
+        file << "�Զ�����Net=" << config.�Զ�����Net << "\n";
+        file << "�Զ�����bpro=" << config.�Զ�����bpro << "\n";
+        file << "Bpro�ӳ�=" << config.Bpro�ӳ� << "\n";
 
 
 
-        file << "在线模型=" << config.在线模型 << "\n";
-        file << "离线模型=" << config.离线模型 << "\n";
-        file << "离线模型自动加载=" << config.离线模型自动加载 << "\n";
-        file << "离线模型手动加载=" << config.离线模型手动加载 << "\n";
+        file << "����ģ��=" << config.����ģ�� << "\n";
+        file << "����ģ��=" << config.����ģ�� << "\n";
+        file << "����ģ���Զ�����=" << config.����ģ���Զ����� << "\n";
+        file << "����ģ���ֶ�����=" << config.����ģ���ֶ����� << "\n";
 
 
-        file << "模拟压枪=" << config.模拟压枪 << "\n";
-        file << "调试计时=" << config.调试计时 << "\n";
+        file << "ģ��ѹǹ=" << config.ģ��ѹǹ << "\n";
+        file << "���Լ�ʱ=" << config.���Լ�ʱ << "\n";
 
 
-        file << "菜單按鍵=" << config.菜单按键 << "\n";
-        file << "退出按鍵=" << config.退出按键 << "\n";
-        file << "战斗按鍵=" << config.战斗按鍵 << "\n";
+        file << "�ˆΰ��I=" << config.�˵����� << "\n";
+        file << "�˳����I=" << config.�˳����� << "\n";
+        file << "ս�����I=" << config.ս�����I << "\n";
 
-        file << "国际服=" << config.国际服 << "\n";
-        file << "台服=" << config.台服 << "\n";
-
-
-        file << "融合器=" << config.融合器模式 << "\n";
-        file << "垂直同步=" << config.垂直同步 << "\n";
-        file << "信息显示左边=" << config.信息显示左边 << "\n";
-        file << "信息显示顶边=" << config.信息显示顶边 << "\n";
-        file << "信息字体大小=" << config.信息字体大小 << "\n";
-
-        file << "字体描边粗细=" << config.字体描边粗细 << "\n";
-        file << "字体描边颜色=" << config.字体描边颜色[0] << "," << config.字体描边颜色[1] << "," << config.字体描边颜色[2] << "," << config.字体描边颜色[3] << "\n";
-        file << "自定义字体=" << config.自定义字体 << "\n";
-        file << "字体序号=" << config.字体序号 << "\n";
+        file << "���ʷ�=" << config.���ʷ� << "\n";
+        file << "̨��=" << config.̨�� << "\n";
 
 
-        file << "雷达传输延迟=" << config.雷达传输延迟 << "\n";
-        file << "网页雷达IP=" << config.网页雷达IP << "\n";
-        file << "网页雷达端口=" << config.网页雷达端口 << "\n";
+        file << "�ں���=" << config.�ں���ģʽ << "\n";
+        file << "��ֱͬ��=" << config.��ֱͬ�� << "\n";
+        file << "��Ϣ��ʾ���=" << config.��Ϣ��ʾ��� << "\n";
+        file << "��Ϣ��ʾ����=" << config.��Ϣ��ʾ���� << "\n";
+        file << "��Ϣ�����С=" << config.��Ϣ�����С << "\n";
 
-        file << "白色主题=" << config.白色主题 << "\n";
+        file << "������ߴ�ϸ=" << config.������ߴ�ϸ << "\n";
+        file << "���������ɫ=" << config.���������ɫ[0] << "," << config.���������ɫ[1] << "," << config.���������ɫ[2] << "," << config.���������ɫ[3] << "\n";
+        file << "�Զ�������=" << config.�Զ������� << "\n";
+        file << "�������=" << config.������� << "\n";
+
+
+        file << "�״ﴫ���ӳ�=" << config.�״ﴫ���ӳ� << "\n";
+        file << "��ҳ�״�IP=" << config.��ҳ�״�IP << "\n";
+        file << "��ҳ�״�˿�=" << config.��ҳ�״�˿� << "\n";
+
+        file << "��ɫ����=" << config.��ɫ���� << "\n";
 
 
 
@@ -2164,447 +2164,447 @@ void SaveConfig(const 菜单开关& config, const std::string& filename) {
 void parseColor(const std::string& colorStr, float color[4]) {
     std::stringstream ss(colorStr);
     char comma;
-    ss >> color[0] >> comma >> color[1] >> comma >> color[2] >> comma >> color[3]; // 解析并存储为 float
+    ss >> color[0] >> comma >> color[1] >> comma >> color[2] >> comma >> color[3]; // �������洢Ϊ float
 }
 
 
 
-void LoadSelectedConfig(菜单开关& config, const std::string& selectedFile) {
+void LoadSelectedConfig(�˵�����& config, const std::string& selectedFile) {
     std::ifstream file(selectedFile);
     std::string line;
 
     if (!file.is_open()) {
-        std::cerr << "无法打开文件: " << selectedFile << std::endl;
-        return; // 退出函数
+        std::cerr << "�޷����ļ�: " << selectedFile << std::endl;
+        return; // �˳�����
     }
 
     while (getline(file, line)) {
-        if (line.empty() || line[0] == '#') continue; // 跳过空行和注释行
+        if (line.empty() || line[0] == '#') continue; // �������к�ע����
 
-        size_t pos = line.find('='); // 查找 '=' 的位置
+        size_t pos = line.find('='); // ���� '=' ��λ��
         if (pos == std::string::npos) {
-            std::cerr << "行格式错误: " << line << std::endl; // 输出格式错误的行
-            continue; // 跳过格式错误的行
+            std::cerr << "�и�ʽ����: " << line << std::endl; // �����ʽ�������
+            continue; // ������ʽ�������
         }
 
-        std::string key = line.substr(0, pos); // 提取键
-        std::string valueStr = line.substr(pos + 1); // 提取值字符串
-        // 根据键设置相应的值
+        std::string key = line.substr(0, pos); // ��ȡ��
+        std::string valueStr = line.substr(pos + 1); // ��ȡֵ�ַ���
+        // ���ݼ�������Ӧ��ֵ
 
 
-        if (key == "显示方框") config.玩家方框 = std::stoi(valueStr);
-        if (key == "显示射線") config.玩家射线 = std::stoi(valueStr);
-        if (key == "显示骨骼") config.玩家骨骼 = std::stoi(valueStr);
-        if (key == "显示頭部") config.玩家头部 = std::stoi(valueStr);
-        if (key == "显示視線") config.玩家视线 = std::stoi(valueStr);
-        if (key == "显示距離") config.玩家距离 = std::stoi(valueStr);
-        if (key == "显示名稱") config.玩家名称 = std::stoi(valueStr);
-        if (key == "显示團隊") config.玩家团队 = std::stoi(valueStr);
-        if (key == "显示英雄") config.玩家英雄 = std::stoi(valueStr);
-        if (key == "显示头甲") config.玩家头甲 = std::stoi(valueStr);
-        if (key == "头甲耐久") config.玩家头甲耐久 = std::stoi(valueStr);
-        if (key == "显示手持") config.玩家手持 = std::stoi(valueStr);
-        if (key == "显示健康") config.玩家健康 = std::stoi(valueStr);
-        if (key == "被瞄射线") config.被瞄射线 = std::stoi(valueStr);
+        if (key == "��ʾ����") config.��ҷ��� = std::stoi(valueStr);
+        if (key == "��ʾ�侀") config.������� = std::stoi(valueStr);
+        if (key == "��ʾ����") config.��ҹ��� = std::stoi(valueStr);
+        if (key == "��ʾ�^��") config.���ͷ�� = std::stoi(valueStr);
+        if (key == "��ʾҕ��") config.������� = std::stoi(valueStr);
+        if (key == "��ʾ���x") config.��Ҿ��� = std::stoi(valueStr);
+        if (key == "��ʾ���Q") config.������� = std::stoi(valueStr);
+        if (key == "��ʾ�F�") config.����Ŷ� = std::stoi(valueStr);
+        if (key == "��ʾӢ��") config.���Ӣ�� = std::stoi(valueStr);
+        if (key == "��ʾͷ��") config.���ͷ�� = std::stoi(valueStr);
+        if (key == "ͷ���;�") config.���ͷ���;� = std::stoi(valueStr);
+        if (key == "��ʾ�ֳ�") config.����ֳ� = std::stoi(valueStr);
+        if (key == "��ʾ����") config.��ҽ��� = std::stoi(valueStr);
+        if (key == "��������") config.�������� = std::stoi(valueStr);
 
-        if (key == "显示预警") config.玩家预警 = std::stoi(valueStr);
-        if (key == "绘制预警距离") config.绘制预警距离 = std::stoi(valueStr);
-        if (key == "预警大小") config.玩家预警大小 = std::stoi(valueStr);
-        if (key == "显示预警距离") config.玩家预警距离 = std::stoi(valueStr);
+        if (key == "��ʾԤ��") config.���Ԥ�� = std::stoi(valueStr);
+        if (key == "����Ԥ������") config.����Ԥ������ = std::stoi(valueStr);
+        if (key == "Ԥ����С") config.���Ԥ����С = std::stoi(valueStr);
+        if (key == "��ʾԤ������") config.���Ԥ������ = std::stoi(valueStr);
 
-        if (key == "透视距離") config.玩家显示距离 = std::stoi(valueStr);
-        if (key == "玩家文本大小") config.玩家文本大小 = std::stoi(valueStr);
-        if (key == "玩家方框粗细") config.玩家方框粗细 = std::stoi(valueStr);
-        if (key == "玩家骨骼粗细") config.玩家骨骼粗细 = std::stoi(valueStr);
+        if (key == "͸�Ӿ��x") config.�����ʾ���� = std::stoi(valueStr);
+        if (key == "����ı���С") config.����ı���С = std::stoi(valueStr);
+        if (key == "��ҷ����ϸ") config.��ҷ����ϸ = std::stoi(valueStr);
+        if (key == "��ҹ�����ϸ") config.��ҹ�����ϸ = std::stoi(valueStr);
 
-        if (key == "可視颜色") parseColor(valueStr, config.玩家可视颜色);
-        if (key == "方框颜色") parseColor(valueStr, config.玩家方框颜色);
-        if (key == "射線颜色") parseColor(valueStr, config.玩家射线颜色);
-        if (key == "骨骼颜色") parseColor(valueStr, config.玩家骨骼颜色);
-        if (key == "頭部颜色") parseColor(valueStr, config.玩家头部颜色);
-        if (key == "视线颜色") parseColor(valueStr, config.玩家视线颜色);
-        if (key == "距離颜色") parseColor(valueStr, config.玩家距离颜色);
-        if (key == "名称颜色") parseColor(valueStr, config.玩家名称颜色);
-        if (key == "手持颜色") parseColor(valueStr, config.玩家手持颜色);
-        if (key == "健康颜色") parseColor(valueStr, config.玩家健康颜色);
-        if (key == "被瞄颜色") parseColor(valueStr, config.被瞄射线颜色);
-        if (key == "预警颜色") parseColor(valueStr, config.玩家预警颜色);
+        if (key == "��ҕ��ɫ") parseColor(valueStr, config.��ҿ�����ɫ);
+        if (key == "������ɫ") parseColor(valueStr, config.��ҷ�����ɫ);
+        if (key == "�侀��ɫ") parseColor(valueStr, config.���������ɫ);
+        if (key == "������ɫ") parseColor(valueStr, config.��ҹ�����ɫ);
+        if (key == "�^����ɫ") parseColor(valueStr, config.���ͷ����ɫ);
+        if (key == "������ɫ") parseColor(valueStr, config.���������ɫ);
+        if (key == "���x��ɫ") parseColor(valueStr, config.��Ҿ�����ɫ);
+        if (key == "������ɫ") parseColor(valueStr, config.���������ɫ);
+        if (key == "�ֳ���ɫ") parseColor(valueStr, config.����ֳ���ɫ);
+        if (key == "������ɫ") parseColor(valueStr, config.��ҽ�����ɫ);
+        if (key == "������ɫ") parseColor(valueStr, config.����������ɫ);
+        if (key == "Ԥ����ɫ") parseColor(valueStr, config.���Ԥ����ɫ);
 
-        if (key == "方框類型") config.玩家方框类型 = std::stoi(valueStr);
-        if (key == "健康類型") config.玩家健康类型 = std::stoi(valueStr);
-        if (key == "血条位置") config.血条位置 = std::stoi(valueStr);
+        if (key == "�������") config.��ҷ������� = std::stoi(valueStr);
+        if (key == "�������") config.��ҽ������� = std::stoi(valueStr);
+        if (key == "Ѫ��λ��") config.Ѫ��λ�� = std::stoi(valueStr);
 
-        if (key == "自定义样式") config.自定义样式 = std::stoi(valueStr);
-        if (key == "顶部启用合并") config.顶部启用合并 = std::stoi(valueStr);
-        if (key == "底部启用合并") config.底部启用合并 = std::stoi(valueStr);
-        if (key == "顶部合并数量") config.顶部合并数量 = std::stoi(valueStr);
-        if (key == "底部合并数量") config.底部合并数量 = std::stoi(valueStr);
-
-
-
-        //boss绘制
-        if (key == "Boss显示方框") config.老大方框 = std::stoi(valueStr);
-        if (key == "Boss显示射線") config.老大射线 = std::stoi(valueStr);
-        if (key == "Boss显示骨骼") config.老大骨骼 = std::stoi(valueStr);
-        if (key == "Boss显示頭部") config.老大头部 = std::stoi(valueStr);
-        if (key == "Boss显示距離") config.老大距离 = std::stoi(valueStr);
-        if (key == "Boss显示名稱") config.老大名称 = std::stoi(valueStr);
-        if (key == "Boss显示健康") config.老大健康 = std::stoi(valueStr);
-        if (key == "Boss显示头甲") config.老大头甲 = std::stoi(valueStr);
-
-        if (key == "Boss方框颜色") parseColor(valueStr, config.老大方框颜色);
-        if (key == "Boss射線颜色") parseColor(valueStr, config.老大射线颜色);
-        if (key == "Boss骨骼颜色") parseColor(valueStr, config.老大骨骼颜色);
-        if (key == "Boss頭部颜色") parseColor(valueStr, config.老大头部颜色);
-        if (key == "Boss距離颜色") parseColor(valueStr, config.老大距离颜色);
-        if (key == "Boss名称颜色") parseColor(valueStr, config.老大名称颜色);
-        if (key == "Boss健康颜色") parseColor(valueStr, config.老大健康颜色);
+        if (key == "�Զ�����ʽ") config.�Զ�����ʽ = std::stoi(valueStr);
+        if (key == "�������úϲ�") config.�������úϲ� = std::stoi(valueStr);
+        if (key == "�ײ����úϲ�") config.�ײ����úϲ� = std::stoi(valueStr);
+        if (key == "�����ϲ�����") config.�����ϲ����� = std::stoi(valueStr);
+        if (key == "�ײ��ϲ�����") config.�ײ��ϲ����� = std::stoi(valueStr);
 
 
-        if (key == "Boss透视距離") config.老大显示距离 = std::stoi(valueStr);
-        if (key == "Boss文本大小") config.老大文本大小 = std::stoi(valueStr);
 
-        //人机绘制
-        if (key == "AI显示方框") config.人机方框 = std::stoi(valueStr);
-        if (key == "AI显示射線") config.人机射线 = std::stoi(valueStr);
-        if (key == "AI显示骨骼") config.人机骨骼 = std::stoi(valueStr);
-        if (key == "AI显示頭部") config.人机头部 = std::stoi(valueStr);
-        if (key == "AI显示距離") config.人机距离 = std::stoi(valueStr);
-        if (key == "AI显示名稱") config.人机名称 = std::stoi(valueStr);
-        if (key == "AI显示健康") config.人机健康 = std::stoi(valueStr);
-        if (key == "AI显示头甲") config.人机头甲 = std::stoi(valueStr);
+        //boss����
+        if (key == "Boss��ʾ����") config.�ϴ󷽿� = std::stoi(valueStr);
+        if (key == "Boss��ʾ�侀") config.�ϴ����� = std::stoi(valueStr);
+        if (key == "Boss��ʾ����") config.�ϴ���� = std::stoi(valueStr);
+        if (key == "Boss��ʾ�^��") config.�ϴ�ͷ�� = std::stoi(valueStr);
+        if (key == "Boss��ʾ���x") config.�ϴ���� = std::stoi(valueStr);
+        if (key == "Boss��ʾ���Q") config.�ϴ����� = std::stoi(valueStr);
+        if (key == "Boss��ʾ����") config.�ϴ󽡿� = std::stoi(valueStr);
+        if (key == "Boss��ʾͷ��") config.�ϴ�ͷ�� = std::stoi(valueStr);
 
-        if (key == "AI方框颜色") parseColor(valueStr, config.人机方框颜色);
-        if (key == "AI射線颜色") parseColor(valueStr, config.人机射线颜色);
-        if (key == "AI骨骼颜色") parseColor(valueStr, config.人机骨骼颜色);
-        if (key == "AI頭部颜色") parseColor(valueStr, config.人机头部颜色);
-        if (key == "AI距離颜色") parseColor(valueStr, config.人机距离颜色);
-        if (key == "AI名称颜色") parseColor(valueStr, config.人机名称颜色);
-        if (key == "AI健康颜色") parseColor(valueStr, config.人机健康颜色);
-
-        if (key == "AI透视距離") config.人机显示距离 = std::stoi(valueStr);
-        if (key == "AI文本大小") config.人机文本大小 = std::stoi(valueStr);
-        if (key == "AI智能过滤") config.人机智能过滤 = std::stoi(valueStr);
+        if (key == "Boss������ɫ") parseColor(valueStr, config.�ϴ󷽿���ɫ);
+        if (key == "Boss�侀��ɫ") parseColor(valueStr, config.�ϴ�������ɫ);
+        if (key == "Boss������ɫ") parseColor(valueStr, config.�ϴ������ɫ);
+        if (key == "Boss�^����ɫ") parseColor(valueStr, config.�ϴ�ͷ����ɫ);
+        if (key == "Boss���x��ɫ") parseColor(valueStr, config.�ϴ������ɫ);
+        if (key == "Boss������ɫ") parseColor(valueStr, config.�ϴ�������ɫ);
+        if (key == "Boss������ɫ") parseColor(valueStr, config.�ϴ󽡿���ɫ);
 
 
-        if (key == "物品名稱") config.物品名称 = std::stoi(valueStr);
-        if (key == "物品图片") config.物品图片 = std::stoi(valueStr);
-        if (key == "物品距離") config.物品距离 = std::stoi(valueStr);
-        if (key == "物品价值") config.物品价值 = std::stoi(valueStr);
-        if (key == "一级物品") config.一级物品 = std::stoi(valueStr);
-        if (key == "二级物品") config.二级物品 = std::stoi(valueStr);
-        if (key == "三级物品") config.三级物品 = std::stoi(valueStr);
-        if (key == "四级物品") config.四级物品 = std::stoi(valueStr);
-        if (key == "五级物品") config.五级物品 = std::stoi(valueStr);
-        if (key == "六级物品") config.六级物品 = std::stoi(valueStr);
-        if (key == "物品价格过滤") config.物品价格过滤 = std::stoi(valueStr);
-        if (key == "物品透视距離") config.物品显示距离 = std::stoi(valueStr);
-        if (key == "物品文本大小") config.物品文本大小 = std::stoi(valueStr);
-        if (key == "图片大小") {
+        if (key == "Boss͸�Ӿ��x") config.�ϴ���ʾ���� = std::stoi(valueStr);
+        if (key == "Boss�ı���С") config.�ϴ��ı���С = std::stoi(valueStr);
+
+        //�˻�����
+        if (key == "AI��ʾ����") config.�˻����� = std::stoi(valueStr);
+        if (key == "AI��ʾ�侀") config.�˻����� = std::stoi(valueStr);
+        if (key == "AI��ʾ����") config.�˻����� = std::stoi(valueStr);
+        if (key == "AI��ʾ�^��") config.�˻�ͷ�� = std::stoi(valueStr);
+        if (key == "AI��ʾ���x") config.�˻����� = std::stoi(valueStr);
+        if (key == "AI��ʾ���Q") config.�˻����� = std::stoi(valueStr);
+        if (key == "AI��ʾ����") config.�˻����� = std::stoi(valueStr);
+        if (key == "AI��ʾͷ��") config.�˻�ͷ�� = std::stoi(valueStr);
+
+        if (key == "AI������ɫ") parseColor(valueStr, config.�˻�������ɫ);
+        if (key == "AI�侀��ɫ") parseColor(valueStr, config.�˻�������ɫ);
+        if (key == "AI������ɫ") parseColor(valueStr, config.�˻�������ɫ);
+        if (key == "AI�^����ɫ") parseColor(valueStr, config.�˻�ͷ����ɫ);
+        if (key == "AI���x��ɫ") parseColor(valueStr, config.�˻�������ɫ);
+        if (key == "AI������ɫ") parseColor(valueStr, config.�˻�������ɫ);
+        if (key == "AI������ɫ") parseColor(valueStr, config.�˻�������ɫ);
+
+        if (key == "AI͸�Ӿ��x") config.�˻���ʾ���� = std::stoi(valueStr);
+        if (key == "AI�ı���С") config.�˻��ı���С = std::stoi(valueStr);
+        if (key == "AI���ܹ���") config.�˻����ܹ��� = std::stoi(valueStr);
+
+
+        if (key == "��Ʒ���Q") config.��Ʒ���� = std::stoi(valueStr);
+        if (key == "��ƷͼƬ") config.��ƷͼƬ = std::stoi(valueStr);
+        if (key == "��Ʒ���x") config.��Ʒ���� = std::stoi(valueStr);
+        if (key == "��Ʒ��ֵ") config.��Ʒ��ֵ = std::stoi(valueStr);
+        if (key == "һ����Ʒ") config.һ����Ʒ = std::stoi(valueStr);
+        if (key == "������Ʒ") config.������Ʒ = std::stoi(valueStr);
+        if (key == "������Ʒ") config.������Ʒ = std::stoi(valueStr);
+        if (key == "�ļ���Ʒ") config.�ļ���Ʒ = std::stoi(valueStr);
+        if (key == "�弶��Ʒ") config.�弶��Ʒ = std::stoi(valueStr);
+        if (key == "������Ʒ") config.������Ʒ = std::stoi(valueStr);
+        if (key == "��Ʒ�۸����") config.��Ʒ�۸���� = std::stoi(valueStr);
+        if (key == "��Ʒ͸�Ӿ��x") config.��Ʒ��ʾ���� = std::stoi(valueStr);
+        if (key == "��Ʒ�ı���С") config.��Ʒ�ı���С = std::stoi(valueStr);
+        if (key == "ͼƬ��С") {
             std::istringstream iss(valueStr);
-            iss.imbue(std::locale("C"));  // 强制使用 C 语言本地化（小数点用 .）
+            iss.imbue(std::locale("C"));  // ǿ��ʹ�� C ���Ա��ػ���С������ .��
             float floatValue;
             iss >> floatValue;
-            config.图片大小比例 = floatValue;
+            config.ͼƬ��С���� = floatValue;
         }
 
-        if (key == "一级物品颜色") parseColor(valueStr, config.一级物品颜色);
-        if (key == "二级物品颜色") parseColor(valueStr, config.二级物品颜色);
-        if (key == "三级物品颜色") parseColor(valueStr, config.三级物品颜色);
-        if (key == "四级物品颜色") parseColor(valueStr, config.四级物品颜色);
-        if (key == "五级物品颜色") parseColor(valueStr, config.五级物品颜色);
-        if (key == "六级物品颜色") parseColor(valueStr, config.六级物品颜色);
+        if (key == "һ����Ʒ��ɫ") parseColor(valueStr, config.һ����Ʒ��ɫ);
+        if (key == "������Ʒ��ɫ") parseColor(valueStr, config.������Ʒ��ɫ);
+        if (key == "������Ʒ��ɫ") parseColor(valueStr, config.������Ʒ��ɫ);
+        if (key == "�ļ���Ʒ��ɫ") parseColor(valueStr, config.�ļ���Ʒ��ɫ);
+        if (key == "�弶��Ʒ��ɫ") parseColor(valueStr, config.�弶��Ʒ��ɫ);
+        if (key == "������Ʒ��ɫ") parseColor(valueStr, config.������Ʒ��ɫ);
 
-        if (key == "高价值物资表") config.高价值物资表 = std::stoi(valueStr);
+        if (key == "�߼�ֵ���ʱ�") config.�߼�ֵ���ʱ� = std::stoi(valueStr);
 
-        if (key == "高价值大小比例") {
+        if (key == "�߼�ֵ��С����") {
             std::istringstream iss(valueStr);
-            iss.imbue(std::locale("C"));  // 强制使用 C 语言本地化（小数点用 .）
+            iss.imbue(std::locale("C"));  // ǿ��ʹ�� C ���Ա��ػ���С������ .��
             float floatValue;
             iss >> floatValue;
-            config.大小比例 = floatValue;
+            config.��С���� = floatValue;
         }
-        if (key == "列表左边") config.列表左边 = std::stoi(valueStr);
-        if (key == "列表顶边") config.列表顶边 = std::stoi(valueStr);
-        if (key == "高价值物资表价格过滤") config.高价值物资表价格过滤 = std::stoi(valueStr);
-        if (key == "高价值物资表数量过滤") config.高价值物资表数量过滤 = std::stoi(valueStr);
+        if (key == "�б����") config.�б���� = std::stoi(valueStr);
+        if (key == "�б�����") config.�б����� = std::stoi(valueStr);
+        if (key == "�߼�ֵ���ʱ��۸����") config.�߼�ֵ���ʱ��۸���� = std::stoi(valueStr);
+        if (key == "�߼�ֵ���ʱ���������") config.�߼�ֵ���ʱ��������� = std::stoi(valueStr);
 
 
 
-        //尸体
-        if (key == "玩家尸体")  config.玩家尸体 = std::stoi(valueStr);
-        if (key == "AI尸体")  config.人机尸体 = std::stoi(valueStr);
-        if (key == "老大尸体")  config.老大尸体 = std::stoi(valueStr);
-        if (key == "尸体名称")  config.尸体名称 = std::stoi(valueStr);
-        if (key == "尸体距离")  config.尸体距离 = std::stoi(valueStr);
-        if (key == "尸体显示距离")  config.尸体显示距离 = std::stoi(valueStr);
-        if (key == "尸体文本大小")  config.尸体文本大小 = std::stoi(valueStr);
+        //ʬ��
+        if (key == "���ʬ��")  config.���ʬ�� = std::stoi(valueStr);
+        if (key == "AIʬ��")  config.�˻�ʬ�� = std::stoi(valueStr);
+        if (key == "�ϴ�ʬ��")  config.�ϴ�ʬ�� = std::stoi(valueStr);
+        if (key == "ʬ������")  config.ʬ������ = std::stoi(valueStr);
+        if (key == "ʬ�����")  config.ʬ����� = std::stoi(valueStr);
+        if (key == "ʬ����ʾ����")  config.ʬ����ʾ���� = std::stoi(valueStr);
+        if (key == "ʬ���ı���С")  config.ʬ���ı���С = std::stoi(valueStr);
 
-        if (key == "盒内物品")  config.盒内物品 = std::stoi(valueStr);
-        if (key == "盒内列表式呈现")  config.盒内列表式呈现 = std::stoi(valueStr);
-        if (key == "盒内绘制式呈现")  config.盒内绘制式呈现 = std::stoi(valueStr);
-        if (key == "盒内过滤价格")  config.盒内过滤价格 = std::stoi(valueStr);
-        if (key == "盒内显示距离")  config.盒内显示距离 = std::stoi(valueStr);
-        if (key == "盒内列表大小比例") {
+        if (key == "������Ʒ")  config.������Ʒ = std::stoi(valueStr);
+        if (key == "�����б�ʽ����")  config.�����б�ʽ���� = std::stoi(valueStr);
+        if (key == "���ڻ���ʽ����")  config.���ڻ���ʽ���� = std::stoi(valueStr);
+        if (key == "���ڹ��˼۸�")  config.���ڹ��˼۸� = std::stoi(valueStr);
+        if (key == "������ʾ����")  config.������ʾ���� = std::stoi(valueStr);
+        if (key == "�����б���С����") {
             std::istringstream iss(valueStr);
-            iss.imbue(std::locale("C"));  // 强制使用 C 语言本地化（小数点用 .）
+            iss.imbue(std::locale("C"));  // ǿ��ʹ�� C ���Ա��ػ���С������ .��
             float floatValue;
             iss >> floatValue;
-            config.盒内列表大小比例 = floatValue;
+            config.�����б���С���� = floatValue;
         }
-        if (key == "盒内列表左边")  config.盒内列表左边 = std::stoi(valueStr);
-        if (key == "盒内列表顶边")  config.盒内列表顶边 = std::stoi(valueStr);
+        if (key == "�����б����")  config.�����б���� = std::stoi(valueStr);
+        if (key == "�����б�����")  config.�����б����� = std::stoi(valueStr);
 
 
-        if (key == "玩家尸体颜色") parseColor(valueStr, config.玩家尸体颜色);
-        if (key == "AI尸体颜色") parseColor(valueStr, config.人机尸体颜色);
-        if (key == "Boss尸体颜色") parseColor(valueStr, config.老大尸体颜色);
+        if (key == "���ʬ����ɫ") parseColor(valueStr, config.���ʬ����ɫ);
+        if (key == "AIʬ����ɫ") parseColor(valueStr, config.�˻�ʬ����ɫ);
+        if (key == "Bossʬ����ɫ") parseColor(valueStr, config.�ϴ�ʬ����ɫ);
 
 
-        if (key == "快递箱") config.快递箱 = std::stoi(valueStr);
-        if (key == "医疗包") config.医疗包 = std::stoi(valueStr);
-        if (key == "收纳盒") config.收纳盒 = std::stoi(valueStr);
-        if (key == "电脑机箱") config.电脑机箱 = std::stoi(valueStr);
-        if (key == "垃圾箱") config.垃圾箱 = std::stoi(valueStr);
-        if (key == "抽屉柜") config.抽屉柜 = std::stoi(valueStr);
-        if (key == "一件衣服") config.一件衣服 = std::stoi(valueStr);
-        if (key == "保险箱") config.保险箱 = std::stoi(valueStr);
-        if (key == "大武器箱") config.大武器箱 = std::stoi(valueStr);
-        if (key == "旅行包") config.旅行包 = std::stoi(valueStr);
-        if (key == "鸟窝") config.鸟窝 = std::stoi(valueStr);
-        if (key == "弹药箱") config.弹药箱 = std::stoi(valueStr);
-        if (key == "高级旅行箱") config.高级旅行箱 = std::stoi(valueStr);
-        if (key == "工具柜") config.工具柜 = std::stoi(valueStr);
-        if (key == "服务器") config.服务器 = std::stoi(valueStr);
-        if (key == "手提箱") config.手提箱 = std::stoi(valueStr);
-        if (key == "医疗物资堆") config.医疗物资堆 = std::stoi(valueStr);
-        if (key == "航空储物箱") config.航空储物箱 = std::stoi(valueStr);
-        if (key == "藏匿物") config.藏匿物 = std::stoi(valueStr);
-        if (key == "野外物资箱") config.野外物资箱 = std::stoi(valueStr);
-        if (key == "小保险箱") config.小保险箱 = std::stoi(valueStr);
-        if (key == "登山包") config.登山包 = std::stoi(valueStr);
-        if (key == "高级储物箱") config.高级储物箱 = std::stoi(valueStr);
+        if (key == "�����") config.����� = std::stoi(valueStr);
+        if (key == "ҽ�ư�") config.ҽ�ư� = std::stoi(valueStr);
+        if (key == "���ɺ�") config.���ɺ� = std::stoi(valueStr);
+        if (key == "���Ի���") config.���Ի��� = std::stoi(valueStr);
+        if (key == "������") config.������ = std::stoi(valueStr);
+        if (key == "�����") config.����� = std::stoi(valueStr);
+        if (key == "һ���·�") config.һ���·� = std::stoi(valueStr);
+        if (key == "������") config.������ = std::stoi(valueStr);
+        if (key == "��������") config.�������� = std::stoi(valueStr);
+        if (key == "���а�") config.���а� = std::stoi(valueStr);
+        if (key == "����") config.���� = std::stoi(valueStr);
+        if (key == "��ҩ��") config.��ҩ�� = std::stoi(valueStr);
+        if (key == "�߼�������") config.�߼������� = std::stoi(valueStr);
+        if (key == "���߹�") config.���߹� = std::stoi(valueStr);
+        if (key == "������") config.������ = std::stoi(valueStr);
+        if (key == "������") config.������ = std::stoi(valueStr);
+        if (key == "ҽ�����ʶ�") config.ҽ�����ʶ� = std::stoi(valueStr);
+        if (key == "���մ�����") config.���մ����� = std::stoi(valueStr);
+        if (key == "������") config.������ = std::stoi(valueStr);
+        if (key == "Ұ��������") config.Ұ�������� = std::stoi(valueStr);
+        if (key == "С������") config.С������ = std::stoi(valueStr);
+        if (key == "��ɽ��") config.��ɽ�� = std::stoi(valueStr);
+        if (key == "�߼�������") config.�߼������� = std::stoi(valueStr);
 
-        if (key == "快递箱颜色") parseColor(valueStr, config.快递箱颜色);
-        if (key == "医疗包颜色") parseColor(valueStr, config.医疗包颜色);
-        if (key == "收纳盒颜色") parseColor(valueStr, config.收纳盒颜色);
-        if (key == "电脑机箱颜色") parseColor(valueStr, config.电脑机箱颜色);
-        if (key == "垃圾箱颜色") parseColor(valueStr, config.垃圾箱颜色);
-        if (key == "抽屉柜颜色") parseColor(valueStr, config.抽屉柜颜色);
-        if (key == "一件衣服颜色") parseColor(valueStr, config.一件衣服颜色);
-        if (key == "保险箱颜色") parseColor(valueStr, config.保险箱颜色);
-        if (key == "大武器箱颜色") parseColor(valueStr, config.大武器箱颜色);
-        if (key == "旅行包颜色") parseColor(valueStr, config.旅行包颜色);
-        if (key == "鸟窝颜色") parseColor(valueStr, config.鸟窝颜色);
-        if (key == "弹药箱颜色") parseColor(valueStr, config.弹药箱颜色);
-        if (key == "高级旅行箱颜色") parseColor(valueStr, config.高级旅行箱颜色);
-        if (key == "工具柜颜色") parseColor(valueStr, config.工具柜颜色);
-        if (key == "服务器颜色") parseColor(valueStr, config.服务器颜色);
-        if (key == "手提箱颜色") parseColor(valueStr, config.手提箱颜色);
-        if (key == "医疗物资堆颜色") parseColor(valueStr, config.医疗物资堆颜色);
-        if (key == "航空储物箱颜色") parseColor(valueStr, config.航空储物箱颜色);
-        if (key == "藏匿物颜色") parseColor(valueStr, config.藏匿物颜色);
-        if (key == "野外物资箱颜色") parseColor(valueStr, config.野外物资箱颜色);
-        if (key == "小保险箱颜色") parseColor(valueStr, config.小保险箱颜色);
-        if (key == "登山包颜色") parseColor(valueStr, config.登山包颜色);
-        if (key == "高级储物箱颜色") parseColor(valueStr, config.高级储物箱颜色);
+        if (key == "�������ɫ") parseColor(valueStr, config.�������ɫ);
+        if (key == "ҽ�ư���ɫ") parseColor(valueStr, config.ҽ�ư���ɫ);
+        if (key == "���ɺ���ɫ") parseColor(valueStr, config.���ɺ���ɫ);
+        if (key == "���Ի�����ɫ") parseColor(valueStr, config.���Ի�����ɫ);
+        if (key == "��������ɫ") parseColor(valueStr, config.��������ɫ);
+        if (key == "�������ɫ") parseColor(valueStr, config.�������ɫ);
+        if (key == "һ���·���ɫ") parseColor(valueStr, config.һ���·���ɫ);
+        if (key == "��������ɫ") parseColor(valueStr, config.��������ɫ);
+        if (key == "����������ɫ") parseColor(valueStr, config.����������ɫ);
+        if (key == "���а���ɫ") parseColor(valueStr, config.���а���ɫ);
+        if (key == "������ɫ") parseColor(valueStr, config.������ɫ);
+        if (key == "��ҩ����ɫ") parseColor(valueStr, config.��ҩ����ɫ);
+        if (key == "�߼���������ɫ") parseColor(valueStr, config.�߼���������ɫ);
+        if (key == "���߹���ɫ") parseColor(valueStr, config.���߹���ɫ);
+        if (key == "��������ɫ") parseColor(valueStr, config.��������ɫ);
+        if (key == "��������ɫ") parseColor(valueStr, config.��������ɫ);
+        if (key == "ҽ�����ʶ���ɫ") parseColor(valueStr, config.ҽ�����ʶ���ɫ);
+        if (key == "���մ�������ɫ") parseColor(valueStr, config.���մ�������ɫ);
+        if (key == "��������ɫ") parseColor(valueStr, config.��������ɫ);
+        if (key == "Ұ����������ɫ") parseColor(valueStr, config.Ұ����������ɫ);
+        if (key == "С��������ɫ") parseColor(valueStr, config.С��������ɫ);
+        if (key == "��ɽ����ɫ") parseColor(valueStr, config.��ɽ����ɫ);
+        if (key == "�߼���������ɫ") parseColor(valueStr, config.�߼���������ɫ);
 
-        if (key == "容器全选") config.容器全选 = std::stoi(valueStr);
+        if (key == "����ȫѡ") config.����ȫѡ = std::stoi(valueStr);
 
-        if (key == "容器图片") config.容器图片 = std::stoi(valueStr);
-        if (key == "容器名称") config.容器名称 = std::stoi(valueStr);
-        if (key == "容器距离") config.容器距离 = std::stoi(valueStr);
-        if (key == "容器忽略开启") config.容器忽略开启 = std::stoi(valueStr);
-        if (key == "容器内物品") config.容器内物品 = std::stoi(valueStr);
+        if (key == "����ͼƬ") config.����ͼƬ = std::stoi(valueStr);
+        if (key == "��������") config.�������� = std::stoi(valueStr);
+        if (key == "��������") config.�������� = std::stoi(valueStr);
+        if (key == "�������Կ���") config.�������Կ��� = std::stoi(valueStr);
+        if (key == "��������Ʒ") config.��������Ʒ = std::stoi(valueStr);
 
-        if (key == "容器内列表式呈现") config.容器内列表式呈现 = std::stoi(valueStr);
-        if (key == "容器内绘制式呈现") config.容器内绘制式呈现 = std::stoi(valueStr);
-        if (key == "容器内价格过滤") config.容器内价格过滤 = std::stoi(valueStr);
-        if (key == "容器内显示距离")  config.容器内显示距离 = std::stoi(valueStr);
-        if (key == "容器显示距离")  config.容器显示距离 = std::stoi(valueStr);
-        if (key == "容器文本大小")  config.容器文本大小 = std::stoi(valueStr);
-        if (key == "容器内列表大小比例") {
+        if (key == "�������б�ʽ����") config.�������б�ʽ���� = std::stoi(valueStr);
+        if (key == "�����ڻ���ʽ����") config.�����ڻ���ʽ���� = std::stoi(valueStr);
+        if (key == "�����ڼ۸����") config.�����ڼ۸���� = std::stoi(valueStr);
+        if (key == "��������ʾ����")  config.��������ʾ���� = std::stoi(valueStr);
+        if (key == "������ʾ����")  config.������ʾ���� = std::stoi(valueStr);
+        if (key == "�����ı���С")  config.�����ı���С = std::stoi(valueStr);
+        if (key == "�������б���С����") {
             std::istringstream iss(valueStr);
-            iss.imbue(std::locale("C"));  // 强制使用 C 语言本地化（小数点用 .）
+            iss.imbue(std::locale("C"));  // ǿ��ʹ�� C ���Ա��ػ���С������ .��
             float floatValue;
             iss >> floatValue;
-            config.容器内列表大小比例 = floatValue;
+            config.�������б���С���� = floatValue;
         }
-        if (key == "容器内列表左边")  config.容器内列表左边 = std::stoi(valueStr);
-        if (key == "容器内列表顶边")  config.容器内列表顶边 = std::stoi(valueStr);
+        if (key == "�������б����")  config.�������б���� = std::stoi(valueStr);
+        if (key == "�������б�����")  config.�������б����� = std::stoi(valueStr);
 
-        if (key == "已开容器颜色") parseColor(valueStr, config.已开容器颜色);
-
-
-        if (key == "雷達显示") config.绘制雷达 = std::stoi(valueStr);
-        if (key == "绘制人机雷达") config.绘制人机雷达 = std::stoi(valueStr);
-        if (key == "雷达左边") config.雷达左边 = std::stoi(valueStr);
-        if (key == "雷达顶边") config.雷达顶边 = std::stoi(valueStr);
-
-        if (key == "绘制大地图雷达") config.绘制大地图雷达 = std::stoi(valueStr);
-        if (key == "绘制大地图AI雷达") config.绘制大地图人机雷达 = std::stoi(valueStr);
-        if (key == "绘制大地图Boss雷达") config.绘制大地图老大雷达 = std::stoi(valueStr);
-        if (key == "大地图雷达屏蔽绘制") config.大地图雷达屏蔽绘制 = std::stoi(valueStr);
-        if (key == "显示自己") config.显示自己 = std::stoi(valueStr);
-        if (key == "大地图雷达字体大小") config.大地图雷达字体大小 = std::stoi(valueStr);
-        if (key == "大地图雷达圆点大小") config.大地图雷达圆点大小 = std::stoi(valueStr);
+        if (key == "�ѿ�������ɫ") parseColor(valueStr, config.�ѿ�������ɫ);
 
 
-        if (key == "密码显示") config.密码显示 = std::stoi(valueStr);
-        if (key == "撤离点显示") config.撤离点显示 = std::stoi(valueStr);
-        if (key == "拉闸点显示") config.拉闸点显示 = std::stoi(valueStr);
-        if (key == "显示准星") config.显示准星 = std::stoi(valueStr);
+        if (key == "���_��ʾ") config.�����״� = std::stoi(valueStr);
+        if (key == "�����˻��״�") config.�����˻��״� = std::stoi(valueStr);
+        if (key == "�״����") config.�״���� = std::stoi(valueStr);
+        if (key == "�״ﶥ��") config.�״ﶥ�� = std::stoi(valueStr);
 
-        if (key == "密码锁颜色") parseColor(valueStr, config.密码锁颜色);
-        if (key == "撤离点颜色") parseColor(valueStr, config.撤离点颜色);
-        if (key == "拉闸点颜色") parseColor(valueStr, config.拉闸点颜色);
-
-        if (key == "屏蔽距离") config.屏蔽距离 = std::stoi(valueStr);
-        if (key == "屏蔽队伍") config.屏蔽队伍 = std::stoi(valueStr);
-        if (key == "屏蔽英雄") config.屏蔽英雄 = std::stoi(valueStr);
-        if (key == "屏蔽名称") config.屏蔽名称 = std::stoi(valueStr);
-        if (key == "屏蔽头甲") config.屏蔽头甲 = std::stoi(valueStr);
-        if (key == "屏蔽手持") config.屏蔽手持 = std::stoi(valueStr);
-        if (key == "屏蔽人机") config.屏蔽人机 = std::stoi(valueStr);
-        if (key == "屏蔽BOSS") config.屏蔽老大 = std::stoi(valueStr);
-        if (key == "屏蔽高价值物资表") config.屏蔽高价值物资表 = std::stoi(valueStr);
+        if (key == "���ƴ��ͼ�״�") config.���ƴ��ͼ�״� = std::stoi(valueStr);
+        if (key == "���ƴ��ͼAI�״�") config.���ƴ��ͼ�˻��״� = std::stoi(valueStr);
+        if (key == "���ƴ��ͼBoss�״�") config.���ƴ��ͼ�ϴ��״� = std::stoi(valueStr);
+        if (key == "���ͼ�״����λ���") config.���ͼ�״����λ��� = std::stoi(valueStr);
+        if (key == "��ʾ�Լ�") config.��ʾ�Լ� = std::stoi(valueStr);
+        if (key == "���ͼ�״������С") config.���ͼ�״������С = std::stoi(valueStr);
+        if (key == "���ͼ�״�Բ���С") config.���ͼ�״�Բ���С = std::stoi(valueStr);
 
 
-        if (key == "完整信息距离") config.完整信息距离 = std::stoi(valueStr);
+        if (key == "������ʾ") config.������ʾ = std::stoi(valueStr);
+        if (key == "�������ʾ") config.�������ʾ = std::stoi(valueStr);
+        if (key == "��բ����ʾ") config.��բ����ʾ = std::stoi(valueStr);
+        if (key == "��ʾ׼��") config.��ʾ׼�� = std::stoi(valueStr);
+
+        if (key == "��������ɫ") parseColor(valueStr, config.��������ɫ);
+        if (key == "�������ɫ") parseColor(valueStr, config.�������ɫ);
+        if (key == "��բ����ɫ") parseColor(valueStr, config.��բ����ɫ);
+
+        if (key == "���ξ���") config.���ξ��� = std::stoi(valueStr);
+        if (key == "���ζ���") config.���ζ��� = std::stoi(valueStr);
+        if (key == "����Ӣ��") config.����Ӣ�� = std::stoi(valueStr);
+        if (key == "��������") config.�������� = std::stoi(valueStr);
+        if (key == "����ͷ��") config.����ͷ�� = std::stoi(valueStr);
+        if (key == "�����ֳ�") config.�����ֳ� = std::stoi(valueStr);
+        if (key == "�����˻�") config.�����˻� = std::stoi(valueStr);
+        if (key == "����BOSS") config.�����ϴ� = std::stoi(valueStr);
+        if (key == "���θ߼�ֵ���ʱ�") config.���θ߼�ֵ���ʱ� = std::stoi(valueStr);
+
+
+        if (key == "������Ϣ����") config.������Ϣ���� = std::stoi(valueStr);
 
 
 
         if (key == "IP") strncpy(config.IP, valueStr.c_str(), sizeof(config.IP) - 1);
         if (key == "Port") strncpy(config.Port, valueStr.c_str(), sizeof(config.Port) - 1);
         if (key == "UUID") strncpy(config.UUID, valueStr.c_str(), sizeof(config.UUID) - 1);
-        if (key == "波特率") strncpy(config.波特率, valueStr.c_str(), sizeof(config.波特率) - 1);
+        if (key == "������") strncpy(config.������, valueStr.c_str(), sizeof(config.������) - 1);
 
 
-        if (key == "自动连接Net") config.自动连接Net = std::stoi(valueStr);
-        if (key == "自动连接bpro") config.自动连接bpro = std::stoi(valueStr);
-        if (key == "Bpro延迟") config.Bpro延迟 = std::stoi(valueStr);
+        if (key == "�Զ�����Net") config.�Զ�����Net = std::stoi(valueStr);
+        if (key == "�Զ�����bpro") config.�Զ�����bpro = std::stoi(valueStr);
+        if (key == "Bpro�ӳ�") config.Bpro�ӳ� = std::stoi(valueStr);
 
 
-        if (key == "在线模型") config.在线模型 = std::stoi(valueStr);
-        if (key == "离线模型") config.离线模型 = std::stoi(valueStr);
-        if (key == "离线模型自动加载") config.离线模型自动加载 = std::stoi(valueStr);
-        if (key == "离线模型手动加载") config.离线模型手动加载 = std::stoi(valueStr);
+        if (key == "����ģ��") config.����ģ�� = std::stoi(valueStr);
+        if (key == "����ģ��") config.����ģ�� = std::stoi(valueStr);
+        if (key == "����ģ���Զ�����") config.����ģ���Զ����� = std::stoi(valueStr);
+        if (key == "����ģ���ֶ�����") config.����ģ���ֶ����� = std::stoi(valueStr);
 
 
-        if (key == "模拟压枪") config.模拟压枪 = std::stoi(valueStr);
-        if (key == "调试计时") config.调试计时 = std::stoi(valueStr);
+        if (key == "ģ��ѹǹ") config.ģ��ѹǹ = std::stoi(valueStr);
+        if (key == "���Լ�ʱ") config.���Լ�ʱ = std::stoi(valueStr);
 
 
-        if (key == "菜單按鍵") config.菜单按键 = std::stoi(valueStr);
-        if (key == "退出按鍵") config.退出按键 = std::stoi(valueStr);
-        if (key == "战斗按鍵") config.战斗按鍵 = std::stoi(valueStr);
+        if (key == "�ˆΰ��I") config.�˵����� = std::stoi(valueStr);
+        if (key == "�˳����I") config.�˳����� = std::stoi(valueStr);
+        if (key == "ս�����I") config.ս�����I = std::stoi(valueStr);
 
-        if (key == "国际服") config.国际服 = std::stoi(valueStr);
-        if (key == "台服") config.台服 = std::stoi(valueStr);
+        if (key == "���ʷ�") config.���ʷ� = std::stoi(valueStr);
+        if (key == "̨��") config.̨�� = std::stoi(valueStr);
 
-        if (key == "融合器") config.融合器模式 = std::stoi(valueStr);
-        if (key == "垂直同步") config.垂直同步 = std::stoi(valueStr);
+        if (key == "�ں���") config.�ں���ģʽ = std::stoi(valueStr);
+        if (key == "��ֱͬ��") config.��ֱͬ�� = std::stoi(valueStr);
 
-        if (key == "信息显示左边") config.信息显示左边 = std::stoi(valueStr);
-        if (key == "信息显示顶边") config.信息显示顶边 = std::stoi(valueStr);
-        if (key == "信息字体大小") config.信息字体大小 = std::stoi(valueStr);
+        if (key == "��Ϣ��ʾ���") config.��Ϣ��ʾ��� = std::stoi(valueStr);
+        if (key == "��Ϣ��ʾ����") config.��Ϣ��ʾ���� = std::stoi(valueStr);
+        if (key == "��Ϣ�����С") config.��Ϣ�����С = std::stoi(valueStr);
 
-        if (key == "字体描边粗细") config.字体描边粗细 = std::stoi(valueStr);
-        if (key == "字体描边颜色") parseColor(valueStr, config.字体描边颜色);
-        if (key == "自定义字体") config.自定义字体 = std::stoi(valueStr);
-        if (key == "字体序号") config.字体序号 = std::stoi(valueStr);
+        if (key == "������ߴ�ϸ") config.������ߴ�ϸ = std::stoi(valueStr);
+        if (key == "���������ɫ") parseColor(valueStr, config.���������ɫ);
+        if (key == "�Զ�������") config.�Զ������� = std::stoi(valueStr);
+        if (key == "�������") config.������� = std::stoi(valueStr);
 
-        if (key == "雷达传输延迟") config.雷达传输延迟 = std::stoi(valueStr);
-        if (key == "网页雷达IP") strncpy(config.网页雷达IP, valueStr.c_str(), sizeof(config.网页雷达IP) - 1);
-        if (key == "网页雷达端口") strncpy(config.网页雷达端口, valueStr.c_str(), sizeof(config.网页雷达端口) - 1);
+        if (key == "�״ﴫ���ӳ�") config.�״ﴫ���ӳ� = std::stoi(valueStr);
+        if (key == "��ҳ�״�IP") strncpy(config.��ҳ�״�IP, valueStr.c_str(), sizeof(config.��ҳ�״�IP) - 1);
+        if (key == "��ҳ�״�˿�") strncpy(config.��ҳ�״�˿�, valueStr.c_str(), sizeof(config.��ҳ�״�˿�) - 1);
 
-        if (key == "白色主题") config.白色主题 = std::stoi(valueStr);
+        if (key == "��ɫ����") config.��ɫ���� = std::stoi(valueStr);
     }
 
     file.close();
 }
 
-void 监控热键(菜单开关& 开关) {
-    static bool isKeyPressed = false;  // 记录按键是否已经被按下
-    static bool isKeyEnd = false;  // 记录按键是否已经被按下
-    static bool isKeyMode = false;  // 记录按键是否已经被按下
+void ����ȼ�(�˵�����& ����) {
+    static bool isKeyPressed = false;  // ��¼�����Ƿ��Ѿ�������
+    static bool isKeyEnd = false;  // ��¼�����Ƿ��Ѿ�������
+    static bool isKeyMode = false;  // ��¼�����Ƿ��Ѿ�������
 
-    static bool isTildeKeyPressed = false;  // 记录 Tilde (`~) 键是否已经被按下
-    static bool 切换 = false;
-    static bool 扳机切换 = false;
+    static bool isTildeKeyPressed = false;  // ��¼ Tilde (`~) ���Ƿ��Ѿ�������
+    static bool �л� = false;
+    static bool ����л� = false;
 
-    // 检查HOME键当前是否被按下
-    if (key.IsKeyDown(开关.菜单按键)) {
-        if (!isKeyPressed) {  // 如果之前未被按下
-            isKeyPressed = true;  // 标记为已按下
-            开关.显示菜单 = !开关.显示菜单;  // 切换菜单显示状态
+    // ���HOME����ǰ�Ƿ񱻰���
+    if (key.IsKeyDown(����.�˵�����)) {
+        if (!isKeyPressed) {  // ���֮ǰδ������
+            isKeyPressed = true;  // ���Ϊ�Ѱ���
+            ����.��ʾ�˵� = !����.��ʾ�˵�;  // �л��˵���ʾ״̬
         }
     }
     else {
-        if (isKeyPressed) {  // 如果之前已经被按下
-            isKeyPressed = false;  // 标记为未按下
+        if (isKeyPressed) {  // ���֮ǰ�Ѿ�������
+            isKeyPressed = false;  // ���Ϊδ����
         }
     }
 
-    // 检查HOME键当前是否被按下
-    if (key.IsKeyDown(开关.退出按键)) {
-        if (!isKeyEnd) {  // 如果之前未被按下
-            isKeyEnd = true;  // 标记为已按下
-            TerminateProcess(GetCurrentProcess(), 0);  // 强制终止当前进程
+    // ���HOME����ǰ�Ƿ񱻰���
+    if (key.IsKeyDown(����.�˳�����)) {
+        if (!isKeyEnd) {  // ���֮ǰδ������
+            isKeyEnd = true;  // ���Ϊ�Ѱ���
+            TerminateProcess(GetCurrentProcess(), 0);  // ǿ����ֹ��ǰ����
         }
     }
     else {
-        if (isKeyEnd) {  // 如果之前已经被按下
-            isKeyEnd = false;  // 标记为未按下
+        if (isKeyEnd) {  // ���֮ǰ�Ѿ�������
+            isKeyEnd = false;  // ���Ϊδ����
         }
     }
 
-    if (key.IsKeyDown(开关.战斗按鍵)) {
-        if (!isTildeKeyPressed) {  // 如果之前未被按下
-            isTildeKeyPressed = true;  // 标记为已按下
-            开关.战斗模式 = !开关.战斗模式;  // 切换菜单显示状态
+    if (key.IsKeyDown(����.ս�����I)) {
+        if (!isTildeKeyPressed) {  // ���֮ǰδ������
+            isTildeKeyPressed = true;  // ���Ϊ�Ѱ���
+            ����.ս��ģʽ = !����.ս��ģʽ;  // �л��˵���ʾ״̬
         }
     }
     else {
-        if (isTildeKeyPressed) {  // 如果之前已经被按下
-            isTildeKeyPressed = false;  // 标记为未按下
+        if (isTildeKeyPressed) {  // ���֮ǰ�Ѿ�������
+            isTildeKeyPressed = false;  // ���Ϊδ����
         }
     }
 
-    if (武器[GData::LPlayere.WeaponType].命中框逻辑 == 2 && GData::LPlayere.WeaponType != 8)
+    if (����[GData::LPlayere.WeaponType].���п��߼� == 2 && GData::LPlayere.WeaponType != 8)
     {
-        if (key.IsKeyDown(武器[GData::LPlayere.WeaponType].切换部位按键)) {
-            if (!切换) {  // 如果之前未被按下
-                切换 = true;  // 标记为已按下
-                武器[GData::LPlayere.WeaponType].自瞄部位 += 1;  // 切换菜单显示状态
-                if (武器[GData::LPlayere.WeaponType].自瞄部位 > 3)
+        if (key.IsKeyDown(����[GData::LPlayere.WeaponType].�л���λ����)) {
+            if (!�л�) {  // ���֮ǰδ������
+                �л� = true;  // ���Ϊ�Ѱ���
+                ����[GData::LPlayere.WeaponType].���鲿λ += 1;  // �л��˵���ʾ״̬
+                if (����[GData::LPlayere.WeaponType].���鲿λ > 3)
                 {
-                    武器[GData::LPlayere.WeaponType].自瞄部位 = 0;
+                    ����[GData::LPlayere.WeaponType].���鲿λ = 0;
                 }
             }
         }
         else {
-            if (切换) {  // 如果之前已经被按下
-                切换 = false;  // 标记为未按下
+            if (�л�) {  // ���֮ǰ�Ѿ�������
+                �л� = false;  // ���Ϊδ����
             }
         }
     }
 
-    if (武器[GData::LPlayere.WeaponType].扳机命中框逻辑 == 2 && GData::LPlayere.WeaponType != 8)
+    if (����[GData::LPlayere.WeaponType].������п��߼� == 2 && GData::LPlayere.WeaponType != 8)
     {
-        if (key.IsKeyDown(武器[GData::LPlayere.WeaponType].扳机切换部位按键)) {
-            if (!扳机切换) {  // 如果之前未被按下
-                扳机切换 = true;  // 标记为已按下
-                武器[GData::LPlayere.WeaponType].扳机部位 += 1;  // 切换菜单显示状态
-                if (武器[GData::LPlayere.WeaponType].扳机部位 > 3)
+        if (key.IsKeyDown(����[GData::LPlayere.WeaponType].����л���λ����)) {
+            if (!����л�) {  // ���֮ǰδ������
+                ����л� = true;  // ���Ϊ�Ѱ���
+                ����[GData::LPlayere.WeaponType].�����λ += 1;  // �л��˵���ʾ״̬
+                if (����[GData::LPlayere.WeaponType].�����λ > 3)
                 {
-                    武器[GData::LPlayere.WeaponType].扳机部位 = 0;
+                    ����[GData::LPlayere.WeaponType].�����λ = 0;
                 }
             }
         }
         else {
-            if (扳机切换) {  // 如果之前已经被按下
-                扳机切换 = false;  // 标记为未按下
+            if (����л�) {  // ���֮ǰ�Ѿ�������
+                ����л� = false;  // ���Ϊδ����
             }
         }
     }
@@ -2613,17 +2613,17 @@ void 监控热键(菜单开关& 开关) {
 std::vector<std::string> listFontFiles(const std::filesystem::path& directory) {
     std::vector<std::string> fontFiles;
 
-    // 遍历指定目录
+    // ����ָ��Ŀ¼
     for (const auto& entry : std::filesystem::directory_iterator(directory)) {
-        // 只处理文件
+        // ֻ�����ļ�
         if (std::filesystem::is_regular_file(entry.status())) {
             const auto& filePath = entry.path();
-            // 获取文件的扩展名
+            // ��ȡ�ļ�����չ��
             std::string extension = filePath.extension().string();
 
-            // 如果是字体文件（.ttf 或 .otf）
+            // ����������ļ���.ttf �� .otf��
             if (extension == ".ttf" || extension == ".otf") {
-                // 只保存文件名（不带路径）
+                // ֻ�����ļ���������·����
                 fontFiles.push_back(filePath.filename().string());
             }
         }
@@ -2633,7 +2633,7 @@ std::vector<std::string> listFontFiles(const std::filesystem::path& directory) {
     return fontFiles;
 }
 
-void 初始化图片() {
+void ��ʼ��ͼƬ() {
     D3DX11_IMAGE_LOAD_INFO info;
     ID3DX11ThreadPump* pump{ nullptr };
 
@@ -3777,743 +3777,743 @@ void 初始化图片() {
     D3DX11CreateShaderResourceViewFromMemory(g_pd3dDevice, A9x19mm, sizeof(A9x19mm), &info, pump, &DA9x19mm, 0);
     D3DX11CreateShaderResourceViewFromMemory(g_pd3dDevice, A9x39mm, sizeof(A9x39mm), &info, pump, &DA9x39mm, 0);
 
-    D3DX11CreateShaderResourceViewFromMemory(g_pd3dDevice, A巴克什白卡, sizeof(A巴克什白卡), &info, pump, &DA巴克什白卡, 0);
-    D3DX11CreateShaderResourceViewFromMemory(g_pd3dDevice, A巴克什金卡, sizeof(A巴克什金卡), &info, pump, &DA巴克什金卡, 0);
-    D3DX11CreateShaderResourceViewFromMemory(g_pd3dDevice, A航天基地白卡, sizeof(A航天基地白卡), &info, pump, &DA航天基地白卡, 0);
-    D3DX11CreateShaderResourceViewFromMemory(g_pd3dDevice, A航天基地金卡, sizeof(A航天基地金卡), &info, pump, &DA航天基地金卡, 0);
-    D3DX11CreateShaderResourceViewFromMemory(g_pd3dDevice, A长弓溪谷白卡, sizeof(A长弓溪谷白卡), &info, pump, &DA长弓溪谷白卡, 0);
-    D3DX11CreateShaderResourceViewFromMemory(g_pd3dDevice, A长弓溪谷金卡, sizeof(A长弓溪谷金卡), &info, pump, &DA长弓溪谷金卡, 0);
-    D3DX11CreateShaderResourceViewFromMemory(g_pd3dDevice, A零号大坝白卡, sizeof(A零号大坝白卡), &info, pump, &DA零号大坝白卡, 0);
-    D3DX11CreateShaderResourceViewFromMemory(g_pd3dDevice, A零号大坝金卡, sizeof(A零号大坝金卡), &info, pump, &DA零号大坝金卡, 0);
+    D3DX11CreateShaderResourceViewFromMemory(g_pd3dDevice, A�Ϳ�ʲ�׿�, sizeof(A�Ϳ�ʲ�׿�), &info, pump, &DA�Ϳ�ʲ�׿�, 0);
+    D3DX11CreateShaderResourceViewFromMemory(g_pd3dDevice, A�Ϳ�ʲ��, sizeof(A�Ϳ�ʲ��), &info, pump, &DA�Ϳ�ʲ��, 0);
+    D3DX11CreateShaderResourceViewFromMemory(g_pd3dDevice, A������ذ׿�, sizeof(A������ذ׿�), &info, pump, &DA������ذ׿�, 0);
+    D3DX11CreateShaderResourceViewFromMemory(g_pd3dDevice, A������ؽ�, sizeof(A������ؽ�), &info, pump, &DA������ؽ�, 0);
+    D3DX11CreateShaderResourceViewFromMemory(g_pd3dDevice, A����Ϫ�Ȱ׿�, sizeof(A����Ϫ�Ȱ׿�), &info, pump, &DA����Ϫ�Ȱ׿�, 0);
+    D3DX11CreateShaderResourceViewFromMemory(g_pd3dDevice, A����Ϫ�Ƚ�, sizeof(A����Ϫ�Ƚ�), &info, pump, &DA����Ϫ�Ƚ�, 0);
+    D3DX11CreateShaderResourceViewFromMemory(g_pd3dDevice, A��Ŵ�Ӱ׿�, sizeof(A��Ŵ�Ӱ׿�), &info, pump, &DA��Ŵ�Ӱ׿�, 0);
+    D3DX11CreateShaderResourceViewFromMemory(g_pd3dDevice, A��Ŵ�ӽ�, sizeof(A��Ŵ�ӽ�), &info, pump, &DA��Ŵ�ӽ�, 0);
 
-    D3DX11CreateShaderResourceViewFromMemory(g_pd3dDevice, 快递箱, sizeof(快递箱), &info, pump, &D快递箱, 0);
-    D3DX11CreateShaderResourceViewFromMemory(g_pd3dDevice, 医疗包, sizeof(医疗包), &info, pump, &D医疗包, 0);
-    D3DX11CreateShaderResourceViewFromMemory(g_pd3dDevice, 收纳盒, sizeof(收纳盒), &info, pump, &D收纳盒, 0);
-    D3DX11CreateShaderResourceViewFromMemory(g_pd3dDevice, 电脑机箱, sizeof(电脑机箱), &info, pump, &D电脑机箱, 0);
-    D3DX11CreateShaderResourceViewFromMemory(g_pd3dDevice, 垃圾箱, sizeof(垃圾箱), &info, pump, &D垃圾箱, 0);
-    D3DX11CreateShaderResourceViewFromMemory(g_pd3dDevice, 抽屉柜, sizeof(抽屉柜), &info, pump, &D抽屉柜, 0);
-    D3DX11CreateShaderResourceViewFromMemory(g_pd3dDevice, 一件衣服, sizeof(一件衣服), &info, pump, &D一件衣服, 0);
-    D3DX11CreateShaderResourceViewFromMemory(g_pd3dDevice, 保险箱, sizeof(保险箱), &info, pump, &D保险箱, 0);
-    D3DX11CreateShaderResourceViewFromMemory(g_pd3dDevice, 大武器箱, sizeof(大武器箱), &info, pump, &D大武器箱, 0);
-    D3DX11CreateShaderResourceViewFromMemory(g_pd3dDevice, 旅行包, sizeof(旅行包), &info, pump, &D旅行包, 0);
-    D3DX11CreateShaderResourceViewFromMemory(g_pd3dDevice, 鸟窝, sizeof(鸟窝), &info, pump, &D鸟窝, 0);
-    D3DX11CreateShaderResourceViewFromMemory(g_pd3dDevice, 弹药箱, sizeof(弹药箱), &info, pump, &D弹药箱, 0);
-    D3DX11CreateShaderResourceViewFromMemory(g_pd3dDevice, 高级旅行箱, sizeof(高级旅行箱), &info, pump, &D高级旅行箱, 0);
-    D3DX11CreateShaderResourceViewFromMemory(g_pd3dDevice, 工具柜, sizeof(工具柜), &info, pump, &D工具柜, 0);
-    D3DX11CreateShaderResourceViewFromMemory(g_pd3dDevice, 服务器, sizeof(服务器), &info, pump, &D服务器, 0);
-    D3DX11CreateShaderResourceViewFromMemory(g_pd3dDevice, 手提箱, sizeof(手提箱), &info, pump, &D手提箱, 0);
-    D3DX11CreateShaderResourceViewFromMemory(g_pd3dDevice, 医疗物资堆, sizeof(医疗物资堆), &info, pump, &D医疗物资堆, 0);
-    D3DX11CreateShaderResourceViewFromMemory(g_pd3dDevice, 航空储物箱, sizeof(航空储物箱), &info, pump, &D航空储物箱, 0);
-    D3DX11CreateShaderResourceViewFromMemory(g_pd3dDevice, 藏匿物, sizeof(藏匿物), &info, pump, &D藏匿物, 0);
-    D3DX11CreateShaderResourceViewFromMemory(g_pd3dDevice, 野外物资箱, sizeof(野外物资箱), &info, pump, &D野外物资箱, 0);
-    D3DX11CreateShaderResourceViewFromMemory(g_pd3dDevice, 小保险箱, sizeof(小保险箱), &info, pump, &D小保险箱, 0);
-    D3DX11CreateShaderResourceViewFromMemory(g_pd3dDevice, 登山包, sizeof(登山包), &info, pump, &D登山包, 0);
-    D3DX11CreateShaderResourceViewFromMemory(g_pd3dDevice, 高级储物箱, sizeof(高级储物箱), &info, pump, &D高级储物箱, 0);
+    D3DX11CreateShaderResourceViewFromMemory(g_pd3dDevice, �����, sizeof(�����), &info, pump, &D�����, 0);
+    D3DX11CreateShaderResourceViewFromMemory(g_pd3dDevice, ҽ�ư�, sizeof(ҽ�ư�), &info, pump, &Dҽ�ư�, 0);
+    D3DX11CreateShaderResourceViewFromMemory(g_pd3dDevice, ���ɺ�, sizeof(���ɺ�), &info, pump, &D���ɺ�, 0);
+    D3DX11CreateShaderResourceViewFromMemory(g_pd3dDevice, ���Ի���, sizeof(���Ի���), &info, pump, &D���Ի���, 0);
+    D3DX11CreateShaderResourceViewFromMemory(g_pd3dDevice, ������, sizeof(������), &info, pump, &D������, 0);
+    D3DX11CreateShaderResourceViewFromMemory(g_pd3dDevice, �����, sizeof(�����), &info, pump, &D�����, 0);
+    D3DX11CreateShaderResourceViewFromMemory(g_pd3dDevice, һ���·�, sizeof(һ���·�), &info, pump, &Dһ���·�, 0);
+    D3DX11CreateShaderResourceViewFromMemory(g_pd3dDevice, ������, sizeof(������), &info, pump, &D������, 0);
+    D3DX11CreateShaderResourceViewFromMemory(g_pd3dDevice, ��������, sizeof(��������), &info, pump, &D��������, 0);
+    D3DX11CreateShaderResourceViewFromMemory(g_pd3dDevice, ���а�, sizeof(���а�), &info, pump, &D���а�, 0);
+    D3DX11CreateShaderResourceViewFromMemory(g_pd3dDevice, ����, sizeof(����), &info, pump, &D����, 0);
+    D3DX11CreateShaderResourceViewFromMemory(g_pd3dDevice, ��ҩ��, sizeof(��ҩ��), &info, pump, &D��ҩ��, 0);
+    D3DX11CreateShaderResourceViewFromMemory(g_pd3dDevice, �߼�������, sizeof(�߼�������), &info, pump, &D�߼�������, 0);
+    D3DX11CreateShaderResourceViewFromMemory(g_pd3dDevice, ���߹�, sizeof(���߹�), &info, pump, &D���߹�, 0);
+    D3DX11CreateShaderResourceViewFromMemory(g_pd3dDevice, ������, sizeof(������), &info, pump, &D������, 0);
+    D3DX11CreateShaderResourceViewFromMemory(g_pd3dDevice, ������, sizeof(������), &info, pump, &D������, 0);
+    D3DX11CreateShaderResourceViewFromMemory(g_pd3dDevice, ҽ�����ʶ�, sizeof(ҽ�����ʶ�), &info, pump, &Dҽ�����ʶ�, 0);
+    D3DX11CreateShaderResourceViewFromMemory(g_pd3dDevice, ���մ�����, sizeof(���մ�����), &info, pump, &D���մ�����, 0);
+    D3DX11CreateShaderResourceViewFromMemory(g_pd3dDevice, ������, sizeof(������), &info, pump, &D������, 0);
+    D3DX11CreateShaderResourceViewFromMemory(g_pd3dDevice, Ұ��������, sizeof(Ұ��������), &info, pump, &DҰ��������, 0);
+    D3DX11CreateShaderResourceViewFromMemory(g_pd3dDevice, С������, sizeof(С������), &info, pump, &DС������, 0);
+    D3DX11CreateShaderResourceViewFromMemory(g_pd3dDevice, ��ɽ��, sizeof(��ɽ��), &info, pump, &D��ɽ��, 0);
+    D3DX11CreateShaderResourceViewFromMemory(g_pd3dDevice, �߼�������, sizeof(�߼�������), &info, pump, &D�߼�������, 0);
 }
 
 
 std::map<std::string, Item> initializeItem() {
     return {
 
-        {"15080050152", {u8"Relink脑机实验数据-雷恩",NULL, 3, 7269}},
-        {"15080050153", {u8"Relink脑机实验数据-老千", NULL,3, 9900}},
-        {"15080050154", {u8"Relink脑机实验数据-白老头", NULL,3, 8973}},
-        {"15080050155", {u8"Relink脑机实验数据-锤哥", NULL,4, 15735}},
-        {"15080050156", {u8"Relink脑机实验数据-加文", NULL,4, 15461}},
-        {"15080050157", {u8"Relink脑机实验数据-安迪", NULL,4, 19575}},
-        {"15080050158", {u8"Relink脑机实验数据-呐喊先生", NULL,4, 18320}},
-        {"15080050159", {u8"Relink2.0脑机实验数据-阿明长老", NULL,5, 60649}},
-        {"15080050160", {u8"Relink2.0脑机实验数据-准神", NULL,5, 55225}},
+        {"15080050152", {u8"Relink�Ի�ʵ������-�׶�",NULL, 3, 7269}},
+        {"15080050153", {u8"Relink�Ի�ʵ������-��ǧ", NULL,3, 9900}},
+        {"15080050154", {u8"Relink�Ի�ʵ������-����ͷ", NULL,3, 8973}},
+        {"15080050155", {u8"Relink�Ի�ʵ������-����", NULL,4, 15735}},
+        {"15080050156", {u8"Relink�Ի�ʵ������-����", NULL,4, 15461}},
+        {"15080050157", {u8"Relink�Ի�ʵ������-����", NULL,4, 19575}},
+        {"15080050158", {u8"Relink�Ի�ʵ������-�ź�����", NULL,4, 18320}},
+        {"15080050159", {u8"Relink2.0�Ի�ʵ������-��������", NULL,5, 60649}},
+        {"15080050160", {u8"Relink2.0�Ի�ʵ������-׼��", NULL,5, 55225}},
 
-        //枪械大类
-        // 步枪
-        {"18010000001", {u8"M4A1突击步枪", DA18010000001, 0, 92637}}, // 步枪
-        {"18010000006", {u8"AKM突击步枪", DA18010000006, 0, 87652}}, // 步枪
-        {"18010000008", {u8"QBZ95-1突击步枪", DA18010000008, 0, 47311}}, // 步枪
-        {"18010000010", {u8"AKS-74U突击步枪", DA18010000010, 0, 11824}}, // 步枪
-        {"18010000012", {u8"ASh-12战斗步枪", DA18010000012, 0, 134213}}, // 步枪
-        {"18010000013", {u8"K416突击步枪", DA18010000013, 0, 127767}}, // 步枪
-        {"18010000014", {u8"M16A4突击步枪", DA18010000014, 0, 12055}}, // 步枪
-        {"18010000015", {u8"AUG突击步枪", DA18010000015, 0, 121721}}, // 步枪
-        {"18010000016", {u8"M7战斗步枪", DA18010000016, 0, 92842}}, // 步枪
-        {"18010000017", {u8"SG552突击步枪", DA18010000017, 0, 48971}}, // 步枪
-        {"18010000018", {u8"AK-12突击步枪", DA18010000018, 0, 87738}}, // 步枪
-        {"18010000021", {u8"SCAR-H战斗步枪", DA18010000021, 0, 116875}}, // 步枪
-        {"18010000023", {u8"G3战斗步枪", DA18010000023, 0, 50772}}, // 步枪
-        {"18010000024", {u8"PTR-32突击步枪", DA18010000024, 0, 48081}}, // 步枪
-        {"18010000031", {u8"CAR-15突击步枪", DA18010000031, 0, 12067}}, // 步枪
-        {"18010000037", {u8"AS Val突击步枪", DA18010000037, 0, 136326}}, // 步枪
-        {"18010000038", {u8"腾龙突击步枪", DA18010000038, 0, 109914}}, // 步枪
-        {"18010000040", {u8"K437突击步枪", DA18010000040, 0, 159745}}, // 步枪
-        {"18010000042", {u8"KC17突击步枪", DA18010000042, 0, 0}}, // 步枪
+        //ǹе����
+        // ��ǹ
+        {"18010000001", {u8"M4A1ͻ����ǹ", DA18010000001, 0, 92637}}, // ��ǹ
+        {"18010000006", {u8"AKMͻ����ǹ", DA18010000006, 0, 87652}}, // ��ǹ
+        {"18010000008", {u8"QBZ95-1ͻ����ǹ", DA18010000008, 0, 47311}}, // ��ǹ
+        {"18010000010", {u8"AKS-74Uͻ����ǹ", DA18010000010, 0, 11824}}, // ��ǹ
+        {"18010000012", {u8"ASh-12ս����ǹ", DA18010000012, 0, 134213}}, // ��ǹ
+        {"18010000013", {u8"K416ͻ����ǹ", DA18010000013, 0, 127767}}, // ��ǹ
+        {"18010000014", {u8"M16A4ͻ����ǹ", DA18010000014, 0, 12055}}, // ��ǹ
+        {"18010000015", {u8"AUGͻ����ǹ", DA18010000015, 0, 121721}}, // ��ǹ
+        {"18010000016", {u8"M7ս����ǹ", DA18010000016, 0, 92842}}, // ��ǹ
+        {"18010000017", {u8"SG552ͻ����ǹ", DA18010000017, 0, 48971}}, // ��ǹ
+        {"18010000018", {u8"AK-12ͻ����ǹ", DA18010000018, 0, 87738}}, // ��ǹ
+        {"18010000021", {u8"SCAR-Hս����ǹ", DA18010000021, 0, 116875}}, // ��ǹ
+        {"18010000023", {u8"G3ս����ǹ", DA18010000023, 0, 50772}}, // ��ǹ
+        {"18010000024", {u8"PTR-32ͻ����ǹ", DA18010000024, 0, 48081}}, // ��ǹ
+        {"18010000031", {u8"CAR-15ͻ����ǹ", DA18010000031, 0, 12067}}, // ��ǹ
+        {"18010000037", {u8"AS Valͻ����ǹ", DA18010000037, 0, 136326}}, // ��ǹ
+        {"18010000038", {u8"����ͻ����ǹ", DA18010000038, 0, 109914}}, // ��ǹ
+        {"18010000040", {u8"K437ͻ����ǹ", DA18010000040, 0, 159745}}, // ��ǹ
+        {"18010000042", {u8"KC17ͻ����ǹ", DA18010000042, 0, 0}}, // ��ǹ
 
-        // 冲锋枪
-        {"18020000001", {u8"MP5冲锋枪", DA18020000001, 0, 58266}}, // 冲锋枪
-        {"18020000002", {u8"P90冲锋枪", DA18020000002, 0, 91951}}, // 冲锋枪
-        {"18020000003", {u8"Vector冲锋枪", DA18020000003, 0, 126544}}, // 冲锋枪
-        {"18020000004", {u8"UZI冲锋枪", DA18020000004, 0, 11777}}, // 冲锋枪
-        {"18020000005", {u8"野牛冲锋枪", DA18020000005, 0, 11841}}, // 冲锋枪
-        {"18020000006", {u8"SMG-45冲锋枪", DA18020000006, 0, 57328}}, // 冲锋枪
-        {"18020000008", {u8"SR-3M紧凑突击步枪", DA18020000008, 0, 126170}}, // 冲锋枪
-        {"18020000009", {u8"勇士冲锋枪", DA18020000009, 0, 52679}}, // 冲锋枪
-        {"18020000010", {u8"MP7冲锋枪", DA18020000010, 0, 136039}}, // 冲锋枪
-        {"18020000011", {u8"QCQ171冲锋枪", DA18020000011, 0, 107972}}, // 冲锋枪
+        // ���ǹ
+        {"18020000001", {u8"MP5���ǹ", DA18020000001, 0, 58266}}, // ���ǹ
+        {"18020000002", {u8"P90���ǹ", DA18020000002, 0, 91951}}, // ���ǹ
+        {"18020000003", {u8"Vector���ǹ", DA18020000003, 0, 126544}}, // ���ǹ
+        {"18020000004", {u8"UZI���ǹ", DA18020000004, 0, 11777}}, // ���ǹ
+        {"18020000005", {u8"Ұţ���ǹ", DA18020000005, 0, 11841}}, // ���ǹ
+        {"18020000006", {u8"SMG-45���ǹ", DA18020000006, 0, 57328}}, // ���ǹ
+        {"18020000008", {u8"SR-3M����ͻ����ǹ", DA18020000008, 0, 126170}}, // ���ǹ
+        {"18020000009", {u8"��ʿ���ǹ", DA18020000009, 0, 52679}}, // ���ǹ
+        {"18020000010", {u8"MP7���ǹ", DA18020000010, 0, 136039}}, // ���ǹ
+        {"18020000011", {u8"QCQ171���ǹ", DA18020000011, 0, 107972}}, // ���ǹ
 
-        // 霰弹枪
-        {"18030000001", {u8"M1014霰弹枪", DA18030000001, 0, 37432}}, // 霰弹枪
-        {"18030000002", {u8"S12K霰弹枪", DA18030000002, 0, 49256}}, // 霰弹枪
-        {"18030000004", {u8"M870霰弹枪", DA18030000004, 0, 4757}}, // 霰弹枪
-        {"18030000005", {u8"725双管霰弹枪", DA18030000005, 0, 43092}}, // 霰弹枪
+        // ����ǹ
+        {"18030000001", {u8"M1014����ǹ", DA18030000001, 0, 37432}}, // ����ǹ
+        {"18030000002", {u8"S12K����ǹ", DA18030000002, 0, 49256}}, // ����ǹ
+        {"18030000004", {u8"M870����ǹ", DA18030000004, 0, 4757}}, // ����ǹ
+        {"18030000005", {u8"725˫������ǹ", DA18030000005, 0, 43092}}, // ����ǹ
 
-        // 轻机枪
-        {"18040000001", {u8"PKM通用机枪", DA18040000001, 0, 103111}}, // 轻机枪
-        {"18040000002", {u8"M249轻机枪", DA18040000002, 0, 80227}}, // 轻机枪
-        {"18040000003", {u8"M250通用机枪", DA18040000003, 0, 175262}}, // 轻机枪
-        {"18040000004", {u8"QJB201轻机枪", DA18040000004, 0, 108199}}, // 轻机枪
+        // ���ǹ
+        {"18040000001", {u8"PKMͨ�û�ǹ", DA18040000001, 0, 103111}}, // ���ǹ
+        {"18040000002", {u8"M249���ǹ", DA18040000002, 0, 80227}}, // ���ǹ
+        {"18040000003", {u8"M250ͨ�û�ǹ", DA18040000003, 0, 175262}}, // ���ǹ
+        {"18040000004", {u8"QJB201���ǹ", DA18040000004, 0, 108199}}, // ���ǹ
 
-        // 精确射手步枪
-        {"18050000002", {u8"Mini-14射手步枪", DA18050000002, 0, 35848}}, // 精确射手步枪
-        {"18050000003", {u8"VSS射手步枪", DA18050000003, 0, 46303}}, // 精确射手步枪
-        {"18050000004", {u8"SVD狙击步枪", DA18050000004, 0, 114173}}, // 精确射手步枪
-        {"18050000005", {u8"M14射手步枪", DA18050000005, 0, 117459}}, // 精确射手步枪
-        {"18050000006", {u8"SKS射手步枪", DA18050000006, 0, 41050}}, // 精确射手步枪
-        {"18050000007", {u8"SR-25射手步枪", DA18050000007, 0, 145841}}, // 精确射手步枪
-        {"18050000008", {u8"SR9射手步枪", DA18050000008, 0, 10596}}, // 精确射手步枪
-        {"18050000031", {u8"PSG-1射手步枪", DA18050000031, 0, 123750}}, // 精确射手步枪
+        // ��ȷ���ֲ�ǹ
+        {"18050000002", {u8"Mini-14���ֲ�ǹ", DA18050000002, 0, 35848}}, // ��ȷ���ֲ�ǹ
+        {"18050000003", {u8"VSS���ֲ�ǹ", DA18050000003, 0, 46303}}, // ��ȷ���ֲ�ǹ
+        {"18050000004", {u8"SVD�ѻ���ǹ", DA18050000004, 0, 114173}}, // ��ȷ���ֲ�ǹ
+        {"18050000005", {u8"M14���ֲ�ǹ", DA18050000005, 0, 117459}}, // ��ȷ���ֲ�ǹ
+        {"18050000006", {u8"SKS���ֲ�ǹ", DA18050000006, 0, 41050}}, // ��ȷ���ֲ�ǹ
+        {"18050000007", {u8"SR-25���ֲ�ǹ", DA18050000007, 0, 145841}}, // ��ȷ���ֲ�ǹ
+        {"18050000008", {u8"SR9���ֲ�ǹ", DA18050000008, 0, 10596}}, // ��ȷ���ֲ�ǹ
+        {"18050000031", {u8"PSG-1���ֲ�ǹ", DA18050000031, 0, 123750}}, // ��ȷ���ֲ�ǹ
 
-        // 狙击步枪
-        {"18060000007", {u8"SV-98狙击步枪", DA18060000007, 0, 67353}}, // 狙击步枪
-        {"18060000008", {u8"R93狙击步枪", DA18060000008, 0, 71940}}, // 狙击步枪
-        {"18060000009", {u8"M700狙击步枪", DA18060000009, 0, 109783}}, // 狙击步枪
-        {"18060000011", {u8"AWM狙击步枪", DA18060000011, 0, 293127}}, // 狙击步枪
+        // �ѻ���ǹ
+        {"18060000007", {u8"SV-98�ѻ���ǹ", DA18060000007, 0, 67353}}, // �ѻ���ǹ
+        {"18060000008", {u8"R93�ѻ���ǹ", DA18060000008, 0, 71940}}, // �ѻ���ǹ
+        {"18060000009", {u8"M700�ѻ���ǹ", DA18060000009, 0, 109783}}, // �ѻ���ǹ
+        {"18060000011", {u8"AWM�ѻ���ǹ", DA18060000011, 0, 293127}}, // �ѻ���ǹ
 
-        // 手枪
-        {"18070000002", {u8"QSZ92G", DA18070000002, 0, 4697}}, // 手枪
-        {"18070000003", {u8".357左轮", DA18070000003, 0, 13353}}, // 手枪
-        {"18070000004", {u8"沙漠之鹰", DA18070000004, 0, 16921}}, // 手枪
-        {"18070000005", {u8"G18", DA18070000005, 0, 18421}}, // 手枪
-        {"18070000006", {u8"93R", DA18070000006, 0, 15719}}, // 手枪
-        {"18070000010", {u8"G17", DA18070000010, 0, 4703}}, // 手枪
-        {"18070000033", {u8"M1911", DA18070000033, 0, 16926}}, // 手枪
+        // ��ǹ
+        {"18070000002", {u8"QSZ92G", DA18070000002, 0, 4697}}, // ��ǹ
+        {"18070000003", {u8".357����", DA18070000003, 0, 13353}}, // ��ǹ
+        {"18070000004", {u8"ɳĮ֮ӥ", DA18070000004, 0, 16921}}, // ��ǹ
+        {"18070000005", {u8"G18", DA18070000005, 0, 18421}}, // ��ǹ
+        {"18070000006", {u8"93R", DA18070000006, 0, 15719}}, // ��ǹ
+        {"18070000010", {u8"G17", DA18070000010, 0, 4703}}, // ��ǹ
+        {"18070000033", {u8"M1911", DA18070000033, 0, 16926}}, // ��ǹ
 
-        // 特殊武器
-        {"18150000001", {u8"复合弓", DA18150000001, 0, 97434}}, // 特殊武器
-        //枪械大类
+        // ��������
+        {"18150000001", {u8"���Ϲ�", DA18150000001, 0, 97434}}, // ��������
+        //ǹе����
 
-        //装备大类
+        //װ������
 
-        // 头盔
-        {"11010006002", {u8"H70 精英头盔", DA11010006002, 6, 960238}}, // 头盔
-        {"11010006003", {u8"DICH-9重型头盔", DA11010006003, 6, 0}}, // 头盔
-        {"11010006004", {u8"GT5 指挥官头盔", DA11010006004, 6, 0}}, // 头盔
-        {"11010006007", {u8"H70 夜视精英头盔", DA11010006007, 6, 0}}, // 头盔
-        {"11010005001", {u8"Mask-1铁壁头盔", DA11010005001, 5, 181565}}, // 头盔
-        {"11010005002", {u8"H09 防暴头盔", DA11010005002, 5, 236858}}, // 头盔
-        {"11010005003", {u8"DICH-1战术头盔", DA11010005003, 5, 288785}}, // 头盔
-        {"11010005004", {u8"GN 重型头盔", DA11010005004, 5, 271231}}, // 头盔
-        {"11010005009", {u8"GN 重型夜视头盔", DA11010005009, 5, 368654}}, // 头盔
-        {"11010005010", {u8"GN 久战重型夜视头盔", DA11010005010, 5, 213659}}, // 头盔
-        {"11010004001", {u8"D6 战术头盔", DA11010004001, 4, 71009}}, // 头盔
-        {"11010004002", {u8"MHS 战术头盔", DA11010004002, 4, 109012}}, // 头盔
-        {"11010004003", {u8"DICH 训练头盔", DA11010004003, 4, 165785}}, // 头盔
-        {"11010004004", {u8"GT1 战术头盔", DA11010004004, 4, 152770}}, // 头盔
-        {"11010003001", {u8"防暴头盔", DA11010003001, 3, 23027}}, // 头盔
-        {"11010003002", {u8"H07 战术头盔", DA11010003002, 3, 26391}}, // 头盔
-        {"11010003003", {u8"DAS 防弹头盔", DA11010003003, 3, 40745}}, // 头盔
-        {"11010003004", {u8"MC201 头盔", DA11010003004, 3, 51015}}, // 头盔
-        {"11010002001", {u8"复古摩托头盔", DA11010002001, 2, 8514}}, // 头盔
-        {"11010002002", {u8"H01 战术头盔", DA11010002002, 2, 7878}}, // 头盔
-        {"11010002003", {u8"DRO 战术头盔", DA11010002003, 2, 7744}}, // 头盔
-        {"11010002004", {u8"MC防弹头盔", DA11010002004, 2, 10016}}, // 头盔
-        {"11010001001", {u8"老式钢盔", DA11010001001, 1, 1609}}, // 头盔
-        {"11010001002", {u8"安保头盔", DA11010001002, 1, 1850}}, // 头盔
-        {"11010001003", {u8"奔尼帽", DA11010001003, 1, 1999}}, // 头盔
-        {"11010001004", {u8"户外棒球帽", DA11010001004, 1, 8926}}, // 头盔
+        // ͷ��
+        {"11010006002", {u8"H70 ��Ӣͷ��", DA11010006002, 6, 960238}}, // ͷ��
+        {"11010006003", {u8"DICH-9����ͷ��", DA11010006003, 6, 0}}, // ͷ��
+        {"11010006004", {u8"GT5 ָ�ӹ�ͷ��", DA11010006004, 6, 0}}, // ͷ��
+        {"11010006007", {u8"H70 ҹ�Ӿ�Ӣͷ��", DA11010006007, 6, 0}}, // ͷ��
+        {"11010005001", {u8"Mask-1����ͷ��", DA11010005001, 5, 181565}}, // ͷ��
+        {"11010005002", {u8"H09 ����ͷ��", DA11010005002, 5, 236858}}, // ͷ��
+        {"11010005003", {u8"DICH-1ս��ͷ��", DA11010005003, 5, 288785}}, // ͷ��
+        {"11010005004", {u8"GN ����ͷ��", DA11010005004, 5, 271231}}, // ͷ��
+        {"11010005009", {u8"GN ����ҹ��ͷ��", DA11010005009, 5, 368654}}, // ͷ��
+        {"11010005010", {u8"GN ��ս����ҹ��ͷ��", DA11010005010, 5, 213659}}, // ͷ��
+        {"11010004001", {u8"D6 ս��ͷ��", DA11010004001, 4, 71009}}, // ͷ��
+        {"11010004002", {u8"MHS ս��ͷ��", DA11010004002, 4, 109012}}, // ͷ��
+        {"11010004003", {u8"DICH ѵ��ͷ��", DA11010004003, 4, 165785}}, // ͷ��
+        {"11010004004", {u8"GT1 ս��ͷ��", DA11010004004, 4, 152770}}, // ͷ��
+        {"11010003001", {u8"����ͷ��", DA11010003001, 3, 23027}}, // ͷ��
+        {"11010003002", {u8"H07 ս��ͷ��", DA11010003002, 3, 26391}}, // ͷ��
+        {"11010003003", {u8"DAS ����ͷ��", DA11010003003, 3, 40745}}, // ͷ��
+        {"11010003004", {u8"MC201 ͷ��", DA11010003004, 3, 51015}}, // ͷ��
+        {"11010002001", {u8"����Ħ��ͷ��", DA11010002001, 2, 8514}}, // ͷ��
+        {"11010002002", {u8"H01 ս��ͷ��", DA11010002002, 2, 7878}}, // ͷ��
+        {"11010002003", {u8"DRO ս��ͷ��", DA11010002003, 2, 7744}}, // ͷ��
+        {"11010002004", {u8"MC����ͷ��", DA11010002004, 2, 10016}}, // ͷ��
+        {"11010001001", {u8"��ʽ�ֿ�", DA11010001001, 1, 1609}}, // ͷ��
+        {"11010001002", {u8"����ͷ��", DA11010001002, 1, 1850}}, // ͷ��
+        {"11010001003", {u8"����ñ", DA11010001003, 1, 1999}}, // ͷ��
+        {"11010001004", {u8"�������ñ", DA11010001004, 1, 8926}}, // ͷ��
 
-        // 护甲
-        { "11050006001", {u8"金刚防弹衣", DA11050006001, 6, 0} }, // 护甲
-        { "11050006002", {u8"HA-2防弹装甲", DA11050006002, 6, 2984648} }, // 护甲
-        { "11050006003", {u8"特里克MAS2.0装甲", DA11050006003, 6, 0} }, // 护甲
-        { "11050006004", {u8"泰坦防弹装甲", DA11050006004, 6, 0} }, // 护甲
-        { "11050005001", {u8"精英防弹背心", DA11050005001, 5, 356541} }, // 护甲
-        { "11050005002", {u8"Hvk-2防弹衣", DA11050005002, 5, 361549} }, // 护甲
-        { "11050005003", {u8"FS复合防弹衣", DA11050005003, 5, 375170} }, // 护甲
-        { "11050005004", {u8"重型突击背心", DA11050005004, 5, 407026} }, // 护甲
-        { "11050004001", {u8"武士防弹背心", DA11050004001, 4, 138377} }, // 护甲
-        { "11050004002", {u8"突击手防弹背心", DA11050004002, 4, 163842} }, // 护甲
-        { "11050004003", {u8"DT-AVS防弹衣", DA11050004003, 4, 183287} }, // 护甲
-        { "11050004004", {u8"MK-2战术背心", DA11050004004, 4, 222141} }, // 护甲
-        { "11050004007", {u8"HMP特勤防弹衣", DA11050004007, 4, 141669} }, // 护甲
-        { "11050003001", {u8"制式防弹背心", DA11050003001, 3, 36750} }, // 护甲
-        { "11050003002", {u8"Hvk快拆防弹衣", DA11050003002, 3, 39056} }, // 护甲
-        { "11050003003", {u8"TG-H防弹衣", DA11050003003, 3, 56686} }, // 护甲
-        { "11050003004", {u8"射手战术背心", DA11050003004, 3, 65723} }, // 护甲
-        { "11050002001", {u8"简易防刺服", DA11050002001, 2, 7121} }, // 护甲
-        { "11050002002", {u8"HT战术背心", DA11050002002, 2, 8660} }, // 护甲
-        { "11050002003", {u8"TG战术防弹衣", DA11050002003, 2, 9563} }, // 护甲
-        { "11050002004", {u8"通用战术背心", DA11050002004, 2, 13583} }, // 护甲
-        { "11050001001", {u8"摩托马甲", DA11050001001, 1, 2055} }, // 护甲
-        { "11050001002", {u8"安保防弹衣", DA11050001002, 1, 2376} }, // 护甲
-        { "11050001003", {u8"尼龙防弹衣", DA11050001003, 1, 2803} }, // 护甲
-        { "11050001004", {u8"轻型防弹衣", DA11050001004, 1, 3538} }, // 护甲
+        // ����
+        { "11050006001", {u8"��շ�����", DA11050006001, 6, 0} }, // ����
+        { "11050006002", {u8"HA-2����װ��", DA11050006002, 6, 2984648} }, // ����
+        { "11050006003", {u8"�����MAS2.0װ��", DA11050006003, 6, 0} }, // ����
+        { "11050006004", {u8"̩̹����װ��", DA11050006004, 6, 0} }, // ����
+        { "11050005001", {u8"��Ӣ��������", DA11050005001, 5, 356541} }, // ����
+        { "11050005002", {u8"Hvk-2������", DA11050005002, 5, 361549} }, // ����
+        { "11050005003", {u8"FS���Ϸ�����", DA11050005003, 5, 375170} }, // ����
+        { "11050005004", {u8"����ͻ������", DA11050005004, 5, 407026} }, // ����
+        { "11050004001", {u8"��ʿ��������", DA11050004001, 4, 138377} }, // ����
+        { "11050004002", {u8"ͻ���ַ�������", DA11050004002, 4, 163842} }, // ����
+        { "11050004003", {u8"DT-AVS������", DA11050004003, 4, 183287} }, // ����
+        { "11050004004", {u8"MK-2ս������", DA11050004004, 4, 222141} }, // ����
+        { "11050004007", {u8"HMP���ڷ�����", DA11050004007, 4, 141669} }, // ����
+        { "11050003001", {u8"��ʽ��������", DA11050003001, 3, 36750} }, // ����
+        { "11050003002", {u8"Hvk��������", DA11050003002, 3, 39056} }, // ����
+        { "11050003003", {u8"TG-H������", DA11050003003, 3, 56686} }, // ����
+        { "11050003004", {u8"����ս������", DA11050003004, 3, 65723} }, // ����
+        { "11050002001", {u8"���׷��̷�", DA11050002001, 2, 7121} }, // ����
+        { "11050002002", {u8"HTս������", DA11050002002, 2, 8660} }, // ����
+        { "11050002003", {u8"TGս��������", DA11050002003, 2, 9563} }, // ����
+        { "11050002004", {u8"ͨ��ս������", DA11050002004, 2, 13583} }, // ����
+        { "11050001001", {u8"Ħ������", DA11050001001, 1, 2055} }, // ����
+        { "11050001002", {u8"����������", DA11050001002, 1, 2376} }, // ����
+        { "11050001003", {u8"����������", DA11050001003, 1, 2803} }, // ����
+        { "11050001004", {u8"���ͷ�����", DA11050001004, 1, 3538} }, // ����
 
-        // 胸挂
-         { "11070005001", {u8"飓风战术胸挂", DA11070005001, 5, 0} }, // 胸挂
-         { "11070005003", {u8"黑鹰野战胸挂", DA11070005003, 5, 0} }, // 胸挂
-         { "11070005004", {u8"DAR突击手胸挂", DA11070005004, 5, 0} }, // 胸挂
-         { "11070004001", {u8"强袭战术背心", DA11070004001, 4, 30677} }, // 胸挂
-         { "11070004002", {u8"突击者战术背心", DA11070004002, 4, 52042} }, // 胸挂
-         { "11070004003", {u8"DRC先进侦察胸挂", DA11070004003, 4, 81863} }, // 胸挂
-         { "11070004004", {u8"GIR野战胸挂", DA11070004004, 4, 127977} }, // 胸挂
-         { "11070003001", {u8"简易携行弹挂", DA11070003001, 3, 5605} }, // 胸挂
-         { "11070003002", {u8"HD3战术胸挂", DA11070003002, 3, 6282} }, // 胸挂
-         { "11070003003", {u8"DSA战术胸挂", DA11070003003, 3, 7175} }, // 胸挂
-         { "11070003004", {u8"G01战术弹挂", DA11070003004, 3, 11522} }, // 胸挂
-         { "11070002001", {u8"尼龙挎包", DA11070002001, 2, 3161} }, // 胸挂
-         { "11070002002", {u8"HK3便携胸挂", DA11070002002, 2, 3379} }, // 胸挂
-         { "11070002003", {u8"D01轻型胸挂", DA11070002003, 2, 3444} }, // 胸挂
-         { "11070002004", {u8"通用战术胸挂", DA11070002004, 2, 4129} }, // 胸挂
-         { "11070001001", {u8"便携胸包", DA11070001001, 1, 1925} }, // 胸挂
-         { "11070001002", {u8"快速侦察胸挂", DA11070001002, 1, 1929} }, // 胸挂
-         { "11070001003", {u8"轻型战术胸挂", DA11070001003, 1, 1967} }, // 胸挂
-         { "11070001004", {u8"简易挂载包", DA11070001004, 1, 1966} }, // 胸挂
+        // �ع�
+         { "11070005001", {u8"쫷�ս���ع�", DA11070005001, 5, 0} }, // �ع�
+         { "11070005003", {u8"��ӥҰս�ع�", DA11070005003, 5, 0} }, // �ع�
+         { "11070005004", {u8"DARͻ�����ع�", DA11070005004, 5, 0} }, // �ع�
+         { "11070004001", {u8"ǿϮս������", DA11070004001, 4, 30677} }, // �ع�
+         { "11070004002", {u8"ͻ����ս������", DA11070004002, 4, 52042} }, // �ع�
+         { "11070004003", {u8"DRC�Ƚ�����ع�", DA11070004003, 4, 81863} }, // �ع�
+         { "11070004004", {u8"GIRҰս�ع�", DA11070004004, 4, 127977} }, // �ع�
+         { "11070003001", {u8"����Я�е���", DA11070003001, 3, 5605} }, // �ع�
+         { "11070003002", {u8"HD3ս���ع�", DA11070003002, 3, 6282} }, // �ع�
+         { "11070003003", {u8"DSAս���ع�", DA11070003003, 3, 7175} }, // �ع�
+         { "11070003004", {u8"G01ս������", DA11070003004, 3, 11522} }, // �ع�
+         { "11070002001", {u8"�������", DA11070002001, 2, 3161} }, // �ع�
+         { "11070002002", {u8"HK3��Я�ع�", DA11070002002, 2, 3379} }, // �ع�
+         { "11070002003", {u8"D01�����ع�", DA11070002003, 2, 3444} }, // �ع�
+         { "11070002004", {u8"ͨ��ս���ع�", DA11070002004, 2, 4129} }, // �ع�
+         { "11070001001", {u8"��Я�ذ�", DA11070001001, 1, 1925} }, // �ع�
+         { "11070001002", {u8"��������ع�", DA11070001002, 1, 1929} }, // �ع�
+         { "11070001003", {u8"����ս���ع�", DA11070001003, 1, 1967} }, // �ع�
+         { "11070001004", {u8"���׹��ذ�", DA11070001004, 1, 1966} }, // �ع�
 
-         // 背包
-          { "11080006002", {u8"重型登山包", DA11080006002, 6, 591503} }, // 背包
-          { "11080006003", {u8"D7战术背包", DA11080006003, 6, 0} }, // 背包
-          { "11080006004", {u8"GTO重型战术包", DA11080006004, 6, 0} }, // 背包
-          { "11080005001", {u8"ALS背负系统", DA11080005001, 5, 98225} }, // 背包
-          { "11080005002", {u8"HLS-2重型背包", DA11080005002, 5, 98941} }, // 背包
-          { "11080005003", {u8"D3战术登山包", DA11080005003, 5, 137284} }, // 背包
-          { "11080005004", {u8"GT5野战背包", DA11080005004, 5, 179940} }, // 背包
-          { "11080004001", {u8"MAP侦察背包", DA11080004001, 4, 45753} }, // 背包
-          { "11080004002", {u8"野战徒步背包", DA11080004002, 4, 45495} }, // 背包
-          { "11080004003", {u8"D2战术登山包", DA11080004003, 4, 61134} }, // 背包
-          { "11080004004", {u8"GT1户外登山包", DA11080004004, 4, 65751} }, // 背包
-          { "11080004005", {u8"穿山甲通用战术包", DA11080004005, 4, 62589} }, // 背包
-          { "11080003001", {u8"大型登山包", DA11080003001, 3, 9599} }, // 背包
-          { "11080003002", {u8"3H战术背包", DA11080003002, 3, 14616} }, // 背包
-          { "11080003003", {u8"DASH战术背包", DA11080003003, 3, 17003} }, // 背包
-          { "11080003004", {u8"GA野战背包", DA11080003004, 3, 24356} }, // 背包
-          { "11080003005", {u8"雨林猎手背包", DA11080003005, 3, 24911} }, // 背包
-          { "11080002001", {u8"轻型户外背包", DA11080002001, 2, 7001} }, // 背包
-          { "11080002002", {u8"战术快拆背包", DA11080002002, 2, 9371} }, // 背包
-          { "11080002003", {u8"突袭战术背包", DA11080002003, 2, 8469} }, // 背包
-          { "11080002004", {u8"露营背包", DA11080002004, 2, 8460} }, // 背包
-          { "11080001001", {u8"斜挎包", DA11080001001, 1, 2748} }, // 背包
-          { "11080001002", {u8"运动背包", DA11080001002, 1, 3972} }, // 背包
-          { "11080001003", {u8"旅行背包", DA11080001003, 1, 5199} }, // 背包
-          { "11080001004", {u8"DG运动背包", DA11080001004, 1, 6123} }, // 背包
-          { "11080001005", {u8"帆布背囊", DA11080001005, 1, 4957} }, // 背包
+         // ����
+          { "11080006002", {u8"���͵�ɽ��", DA11080006002, 6, 591503} }, // ����
+          { "11080006003", {u8"D7ս������", DA11080006003, 6, 0} }, // ����
+          { "11080006004", {u8"GTO����ս����", DA11080006004, 6, 0} }, // ����
+          { "11080005001", {u8"ALS����ϵͳ", DA11080005001, 5, 98225} }, // ����
+          { "11080005002", {u8"HLS-2���ͱ���", DA11080005002, 5, 98941} }, // ����
+          { "11080005003", {u8"D3ս����ɽ��", DA11080005003, 5, 137284} }, // ����
+          { "11080005004", {u8"GT5Ұս����", DA11080005004, 5, 179940} }, // ����
+          { "11080004001", {u8"MAP��챳��", DA11080004001, 4, 45753} }, // ����
+          { "11080004002", {u8"Ұսͽ������", DA11080004002, 4, 45495} }, // ����
+          { "11080004003", {u8"D2ս����ɽ��", DA11080004003, 4, 61134} }, // ����
+          { "11080004004", {u8"GT1�����ɽ��", DA11080004004, 4, 65751} }, // ����
+          { "11080004005", {u8"��ɽ��ͨ��ս����", DA11080004005, 4, 62589} }, // ����
+          { "11080003001", {u8"���͵�ɽ��", DA11080003001, 3, 9599} }, // ����
+          { "11080003002", {u8"3Hս������", DA11080003002, 3, 14616} }, // ����
+          { "11080003003", {u8"DASHս������", DA11080003003, 3, 17003} }, // ����
+          { "11080003004", {u8"GAҰս����", DA11080003004, 3, 24356} }, // ����
+          { "11080003005", {u8"�������ֱ���", DA11080003005, 3, 24911} }, // ����
+          { "11080002001", {u8"���ͻ��ⱳ��", DA11080002001, 2, 7001} }, // ����
+          { "11080002002", {u8"ս����𱳰�", DA11080002002, 2, 9371} }, // ����
+          { "11080002003", {u8"ͻϮս������", DA11080002003, 2, 8469} }, // ����
+          { "11080002004", {u8"¶Ӫ����", DA11080002004, 2, 8460} }, // ����
+          { "11080001001", {u8"б���", DA11080001001, 1, 2748} }, // ����
+          { "11080001002", {u8"�˶�����", DA11080001002, 1, 3972} }, // ����
+          { "11080001003", {u8"���б���", DA11080001003, 1, 5199} }, // ����
+          { "11080001004", {u8"DG�˶�����", DA11080001004, 1, 6123} }, // ����
+          { "11080001005", {u8"��������", DA11080001005, 1, 4957} }, // ����
 
-          //装备大类
+          //װ������
 
-          //配件大类
+          //�������
 
-          // 弹匣
-           { "13120000049", {u8"M14 30发弹匣", DA13120000049, 4, 27128} }, // 弹匣
-           { "13120000150", {u8"SR25 20发弹匣", DA13120000150, 4, 26898} }, // 弹匣
-           { "13120000254", {u8"VSS 45发弹匣", DA13120000254, 4, 57799} }, // 弹匣
-           { "13120000260", {u8"ASh-12扩容30发弹匣", DA13120000260, 4, 50790} }, // 弹匣
-           { "13120000263", {u8"M7 45发6.8弹鼓", DA13120000263, 4, 31934} }, // 弹匣
-           { "13120000272", {u8"Vector扩容40发弹匣", DA13120000272, 4, 34559} }, // 弹匣
-           { "13120000277", {u8"MP5 50发弹鼓", DA13120000277, 4, 53870} }, // 弹匣
-           { "13120000307", {u8"勇士45发扩容弹匣", DA13120000307, 4, 21450} }, // 弹匣
-           { "13120000314", {u8"R93 15发弹匣", DA13120000314, 4, 25276} }, // 弹匣
-           { "13120000319", {u8"MP7 30发弹匣", DA13120000319, 4, 15217} }, // 弹匣
-           { "13120000320", {u8"MP7 40发弹匣", DA13120000320, 4, 36539} }, // 弹匣
-           { "13120000321", {u8"MP7 60发弹鼓", DA13120000321, 4, 53282} }, // 弹匣
-           { "13120000331", {u8"SR25 30发扩容弹匣", DA13120000331, 4, 50865} }, // 弹匣
-           { "13120000333", {u8"AR 60发扩容弹匣", DA13120000333, 4, 61708} }, // 弹匣
-           { "13120000341", {u8"新式45发扩容弹匣", DA13120000341, 4, 24317} }, // 弹匣
-           { "13120000345", {u8"45发 K437扩容弹匣", DA13120000345, 4, 51805} }, // 弹匣
-           { "13120000348", {u8"K437 60发弹鼓", DA13120000348, 4, 23263} }, // 弹匣
-           { "13120000053", {u8"M14 50发弹鼓", DA13120000053, 3, 128347} }, // 弹匣
-           { "13120000173", {u8"G3 30发弹匣", DA13120000173, 3, 15555} }, // 弹匣
-           { "13120000174", {u8"SCARH 50发弹鼓", DA13120000174, 3, 32296} }, // 弹匣
-           { "13120000234", {u8"M4扩容45发弹匣", DA13120000234, 3, 26739} }, // 弹匣
-           { "13120000235", {u8"M4弹鼓60发", DA13120000235, 3, 42956} }, // 弹匣
-           { "13120000239", {u8"AKM延长匣40发", DA13120000239, 3, 25575} }, // 弹匣
-           { "13120000241", {u8"AKM大弹鼓70发", DA13120000241, 3, 39324} }, // 弹匣
-           { "13120000245", {u8"AKS-74U延长弹匣45发", DA13120000245, 3, 26504} }, // 弹匣
-           { "13120000247", {u8"AKS-74U聚合物弹鼓75发", DA13120000247, 3, 43722} }, // 弹匣
-           { "13120000249", {u8"M14 20发弹匣", DA13120000249, 3, 16639} }, // 弹匣
-           { "13120000250", {u8"SCARH 30发弹匣", DA13120000250, 3, 27435} }, // 弹匣
-           { "13120000253", {u8"VSS30发弹匣", DA13120000253, 3, 16398} }, // 弹匣
-           { "13120000256", {u8"aug60发", DA13120000256, 3, 25842} }, // 弹匣
-           { "13120000262", {u8"M7 30发6.8弹匣", DA13120000262, 3, 23627} }, // 弹匣
-           { "13120000267", {u8"Mini-14 30发弹匣", DA13120000267, 3, 51658} }, // 弹匣
-           { "13120000271", {u8"Vector扩容30发弹匣", DA13120000271, 3, 15219} }, // 弹匣
-           { "13120000273", {u8"Vector扩容CMAG70发", DA13120000273, 3, 86590} }, // 弹匣
-           { "13120000286", {u8"M700 10发弹匣", DA13120000286, 3, 16934} }, // 弹匣
-           { "13120000291", {u8"S12K扩容24发弹鼓", DA13120000291, 3, 51757} }, // 弹匣
-           { "13120000300", {u8"SVD 20发弹匣", DA13120000300, 3, 23177} }, // 弹匣
-           { "13120000301", {u8"PKM扩容弹箱", DA13120000301, 3, 36990} }, // 弹匣
-           { "13120000317", {u8"SG552 45发扩容弹匣", DA13120000317, 3, 51595} }, // 弹匣
-           { "13120000318", {u8"SMG45 40发扩容弹匣", DA13120000318, 3, 34818} }, // 弹匣
-           { "13120000330", {u8"PSG 20发扩容弹匣", DA13120000330, 3, 25292} }, // 弹匣
-           { "13120000343", {u8"5.8新式45发 扩容弹匣", DA13120000343, 3, 22341} }, // 弹匣
-           { "13120000030", {u8"5.56*45 30发聚合物弹匣", DA13120000030, 2, 6186} }, // 弹匣
-           { "13120000035", {u8"Mini-14 20发弹匣", DA13120000035, 2, 6323} }, // 弹匣
-           { "13120000036", {u8"5.56*45 30发铝匣", DA13120000036, 2, 3442} }, // 弹匣
-           { "13120000054", {u8"G3 50发弹鼓", DA13120000054, 2, 22180} }, // 弹匣
-           { "13120000240", {u8"AK762弹匣30发（木色）", DA13120000240, 2, 7017} }, // 弹匣
-           { "13120000243", {u8"AK545口径30发弹匣", DA13120000243, 2, 3466} }, // 弹匣
-           { "13120000246", {u8"AK12聚合物30发弹匣", DA13120000246, 2, 3437} }, // 弹匣
-           { "13120000258", {u8"5.8新式60发弹鼓", DA13120000258, 2, 22597} }, // 弹匣
-           { "13120000279", {u8"UZI 35发弹匣", DA13120000279, 2, 6494} }, // 弹匣
-           { "13120000280", {u8"UZI 45发弹匣", DA13120000280, 2, 14105} }, // 弹匣
-           { "13120000282", {u8"野牛 64发弹筒", DA13120000282, 2, 11023} }, // 弹匣
-           { "13120000289", {u8"S12K扩容10发弹匣", DA13120000289, 2, 5936} }, // 弹匣
-           { "13120000293", {u8"G系手枪25发弹匣", DA13120000293, 2, 4766} }, // 弹匣
-           { "13120000294", {u8"G系手枪33发弹匣", DA13120000294, 2, 12583} }, // 弹匣
-           { "13120000296", {u8"沙鹰13发弹匣", DA13120000296, 2, 5631} }, // 弹匣
-           { "13120000298", {u8"93R 18发弹匣", DA13120000298, 2, 3820} }, // 弹匣
-           { "13120000299", {u8"93R 24发弹匣", DA13120000299, 2, 5176} }, // 弹匣
-           { "13120000313", {u8"AKM30发聚合物弹匣", DA13120000313, 2, 3396} }, // 弹匣
-           { "13120000315", {u8"SG552 30发弹匣", DA13120000315, 2, 3499} }, // 弹匣
-           { "13120000327", {u8"AKS74U 30发弹匣", DA13120000327, 2, 3433} }, // 弹匣
-           { "13120000329", {u8"5.8新式30发弹匣", DA13120000329, 2, 7008} }, // 弹匣
-           { "13120000332", {u8"M250 75发弹链", DA13120000332, 2, 12190} }, // 弹匣
-           { "13120000334", {u8"M1911 11发扩容弹匣", DA13120000334, 2, 4296} }, // 弹匣
-           { "13120000340", {u8"霰弹快速装填器", DA13120000340, 2, 7710} }, // 弹匣
-           { "13120000342", {u8"AR聚合物30发 弹匣", DA13120000342, 2, 7455} }, // 弹匣
+          // ��ϻ
+           { "13120000049", {u8"M14 30����ϻ", DA13120000049, 4, 27128} }, // ��ϻ
+           { "13120000150", {u8"SR25 20����ϻ", DA13120000150, 4, 26898} }, // ��ϻ
+           { "13120000254", {u8"VSS 45����ϻ", DA13120000254, 4, 57799} }, // ��ϻ
+           { "13120000260", {u8"ASh-12����30����ϻ", DA13120000260, 4, 50790} }, // ��ϻ
+           { "13120000263", {u8"M7 45��6.8����", DA13120000263, 4, 31934} }, // ��ϻ
+           { "13120000272", {u8"Vector����40����ϻ", DA13120000272, 4, 34559} }, // ��ϻ
+           { "13120000277", {u8"MP5 50������", DA13120000277, 4, 53870} }, // ��ϻ
+           { "13120000307", {u8"��ʿ45�����ݵ�ϻ", DA13120000307, 4, 21450} }, // ��ϻ
+           { "13120000314", {u8"R93 15����ϻ", DA13120000314, 4, 25276} }, // ��ϻ
+           { "13120000319", {u8"MP7 30����ϻ", DA13120000319, 4, 15217} }, // ��ϻ
+           { "13120000320", {u8"MP7 40����ϻ", DA13120000320, 4, 36539} }, // ��ϻ
+           { "13120000321", {u8"MP7 60������", DA13120000321, 4, 53282} }, // ��ϻ
+           { "13120000331", {u8"SR25 30�����ݵ�ϻ", DA13120000331, 4, 50865} }, // ��ϻ
+           { "13120000333", {u8"AR 60�����ݵ�ϻ", DA13120000333, 4, 61708} }, // ��ϻ
+           { "13120000341", {u8"��ʽ45�����ݵ�ϻ", DA13120000341, 4, 24317} }, // ��ϻ
+           { "13120000345", {u8"45�� K437���ݵ�ϻ", DA13120000345, 4, 51805} }, // ��ϻ
+           { "13120000348", {u8"K437 60������", DA13120000348, 4, 23263} }, // ��ϻ
+           { "13120000053", {u8"M14 50������", DA13120000053, 3, 128347} }, // ��ϻ
+           { "13120000173", {u8"G3 30����ϻ", DA13120000173, 3, 15555} }, // ��ϻ
+           { "13120000174", {u8"SCARH 50������", DA13120000174, 3, 32296} }, // ��ϻ
+           { "13120000234", {u8"M4����45����ϻ", DA13120000234, 3, 26739} }, // ��ϻ
+           { "13120000235", {u8"M4����60��", DA13120000235, 3, 42956} }, // ��ϻ
+           { "13120000239", {u8"AKM�ӳ�ϻ40��", DA13120000239, 3, 25575} }, // ��ϻ
+           { "13120000241", {u8"AKM�󵯹�70��", DA13120000241, 3, 39324} }, // ��ϻ
+           { "13120000245", {u8"AKS-74U�ӳ���ϻ45��", DA13120000245, 3, 26504} }, // ��ϻ
+           { "13120000247", {u8"AKS-74U�ۺ��ﵯ��75��", DA13120000247, 3, 43722} }, // ��ϻ
+           { "13120000249", {u8"M14 20����ϻ", DA13120000249, 3, 16639} }, // ��ϻ
+           { "13120000250", {u8"SCARH 30����ϻ", DA13120000250, 3, 27435} }, // ��ϻ
+           { "13120000253", {u8"VSS30����ϻ", DA13120000253, 3, 16398} }, // ��ϻ
+           { "13120000256", {u8"aug60��", DA13120000256, 3, 25842} }, // ��ϻ
+           { "13120000262", {u8"M7 30��6.8��ϻ", DA13120000262, 3, 23627} }, // ��ϻ
+           { "13120000267", {u8"Mini-14 30����ϻ", DA13120000267, 3, 51658} }, // ��ϻ
+           { "13120000271", {u8"Vector����30����ϻ", DA13120000271, 3, 15219} }, // ��ϻ
+           { "13120000273", {u8"Vector����CMAG70��", DA13120000273, 3, 86590} }, // ��ϻ
+           { "13120000286", {u8"M700 10����ϻ", DA13120000286, 3, 16934} }, // ��ϻ
+           { "13120000291", {u8"S12K����24������", DA13120000291, 3, 51757} }, // ��ϻ
+           { "13120000300", {u8"SVD 20����ϻ", DA13120000300, 3, 23177} }, // ��ϻ
+           { "13120000301", {u8"PKM���ݵ���", DA13120000301, 3, 36990} }, // ��ϻ
+           { "13120000317", {u8"SG552 45�����ݵ�ϻ", DA13120000317, 3, 51595} }, // ��ϻ
+           { "13120000318", {u8"SMG45 40�����ݵ�ϻ", DA13120000318, 3, 34818} }, // ��ϻ
+           { "13120000330", {u8"PSG 20�����ݵ�ϻ", DA13120000330, 3, 25292} }, // ��ϻ
+           { "13120000343", {u8"5.8��ʽ45�� ���ݵ�ϻ", DA13120000343, 3, 22341} }, // ��ϻ
+           { "13120000030", {u8"5.56*45 30���ۺ��ﵯϻ", DA13120000030, 2, 6186} }, // ��ϻ
+           { "13120000035", {u8"Mini-14 20����ϻ", DA13120000035, 2, 6323} }, // ��ϻ
+           { "13120000036", {u8"5.56*45 30����ϻ", DA13120000036, 2, 3442} }, // ��ϻ
+           { "13120000054", {u8"G3 50������", DA13120000054, 2, 22180} }, // ��ϻ
+           { "13120000240", {u8"AK762��ϻ30����ľɫ��", DA13120000240, 2, 7017} }, // ��ϻ
+           { "13120000243", {u8"AK545�ھ�30����ϻ", DA13120000243, 2, 3466} }, // ��ϻ
+           { "13120000246", {u8"AK12�ۺ���30����ϻ", DA13120000246, 2, 3437} }, // ��ϻ
+           { "13120000258", {u8"5.8��ʽ60������", DA13120000258, 2, 22597} }, // ��ϻ
+           { "13120000279", {u8"UZI 35����ϻ", DA13120000279, 2, 6494} }, // ��ϻ
+           { "13120000280", {u8"UZI 45����ϻ", DA13120000280, 2, 14105} }, // ��ϻ
+           { "13120000282", {u8"Ұţ 64����Ͳ", DA13120000282, 2, 11023} }, // ��ϻ
+           { "13120000289", {u8"S12K����10����ϻ", DA13120000289, 2, 5936} }, // ��ϻ
+           { "13120000293", {u8"Gϵ��ǹ25����ϻ", DA13120000293, 2, 4766} }, // ��ϻ
+           { "13120000294", {u8"Gϵ��ǹ33����ϻ", DA13120000294, 2, 12583} }, // ��ϻ
+           { "13120000296", {u8"ɳӥ13����ϻ", DA13120000296, 2, 5631} }, // ��ϻ
+           { "13120000298", {u8"93R 18����ϻ", DA13120000298, 2, 3820} }, // ��ϻ
+           { "13120000299", {u8"93R 24����ϻ", DA13120000299, 2, 5176} }, // ��ϻ
+           { "13120000313", {u8"AKM30���ۺ��ﵯϻ", DA13120000313, 2, 3396} }, // ��ϻ
+           { "13120000315", {u8"SG552 30����ϻ", DA13120000315, 2, 3499} }, // ��ϻ
+           { "13120000327", {u8"AKS74U 30����ϻ", DA13120000327, 2, 3433} }, // ��ϻ
+           { "13120000329", {u8"5.8��ʽ30����ϻ", DA13120000329, 2, 7008} }, // ��ϻ
+           { "13120000332", {u8"M250 75������", DA13120000332, 2, 12190} }, // ��ϻ
+           { "13120000334", {u8"M1911 11�����ݵ�ϻ", DA13120000334, 2, 4296} }, // ��ϻ
+           { "13120000340", {u8"��������װ����", DA13120000340, 2, 7710} }, // ��ϻ
+           { "13120000342", {u8"AR�ۺ���30�� ��ϻ", DA13120000342, 2, 7455} }, // ��ϻ
 
-           // 瞄具
-           { "13110000066", {u8"先进热融合全息瞄准镜", DA13110000066, 6, 62425} }, // 瞄具
-           { "13110000067", {u8"先进白热成像战斗瞄准镜", DA13110000067, 6, 131014} }, // 瞄具
-           { "13110000068", {u8"八倍先进热成像狙击镜", DA13110000068, 6, 104126} }, // 瞄具
-           { "13110000051", {u8"HAMR组合瞄准镜", DA13110000051, 4, 47679} }, // 瞄具
-           { "13110000052", {u8"侦察1.5/5可调瞄准镜", DA13110000052, 4, 69162} }, // 瞄具
-           { "13110000056", {u8"光学狙击8倍瞄准镜", DA13110000056, 4, 34463} }, // 瞄具
-           { "13110000057", {u8"3/7可调倍率狙击镜", DA13110000057, 4, 85973} }, // 瞄具
-           { "13110000069", {u8"LPVO多倍率战斗瞄具", DA13110000069, 4, 56708} }, // 瞄具
-           { "13110000070", {u8"6/12神射手变倍狙击镜", DA13110000070, 4, 53658} }, // 瞄具
-           { "13110000072", {u8"1p-29俄制3倍瞄准镜", DA13110000072, 4, 40006} }, // 瞄具
-           { "13110000073", {u8"视点3倍瞄准镜", DA13110000073, 4, 68908} }, // 瞄具
-           { "13110000076", {u8"侧置全景红点瞄准镜", DA13110000076, 4, 37427} }, // 瞄具
-           { "13110000077", {u8"侧置XRO快速反应瞄准镜", DA13110000077, 4, 35999} }, // 瞄具
-           { "13110000078", {u8"侧置微型红点瞄准镜", DA13110000078, 4, 36056} }, // 瞄具
-           { "13110000079", {u8"侧置战斗红点瞄准镜", DA13110000079, 4, 35829} }, // 瞄具
-           { "13110000082", {u8"M157火控光学系统", DA13110000082, 4, 57816} }, // 瞄具
-           { "13110000088", {u8"侧置Osight微型瞄准镜", DA13110000088, 4, 38760} }, // 瞄具
-           { "13110000091", {u8"灵眼3/7测距狙击瞄准镜", DA13110000091, 4, 83809} }, // 瞄具
-           { "13110000092", {u8"灵眼6/12测距狙击瞄准镜", DA13110000092, 4, 85171} }, // 瞄具
-           { "13110000093", {u8"棱镜通用二倍光学瞄具", DA13110000093, 4, 67741} }, // 瞄具
-           { "13110000095", {u8"复合弓智能倍镜", DA13110000095, 4, 26085} }, // 瞄具
-           { "13110000043", {u8"全景红点瞄准镜", DA13110000043, 3, 37924} }, // 瞄具
-           { "13110000044", {u8"XRO快速反应瞄准镜", DA13110000044, 3, 21443} }, // 瞄具
-           { "13110000049", {u8"PSO战斗2.5倍瞄准镜", DA13110000049, 3, 20549} }, // 瞄具
-           { "13110000053", {u8"XCOG突击3.5倍瞄准镜", DA13110000053, 3, 67413} }, // 瞄具
-           { "13110000061", {u8"okp-7反射瞄准镜", DA13110000061, 3, 11950} }, // 瞄具
-           { "13110000062", {u8"微型红点瞄准镜", DA13110000062, 3, 23858} }, // 瞄具
-           { "13110000063", {u8"战斗红点瞄准镜", DA13110000063, 3, 28228} }, // 瞄具
-           { "13110000064", {u8"Cobra准直式瞄准镜", DA13110000064, 3, 21003} }, // 瞄具
-           { "13110000087", {u8"Osight微型瞄准镜", DA13110000087, 3, 34684} }, // 瞄具
-           { "13110000089", {u8"ACOG精准六倍镜", DA13110000089, 3, 63627} }, // 瞄具
-           { "13110000090", {u8"M3狙击镜", DA13110000090, 3, 77790} }, // 瞄具
-           { "13210000012", {u8"微型瞄具增高架", DA13210000012, 3, 24192} }, // 瞄具
-           { "13210000013", {u8"多用途战术增高架", DA13210000013, 3, 23606} }, // 瞄具
-           { "13110000040", {u8"全息瞄准镜", DA13110000040, 2, 5503} }, // 瞄具
-           { "13110000042", {u8"俄式准直二倍瞄准镜", DA13110000042, 2, 15917} }, // 瞄具
-           { "13110000046", {u8"反射式瞄准镜", DA13110000046, 2, 5489} }, // 瞄具
-           { "13110000065", {u8"全息二型瞄准镜", DA13110000065, 2, 5463} }, // 瞄具
-           { "13110000081", {u8"PSO狙击8倍瞄准镜", DA13110000081, 2, 11945} }, // 瞄具
-           { "13110000085", {u8"AP5000反射式瞄准镜", DA13110000085, 2, 5460} }, // 瞄具
+           // ���
+           { "13110000066", {u8"�Ƚ����ں�ȫϢ��׼��", DA13110000066, 6, 62425} }, // ���
+           { "13110000067", {u8"�Ƚ����ȳ���ս����׼��", DA13110000067, 6, 131014} }, // ���
+           { "13110000068", {u8"�˱��Ƚ��ȳ���ѻ���", DA13110000068, 6, 104126} }, // ���
+           { "13110000051", {u8"HAMR�����׼��", DA13110000051, 4, 47679} }, // ���
+           { "13110000052", {u8"���1.5/5�ɵ���׼��", DA13110000052, 4, 69162} }, // ���
+           { "13110000056", {u8"��ѧ�ѻ�8����׼��", DA13110000056, 4, 34463} }, // ���
+           { "13110000057", {u8"3/7�ɵ����ʾѻ���", DA13110000057, 4, 85973} }, // ���
+           { "13110000069", {u8"LPVO�౶��ս�����", DA13110000069, 4, 56708} }, // ���
+           { "13110000070", {u8"6/12�����ֱ䱶�ѻ���", DA13110000070, 4, 53658} }, // ���
+           { "13110000072", {u8"1p-29����3����׼��", DA13110000072, 4, 40006} }, // ���
+           { "13110000073", {u8"�ӵ�3����׼��", DA13110000073, 4, 68908} }, // ���
+           { "13110000076", {u8"����ȫ�������׼��", DA13110000076, 4, 37427} }, // ���
+           { "13110000077", {u8"����XRO���ٷ�Ӧ��׼��", DA13110000077, 4, 35999} }, // ���
+           { "13110000078", {u8"����΢�ͺ����׼��", DA13110000078, 4, 36056} }, // ���
+           { "13110000079", {u8"����ս�������׼��", DA13110000079, 4, 35829} }, // ���
+           { "13110000082", {u8"M157��ع�ѧϵͳ", DA13110000082, 4, 57816} }, // ���
+           { "13110000088", {u8"����Osight΢����׼��", DA13110000088, 4, 38760} }, // ���
+           { "13110000091", {u8"����3/7���ѻ���׼��", DA13110000091, 4, 83809} }, // ���
+           { "13110000092", {u8"����6/12���ѻ���׼��", DA13110000092, 4, 85171} }, // ���
+           { "13110000093", {u8"�⾵ͨ�ö�����ѧ���", DA13110000093, 4, 67741} }, // ���
+           { "13110000095", {u8"���Ϲ����ܱ���", DA13110000095, 4, 26085} }, // ���
+           { "13110000043", {u8"ȫ�������׼��", DA13110000043, 3, 37924} }, // ���
+           { "13110000044", {u8"XRO���ٷ�Ӧ��׼��", DA13110000044, 3, 21443} }, // ���
+           { "13110000049", {u8"PSOս��2.5����׼��", DA13110000049, 3, 20549} }, // ���
+           { "13110000053", {u8"XCOGͻ��3.5����׼��", DA13110000053, 3, 67413} }, // ���
+           { "13110000061", {u8"okp-7������׼��", DA13110000061, 3, 11950} }, // ���
+           { "13110000062", {u8"΢�ͺ����׼��", DA13110000062, 3, 23858} }, // ���
+           { "13110000063", {u8"ս�������׼��", DA13110000063, 3, 28228} }, // ���
+           { "13110000064", {u8"Cobra׼ֱʽ��׼��", DA13110000064, 3, 21003} }, // ���
+           { "13110000087", {u8"Osight΢����׼��", DA13110000087, 3, 34684} }, // ���
+           { "13110000089", {u8"ACOG��׼������", DA13110000089, 3, 63627} }, // ���
+           { "13110000090", {u8"M3�ѻ���", DA13110000090, 3, 77790} }, // ���
+           { "13210000012", {u8"΢��������߼�", DA13210000012, 3, 24192} }, // ���
+           { "13210000013", {u8"����;ս�����߼�", DA13210000013, 3, 23606} }, // ���
+           { "13110000040", {u8"ȫϢ��׼��", DA13110000040, 2, 5503} }, // ���
+           { "13110000042", {u8"��ʽ׼ֱ������׼��", DA13110000042, 2, 15917} }, // ���
+           { "13110000046", {u8"����ʽ��׼��", DA13110000046, 2, 5489} }, // ���
+           { "13110000065", {u8"ȫϢ������׼��", DA13110000065, 2, 5463} }, // ���
+           { "13110000081", {u8"PSO�ѻ�8����׼��", DA13110000081, 2, 11945} }, // ���
+           { "13110000085", {u8"AP5000����ʽ��׼��", DA13110000085, 2, 5460} }, // ���
 
-           // 护木
-           { "13050000254", {u8"SKS先进护木", DA13050000254, 4, 54531} }, // 护木
-           { "13050000325", {u8"M249脚架护木", DA13050000325, 4, 17381} }, // 护木
-           { "13200000006", {u8"AWM穹顶套件", DA13200000006, 4, 24362} }, // 护木
-           { "13220000001", {u8"95长弓平台套件", DA13220000001, 4, 20781} }, // 护木
-           { "13050000178", {u8"SR25精英护木", DA13050000178, 3, 24462} }, // 护木
-           { "13050000182", {u8"Mini-14先进枪身系统", DA13050000182, 3, 42107} }, // 护木
-           { "13050000183", {u8"M14先进枪身系统", DA13050000183, 3, 134160} }, // 护木
-           { "13050000186", {u8"M249导轨护木", DA13050000186, 3, 18598} }, // 护木
-           { "13050000233", {u8"M14聚合物一体枪托", DA13050000233, 3, 17692} }, // 护木
-           { "13050000234", {u8"M14导轨一体枪托", DA13050000234, 3, 83440} }, // 护木
-           { "13050000249", {u8"svd聚合物护木", DA13050000249, 3, 15037} }, // 护木
-           { "13050000250", {u8"SVD导轨护木", DA13050000250, 3, 48921} }, // 护木
-           { "13050000280", {u8"UZI性能护木", DA13050000280, 3, 29767} }, // 护木
-           { "13050000306", {u8"M700黑色一体枪托", DA13050000306, 3, 18997} }, // 护木
-           { "13050000307", {u8"M700稳定一体枪托", DA13050000307, 3, 20570} }, // 护木
-           { "13050000308", {u8"M700先进枪身系统", DA13050000308, 3, 18263} }, // 护木
-           { "13050000328", {u8"AKS74U导轨下护木", DA13050000328, 3, 5932} }, // 护木
-           { "13050000334", {u8"M700军规护木", DA13050000334, 3, 23150} }, // 护木
-           { "13050000338", {u8"M249军规导轨护木", DA13050000338, 3, 61766} }, // 护木
-           { "13400000002", {u8"AKS74U导轨上护木", DA13400000002, 3, 27919} }, // 护木
-           { "13050000180", {u8"Mini-14聚合物枪托", DA13050000180, 2, 11968} }, // 护木
-           { "13050000181", {u8"Mini-14聚合物一体枪托", DA13050000181, 2, 18846} }, // 护木
-           { "13050000188", {u8"M1014导轨护木", DA13050000188, 2, 12122} }, // 护木
-           { "13050000281", {u8"UZI导轨护木", DA13050000281, 2, 29242} }, // 护木
-           { "13050000285", {u8"野牛碳纤维护木", DA13050000285, 2, 24477} }, // 护木
-           { "13050000191", {u8"M870导轨护木", DA13050000191, 1, 1973} }, // 护木
+           // ��ľ
+           { "13050000254", {u8"SKS�Ƚ���ľ", DA13050000254, 4, 54531} }, // ��ľ
+           { "13050000325", {u8"M249�żܻ�ľ", DA13050000325, 4, 17381} }, // ��ľ
+           { "13200000006", {u8"AWM񷶥�׼�", DA13200000006, 4, 24362} }, // ��ľ
+           { "13220000001", {u8"95����ƽ̨�׼�", DA13220000001, 4, 20781} }, // ��ľ
+           { "13050000178", {u8"SR25��Ӣ��ľ", DA13050000178, 3, 24462} }, // ��ľ
+           { "13050000182", {u8"Mini-14�Ƚ�ǹ��ϵͳ", DA13050000182, 3, 42107} }, // ��ľ
+           { "13050000183", {u8"M14�Ƚ�ǹ��ϵͳ", DA13050000183, 3, 134160} }, // ��ľ
+           { "13050000186", {u8"M249���커ľ", DA13050000186, 3, 18598} }, // ��ľ
+           { "13050000233", {u8"M14�ۺ���һ��ǹ��", DA13050000233, 3, 17692} }, // ��ľ
+           { "13050000234", {u8"M14����һ��ǹ��", DA13050000234, 3, 83440} }, // ��ľ
+           { "13050000249", {u8"svd�ۺ��ﻤľ", DA13050000249, 3, 15037} }, // ��ľ
+           { "13050000250", {u8"SVD���커ľ", DA13050000250, 3, 48921} }, // ��ľ
+           { "13050000280", {u8"UZI���ܻ�ľ", DA13050000280, 3, 29767} }, // ��ľ
+           { "13050000306", {u8"M700��ɫһ��ǹ��", DA13050000306, 3, 18997} }, // ��ľ
+           { "13050000307", {u8"M700�ȶ�һ��ǹ��", DA13050000307, 3, 20570} }, // ��ľ
+           { "13050000308", {u8"M700�Ƚ�ǹ��ϵͳ", DA13050000308, 3, 18263} }, // ��ľ
+           { "13050000328", {u8"AKS74U�����»�ľ", DA13050000328, 3, 5932} }, // ��ľ
+           { "13050000334", {u8"M700���滤ľ", DA13050000334, 3, 23150} }, // ��ľ
+           { "13050000338", {u8"M249���浼�커ľ", DA13050000338, 3, 61766} }, // ��ľ
+           { "13400000002", {u8"AKS74U�����ϻ�ľ", DA13400000002, 3, 27919} }, // ��ľ
+           { "13050000180", {u8"Mini-14�ۺ���ǹ��", DA13050000180, 2, 11968} }, // ��ľ
+           { "13050000181", {u8"Mini-14�ۺ���һ��ǹ��", DA13050000181, 2, 18846} }, // ��ľ
+           { "13050000188", {u8"M1014���커ľ", DA13050000188, 2, 12122} }, // ��ľ
+           { "13050000281", {u8"UZI���커ľ", DA13050000281, 2, 29242} }, // ��ľ
+           { "13050000285", {u8"Ұţ̼��ά��ľ", DA13050000285, 2, 24477} }, // ��ľ
+           { "13050000191", {u8"M870���커ľ", DA13050000191, 1, 1973} }, // ��ľ
 
-           // 枪管
-           { "13020000173", {u8"AR特勤一体消音组合", DA13020000173, 4, 84599} }, // 枪管
-           { "13020000355", {u8"AKM性能枪管组合", DA13020000355, 4, 39214} }, // 枪管
-           { "13020000362", {u8"K416特勤短枪管组合", DA13020000362, 4, 48479} }, // 枪管
-           { "13020000366", {u8"AUG晨零一体消音管", DA13020000366, 4, 36872} }, // 枪管
-           { "13020000378", {u8"ASh-12 歼灭高精长枪管", DA13020000378, 4, 75726} }, // 枪管
-           { "13020000379", {u8"ASh-12 CQB短枪管", DA13020000379, 4, 53862} }, // 枪管
-           { "13020000383", {u8"M7堤风超长枪管组合", DA13020000383, 4, 54679} }, // 枪管
-           { "13020000396", {u8"SR25新星超长枪管", DA13020000396, 4, 127524} }, // 枪管
-           { "13020000397", {u8"SR25追风长枪管", DA13020000397, 4, 78908} }, // 枪管
-           { "13020000398", {u8"SR25瞬息短枪管", DA13020000398, 4, 48544} }, // 枪管
-           { "13020000406", {u8"SKS截断标准枪管", DA13020000406, 4, 23973} }, // 枪管
-           { "13020000407", {u8"SKS瞬息超长枪管", DA13020000407, 4, 43616} }, // 枪管
-           { "13020000410", {u8"VSS海啸长枪管组合", DA13020000410, 4, 107873} }, // 枪管
-           { "13020000420", {u8"Vector堡垒重枪管组合", DA13020000420, 4, 47793} }, // 枪管
-           { "13020000421", {u8"Vector长剑超长枪管组合", DA13020000421, 4, 51245} }, // 枪管
-           { "13020000441", {u8"AWM天际线长枪管", DA13020000441, 4, 53844} }, // 枪管
-           { "13020000443", {u8"M700一体消音管", DA13020000443, 4, 85475} }, // 枪管
-           { "13020000449", {u8"S12K防御者短枪管组合", DA13020000449, 4, 37890} }, // 枪管
-           { "13020000451", {u8"S12K破阵长枪管组合", DA13020000451, 4, 40365} }, // 枪管
-           { "13020000474", {u8"MP5SD特勤一体消音枪管", DA13020000474, 4, 46608} }, // 枪管
-           { "13020000492", {u8"K416A8枪管组合", DA13020000492, 4, 50295} }, // 枪管
-           { "13020000493", {u8"K416A8长枪管组合", DA13020000493, 4, 57227} }, // 枪管
-           { "13020000498", {u8"MP7蜂刺长枪管组合", DA13020000498, 4, 23939} }, // 枪管
-           { "13020000500", {u8"MP7狼牙轻枪管", DA13020000500, 4, 50450} }, // 枪管
-           { "13020000512", {u8"G3平台神射枪管组合", DA13020000512, 4, 53456} }, // 枪管
-           { "13020000518", {u8"M7灵蜥短枪管", DA13020000518, 4, 24816} }, // 枪管
-           { "13020000520", {u8"M250侍卫短枪管", DA13020000520, 4, 50817} }, // 枪管
-           { "13020000524", {u8"M250钛金长枪管", DA13020000524, 4, 62000} }, // 枪管
-           { "13020000529", {u8"QJB201新式獠牙短枪管", DA13020000529, 4, 16885} }, // 枪管
-           { "13020000530", {u8"QJB201新式重锤战术枪管", DA13020000530, 4, 24226} }, // 枪管
-           { "13020000531", {u8"QCQ171新式狡兔短枪管", DA13020000531, 4, 27506} }, // 枪管
-           { "13020000532", {u8"QCQ171新式红缨战术枪管", DA13020000532, 4, 38227} }, // 枪管
-           { "13020000533", {u8"QCQ171新式渗透一体消音枪管", DA13020000533, 4, 37689} }, // 枪管
-           { "13020000541", {u8"K437断刃短枪管组合", DA13020000541, 4, 50877} }, // 枪管
-           { "13020000543", {u8"K437长矛手长枪管组合", DA13020000543, 4, 50903} }, // 枪管
-           { "13020000546", {u8"K437特攻一体消音枪管", DA13020000546, 4, 90485} }, // 枪管
-           { "13020000550", {u8"725双管霰弹枪鹰隼长枪管", DA13020000550, 4, 44600} }, // 枪管
-           { "13020000552", {u8"KC17长剑枪管", DA13020000552, 4, 74067} }, // 枪管
-           { "13020000553", {u8"KC17短刃枪管", DA13020000553, 4, 44284} }, // 枪管
-           { "13020000554", {u8"KC17影舞者消音", DA13020000554, 4, 63265} }, // 枪管
-           { "13020000230", {u8"SV98升华超长枪管", DA13020000230, 3, 90250} }, // 枪管
-           { "13020000231", {u8"SV98龙萤轻枪管", DA13020000231, 3, 95580} }, // 枪管
-           { "13020000239", {u8"M249犀牛长枪管", DA13020000239, 3, 62671} }, // 枪管
-           { "13020000291", {u8"SV98灵巧短枪管", DA13020000291, 3, 86482} }, // 枪管
-           { "13020000311", {u8"M249海湾短枪管", DA13020000311, 3, 78581} }, // 枪管
-           { "13020000320", {u8"SG552骑士重枪管", DA13020000320, 3, 32382} }, // 枪管
-           { "13020000349", {u8"AR加百列长枪管组合", DA13020000349, 3, 39698} }, // 枪管
-           { "13020000350", {u8"AR战壕标准枪管组合", DA13020000350, 3, 79261} }, // 枪管
-           { "13020000351", {u8"AR特攻短枪管组合", DA13020000351, 3, 71562} }, // 枪管
-           { "13020000356", {u8"AKM实用标准枪管组合", DA13020000356, 3, 17070} }, // 枪管
-           { "13020000357", {u8"AKM实用长枪管组合", DA13020000357, 3, 17560} }, // 枪管
-           { "13020000358", {u8"AKM超然长枪管组合", DA13020000358, 3, 39804} }, // 枪管
-           { "13020000360", {u8"K416精英重枪管组合", DA13020000360, 3, 32291} }, // 枪管
-           { "13020000364", {u8"AUG实用集成三倍镜枪管", DA13020000364, 3, 28469} }, // 枪管
-           { "13020000365", {u8"AUG尖兵标准枪管", DA13020000365, 3, 51119} }, // 枪管
-           { "13020000367", {u8"AUG精英脚架长枪管", DA13020000367, 3, 44397} }, // 枪管
-           { "13020000369", {u8"AK12前线长枪管", DA13020000369, 3, 40512} }, // 枪管
-           { "13020000370", {u8"AK12精英脚架长枪管", DA13020000370, 3, 37222} }, // 枪管
-           { "13020000373", {u8"QBZ95-1长弓枪管组合", DA13020000373, 3, 21856} }, // 枪管
-           { "13020000381", {u8"M7实用长枪管组合", DA13020000381, 3, 21791} }, // 枪管
-           { "13020000386", {u8"M14漫游标准枪管", DA13020000386, 3, 63809} }, // 枪管
-           { "13020000387", {u8"M14轻语短枪管", DA13020000387, 3, 44454} }, // 枪管
-           { "13020000388", {u8"M14洞察超长枪管", DA13020000388, 3, 132425} }, // 枪管
-           { "13020000390", {u8"SCARH海狸长枪管", DA13020000390, 3, 41719} }, // 枪管
-           { "13020000391", {u8"SCARH实用标准枪管", DA13020000391, 3, 17205} }, // 枪管
-           { "13020000392", {u8"SCARH零式短枪管", DA13020000392, 3, 35702} }, // 枪管
-           { "13020000394", {u8"G3守卫标准枪管组合", DA13020000394, 3, 31024} }, // 枪管
-           { "13020000402", {u8"svd实用长枪管", DA13020000402, 3, 15145} }, // 枪管
-           { "13020000403", {u8"SVD黑刺超长枪管", DA13020000403, 3, 40446} }, // 枪管
-           { "13020000414", {u8"PKM壕战短枪管", DA13020000414, 3, 80750} }, // 枪管
-           { "13020000416", {u8"PKM地平线重枪管", DA13020000416, 3, 89445} }, // 枪管
-           { "13020000419", {u8"Vector导轨枪管组合", DA13020000419, 3, 37743} }, // 枪管
-           { "13020000424", {u8"SMG长弩超长枪管", DA13020000424, 3, 86198} }, // 枪管
-           { "13020000425", {u8"SMG45竹鼠短枪管", DA13020000425, 3, 84371} }, // 枪管
-           { "13020000427", {u8"MP5性能枪管组合", DA13020000427, 3, 27250} }, // 枪管
-           { "13020000428", {u8"MP5战术枪管组合", DA13020000428, 3, 42558} }, // 枪管
-           { "13020000429", {u8"MP5隐蔽短枪管组合", DA13020000429, 3, 58790} }, // 枪管
-           { "13020000430", {u8"MP5斥候长枪管组合", DA13020000430, 3, 37547} }, // 枪管
-           { "13020000437", {u8"野牛伞兵短枪管", DA13020000437, 3, 37362} }, // 枪管
-           { "13020000438", {u8"野牛打击者标准枪管", DA13020000438, 3, 21362} }, // 枪管
-           { "13020000439", {u8"野牛刀锋超长枪管", DA13020000439, 3, 33468} }, // 枪管
-           { "13020000444", {u8"M700平流层长枪管", DA13020000444, 3, 99506} }, // 枪管
-           { "13020000453", {u8"M1014断点枪管", DA13020000453, 3, 34604} }, // 枪管
-           { "13020000472", {u8"P90重攻长枪管", DA13020000472, 3, 97899} }, // 枪管
-           { "13020000473", {u8"P90猎豹重枪管", DA13020000473, 3, 84216} }, // 枪管
-           { "13020000483", {u8"G3飓风短枪管组合", DA13020000483, 3, 23285} }, // 枪管
-           { "13020000486", {u8"G3加强长枪管组合", DA13020000486, 3, 24651} }, // 枪管
-           { "13020000487", {u8"R93轻盈短枪管", DA13020000487, 3, 55623} }, // 枪管
-           { "13020000488", {u8"R93裂变长枪管", DA13020000488, 3, 61135} }, // 枪管
-           { "13020000489", {u8"Mini-14增强枪管", DA13020000489, 3, 29024} }, // 枪管
-           { "13020000490", {u8"AKM海狸枪管组合", DA13020000490, 3, 39899} }, // 枪管
-           { "13020000491", {u8"AKM海狸长枪管组合", DA13020000491, 3, 28230} }, // 枪管
-           { "13020000499", {u8"MP7增强枪管组合", DA13020000499, 3, 30452} }, // 枪管
-           { "13020000506", {u8"勇士战术枪管", DA13020000506, 3, 46791} }, // 枪管
-           { "13020000507", {u8"勇士海狸枪管", DA13020000507, 3, 25623} }, // 枪管
-           { "13020000513", {u8"新式雪豹短枪管", DA13020000513, 3, 28683} }, // 枪管
-           { "13020000514", {u8"新式蛟龙战术长枪管", DA13020000514, 3, 29125} }, // 枪管
-           { "13020000515", {u8"M700猎食军规枪管", DA13020000515, 3, 97745} }, // 枪管
-           { "13020000522", {u8"SR-3M铸钢战术枪管", DA13020000522, 3, 69468} }, // 枪管
-           { "13020000523", {u8"SMG45裂变长枪管", DA13020000523, 3, 65812} }, // 枪管
-           { "13020000539", {u8"725双管霰弹枪拦截者截短枪管", DA13020000539, 3, 31490} }, // 枪管
-           { "13020000167", {u8".357口径左轮长枪管", DA13020000167, 2, 3859} }, // 枪管
-           { "13020000347", {u8"AR碳纤维枪管组合", DA13020000347, 2, 15369} }, // 枪管
-           { "13020000348", {u8"AR标准枪管组合", DA13020000348, 2, 8258} }, // 枪管
-           { "13020000372", {u8"QBZ95-1实用短枪管", DA13020000372, 2, 10871} }, // 枪管
-           { "13020000423", {u8"smg45实用重枪管", DA13020000423, 2, 22202} }, // 枪管
-           { "13020000432", {u8"UZI竞赛性能长枪管", DA13020000432, 2, 28054} }, // 枪管
-           { "13020000433", {u8"UZI突击标准枪管", DA13020000433, 2, 30095} }, // 枪管
-           { "13020000434", {u8"UZI军需长枪管", DA13020000434, 2, 28863} }, // 枪管
-           { "13020000448", {u8"S12K实用短枪管组合", DA13020000448, 2, 24905} }, // 枪管
-           { "13020000450", {u8"S12K实用长枪管组合", DA13020000450, 2, 24200} }, // 枪管
-           { "13020000456", {u8"G18冲击长枪管", DA13020000456, 2, 26665} }, // 枪管
-           { "13020000458", {u8"左轮实用短管", DA13020000458, 2, 3432} }, // 枪管
-           { "13020000459", {u8"左轮实用长管", DA13020000459, 2, 3439} }, // 枪管
-           { "13020000461", {u8"沙鹰膛线长枪管", DA13020000461, 2, 9170} }, // 枪管
-           { "13020000462", {u8"沙鹰竞技枪管", DA13020000462, 2, 9023} }, // 枪管
-           { "13020000464", {u8"93R实用长枪管", DA13020000464, 2, 3826} }, // 枪管
-           { "13020000465", {u8"93R实用重枪管", DA13020000465, 2, 3831} }, // 枪管
-           { "13020000466", {u8"93R实用轻枪管", DA13020000466, 2, 3815} }, // 枪管
-           { "13020000467", {u8"93R远射超长枪管", DA13020000467, 2, 8072} }, // 枪管
-           { "13020000476", {u8"G17轻量化枪管", DA13020000476, 2, 5683} }, // 枪管
-           { "13020000477", {u8"G17战术重枪管", DA13020000477, 2, 6698} }, // 枪管
-           { "13020000484", {u8".357左轮逐风者枪管", DA13020000484, 2, 16617} }, // 枪管
-           { "13020000485", {u8".357左轮逐风者长枪管", DA13020000485, 2, 17652} }, // 枪管
-           { "13020000494", {u8"M870扩容枪管", DA13020000494, 2, 4102} }, // 枪管
-           { "13020000505", {u8"QBZ95战术枪管", DA13020000505, 2, 11298} }, // 枪管
-           { "13020000508", {u8"93R战术枪管", DA13020000508, 2, 8339} }, // 枪管
-           { "13020000519", {u8"M1911夜鹰战术枪管", DA13020000519, 2, 8752} }, // 枪管
-           { "13020000528", {u8"QSZ92G响尾蛇战术枪管", DA13020000528, 1, 5257} }, // 枪管
+           // ǹ��
+           { "13020000173", {u8"AR����һ���������", DA13020000173, 4, 84599} }, // ǹ��
+           { "13020000355", {u8"AKM����ǹ�����", DA13020000355, 4, 39214} }, // ǹ��
+           { "13020000362", {u8"K416���ڶ�ǹ�����", DA13020000362, 4, 48479} }, // ǹ��
+           { "13020000366", {u8"AUG����һ��������", DA13020000366, 4, 36872} }, // ǹ��
+           { "13020000378", {u8"ASh-12 ����߾���ǹ��", DA13020000378, 4, 75726} }, // ǹ��
+           { "13020000379", {u8"ASh-12 CQB��ǹ��", DA13020000379, 4, 53862} }, // ǹ��
+           { "13020000383", {u8"M7�̷糬��ǹ�����", DA13020000383, 4, 54679} }, // ǹ��
+           { "13020000396", {u8"SR25���ǳ���ǹ��", DA13020000396, 4, 127524} }, // ǹ��
+           { "13020000397", {u8"SR25׷�糤ǹ��", DA13020000397, 4, 78908} }, // ǹ��
+           { "13020000398", {u8"SR25˲Ϣ��ǹ��", DA13020000398, 4, 48544} }, // ǹ��
+           { "13020000406", {u8"SKS�ضϱ�׼ǹ��", DA13020000406, 4, 23973} }, // ǹ��
+           { "13020000407", {u8"SKS˲Ϣ����ǹ��", DA13020000407, 4, 43616} }, // ǹ��
+           { "13020000410", {u8"VSS��Х��ǹ�����", DA13020000410, 4, 107873} }, // ǹ��
+           { "13020000420", {u8"Vector������ǹ�����", DA13020000420, 4, 47793} }, // ǹ��
+           { "13020000421", {u8"Vector��������ǹ�����", DA13020000421, 4, 51245} }, // ǹ��
+           { "13020000441", {u8"AWM����߳�ǹ��", DA13020000441, 4, 53844} }, // ǹ��
+           { "13020000443", {u8"M700һ��������", DA13020000443, 4, 85475} }, // ǹ��
+           { "13020000449", {u8"S12K�����߶�ǹ�����", DA13020000449, 4, 37890} }, // ǹ��
+           { "13020000451", {u8"S12K����ǹ�����", DA13020000451, 4, 40365} }, // ǹ��
+           { "13020000474", {u8"MP5SD����һ������ǹ��", DA13020000474, 4, 46608} }, // ǹ��
+           { "13020000492", {u8"K416A8ǹ�����", DA13020000492, 4, 50295} }, // ǹ��
+           { "13020000493", {u8"K416A8��ǹ�����", DA13020000493, 4, 57227} }, // ǹ��
+           { "13020000498", {u8"MP7��̳�ǹ�����", DA13020000498, 4, 23939} }, // ǹ��
+           { "13020000500", {u8"MP7������ǹ��", DA13020000500, 4, 50450} }, // ǹ��
+           { "13020000512", {u8"G3ƽ̨����ǹ�����", DA13020000512, 4, 53456} }, // ǹ��
+           { "13020000518", {u8"M7�����ǹ��", DA13020000518, 4, 24816} }, // ǹ��
+           { "13020000520", {u8"M250������ǹ��", DA13020000520, 4, 50817} }, // ǹ��
+           { "13020000524", {u8"M250�ѽ�ǹ��", DA13020000524, 4, 62000} }, // ǹ��
+           { "13020000529", {u8"QJB201��ʽ�����ǹ��", DA13020000529, 4, 16885} }, // ǹ��
+           { "13020000530", {u8"QJB201��ʽ�ش�ս��ǹ��", DA13020000530, 4, 24226} }, // ǹ��
+           { "13020000531", {u8"QCQ171��ʽ���ö�ǹ��", DA13020000531, 4, 27506} }, // ǹ��
+           { "13020000532", {u8"QCQ171��ʽ��ӧս��ǹ��", DA13020000532, 4, 38227} }, // ǹ��
+           { "13020000533", {u8"QCQ171��ʽ��͸һ������ǹ��", DA13020000533, 4, 37689} }, // ǹ��
+           { "13020000541", {u8"K437���ж�ǹ�����", DA13020000541, 4, 50877} }, // ǹ��
+           { "13020000543", {u8"K437��ì�ֳ�ǹ�����", DA13020000543, 4, 50903} }, // ǹ��
+           { "13020000546", {u8"K437�ع�һ������ǹ��", DA13020000546, 4, 90485} }, // ǹ��
+           { "13020000550", {u8"725˫������ǹӥ����ǹ��", DA13020000550, 4, 44600} }, // ǹ��
+           { "13020000552", {u8"KC17����ǹ��", DA13020000552, 4, 74067} }, // ǹ��
+           { "13020000553", {u8"KC17����ǹ��", DA13020000553, 4, 44284} }, // ǹ��
+           { "13020000554", {u8"KC17Ӱ��������", DA13020000554, 4, 63265} }, // ǹ��
+           { "13020000230", {u8"SV98��������ǹ��", DA13020000230, 3, 90250} }, // ǹ��
+           { "13020000231", {u8"SV98��ө��ǹ��", DA13020000231, 3, 95580} }, // ǹ��
+           { "13020000239", {u8"M249Ϭţ��ǹ��", DA13020000239, 3, 62671} }, // ǹ��
+           { "13020000291", {u8"SV98���ɶ�ǹ��", DA13020000291, 3, 86482} }, // ǹ��
+           { "13020000311", {u8"M249�����ǹ��", DA13020000311, 3, 78581} }, // ǹ��
+           { "13020000320", {u8"SG552��ʿ��ǹ��", DA13020000320, 3, 32382} }, // ǹ��
+           { "13020000349", {u8"AR�Ӱ��г�ǹ�����", DA13020000349, 3, 39698} }, // ǹ��
+           { "13020000350", {u8"ARս����׼ǹ�����", DA13020000350, 3, 79261} }, // ǹ��
+           { "13020000351", {u8"AR�ع���ǹ�����", DA13020000351, 3, 71562} }, // ǹ��
+           { "13020000356", {u8"AKMʵ�ñ�׼ǹ�����", DA13020000356, 3, 17070} }, // ǹ��
+           { "13020000357", {u8"AKMʵ�ó�ǹ�����", DA13020000357, 3, 17560} }, // ǹ��
+           { "13020000358", {u8"AKM��Ȼ��ǹ�����", DA13020000358, 3, 39804} }, // ǹ��
+           { "13020000360", {u8"K416��Ӣ��ǹ�����", DA13020000360, 3, 32291} }, // ǹ��
+           { "13020000364", {u8"AUGʵ�ü���������ǹ��", DA13020000364, 3, 28469} }, // ǹ��
+           { "13020000365", {u8"AUG�����׼ǹ��", DA13020000365, 3, 51119} }, // ǹ��
+           { "13020000367", {u8"AUG��Ӣ�żܳ�ǹ��", DA13020000367, 3, 44397} }, // ǹ��
+           { "13020000369", {u8"AK12ǰ�߳�ǹ��", DA13020000369, 3, 40512} }, // ǹ��
+           { "13020000370", {u8"AK12��Ӣ�żܳ�ǹ��", DA13020000370, 3, 37222} }, // ǹ��
+           { "13020000373", {u8"QBZ95-1����ǹ�����", DA13020000373, 3, 21856} }, // ǹ��
+           { "13020000381", {u8"M7ʵ�ó�ǹ�����", DA13020000381, 3, 21791} }, // ǹ��
+           { "13020000386", {u8"M14���α�׼ǹ��", DA13020000386, 3, 63809} }, // ǹ��
+           { "13020000387", {u8"M14�����ǹ��", DA13020000387, 3, 44454} }, // ǹ��
+           { "13020000388", {u8"M14���쳬��ǹ��", DA13020000388, 3, 132425} }, // ǹ��
+           { "13020000390", {u8"SCARH���곤ǹ��", DA13020000390, 3, 41719} }, // ǹ��
+           { "13020000391", {u8"SCARHʵ�ñ�׼ǹ��", DA13020000391, 3, 17205} }, // ǹ��
+           { "13020000392", {u8"SCARH��ʽ��ǹ��", DA13020000392, 3, 35702} }, // ǹ��
+           { "13020000394", {u8"G3������׼ǹ�����", DA13020000394, 3, 31024} }, // ǹ��
+           { "13020000402", {u8"svdʵ�ó�ǹ��", DA13020000402, 3, 15145} }, // ǹ��
+           { "13020000403", {u8"SVD�ڴ̳���ǹ��", DA13020000403, 3, 40446} }, // ǹ��
+           { "13020000414", {u8"PKM��ս��ǹ��", DA13020000414, 3, 80750} }, // ǹ��
+           { "13020000416", {u8"PKM��ƽ����ǹ��", DA13020000416, 3, 89445} }, // ǹ��
+           { "13020000419", {u8"Vector����ǹ�����", DA13020000419, 3, 37743} }, // ǹ��
+           { "13020000424", {u8"SMG���󳬳�ǹ��", DA13020000424, 3, 86198} }, // ǹ��
+           { "13020000425", {u8"SMG45�����ǹ��", DA13020000425, 3, 84371} }, // ǹ��
+           { "13020000427", {u8"MP5����ǹ�����", DA13020000427, 3, 27250} }, // ǹ��
+           { "13020000428", {u8"MP5ս��ǹ�����", DA13020000428, 3, 42558} }, // ǹ��
+           { "13020000429", {u8"MP5���ζ�ǹ�����", DA13020000429, 3, 58790} }, // ǹ��
+           { "13020000430", {u8"MP5���ǹ�����", DA13020000430, 3, 37547} }, // ǹ��
+           { "13020000437", {u8"Ұţɡ����ǹ��", DA13020000437, 3, 37362} }, // ǹ��
+           { "13020000438", {u8"Ұţ����߱�׼ǹ��", DA13020000438, 3, 21362} }, // ǹ��
+           { "13020000439", {u8"Ұţ���泬��ǹ��", DA13020000439, 3, 33468} }, // ǹ��
+           { "13020000444", {u8"M700ƽ���㳤ǹ��", DA13020000444, 3, 99506} }, // ǹ��
+           { "13020000453", {u8"M1014�ϵ�ǹ��", DA13020000453, 3, 34604} }, // ǹ��
+           { "13020000472", {u8"P90�ع���ǹ��", DA13020000472, 3, 97899} }, // ǹ��
+           { "13020000473", {u8"P90�Ա���ǹ��", DA13020000473, 3, 84216} }, // ǹ��
+           { "13020000483", {u8"G3쫷��ǹ�����", DA13020000483, 3, 23285} }, // ǹ��
+           { "13020000486", {u8"G3��ǿ��ǹ�����", DA13020000486, 3, 24651} }, // ǹ��
+           { "13020000487", {u8"R93��ӯ��ǹ��", DA13020000487, 3, 55623} }, // ǹ��
+           { "13020000488", {u8"R93�ѱ䳤ǹ��", DA13020000488, 3, 61135} }, // ǹ��
+           { "13020000489", {u8"Mini-14��ǿǹ��", DA13020000489, 3, 29024} }, // ǹ��
+           { "13020000490", {u8"AKM����ǹ�����", DA13020000490, 3, 39899} }, // ǹ��
+           { "13020000491", {u8"AKM���곤ǹ�����", DA13020000491, 3, 28230} }, // ǹ��
+           { "13020000499", {u8"MP7��ǿǹ�����", DA13020000499, 3, 30452} }, // ǹ��
+           { "13020000506", {u8"��ʿս��ǹ��", DA13020000506, 3, 46791} }, // ǹ��
+           { "13020000507", {u8"��ʿ����ǹ��", DA13020000507, 3, 25623} }, // ǹ��
+           { "13020000513", {u8"��ʽѩ����ǹ��", DA13020000513, 3, 28683} }, // ǹ��
+           { "13020000514", {u8"��ʽ����ս����ǹ��", DA13020000514, 3, 29125} }, // ǹ��
+           { "13020000515", {u8"M700��ʳ����ǹ��", DA13020000515, 3, 97745} }, // ǹ��
+           { "13020000522", {u8"SR-3M����ս��ǹ��", DA13020000522, 3, 69468} }, // ǹ��
+           { "13020000523", {u8"SMG45�ѱ䳤ǹ��", DA13020000523, 3, 65812} }, // ǹ��
+           { "13020000539", {u8"725˫������ǹ�����߽ض�ǹ��", DA13020000539, 3, 31490} }, // ǹ��
+           { "13020000167", {u8".357�ھ����ֳ�ǹ��", DA13020000167, 2, 3859} }, // ǹ��
+           { "13020000347", {u8"AR̼��άǹ�����", DA13020000347, 2, 15369} }, // ǹ��
+           { "13020000348", {u8"AR��׼ǹ�����", DA13020000348, 2, 8258} }, // ǹ��
+           { "13020000372", {u8"QBZ95-1ʵ�ö�ǹ��", DA13020000372, 2, 10871} }, // ǹ��
+           { "13020000423", {u8"smg45ʵ����ǹ��", DA13020000423, 2, 22202} }, // ǹ��
+           { "13020000432", {u8"UZI�������ܳ�ǹ��", DA13020000432, 2, 28054} }, // ǹ��
+           { "13020000433", {u8"UZIͻ����׼ǹ��", DA13020000433, 2, 30095} }, // ǹ��
+           { "13020000434", {u8"UZI���賤ǹ��", DA13020000434, 2, 28863} }, // ǹ��
+           { "13020000448", {u8"S12Kʵ�ö�ǹ�����", DA13020000448, 2, 24905} }, // ǹ��
+           { "13020000450", {u8"S12Kʵ�ó�ǹ�����", DA13020000450, 2, 24200} }, // ǹ��
+           { "13020000456", {u8"G18�����ǹ��", DA13020000456, 2, 26665} }, // ǹ��
+           { "13020000458", {u8"����ʵ�ö̹�", DA13020000458, 2, 3432} }, // ǹ��
+           { "13020000459", {u8"����ʵ�ó���", DA13020000459, 2, 3439} }, // ǹ��
+           { "13020000461", {u8"ɳӥ���߳�ǹ��", DA13020000461, 2, 9170} }, // ǹ��
+           { "13020000462", {u8"ɳӥ����ǹ��", DA13020000462, 2, 9023} }, // ǹ��
+           { "13020000464", {u8"93Rʵ�ó�ǹ��", DA13020000464, 2, 3826} }, // ǹ��
+           { "13020000465", {u8"93Rʵ����ǹ��", DA13020000465, 2, 3831} }, // ǹ��
+           { "13020000466", {u8"93Rʵ����ǹ��", DA13020000466, 2, 3815} }, // ǹ��
+           { "13020000467", {u8"93RԶ�䳬��ǹ��", DA13020000467, 2, 8072} }, // ǹ��
+           { "13020000476", {u8"G17������ǹ��", DA13020000476, 2, 5683} }, // ǹ��
+           { "13020000477", {u8"G17ս����ǹ��", DA13020000477, 2, 6698} }, // ǹ��
+           { "13020000484", {u8".357���������ǹ��", DA13020000484, 2, 16617} }, // ǹ��
+           { "13020000485", {u8".357��������߳�ǹ��", DA13020000485, 2, 17652} }, // ǹ��
+           { "13020000494", {u8"M870����ǹ��", DA13020000494, 2, 4102} }, // ǹ��
+           { "13020000505", {u8"QBZ95ս��ǹ��", DA13020000505, 2, 11298} }, // ǹ��
+           { "13020000508", {u8"93Rս��ǹ��", DA13020000508, 2, 8339} }, // ǹ��
+           { "13020000519", {u8"M1911ҹӥս��ǹ��", DA13020000519, 2, 8752} }, // ǹ��
+           { "13020000528", {u8"QSZ92G��β��ս��ǹ��", DA13020000528, 1, 5257} }, // ǹ��
 
-           // 枪口
-           { "13130000159", {u8"炽火抑制器", DA13130000159, 4, 37369} }, // 枪口
-           { "13130000160", {u8"钛金竞赛制退器", DA13130000160, 4, 63334} }, // 枪口
-           { "13130000164", {u8"轻语战术消音器", DA13130000164, 4, 74122} }, // 枪口
-           { "13130000165", {u8"海神消焰器", DA13130000165, 4, 59080} }, // 枪口
-           { "13130000166", {u8"泰坦补偿器", DA13130000166, 4, 52992} }, // 枪口
-           { "13130000167", {u8"堡垒水平补偿器", DA13130000167, 4, 33439} }, // 枪口
-           { "13130000168", {u8"沙暴垂直补偿器", DA13130000168, 4, 76862} }, // 枪口
-           { "13130000169", {u8"死寂消音器", DA13130000169, 4, 74203} }, // 枪口
-           { "13130000172", {u8"冲锋枪回声消音器", DA13130000172, 4, 52902} }, // 枪口
-           { "13130000173", {u8"PBS俄式消音器", DA13130000173, 4, 27415} }, // 枪口
-           { "13130000176", {u8"AK勇火消音器", DA13130000176, 4, 29198} }, // 枪口
-           { "13130000177", {u8"俄系冲锋枪精密消音器", DA13130000177, 4, 30563} }, // 枪口
-           { "13130000180", {u8"漩涡消焰器", DA13130000180, 4, 14215} }, // 枪口
-           { "13130000181", {u8"共鸣狙击枪消音器", DA13130000181, 4, 115097} }, // 枪口
-           { "13130000182", {u8"余烬消音器", DA13130000182, 4, 48841} }, // 枪口
-           { "13130000183", {u8"泰坦消音器", DA13130000183, 4, 75826} }, // 枪口
-           { "13130000186", {u8"霰弹枪精密消音器", DA13130000186, 4, 12870} }, // 枪口
-           { "13130000187", {u8"霰弹枪囚笼补偿器", DA13130000187, 4, 14868} }, // 枪口
-           { "13130000188", {u8"霰弹枪巨炮制退器", DA13130000188, 4, 21432} }, // 枪口
-           { "13130000189", {u8"霰弹枪涡流收束器", DA13130000189, 4, 53935} }, // 枪口
-           { "13130000190", {u8"霰弹枪回声消音器", DA13130000190, 4, 23364} }, // 枪口
-           { "13130000196", {u8"M7实用消音器", DA13130000196, 4, 39470} }, // 枪口
-           { "13130000202", {u8"DTK制退器", DA13130000202, 4, 33371} }, // 枪口
-           { "13130000208", {u8"先进多口径消音器", DA13130000208, 4, 70485} }, // 枪口
-           { "13130000209", {u8"薪火螺旋消焰器", DA13130000209, 4, 49608} }, // 枪口
-           { "13130000211", {u8"SR-3M隐击消音器", DA13130000211, 4, 39157} }, // 枪口
-           { "13130000216", {u8"725双管霰弹枪牛仔消音器", DA13130000216, 4, 35006} }, // 枪口
-           { "13130000157", {u8"实用消音器", DA13130000157, 3, 17358} }, // 枪口
-           { "13130000158", {u8"钢制膛口制退器", DA13130000158, 3, 16547} }, // 枪口
-           { "13130000175", {u8"AK实用补偿器", DA13130000175, 3, 11977} }, // 枪口
-           { "13130000201", {u8"OPS消音器", DA13130000201, 3, 18208} }, // 枪口
-           { "13130000155", {u8"实用消焰器", DA13130000155, 2, 3416} }, // 枪口
-           { "13130000174", {u8"喇叭口消焰器", DA13130000174, 2, 5172} }, // 枪口
-           { "13130000178", {u8"鸟笼消焰器", DA13130000178, 2, 5109} }, // 枪口
-           { "13130000184", {u8"实用霰弹收束器", DA13130000184, 2, 1361} }, // 枪口
-           { "13130000192", {u8"实用手枪消焰器", DA13130000192, 2, 4288} }, // 枪口
-           { "13130000193", {u8"精英手枪制退器", DA13130000193, 2, 12578} }, // 枪口
-           { "13130000195", {u8"净化手枪消音器", DA13130000195, 2, 9076} }, // 枪口
+           // ǹ��
+           { "13130000159", {u8"���������", DA13130000159, 4, 37369} }, // ǹ��
+           { "13130000160", {u8"�ѽ���������", DA13130000160, 4, 63334} }, // ǹ��
+           { "13130000164", {u8"����ս��������", DA13130000164, 4, 74122} }, // ǹ��
+           { "13130000165", {u8"����������", DA13130000165, 4, 59080} }, // ǹ��
+           { "13130000166", {u8"̩̹������", DA13130000166, 4, 52992} }, // ǹ��
+           { "13130000167", {u8"����ˮƽ������", DA13130000167, 4, 33439} }, // ǹ��
+           { "13130000168", {u8"ɳ����ֱ������", DA13130000168, 4, 76862} }, // ǹ��
+           { "13130000169", {u8"����������", DA13130000169, 4, 74203} }, // ǹ��
+           { "13130000172", {u8"���ǹ����������", DA13130000172, 4, 52902} }, // ǹ��
+           { "13130000173", {u8"PBS��ʽ������", DA13130000173, 4, 27415} }, // ǹ��
+           { "13130000176", {u8"AK�»�������", DA13130000176, 4, 29198} }, // ǹ��
+           { "13130000177", {u8"��ϵ���ǹ����������", DA13130000177, 4, 30563} }, // ǹ��
+           { "13130000180", {u8"����������", DA13130000180, 4, 14215} }, // ǹ��
+           { "13130000181", {u8"�����ѻ�ǹ������", DA13130000181, 4, 115097} }, // ǹ��
+           { "13130000182", {u8"���������", DA13130000182, 4, 48841} }, // ǹ��
+           { "13130000183", {u8"̩̹������", DA13130000183, 4, 75826} }, // ǹ��
+           { "13130000186", {u8"����ǹ����������", DA13130000186, 4, 12870} }, // ǹ��
+           { "13130000187", {u8"����ǹ����������", DA13130000187, 4, 14868} }, // ǹ��
+           { "13130000188", {u8"����ǹ����������", DA13130000188, 4, 21432} }, // ǹ��
+           { "13130000189", {u8"����ǹ����������", DA13130000189, 4, 53935} }, // ǹ��
+           { "13130000190", {u8"����ǹ����������", DA13130000190, 4, 23364} }, // ǹ��
+           { "13130000196", {u8"M7ʵ��������", DA13130000196, 4, 39470} }, // ǹ��
+           { "13130000202", {u8"DTK������", DA13130000202, 4, 33371} }, // ǹ��
+           { "13130000208", {u8"�Ƚ���ھ�������", DA13130000208, 4, 70485} }, // ǹ��
+           { "13130000209", {u8"н������������", DA13130000209, 4, 49608} }, // ǹ��
+           { "13130000211", {u8"SR-3M����������", DA13130000211, 4, 39157} }, // ǹ��
+           { "13130000216", {u8"725˫������ǹţ��������", DA13130000216, 4, 35006} }, // ǹ��
+           { "13130000157", {u8"ʵ��������", DA13130000157, 3, 17358} }, // ǹ��
+           { "13130000158", {u8"�����ſ�������", DA13130000158, 3, 16547} }, // ǹ��
+           { "13130000175", {u8"AKʵ�ò�����", DA13130000175, 3, 11977} }, // ǹ��
+           { "13130000201", {u8"OPS������", DA13130000201, 3, 18208} }, // ǹ��
+           { "13130000155", {u8"ʵ��������", DA13130000155, 2, 3416} }, // ǹ��
+           { "13130000174", {u8"���ȿ�������", DA13130000174, 2, 5172} }, // ǹ��
+           { "13130000178", {u8"����������", DA13130000178, 2, 5109} }, // ǹ��
+           { "13130000184", {u8"ʵ������������", DA13130000184, 2, 1361} }, // ǹ��
+           { "13130000192", {u8"ʵ����ǹ������", DA13130000192, 2, 4288} }, // ǹ��
+           { "13130000193", {u8"��Ӣ��ǹ������", DA13130000193, 2, 12578} }, // ǹ��
+           { "13130000195", {u8"������ǹ������", DA13130000195, 2, 9076} }, // ǹ��
 
-           // 枪托
-           { "13030000115", {u8"禁区一体枪托", DA13030000115, 4, 34758} }, // 枪托
-           { "13030000124", {u8"svd聚合物一体枪托", DA13030000124, 4, 31586} }, // 枪托
-           { "13030000125", {u8"VSS精英一体枪托", DA13030000125, 4, 113824} }, // 枪托
-           { "13030000178", {u8"共振二代一体枪托", DA13030000178, 4, 80910} }, // 枪托
-           { "13040000007", {u8"影袭导轨枪托", DA13040000007, 4, 70674} }, // 枪托
-           { "13040000110", {u8"UR特种战术枪托", DA13040000110, 4, 56850} }, // 枪托
-           { "13040000111", {u8"416-C伸缩枪托", DA13040000111, 4, 37727} }, // 枪托
-           { "13040000118", {u8"PT1特种枪托", DA13040000118, 4, 43202} }, // 枪托
-           { "13040000121", {u8"ASh-12骨架枪托", DA13040000121, 4, 103211} }, // 枪托
-           { "13040000122", {u8"ASh-12狙击枪托", DA13040000122, 4, 111440} }, // 枪托
-           { "13040000123", {u8"Vector共振一体式枪托", DA13040000123, 4, 48164} }, // 枪托
-           { "13040000137", {u8"M249精英骨架枪托", DA13040000137, 4, 16753} }, // 枪托
-           { "13040000181", {u8"PT3死士枪托", DA13040000181, 4, 49369} }, // 枪托
-           { "13040000183", {u8"MRGS镂空枪托", DA13040000183, 4, 68580} }, // 枪托
-           { "13040000184", {u8"影袭托芯枪托", DA13040000184, 4, 74130} }, // 枪托
-           { "13040000201", {u8"725双管霰弹枪州长短枪托", DA13040000201, 4, 18520} }, // 枪托
-           { "13040000202", {u8"725双管霰弹枪守望者枪托", DA13040000202, 4, 17741} }, // 枪托
-           { "13040000219", {u8"KC17先进战斗枪托", DA13040000219, 4, 51514} }, // 枪托
-           { "13240000002", {u8"P90枪托垫", DA13240000002, 4, 55239} }, // 枪托
-           { "13290000002", {u8"M700托腮板", DA13290000002, 4, 12501} }, // 枪托
-           { "13040000006", {u8"闪电导轨枪托", DA13040000006, 3, 38794} }, // 枪托
-           { "13040000100", {u8"G3枪托", DA13040000100, 3, 15076} }, // 枪托
-           { "13040000107", {u8"枢机稳固枪托", DA13040000107, 3, 39479} }, // 枪托
-           { "13040000108", {u8"侵掠核心枪托", DA13040000108, 3, 37855} }, // 枪托
-           { "13040000109", {u8"精英轻型枪托", DA13040000109, 3, 23078} }, // 枪托
-           { "13040000112", {u8"416轻型枪托", DA13040000112, 3, 38335} }, // 枪托
-           { "13040000113", {u8"416稳固枪托", DA13040000113, 3, 40071} }, // 枪托
-           { "13040000132", {u8"1014伸缩托（展开）", DA13040000132, 3, 88985} }, // 枪托
-           { "13040000133", {u8"1014伸缩托（折叠）", DA13040000133, 3, 54623} }, // 枪托
-           { "13040000134", {u8"1014固定枪托", DA13040000134, 3, 24944} }, // 枪托
-           { "13040000135", {u8"S12K撞火枪托", DA13040000135, 3, 50106} }, // 枪托
-           { "13040000139", {u8"PKM泽宁特枪托", DA13040000139, 3, 54393} }, // 枪托
-           { "13040000167", {u8"枢机先进战斗枪托", DA13040000167, 3, 41042} }, // 枪托
-           { "13040000173", {u8"Vector枪托尾盖", DA13040000173, 3, 7536} }, // 枪托
-           { "13040000176", {u8"M14EBR枪托", DA13040000176, 3, 71061} }, // 枪托
-           { "13040000182", {u8"AK19枪托", DA13040000182, 3, 27069} }, // 枪托
-           { "13040000185", {u8"骨架狙击枪托", DA13040000185, 3, 44848} }, // 枪托
-           { "13040000194", {u8"AS Val枪托尾盖", DA13040000194, 3, 7570} }, // 枪托
-           { "13040000196", {u8"MP7枪托尾盖", DA13040000196, 3, 7561} }, // 枪托
-           { "13240000005", {u8"AUG枪托垫", DA13240000005, 3, 54705} }, // 枪托
-           { "13290000001", {u8"通用托腮板", DA13290000001, 3, 13991} }, // 枪托
-           { "13290000003", {u8"QBZ托腮板", DA13290000003, 3, 26255} }, // 枪托
-           { "13040000009", {u8"核心导轨枪托", DA13040000009, 2, 15958} }, // 枪托
-           { "13040000091", {u8"SG552枪托尾盖", DA13040000091, 2, 3553} }, // 枪托
-           { "13040000092", {u8"SMG45枪托尾盖", DA13040000092, 2, 3490} }, // 枪托
-           { "13040000104", {u8"实用稳定枪托", DA13040000104, 2, 3426} }, // 枪托
-           { "13040000105", {u8"实用战术枪托", DA13040000105, 2, 15645} }, // 枪托
-           { "13040000106", {u8"实用轻型枪托", DA13040000106, 2, 3426} }, // 枪托
-           { "13040000114", {u8"M16A4稳定枪托", DA13040000114, 2, 14178} }, // 枪托
-           { "13040000116", {u8"AK聚合物枪托", DA13040000116, 2, 3425} }, // 枪托
-           { "13040000117", {u8"AK折叠枪托", DA13040000117, 2, 15726} }, // 枪托
-           { "13040000119", {u8"AK骨架枪托", DA13040000119, 2, 3448} }, // 枪托
-           { "13040000127", {u8"MP5尾盖", DA13040000127, 2, 3490} }, // 枪托
-           { "13040000128", {u8"G3伸缩枪托", DA13040000128, 2, 3449} }, // 枪托
-           { "13040000129", {u8"MP5K折叠枪托", DA13040000129, 2, 15805} }, // 枪托
-           { "13040000130", {u8"UZI枪托", DA13040000130, 2, 5150} }, // 枪托
-           { "13040000138", {u8"M249尾盖", DA13040000138, 2, 5498} }, // 枪托
-           { "13040000172", {u8"AK枪托尾盖", DA13040000172, 2, 1714} }, // 枪托
-           { "13040000178", {u8".357左轮逐风者枪托", DA13040000178, 2, 7203} }, // 枪托
-           { "13040000179", {u8"M4缓冲托芯", DA13040000179, 2, 5431} }, // 枪托
-           { "13040000189", {u8"G3稳定枪托", DA13040000189, 2, 15762} }, // 枪托
-           { "13040000190", {u8"MP5伸缩枪托", DA13040000190, 2, 20303} }, // 枪托
-           { "13040000193", {u8"SCAR-H枪托尾盖", DA13040000193, 2, 5482} }, // 枪托
-           { "13040000195", {u8"SR-3M枪托尾盖", DA13040000195, 2, 5416} }, // 枪托
-           { "13040000197", {u8"UZI枪托尾盖", DA13040000197, 2, 1704} }, // 枪托
-           { "13040000198", {u8"PKM枪托尾盖", DA13040000198, 2, 5468} }, // 枪托
-           { "13240000006", {u8"AK枪托缓冲垫", DA13240000006, 2, 2194} }, // 枪托
+           // ǹ��
+           { "13030000115", {u8"����һ��ǹ��", DA13030000115, 4, 34758} }, // ǹ��
+           { "13030000124", {u8"svd�ۺ���һ��ǹ��", DA13030000124, 4, 31586} }, // ǹ��
+           { "13030000125", {u8"VSS��Ӣһ��ǹ��", DA13030000125, 4, 113824} }, // ǹ��
+           { "13030000178", {u8"�������һ��ǹ��", DA13030000178, 4, 80910} }, // ǹ��
+           { "13040000007", {u8"ӰϮ����ǹ��", DA13040000007, 4, 70674} }, // ǹ��
+           { "13040000110", {u8"UR����ս��ǹ��", DA13040000110, 4, 56850} }, // ǹ��
+           { "13040000111", {u8"416-C����ǹ��", DA13040000111, 4, 37727} }, // ǹ��
+           { "13040000118", {u8"PT1����ǹ��", DA13040000118, 4, 43202} }, // ǹ��
+           { "13040000121", {u8"ASh-12�Ǽ�ǹ��", DA13040000121, 4, 103211} }, // ǹ��
+           { "13040000122", {u8"ASh-12�ѻ�ǹ��", DA13040000122, 4, 111440} }, // ǹ��
+           { "13040000123", {u8"Vector����һ��ʽǹ��", DA13040000123, 4, 48164} }, // ǹ��
+           { "13040000137", {u8"M249��Ӣ�Ǽ�ǹ��", DA13040000137, 4, 16753} }, // ǹ��
+           { "13040000181", {u8"PT3��ʿǹ��", DA13040000181, 4, 49369} }, // ǹ��
+           { "13040000183", {u8"MRGS�ο�ǹ��", DA13040000183, 4, 68580} }, // ǹ��
+           { "13040000184", {u8"ӰϮ��оǹ��", DA13040000184, 4, 74130} }, // ǹ��
+           { "13040000201", {u8"725˫������ǹ�ݳ���ǹ��", DA13040000201, 4, 18520} }, // ǹ��
+           { "13040000202", {u8"725˫������ǹ������ǹ��", DA13040000202, 4, 17741} }, // ǹ��
+           { "13040000219", {u8"KC17�Ƚ�ս��ǹ��", DA13040000219, 4, 51514} }, // ǹ��
+           { "13240000002", {u8"P90ǹ�е�", DA13240000002, 4, 55239} }, // ǹ��
+           { "13290000002", {u8"M700������", DA13290000002, 4, 12501} }, // ǹ��
+           { "13040000006", {u8"���絼��ǹ��", DA13040000006, 3, 38794} }, // ǹ��
+           { "13040000100", {u8"G3ǹ��", DA13040000100, 3, 15076} }, // ǹ��
+           { "13040000107", {u8"����ȹ�ǹ��", DA13040000107, 3, 39479} }, // ǹ��
+           { "13040000108", {u8"���Ӻ���ǹ��", DA13040000108, 3, 37855} }, // ǹ��
+           { "13040000109", {u8"��Ӣ����ǹ��", DA13040000109, 3, 23078} }, // ǹ��
+           { "13040000112", {u8"416����ǹ��", DA13040000112, 3, 38335} }, // ǹ��
+           { "13040000113", {u8"416�ȹ�ǹ��", DA13040000113, 3, 40071} }, // ǹ��
+           { "13040000132", {u8"1014�����У�չ����", DA13040000132, 3, 88985} }, // ǹ��
+           { "13040000133", {u8"1014�����У��۵���", DA13040000133, 3, 54623} }, // ǹ��
+           { "13040000134", {u8"1014�̶�ǹ��", DA13040000134, 3, 24944} }, // ǹ��
+           { "13040000135", {u8"S12Kײ��ǹ��", DA13040000135, 3, 50106} }, // ǹ��
+           { "13040000139", {u8"PKM������ǹ��", DA13040000139, 3, 54393} }, // ǹ��
+           { "13040000167", {u8"����Ƚ�ս��ǹ��", DA13040000167, 3, 41042} }, // ǹ��
+           { "13040000173", {u8"Vectorǹ��β��", DA13040000173, 3, 7536} }, // ǹ��
+           { "13040000176", {u8"M14EBRǹ��", DA13040000176, 3, 71061} }, // ǹ��
+           { "13040000182", {u8"AK19ǹ��", DA13040000182, 3, 27069} }, // ǹ��
+           { "13040000185", {u8"�Ǽܾѻ�ǹ��", DA13040000185, 3, 44848} }, // ǹ��
+           { "13040000194", {u8"AS Valǹ��β��", DA13040000194, 3, 7570} }, // ǹ��
+           { "13040000196", {u8"MP7ǹ��β��", DA13040000196, 3, 7561} }, // ǹ��
+           { "13240000005", {u8"AUGǹ�е�", DA13240000005, 3, 54705} }, // ǹ��
+           { "13290000001", {u8"ͨ��������", DA13290000001, 3, 13991} }, // ǹ��
+           { "13290000003", {u8"QBZ������", DA13290000003, 3, 26255} }, // ǹ��
+           { "13040000009", {u8"���ĵ���ǹ��", DA13040000009, 2, 15958} }, // ǹ��
+           { "13040000091", {u8"SG552ǹ��β��", DA13040000091, 2, 3553} }, // ǹ��
+           { "13040000092", {u8"SMG45ǹ��β��", DA13040000092, 2, 3490} }, // ǹ��
+           { "13040000104", {u8"ʵ���ȶ�ǹ��", DA13040000104, 2, 3426} }, // ǹ��
+           { "13040000105", {u8"ʵ��ս��ǹ��", DA13040000105, 2, 15645} }, // ǹ��
+           { "13040000106", {u8"ʵ������ǹ��", DA13040000106, 2, 3426} }, // ǹ��
+           { "13040000114", {u8"M16A4�ȶ�ǹ��", DA13040000114, 2, 14178} }, // ǹ��
+           { "13040000116", {u8"AK�ۺ���ǹ��", DA13040000116, 2, 3425} }, // ǹ��
+           { "13040000117", {u8"AK�۵�ǹ��", DA13040000117, 2, 15726} }, // ǹ��
+           { "13040000119", {u8"AK�Ǽ�ǹ��", DA13040000119, 2, 3448} }, // ǹ��
+           { "13040000127", {u8"MP5β��", DA13040000127, 2, 3490} }, // ǹ��
+           { "13040000128", {u8"G3����ǹ��", DA13040000128, 2, 3449} }, // ǹ��
+           { "13040000129", {u8"MP5K�۵�ǹ��", DA13040000129, 2, 15805} }, // ǹ��
+           { "13040000130", {u8"UZIǹ��", DA13040000130, 2, 5150} }, // ǹ��
+           { "13040000138", {u8"M249β��", DA13040000138, 2, 5498} }, // ǹ��
+           { "13040000172", {u8"AKǹ��β��", DA13040000172, 2, 1714} }, // ǹ��
+           { "13040000178", {u8".357���������ǹ��", DA13040000178, 2, 7203} }, // ǹ��
+           { "13040000179", {u8"M4������о", DA13040000179, 2, 5431} }, // ǹ��
+           { "13040000189", {u8"G3�ȶ�ǹ��", DA13040000189, 2, 15762} }, // ǹ��
+           { "13040000190", {u8"MP5����ǹ��", DA13040000190, 2, 20303} }, // ǹ��
+           { "13040000193", {u8"SCAR-Hǹ��β��", DA13040000193, 2, 5482} }, // ǹ��
+           { "13040000195", {u8"SR-3Mǹ��β��", DA13040000195, 2, 5416} }, // ǹ��
+           { "13040000197", {u8"UZIǹ��β��", DA13040000197, 2, 1704} }, // ǹ��
+           { "13040000198", {u8"PKMǹ��β��", DA13040000198, 2, 5468} }, // ǹ��
+           { "13240000006", {u8"AKǹ�л����", DA13240000006, 2, 2194} }, // ǹ��
 
-           // 前握把
-           { "13140000022", {u8"相位战斗前握把", DA13140000022, 4, 67372} }, // 前握把
-           { "13140000024", {u8"竞赛阻手器", DA13140000024, 4, 38679} }, // 前握把
-           { "13140000026", {u8"斜角阻手器", DA13140000026, 4, 29514} }, // 前握把
-           { "13140000027", {u8"战术三角握把", DA13140000027, 4, 29779} }, // 前握把
-           { "13140000029", {u8"RK-0前握把", DA13140000029, 4, 39519} }, // 前握把
-           { "13140000030", {u8"密令斜角握把", DA13140000030, 4, 32600} }, // 前握把
-           { "13140000032", {u8"战术垂直握把", DA13140000032, 4, 21257} }, // 前握把
-           { "13140000033", {u8"幻影垂直握把", DA13140000033, 4, 30666} }, // 前握把
-           { "13140000034", {u8"共振人体工程握把", DA13140000034, 4, 75786} }, // 前握把
-           { "13140000035", {u8"X25U斜侧战斗握把", DA13140000035, 4, 43916} }, // 前握把
-           { "13140000036", {u8"K1精英斜角握把", DA13140000036, 4, 17597} }, // 前握把
-           { "13140000038", {u8"伸缩脚架握把", DA13140000038, 4, 27487} }, // 前握把
-           { "13140000039", {u8"共振二代前握把", DA13140000039, 4, 74421} }, // 前握把
-           { "13140000040", {u8"CR棱镜阻手器", DA13140000040, 4, 40690} }, // 前握把
-           { "13140000041", {u8"破晓垂直手电握把", DA13140000041, 4, 24133} }, // 前握把
-           { "13140000042", {u8"黎明三角手电握把", DA13140000042, 4, 54904} }, // 前握把
-           { "13140000025", {u8"VFG骑士前握把", DA13140000025, 3, 13964} }, // 前握把
-           { "13140000037", {u8"折叠握把", DA13140000037, 3, 13886} }, // 前握把
-           { "13140000021", {u8"实用垂直握把", DA13140000021, 2, 3424} }, // 前握把
-           { "13140000023", {u8"迷你阻手器", DA13140000023, 2, 3440} }, // 前握把
-           { "13140000028", {u8"ZFSG战术握把", DA13140000028, 2, 3411} }, // 前握把
+           // ǰ�հ�
+           { "13140000022", {u8"��λս��ǰ�հ�", DA13140000022, 4, 67372} }, // ǰ�հ�
+           { "13140000024", {u8"����������", DA13140000024, 4, 38679} }, // ǰ�հ�
+           { "13140000026", {u8"б��������", DA13140000026, 4, 29514} }, // ǰ�հ�
+           { "13140000027", {u8"ս�������հ�", DA13140000027, 4, 29779} }, // ǰ�հ�
+           { "13140000029", {u8"RK-0ǰ�հ�", DA13140000029, 4, 39519} }, // ǰ�հ�
+           { "13140000030", {u8"����б���հ�", DA13140000030, 4, 32600} }, // ǰ�հ�
+           { "13140000032", {u8"ս����ֱ�հ�", DA13140000032, 4, 21257} }, // ǰ�հ�
+           { "13140000033", {u8"��Ӱ��ֱ�հ�", DA13140000033, 4, 30666} }, // ǰ�հ�
+           { "13140000034", {u8"�������幤���հ�", DA13140000034, 4, 75786} }, // ǰ�հ�
+           { "13140000035", {u8"X25Uб��ս���հ�", DA13140000035, 4, 43916} }, // ǰ�հ�
+           { "13140000036", {u8"K1��Ӣб���հ�", DA13140000036, 4, 17597} }, // ǰ�հ�
+           { "13140000038", {u8"�����ż��հ�", DA13140000038, 4, 27487} }, // ǰ�հ�
+           { "13140000039", {u8"�������ǰ�հ�", DA13140000039, 4, 74421} }, // ǰ�հ�
+           { "13140000040", {u8"CR�⾵������", DA13140000040, 4, 40690} }, // ǰ�հ�
+           { "13140000041", {u8"������ֱ�ֵ��հ�", DA13140000041, 4, 24133} }, // ǰ�հ�
+           { "13140000042", {u8"���������ֵ��հ�", DA13140000042, 4, 54904} }, // ǰ�հ�
+           { "13140000025", {u8"VFG��ʿǰ�հ�", DA13140000025, 3, 13964} }, // ǰ�հ�
+           { "13140000037", {u8"�۵��հ�", DA13140000037, 3, 13886} }, // ǰ�հ�
+           { "13140000021", {u8"ʵ�ô�ֱ�հ�", DA13140000021, 2, 3424} }, // ǰ�հ�
+           { "13140000023", {u8"����������", DA13140000023, 2, 3440} }, // ǰ�հ�
+           { "13140000028", {u8"ZFSGս���հ�", DA13140000028, 2, 3411} }, // ǰ�հ�
 
-           // 后握把
-           { "13030000106", {u8"G3后握把", DA13030000106, 4, 23917} }, // 后握把
-           { "13030000111", {u8"幻影后握把", DA13030000111, 4, 52678} }, // 后握把
-           { "13030000112", {u8"侵袭后握把", DA13030000112, 4, 41314} }, // 后握把
-           { "13030000164", {u8"MP7平衡后握把", DA13030000164, 4, 53851} }, // 后握把
-           { "13030000165", {u8"MP7稳固后握把", DA13030000165, 4, 32322} }, // 后握把
-           { "13030000166", {u8"AR重塔握把", DA13030000166, 4, 25263} }, // 后握把
-           { "13030000167", {u8"AK重塔握把", DA13030000167, 4, 52598} }, // 后握把
-           { "13030000168", {u8"AK镂空握把", DA13030000168, 4, 51904} }, // 后握把
-           { "13030000169", {u8"RK3后握把", DA13030000169, 4, 29669} }, // 后握把
-           { "13030000170", {u8"天蝎座后握把", DA13030000170, 4, 67229} }, // 后握把
-           { "13030000172", {u8"G3镂空握把", DA13030000172, 4, 22492} }, // 后握把
-           { "13030000180", {u8"新式尖兵轻型握把", DA13030000180, 4, 13710} }, // 后握把
-           { "13030000181", {u8"新式侍剑重型握把", DA13030000181, 4, 13785} }, // 后握把
-           { "13030000189", {u8"兵锋新式握把", DA13030000189, 4, 26005} }, // 后握把
-           { "13330000001", {u8"稳固握把底座", DA13330000001, 4, 16193} }, // 后握把
-           { "13330000002", {u8"平衡握把底座", DA13330000002, 4, 31687} }, // 后握把
-           { "13030000113", {u8"飓风D-1后握把", DA13030000113, 3, 13884} }, // 后握把
-           { "13030000114", {u8"射手D-2后握把", DA13030000114, 3, 15402} }, // 后握把
-           { "13030000117", {u8"实用AK后握把", DA13030000117, 3, 18450} }, // 后握把
-           { "13030000121", {u8"射手AK后握把", DA13030000121, 3, 20287} }, // 后握把
-           { "13030000122", {u8"稳定AK后握把", DA13030000122, 3, 20060} }, // 后握把
-           { "13030000129", {u8"XK竞技后握", DA13030000129, 3, 25716} }, // 后握把
-           { "13030000171", {u8"PSG-1后握把", DA13030000171, 3, 14049} }, // 后握把
-           { "13030000187", {u8"AR MOE后握把", DA13030000187, 3, 26122} }, // 后握把
-           { "13030000060", {u8"左轮狙击后握", DA13030000060, 2, 3538} }, // 后握把
-           { "13030000109", {u8"416实用后握把", DA13030000109, 2, 3400} }, // 后握把
-           { "13030000110", {u8"M7稳定后握把", DA13030000110, 2, 3410} }, // 后握把
-           { "13030000127", {u8"XK防滑纹后握", DA13030000127, 2, 12447} }, // 后握把
-           { "13030000128", {u8"XK橡胶套后握", DA13030000128, 2, 12027} }, // 后握把
-           { "13030000130", {u8"沙鹰竞技后握", DA13030000130, 2, 5631} }, // 后握把
-           { "13030000131", {u8"M9黑色均衡后握", DA13030000131, 2, 5063} }, // 后握把
-           { "13030000132", {u8"M9木色稳定后握", DA13030000132, 2, 5065} }, // 后握把
-           { "13030000133", {u8"M9肉色操控后握", DA13030000133, 2, 5055} }, // 后握把
-           { "13030000174", {u8".357左轮逐风者后握把", DA13030000174, 2, 7525} }, // 后握把
-           { "13030000184", {u8"SVD握把转接", DA13030000184, 2, 7365} }, // 后握把
-           { "13030000185", {u8"M1911夜鹰战术后握把", DA13030000185, 2, 5651} }, // 后握把
+           // ���հ�
+           { "13030000106", {u8"G3���հ�", DA13030000106, 4, 23917} }, // ���հ�
+           { "13030000111", {u8"��Ӱ���հ�", DA13030000111, 4, 52678} }, // ���հ�
+           { "13030000112", {u8"��Ϯ���հ�", DA13030000112, 4, 41314} }, // ���հ�
+           { "13030000164", {u8"MP7ƽ����հ�", DA13030000164, 4, 53851} }, // ���հ�
+           { "13030000165", {u8"MP7�ȹ̺��հ�", DA13030000165, 4, 32322} }, // ���հ�
+           { "13030000166", {u8"AR�����հ�", DA13030000166, 4, 25263} }, // ���հ�
+           { "13030000167", {u8"AK�����հ�", DA13030000167, 4, 52598} }, // ���հ�
+           { "13030000168", {u8"AK�ο��հ�", DA13030000168, 4, 51904} }, // ���հ�
+           { "13030000169", {u8"RK3���հ�", DA13030000169, 4, 29669} }, // ���հ�
+           { "13030000170", {u8"��Ы�����հ�", DA13030000170, 4, 67229} }, // ���հ�
+           { "13030000172", {u8"G3�ο��հ�", DA13030000172, 4, 22492} }, // ���հ�
+           { "13030000180", {u8"��ʽ��������հ�", DA13030000180, 4, 13710} }, // ���հ�
+           { "13030000181", {u8"��ʽ�̽������հ�", DA13030000181, 4, 13785} }, // ���հ�
+           { "13030000189", {u8"������ʽ�հ�", DA13030000189, 4, 26005} }, // ���հ�
+           { "13330000001", {u8"�ȹ��հѵ���", DA13330000001, 4, 16193} }, // ���հ�
+           { "13330000002", {u8"ƽ���հѵ���", DA13330000002, 4, 31687} }, // ���հ�
+           { "13030000113", {u8"쫷�D-1���հ�", DA13030000113, 3, 13884} }, // ���հ�
+           { "13030000114", {u8"����D-2���հ�", DA13030000114, 3, 15402} }, // ���հ�
+           { "13030000117", {u8"ʵ��AK���հ�", DA13030000117, 3, 18450} }, // ���հ�
+           { "13030000121", {u8"����AK���հ�", DA13030000121, 3, 20287} }, // ���հ�
+           { "13030000122", {u8"�ȶ�AK���հ�", DA13030000122, 3, 20060} }, // ���հ�
+           { "13030000129", {u8"XK��������", DA13030000129, 3, 25716} }, // ���հ�
+           { "13030000171", {u8"PSG-1���հ�", DA13030000171, 3, 14049} }, // ���հ�
+           { "13030000187", {u8"AR MOE���հ�", DA13030000187, 3, 26122} }, // ���հ�
+           { "13030000060", {u8"���־ѻ�����", DA13030000060, 2, 3538} }, // ���հ�
+           { "13030000109", {u8"416ʵ�ú��հ�", DA13030000109, 2, 3400} }, // ���հ�
+           { "13030000110", {u8"M7�ȶ����հ�", DA13030000110, 2, 3410} }, // ���հ�
+           { "13030000127", {u8"XK�����ƺ���", DA13030000127, 2, 12447} }, // ���հ�
+           { "13030000128", {u8"XK���׺���", DA13030000128, 2, 12027} }, // ���հ�
+           { "13030000130", {u8"ɳӥ��������", DA13030000130, 2, 5631} }, // ���հ�
+           { "13030000131", {u8"M9��ɫ�������", DA13030000131, 2, 5063} }, // ���հ�
+           { "13030000132", {u8"M9ľɫ�ȶ�����", DA13030000132, 2, 5065} }, // ���հ�
+           { "13030000133", {u8"M9��ɫ�ٿغ���", DA13030000133, 2, 5055} }, // ���հ�
+           { "13030000174", {u8".357��������ߺ��հ�", DA13030000174, 2, 7525} }, // ���հ�
+           { "13030000184", {u8"SVD�հ�ת��", DA13030000184, 2, 7365} }, // ���հ�
+           { "13030000185", {u8"M1911ҹӥս�����հ�", DA13030000185, 2, 5651} }, // ���հ�
 
-           // 功能性配件
-           { "13160000005", {u8"PEQ-2红色激光镭指", DA13160000005, 4, 26776} }, // 功能性配件
-           { "13160000006", {u8"LA-3C绿色激光镭指", DA13160000006, 4, 28846} }, // 功能性配件
-           { "13160000007", {u8"耀斑战术手电", DA13160000007, 4, 33942} }, // 功能性配件
-           { "13160000009", {u8"PERST-7蓝色激光镭指", DA13160000009, 4, 27811} }, // 功能性配件
-           { "13160000010", {u8"DBAL-X2紫色激光镭指", DA13160000010, 4, 26757} }, // 功能性配件
-           { "13160000014", {u8"OLIGHT Baldr Pro R多功能手电", DA13160000014, 4, 39657} }, // 功能性配件
-           { "13160000016", {u8"OLIGHT Odin S战术手电", DA13160000016, 4, 30183} }, // 功能性配件
-           { "13160000018", {u8"OLIGHT WARRIOR 3S战术手电", DA13160000018, 4, 45700} }, // 功能性配件
-           { "13170000011", {u8"QJB201脚架", DA13170000011, 4, 19879} }, // 功能性配件
-           { "13250000005", {u8"PSG-1精确扳机", DA13250000005, 4, 99922} }, // 功能性配件
-           { "13370000001", {u8"蜂网遮光罩", DA13370000001, 4, 26182} }, // 功能性配件
-           { "13390000002", {u8"新式腾龙高速导气箍", DA13390000002, 4, 35066} }, // 功能性配件
-           { "13390000003", {u8"新式腾龙稳固导气箍", DA13390000003, 4, 14778} }, // 功能性配件
-           { "13440000002", {u8"复合弓轻型弓臂", DA13440000002, 4, 45014} }, // 功能性配件
-           { "13440000003", {u8"复合弓重型弓臂", DA13440000003, 4, 54103} }, // 功能性配件
-           { "13450000002", {u8"复合弓均衡握把片", DA13450000002, 4, 19010} }, // 功能性配件
-           { "13450000003", {u8"复合弓增强握把片", DA13450000003, 4, 19576} }, // 功能性配件
-           { "13470000002", {u8"复合弓增强弓弦", DA13470000002, 4, 119187} }, // 功能性配件
-           { "13500000002", {u8"复合弓竞赛箭台", DA13500000002, 4, 92972} }, // 功能性配件
-           { "13510000001", {u8"复合弓竞赛平衡杆", DA13510000001, 4, 13316} }, // 功能性配件
-           { "13510000002", {u8"复合弓稳定平衡杆", DA13510000002, 4, 13244} }, // 功能性配件
-           { "13160000008", {u8"实用枪灯", DA13160000008, 3, 12100} }, // 功能性配件
-           { "13160000015", {u8"下挂手枪灯", DA13160000015, 3, 9163} }, // 功能性配件
-           { "13170000001", {u8"AWM两脚架", DA13170000001, 3, 23161} }, // 功能性配件
-           { "13170000002", {u8"PKM两脚架", DA13170000002, 3, 10010} }, // 功能性配件
-           { "13170000004", {u8"实用两脚架", DA13170000004, 3, 15579} }, // 功能性配件
-           { "13170000005", {u8"AUG脚架", DA13170000005, 3, 12497} }, // 功能性配件
-           { "13170000008", {u8"AK12脚架", DA13170000008, 3, 10010} }, // 功能性配件
-           { "13250000006", {u8"M1911夜鹰战术扳机", DA13250000006, 3, 8406} }, // 功能性配件
-           { "13380000002", {u8"M1911夜鹰战术击锤", DA13380000002, 3, 8747} }, // 功能性配件
-           { "13390000006", {u8"QJB201新式高速导气箍", DA13390000006, 3, 26273} }, // 功能性配件
-           { "13390000007", {u8"QJB201新式稳固导气箍", DA13390000007, 3, 9102} }, // 功能性配件
-           { "13160000013", {u8"CAR15绑手电", DA13160000013, 2, 2817} }, // 功能性配件
-           { "13170000003", {u8"SV98两脚架", DA13170000003, 2, 11909} }, // 功能性配件
-           { "13320000001", {u8"游侠护木片", DA13320000001, 2, 5402} }, // 功能性配件
-           { "13320000005", {u8"KC猎犬护木片", DA13320000005, 2, 5395} }, // 功能性配件
-           { "13320000010", {u8"DD蟒蛇护木片", DA13320000010, 2, 5395} }, // 功能性配件
-           { "13320000015", {u8"狂蜂护木片", DA13320000015, 2, 5409} }, // 功能性配件
-           { "13320000020", {u8"组合式护木片", DA13320000020, 2, 5422} }, // 功能性配件
-           { "13340000001", {u8"蜜獾小口径快拔套(黑)", DA13340000001, 2, 5396} }, // 功能性配件
-           { "13340000002", {u8"野蜂冲锋枪快拔套(黑)", DA13340000002, 2, 5423} }, // 功能性配件
-           { "13340000003", {u8"郊狼中间威力口径快拔套(黑)", DA13340000003, 2, 5401} }, // 功能性配件
-           { "13340000004", {u8"灰熊全威力口径快拔套(黑)", DA13340000004, 2, 5394} }, // 功能性配件
-           { "13340000005", {u8"蜜獾小口径快拔套(绿)", DA13340000005, 2, 5413} }, // 功能性配件
-           { "13340000006", {u8"野蜂冲锋枪快拔套(绿)", DA13340000006, 2, 5428} }, // 功能性配件
-           { "13340000007", {u8"郊狼中间威力快拔套(绿)", DA13340000007, 2, 5430} }, // 功能性配件
-           { "13340000008", {u8"灰熊全威力快拔套(绿)", DA13340000008, 2, 5400} }, // 功能性配件
-           { "13340000009", {u8"蜜獾小口径快拔套(沙)", DA13340000009, 2, 5402} }, // 功能性配件
-           { "13340000010", {u8"野蜂冲锋枪快拔套(沙)", DA13340000010, 2, 5419} }, // 功能性配件
-           { "13340000011", {u8"郊狼中间威力快拔套(沙)", DA13340000011, 2, 5403} }, // 功能性配件
-           { "13340000012", {u8"灰熊全威力快拔套(沙)", DA13340000012, 2, 5398} }, // 功能性配件
-           { "13410000001", {u8"R93枪管隔热网", DA13410000001, 2, 3480} }, // 功能性配件
-           { "13420000002", {u8"QCQ171新式高射速化枪机", DA13420000002, 2, 15177} }, // 功能性配件
-           { "13420000003", {u8"QCQ171新式稳固枪机", DA13420000003, 2, 27106} }, // 功能性配件
-           { "13430000001", {u8"泽宁特拉机柄帽", DA13430000001, 2, 1694} }, // 功能性配件
+           // ���������
+           { "13160000005", {u8"PEQ-2��ɫ������ָ", DA13160000005, 4, 26776} }, // ���������
+           { "13160000006", {u8"LA-3C��ɫ������ָ", DA13160000006, 4, 28846} }, // ���������
+           { "13160000007", {u8"ҫ��ս���ֵ�", DA13160000007, 4, 33942} }, // ���������
+           { "13160000009", {u8"PERST-7��ɫ������ָ", DA13160000009, 4, 27811} }, // ���������
+           { "13160000010", {u8"DBAL-X2��ɫ������ָ", DA13160000010, 4, 26757} }, // ���������
+           { "13160000014", {u8"OLIGHT Baldr Pro R�๦���ֵ�", DA13160000014, 4, 39657} }, // ���������
+           { "13160000016", {u8"OLIGHT Odin Sս���ֵ�", DA13160000016, 4, 30183} }, // ���������
+           { "13160000018", {u8"OLIGHT WARRIOR 3Sս���ֵ�", DA13160000018, 4, 45700} }, // ���������
+           { "13170000011", {u8"QJB201�ż�", DA13170000011, 4, 19879} }, // ���������
+           { "13250000005", {u8"PSG-1��ȷ���", DA13250000005, 4, 99922} }, // ���������
+           { "13370000001", {u8"�����ڹ���", DA13370000001, 4, 26182} }, // ���������
+           { "13390000002", {u8"��ʽ�������ٵ�����", DA13390000002, 4, 35066} }, // ���������
+           { "13390000003", {u8"��ʽ�����ȹ̵�����", DA13390000003, 4, 14778} }, // ���������
+           { "13440000002", {u8"���Ϲ����͹���", DA13440000002, 4, 45014} }, // ���������
+           { "13440000003", {u8"���Ϲ����͹���", DA13440000003, 4, 54103} }, // ���������
+           { "13450000002", {u8"���Ϲ������հ�Ƭ", DA13450000002, 4, 19010} }, // ���������
+           { "13450000003", {u8"���Ϲ���ǿ�հ�Ƭ", DA13450000003, 4, 19576} }, // ���������
+           { "13470000002", {u8"���Ϲ���ǿ����", DA13470000002, 4, 119187} }, // ���������
+           { "13500000002", {u8"���Ϲ�������̨", DA13500000002, 4, 92972} }, // ���������
+           { "13510000001", {u8"���Ϲ�����ƽ���", DA13510000001, 4, 13316} }, // ���������
+           { "13510000002", {u8"���Ϲ��ȶ�ƽ���", DA13510000002, 4, 13244} }, // ���������
+           { "13160000008", {u8"ʵ��ǹ��", DA13160000008, 3, 12100} }, // ���������
+           { "13160000015", {u8"�¹���ǹ��", DA13160000015, 3, 9163} }, // ���������
+           { "13170000001", {u8"AWM���ż�", DA13170000001, 3, 23161} }, // ���������
+           { "13170000002", {u8"PKM���ż�", DA13170000002, 3, 10010} }, // ���������
+           { "13170000004", {u8"ʵ�����ż�", DA13170000004, 3, 15579} }, // ���������
+           { "13170000005", {u8"AUG�ż�", DA13170000005, 3, 12497} }, // ���������
+           { "13170000008", {u8"AK12�ż�", DA13170000008, 3, 10010} }, // ���������
+           { "13250000006", {u8"M1911ҹӥս�����", DA13250000006, 3, 8406} }, // ���������
+           { "13380000002", {u8"M1911ҹӥս������", DA13380000002, 3, 8747} }, // ���������
+           { "13390000006", {u8"QJB201��ʽ���ٵ�����", DA13390000006, 3, 26273} }, // ���������
+           { "13390000007", {u8"QJB201��ʽ�ȹ̵�����", DA13390000007, 3, 9102} }, // ���������
+           { "13160000013", {u8"CAR15���ֵ�", DA13160000013, 2, 2817} }, // ���������
+           { "13170000003", {u8"SV98���ż�", DA13170000003, 2, 11909} }, // ���������
+           { "13320000001", {u8"������ľƬ", DA13320000001, 2, 5402} }, // ���������
+           { "13320000005", {u8"KC��Ȯ��ľƬ", DA13320000005, 2, 5395} }, // ���������
+           { "13320000010", {u8"DD���߻�ľƬ", DA13320000010, 2, 5395} }, // ���������
+           { "13320000015", {u8"��令ľƬ", DA13320000015, 2, 5409} }, // ���������
+           { "13320000020", {u8"���ʽ��ľƬ", DA13320000020, 2, 5422} }, // ���������
+           { "13340000001", {u8"���С�ھ������(��)", DA13340000001, 2, 5396} }, // ���������
+           { "13340000002", {u8"Ұ����ǹ�����(��)", DA13340000002, 2, 5423} }, // ���������
+           { "13340000003", {u8"�����м������ھ������(��)", DA13340000003, 2, 5401} }, // ���������
+           { "13340000004", {u8"����ȫ�����ھ������(��)", DA13340000004, 2, 5394} }, // ���������
+           { "13340000005", {u8"���С�ھ������(��)", DA13340000005, 2, 5413} }, // ���������
+           { "13340000006", {u8"Ұ����ǹ�����(��)", DA13340000006, 2, 5428} }, // ���������
+           { "13340000007", {u8"�����м����������(��)", DA13340000007, 2, 5430} }, // ���������
+           { "13340000008", {u8"����ȫ���������(��)", DA13340000008, 2, 5400} }, // ���������
+           { "13340000009", {u8"���С�ھ������(ɳ)", DA13340000009, 2, 5402} }, // ���������
+           { "13340000010", {u8"Ұ����ǹ�����(ɳ)", DA13340000010, 2, 5419} }, // ���������
+           { "13340000011", {u8"�����м����������(ɳ)", DA13340000011, 2, 5403} }, // ���������
+           { "13340000012", {u8"����ȫ���������(ɳ)", DA13340000012, 2, 5398} }, // ���������
+           { "13410000001", {u8"R93ǹ�ܸ�����", DA13410000001, 2, 3480} }, // ���������
+           { "13420000002", {u8"QCQ171��ʽ�����ٻ�ǹ��", DA13420000002, 2, 15177} }, // ���������
+           { "13420000003", {u8"QCQ171��ʽ�ȹ�ǹ��", DA13420000003, 2, 27106} }, // ���������
+           { "13430000001", {u8"������������ñ", DA13430000001, 2, 1694} }, // ���������
 
-           //配件大类
+           //�������
 
-           //弹药大类
+           //��ҩ����
 
            // .357 Magnum
                { "37220400001", {u8".357 Magnum FMJ", DA357Magnum, 4, 496} }, // .357 Magnum
-               { "37220000001", {u8".357 Magnum 9号霰射鼠弹", DA357Magnum, 3, 195} }, // .357 Magnum
+               { "37220000001", {u8".357 Magnum 9��������", DA357Magnum, 3, 195} }, // .357 Magnum
                { "37220300001", {u8".357 Magnum JHP", DA357Magnum, 3, 391} }, // .357 Magnum
                { "37220200001", {u8".357 Magnum HP", DA357Magnum, 2, 100} }, // .357 Magnum
 
@@ -4530,18 +4530,18 @@ std::map<std::string, Item> initializeItem() {
                { "37230200001", {u8".50 AE HP", DA50AE, 2, 121} }, // .50 AE
 
                // 12 Gauge
-               { "37250400002", {u8"12 Gauge独头 AP-20", DA12Gauge, 4, 657} }, // 12 Gauge
-               { "37250000001", {u8"12 Gauge 8.5毫米鹿弹", DA12Gauge, 3, 372} }, // 12 Gauge
-               { "37250300001", {u8"12 Gauge 箭形弹", DA12Gauge, 3, 575} }, // 12 Gauge
-               { "37250300002", {u8"12 Gauge独头 FTX", DA12Gauge, 3, 584} }, // 12 Gauge
-               { "37250000002", {u8"12 Gauge独头 RIP", DA12Gauge, 2, 181} }, // 12 Gauge
-               { "37250200002", {u8"12 Gauge独头 GT", DA12Gauge, 2, 43} }, // 12 Gauge
-               { "37250100001", {u8"12 Gauge 7毫米鹿弹", DA12Gauge, 1, 22} }, // 12 Gauge
+               { "37250400002", {u8"12 Gauge��ͷ AP-20", DA12Gauge, 4, 657} }, // 12 Gauge
+               { "37250000001", {u8"12 Gauge 8.5����¹��", DA12Gauge, 3, 372} }, // 12 Gauge
+               { "37250300001", {u8"12 Gauge ���ε�", DA12Gauge, 3, 575} }, // 12 Gauge
+               { "37250300002", {u8"12 Gauge��ͷ FTX", DA12Gauge, 3, 584} }, // 12 Gauge
+               { "37250000002", {u8"12 Gauge��ͷ RIP", DA12Gauge, 2, 181} }, // 12 Gauge
+               { "37250200002", {u8"12 Gauge��ͷ GT", DA12Gauge, 2, 43} }, // 12 Gauge
+               { "37250100001", {u8"12 Gauge 7����¹��", DA12Gauge, 1, 22} }, // 12 Gauge
 
                // 12.7x55mm
                { "37160500001", {u8"12.7x55mm PS12B", DA127x55mm, 5, 5350} }, // 12.7x55mm
                { "37160400001", {u8"12.7x55mm PS12", DA127x55mm, 4, 2582} }, // 12.7x55mm
-               { "37160400002", {u8"12.7x55mm PD12双头弹", DA127x55mm, 4, 3273} }, // 12.7x55mm
+               { "37160400002", {u8"12.7x55mm PD12˫ͷ��", DA127x55mm, 4, 3273} }, // 12.7x55mm
                { "37160300001", {u8"12.7x55mm PS12A", DA127x55mm, 3, 721} }, // 12.7x55mm
 
                // 5.45x39mm
@@ -4618,506 +4618,506 @@ std::map<std::string, Item> initializeItem() {
                 // .338 Lap Mag
                 { "37240700001", {u8".338 Lap Mag AP", DA338, 6, 0} }, // .338 Lap Mag
 
-                //弹药大类
+                //��ҩ����
 
 
 
-                //收集品大类
+                //�ռ�Ʒ����
 
-                // 收集品
-                   { "15010050001", {u8"黄金瞪羚", DA15010050001, 6, 427838} }, // 收集品
-                   { "15020010031", {u8"强化碳纤维板", DA15020010031, 6, 2185778} }, // 收集品
-                   { "15020010033", {u8"火箭燃料", DA15020010033, 6, 0} }, // 收集品
-                   { "15030010012", {u8"摄影机", DA15030010012, 6, 618559} }, // 收集品
-                   { "15030050001", {u8"显卡", DA15030050001, 6, 331001} }, // 收集品
-                   { "15030050002", {u8"军用无人机", DA15030050002, 6, 532212} }, // 收集品
-                   { "15030050004", {u8"军用电台", DA15030050004, 6, 970794} }, // 收集品
-                   { "15030050007", {u8"笔记本电脑", DA15030050007, 6, 1764286} }, // 收集品
-                   { "15030050008", {u8"刀片服务器", DA15030050008, 6, 1420960} }, // 收集品
-                   { "15030050012", {u8"高速磁盘阵列", DA15030050012, 6, 1554589} }, // 收集品
-                   { "15030050013", {u8"G.T.I卫星通信天线", DA15030050013, 6, 0} }, // 收集品
-                   { "15030050014", {u8"飞行记录仪", DA15030050014, 6, 1430052} }, // 收集品
-                   { "15030050017", {u8"军用炮弹", DA15030050017, 6, 1441139} }, // 收集品
-                   { "15030050018", {u8"军用控制终端", DA15030050018, 6, 384131} }, // 收集品
-                   { "15040050002", {u8"克劳迪乌斯半身像", DA15040050002, 6, 1273924} }, // 收集品
-                   { "15060040004", {u8"呼吸机", DA15060040004, 6, 443944} }, // 收集品
-                   { "15060080015", {u8"奥莉薇娅香槟", DA15060080015, 6, 336662} }, // 收集品
-                   { "15070040003", {u8"实验数据", DA15070040003, 6, 226099} }, // 收集品
-                   { "15070050001", {u8"量子存储", DA15070050001, 6, 274523} }, // 收集品
-                   { "15080040001", {u8"棘龙爪化石", DA15080040001, 6, 345791} }, // 收集品
-                   { "15080050003", {u8"滑膛枪展品", DA15080050003, 6, 691815} }, // 收集品
-                   { "15080050006", {u8"非洲之心", DA15080050006, 6, 12992658} }, // 收集品
-                   { "15080050010", {u8"万足金条", DA15080050010, 6, 329840} }, // 收集品
-                   { "15080050014", {u8"赛伊德的怀表", DA15080050014, 6, 213935} }, // 收集品
-                   { "15080050030", {u8"曼德尔超算单元", DA15080050030, 6, 1998229} }, // 收集品
-                   { "15080050031", {u8"便携军用雷达", DA15080050031, 6, 2087214} }, // 收集品
-                   { "15080050032", {u8"军用信息终端", DA15080050032, 6, 889166} }, // 收集品
-                   { "15080050040", {u8"主战坦克模型", DA15080050040, 6, 2114731} }, // 收集品
-                   { "15080050041", {u8"步战车模型", DA15080050041, 6, 1299591} }, // 收集品
-                   { "15080050042", {u8"名贵机械表", DA15080050042, 6, 209873} }, // 收集品
-                   { "15080050044", {u8"绝密服务器", DA15080050044, 6, 2060896} }, // 收集品
-                   { "15080050058", {u8"自动体外除颤器", DA15080050058, 6, 1558955} }, // 收集品
-                   { "15080050061", {u8"云存储阵列", DA15080050061, 6, 1416121} }, // 收集品
-                   { "15080050066", {u8"扫拖一体机器人", DA15080050066, 6, 1956725} }, // 收集品
-                   { "15080050067", {u8"强力吸尘器", DA15080050067, 6, 1422889} }, // 收集品
-                   { "15080050069", {u8"高级咖啡豆", DA15080050069, 6, 0} }, // 收集品
-                   { "15080050097", {u8"复苏呼吸机", DA15080050097, 6, 8897448} }, // 收集品
-                   { "15080050098", {u8"微型反应炉", DA15080050098, 6, 3628994} }, // 收集品
-                   { "15080050099", {u8"装甲车电池", DA15080050099, 6, 2660546} }, // 收集品
-                   { "15080050100", {u8"动力电池组", DA15080050100, 6, 1828040} }, // 收集品
-                   { "15080050113", {u8"医疗机械人", DA15080050113, 6, 1254905} }, // 收集品
-                   { "15080050120", {u8"雷斯的留声机", DA15080050120, 6, 1260979} }, // 收集品
-                   { "15080050121", {u8"万金泪冠", DA15080050121, 6, 3292602} }, // 收集品
-                   { "15080050122", {u8"“天圆地方”", DA15080050122, 6, 553158} }, // 收集品
-                   { "15080050123", {u8"“纵横”", DA15080050123, 6, 3225490} }, // 收集品
-                   { "15080050128", {u8"ECMO", DA15080050128, 6, 2245495} }, // 收集品
-                   { "15080050131", {u8"“钻石”鱼子酱", DA15080050131, 6, 173646} }, // 收集品
-                   { "15080050142", {u8"海洋之泪", DA15080050142, 6, 21950167} }, // 收集品
-                   { "15080050144", {u8"浮力补偿设备", DA15080050144, 6, 0} }, // 收集品
-                   { "15080050151", {u8"潮汐监狱地图-4", DA15080050151, 6, 309420} }, // 收集品
-                   { "15080050161", {u8"Alpha脑机实验数据-渡鸦", DA15080050161, 6, 179086} }, // 收集品
-                   { "15200000034", {u8"乙巳玄武", DA15200000034, 6, 0} }, // 收集品
-                   { "15200000049", {u8"炫彩麦小蛋", DA15200000049, 6, 0} }, // 收集品
-                   { "15200000058", {u8"幸运木雕", DA15200000058, 6, 0} }, // 收集品
-                   { "15200000059", {u8"吴彦祖之镜", DA15200000059, 6, 0} }, // 收集品
-                   { "15200000069", {u8"炫彩克小圈", DA15200000069, 6, 0} }, // 收集品
-                   { "15200000071", {u8"手办-阿米娅（近卫）", DA15200000071, 6, 0} }, // 收集品
-                   { "15200000072", {u8"至纯源石", DA15200000072, 6, 0} }, // 收集品
-                   { "15020010036", {u8"燃料电池", DA15020010036, 5, 366843} }, // 收集品
-                   { "15030040001", {u8"镜头", DA15030040001, 5, 165854} }, // 收集品
-                   { "15030040003", {u8"CPU", DA15030040003, 5, 63911} }, // 收集品
-                   { "15030040013", {u8"手机", DA15030040013, 5, 61139} }, // 收集品
-                   { "15030050003", {u8"可编程处理器", DA15030050003, 5, 122810} }, // 收集品
-                   { "15030050006", {u8"数码相机", DA15030050006, 5, 72422} }, // 收集品
-                   { "15030050019", {u8"军用炸药", DA15030050019, 5, 128883} }, // 收集品
-                   { "15040010019", {u8"E型滤毒罐", DA15040010019, 5, 55705} }, // 收集品
-                   { "15040010023", {u8"移动电缆", DA15040010023, 5, 399044} }, // 收集品
-                   { "15060040001", {u8"静脉定位器", DA15060040001, 5, 78456} }, // 收集品
-                   { "15060040003", {u8"血氧仪", DA15060040003, 5, 62119} }, // 收集品
-                   { "15060080014", {u8"咖啡", DA15060080014, 5, 68383} }, // 收集品
-                   { "15070040001", {u8"资料：设计图纸", DA15070040001, 5, 67078} }, // 收集品
-                   { "15080050002", {u8"纯金打火机", DA15080050002, 5, 61527} }, // 收集品
-                   { "15080050004", {u8"功绩勋章", DA15080050004, 5, 81328} }, // 收集品
-                   { "15080050009", {u8"亮闪闪的海盗金币", DA15080050009, 5, 57586} }, // 收集品
-                   { "15080050013", {u8"雷斯的乐谱本", DA15080050013, 5, 104954} }, // 收集品
-                   { "15080050015", {u8"阿萨拉特色酒杯", DA15080050015, 5, 62570} }, // 收集品
-                   { "15080050025", {u8"高级子弹生产零件", DA15080050025, 5, 0} }, // 收集品
-                   { "15080050033", {u8"军用卫星通讯仪", DA15080050033, 5, 230791} }, // 收集品
-                   { "15080050034", {u8"单反相机", DA15080050034, 5, 129245} }, // 收集品
-                   { "15080050035", {u8"军用望远镜", DA15080050035, 5, 93330} }, // 收集品
-                   { "15080050062", {u8"阵列服务器", DA15080050062, 5, 1141395} }, // 收集品
-                   { "15080050063", {u8"哈夫克机密档案", DA15080050063, 5, 0} }, // 收集品
-                   { "15080050071", {u8"盒装挂耳咖啡", DA15080050071, 5, 213067} }, // 收集品
-                   { "15080050082", {u8"本地特色首饰", DA15080050082, 5, 392358} }, // 收集品
-                   { "15080050083", {u8"座钟", DA15080050083, 5, 203045} }, // 收集品
-                   { "15080050088", {u8"大型电台", DA15080050088, 5, 779731} }, // 收集品
-                   { "15080050089", {u8"军用弹道计算机", DA15080050089, 5, 91217} }, // 收集品
-                   { "15080050090", {u8"高速固态硬盘", DA15080050090, 5, 74679} }, // 收集品
-                   { "15080050092", {u8"卫队金扳指", DA15080050092, 5, 103562} }, // 收集品
-                   { "15080050093", {u8"优秀雇员奖杯", DA15080050093, 5, 68377} }, // 收集品
-                   { "15080050094", {u8"赛伊德的手弩", DA15080050094, 5, 183309} }, // 收集品
-                   { "15080050095", {u8"脑机控制端子", DA15080050095, 5, 57326} }, // 收集品
-                   { "15080050101", {u8"固体燃料", DA15080050101, 5, 68181} }, // 收集品
-                   { "15080050115", {u8"体内除颤器", DA15080050115, 5, 57849} }, // 收集品
-                   { "15080050118", {u8"紫外线灯", DA15080050118, 5, 91895} }, // 收集品
-                   { "15080050126", {u8"卫星电话", DA15080050126, 5, 84187} }, // 收集品
-                   { "15080050129", {u8"心脏支架", DA15080050129, 5, 76486} }, // 收集品
-                   { "15080050132", {u8"“蓝宝石”龙舌兰", DA15080050132, 5, 80639} }, // 收集品
-                   { "15080050133", {u8"珠宝头冠", DA15080050133, 5, 143446} }, // 收集品
-                   { "15080050135", {u8"荷美尔陶俑", DA15080050135, 5, 90471} }, // 收集品
-                   { "15080050137", {u8"发条八音盒", DA15080050137, 5, 58569} }, // 收集品
-                   { "15080050138", {u8"金枝桂冠", DA15080050138, 5, 84769} }, // 收集品
-                   { "15080050140", {u8"藏秘筒", DA15080050140, 5, 56992} }, // 收集品
-                   { "15080050143", {u8"三角蚌小珍珠", DA15080050143, 5, 55951} }, // 收集品
-                   { "15080050148", {u8"潮汐监狱地图-1", DA15080050148, 5, 10037} }, // 收集品
-                   { "15080050149", {u8"潮汐监狱地图-2", DA15080050149, 5, 24916} }, // 收集品
-                   { "15080050150", {u8"潮汐监狱地图-3", DA15080050150, 5, 76937} }, // 收集品
-                   { "15080050162", {u8"营养粥罐头", DA15080050162, 5, 59055} }, // 收集品
-                   { "15080050163", {u8"海鲜粥罐头", DA15080050163, 5, 57903} }, // 收集品
-                   { "15080050164", {u8"渡鸦项坠", DA15080050164, 5, 60080} }, // 收集品
-                   { "15090010040", {u8"机械工蜂模型", DA15090010040, 5, 0} }, // 收集品
-                   { "15200000031", {u8"脑机relink医疗报告", DA15200000031, 5, 513263} }, // 收集品
-                   { "15200000032", {u8"心灵感应.魔方", DA15200000032, 5, 181515} }, // 收集品
-                   { "15200000048", {u8"麦小蛋", DA15200000048, 5, 0} }, // 收集品
-                   { "15200000068", {u8"克小圈", DA15200000068, 5, 0} }, // 收集品
-                   { "15200000070", {u8"手办-阿米娅", DA15200000070, 5, 0} }, // 收集品
-                   { "15200000075", {u8"明日方舟OST-1", DA15200000075, 5, 0} }, // 收集品
-                   { "15020010024", {u8"高出力粉碎钳", DA15020010024, 4, 55199} }, // 收集品
-                   { "15020010035", {u8"高级燃料", DA15020010035, 4, 0} }, // 收集品
-                   { "15020050001", {u8"自旋型手锯", DA15020050001, 4, 54184} }, // 收集品
-                   { "15020050003", {u8"聚乙烯纤维", DA15020050003, 4, 47153} }, // 收集品
-                   { "15020050004", {u8"防弹陶瓷", DA15020050004, 4, 0} }, // 收集品
-                   { "15020050005", {u8"特种钢", DA15020050005, 4, 44805} }, // 收集品
-                   { "15020050006", {u8"钛合金", DA15020050006, 4, 0} }, // 收集品
-                   { "15030040005", {u8"固态硬盘", DA15030040005, 4, 33639} }, // 收集品
-                   { "15030040006", {u8"内存条", DA15030040006, 4, 26127} }, // 收集品
-                   { "15030040007", {u8"ASOS电脑主板", DA15030040007, 4, 47207} }, // 收集品
-                   { "15030040012", {u8"收音机", DA15030040012, 4, 23915} }, // 收集品
-                   { "15030040014", {u8"电子干扰器", DA15030040014, 4, 11983} }, // 收集品
-                   { "15030050005", {u8"HIFI声卡", DA15030050005, 4, 24980} }, // 收集品
-                   { "15030050011", {u8"GS5 手柄", DA15030050011, 4, 29317} }, // 收集品
-                   { "15040010014", {u8"阿萨拉风情水壶", DA15040010014, 4, 31964} }, // 收集品
-                   { "15040010015", {u8"间谍笔", DA15040010015, 4, 20952} }, // 收集品
-                   { "15040040007", {u8"电动车电池", DA15040040007, 4, 82482} }, // 收集品
-                   { "15040050003", {u8"已损坏的热像仪", DA15040050003, 4, 46700} }, // 收集品
-                   { "15060040002", {u8"血压仪", DA15060040002, 4, 36755} }, // 收集品
-                   { "15060080005", {u8"生津柠檬茶", DA15060080005, 4, 14912} }, // 收集品
-                   { "15060080008", {u8"清新橘味能量凝胶", DA15060080008, 4, 27495} }, // 收集品
-                   { "15070050002", {u8"资料：军事情报", DA15070050002, 4, 12479} }, // 收集品
-                   { "15080040002", {u8"海盗弯刀", DA15080040002, 4, 22750} }, // 收集品
-                   { "15080040003", {u8"犄角墙饰", DA15080040003, 4, 17029} }, // 收集品
-                   { "15080050001", {u8"后妃耳环", DA15080050001, 4, 13927} }, // 收集品
-                   { "15080050016", {u8"阿萨拉特色酒壶", DA15080050016, 4, 24586} }, // 收集品
-                   { "15080050018", {u8"黄金饰章", DA15080050018, 4, 20368} }, // 收集品
-                   { "15080050024", {u8"中级子弹生产零件", DA15080050024, 4, 0} }, // 收集品
-                   { "15080050036", {u8"军用热像仪", DA15080050036, 4, 70234} }, // 收集品
-                   { "15080050037", {u8"广角镜头", DA15080050037, 4, 51514} }, // 收集品
-                   { "15080050038", {u8"专业声卡", DA15080050038, 4, 44363} }, // 收集品
-                   { "15080050043", {u8"仪典匕首", DA15080050043, 4, 104488} }, // 收集品
-                   { "15080050045", {u8"加密路由器", DA15080050045, 4, 44884} }, // 收集品
-                   { "15080050057", {u8"无菌敷料包", DA15080050057, 4, 21193} }, // 收集品
-                   { "15080050064", {u8"阿萨拉卫队机密档案", DA15080050064, 4, 23659} }, // 收集品
-                   { "15080050068", {u8"胶囊咖啡机套组", DA15080050068, 4, 38473} }, // 收集品
-                   { "15080050070", {u8"三角洲特种部队：黑鹰坠落（盒装版）", DA15080050070, 4, 0} }, // 收集品
-                   { "15080050091", {u8"便携音响", DA15080050091, 4, 26830} }, // 收集品
-                   { "15080050102", {u8"信号棒", DA15080050102, 4, 22690} }, // 收集品
-                   { "15080050103", {u8"燃气喷灯", DA15080050103, 4, 33288} }, // 收集品
-                   { "15080050105", {u8"军用露营灯", DA15080050105, 4, 44882} }, // 收集品
-                   { "15080050106", {u8"便携生存套组", DA15080050106, 4, 23899} }, // 收集品
-                   { "15080050114", {u8"人工膝关节", DA15080050114, 4, 23981} }, // 收集品
-                   { "15080050117", {u8"离心机", DA15080050117, 4, 59859} }, // 收集品
-                   { "15080050119", {u8"植物样本", DA15080050119, 4, 17578} }, // 收集品
-                   { "15080050124", {u8"阿萨拉特色提灯", DA15080050124, 4, 35823} }, // 收集品
-                   { "15080050127", {u8"生化培养箱", DA15080050127, 4, 55749} }, // 收集品
-                   { "15080050130", {u8"电动马达", DA15080050130, 4, 0} }, // 收集品
-                   { "15080050134", {u8"马赛克灯台", DA15080050134, 4, 119093} }, // 收集品
-                   { "15080050136", {u8"鳄鱼蛋", DA15080050136, 4, 22607} }, // 收集品
-                   { "15080050139", {u8"图腾箭矢", DA15080050139, 4, 14436} }, // 收集品
-                   { "15200000044", {u8"OLIGHT WARRIOR 3S联名手电", DA15200000044, 4, 19714} }, // 收集品
-                   { "15200000061", {u8"鳄鱼血样", DA15200000061, 4, 0} }, // 收集品
-                   { "15200000074", {u8"高级情报凭证", DA15200000074, 4, 0} }, // 收集品
-                   { "15020010015", {u8"一包水泥", DA15020010015, 3, 53394} }, // 收集品
-                   { "15020010016", {u8"一桶油漆", DA15020010016, 3, 21371} }, // 收集品
-                   { "15020010018", {u8"机械破障锤", DA15020010018, 3, 29728} }, // 收集品
-                   { "15020010023", {u8"高精数显卡尺", DA15020010023, 3, 15116} }, // 收集品
-                   { "15020010025", {u8"高分子布料", DA15020010025, 3, 0} }, // 收集品
-                   { "15020010028", {u8"燃油", DA15020010028, 3, 0} }, // 收集品
-                   { "15020010034", {u8"低级燃料", DA15020010034, 3, 14370} }, // 收集品
-                   { "15020010037", {u8"燃气罐", DA15020010037, 3, 21622} }, // 收集品
-                   { "15020040001", {u8"工具箱", DA15020040001, 3, 0} }, // 收集品
-                   { "15020040002", {u8"芳纶纤维", DA15020040002, 3, 25232} }, // 收集品
-                   { "15020050002", {u8"无线便携电钻", DA15020050002, 3, 31113} }, // 收集品
-                   { "15020050008", {u8"继电器", DA15020050008, 3, 9589} }, // 收集品
-                   { "15030010001", {u8"军用移动电源", DA15030010001, 3, 9581} }, // 收集品
-                   { "15030010008", {u8"音频播放器", DA15030010008, 3, 10156} }, // 收集品
-                   { "15030040002", {u8"摄像头", DA15030040002, 3, 11804} }, // 收集品
-                   { "15030040010", {u8"液晶显示屏", DA15030040010, 3, 25085} }, // 收集品
-                   { "15030050016", {u8"太阳能板", DA15030050016, 3, 33513} }, // 收集品
-                   { "15040010017", {u8"火药", DA15040010017, 3, 20287} }, // 收集品
-                   { "15040010021", {u8"枪械零件", DA15040010021, 3, 17542} }, // 收集品
-                   { "15040010022", {u8"转换插座", DA15040010022, 3, 10399} }, // 收集品
-                   { "15060010004", {u8"额温枪", DA15060010004, 3, 11507} }, // 收集品
-                   { "15060010006", {u8"听诊器", DA15060010006, 3, 17066} }, // 收集品
-                   { "15060010007", {u8"医用酒精", DA15060010007, 3, 8851} }, // 收集品
-                   { "15060080010", {u8"香喷喷炒面", DA15060080010, 3, 8716} }, // 收集品
-                   { "15060080011", {u8"可乐", DA15060080011, 3, 13260} }, // 收集品
-                   { "15060080013", {u8"军用罐头", DA15060080013, 3, 18055} }, // 收集品
-                   { "15060080016", {u8"大豆蛋白粉包", DA15060080016, 3, 12623} }, // 收集品
-                   { "15070010001", {u8"U盘", DA15070010001, 3, 11976} }, // 收集品
-                   { "15070010002", {u8"存储卡", DA15070010002, 3, 7426} }, // 收集品
-                   { "15070040002", {u8"资料：商业文件", DA15070040002, 3, 7436} }, // 收集品
-                   { "15070050003", {u8"情报文件", DA15070050003, 3, 15900} }, // 收集品
-                   { "15080050008", {u8"古怪的海盗银币", DA15080050008, 3, 9568} }, // 收集品
-                   { "15080050011", {u8"古老的海盗望远镜", DA15080050011, 3, 11371} }, // 收集品
-                   { "15080050012", {u8"“起舞的女郎”挂饰", DA15080050012, 3, 15817} }, // 收集品
-                   { "15080050021", {u8"阿萨拉时尚周刊", DA15080050021, 3, 16674} }, // 收集品
-                   { "15080050023", {u8"初级子弹生产零件", DA15080050023, 3, 20799} }, // 收集品
-                   { "15080050026", {u8"三角洲特种部队：黑鹰坠落-战队之刃", DA15080050026, 3, 9029} }, // 收集品
-                   { "15080050027", {u8"三角洲特种部队：刺刀特遣队", DA15080050027, 3, 11337} }, // 收集品
-                   { "15080050039", {u8"电子温度计", DA15080050039, 3, 18100} }, // 收集品
-                   { "15080050065", {u8"骨锯", DA15080050065, 3, 21428} }, // 收集品
-                   { "15080050072", {u8"摩卡咖啡壶", DA15080050072, 3, 14893} }, // 收集品
-                   { "15080050073", {u8"维生素泡腾片", DA15080050073, 3, 9877} }, // 收集品
-                   { "15080050074", {u8"英式袋泡茶", DA15080050074, 3, 10072} }, // 收集品
-                   { "15080050075", {u8"木雕烟斗", DA15080050075, 3, 49305} }, // 收集品
-                   { "15080050076", {u8"糖三角", DA15080050076, 3, 12440} }, // 收集品
-                   { "15080050096", {u8"军情录音", DA15080050096, 3, 29383} }, // 收集品
-                   { "15080050107", {u8"狩猎火柴", DA15080050107, 3, 12687} }, // 收集品
-                   { "15080050108", {u8"多用途电池", DA15080050108, 3, 8848} }, // 收集品
-                   { "15080050109", {u8"轻型户外炉具", DA15080050109, 3, 22854} }, // 收集品
-                   { "15080050116", {u8"电子显微镜", DA15080050116, 3, 15080} }, // 收集品
-                   { "15090010041", {u8"医疗无人机", DA15090010041, 3, 34767} }, // 收集品
-                   { "15200000073", {u8"源石碎片", DA15200000073, 3, 0} }, // 收集品
-                   { "15010010013", {u8"电火机", DA15010010013, 2, 2782} }, // 收集品
-                   { "15010010015", {u8"迷你氢电池", DA15010010015, 2, 22439} }, // 收集品
-                   { "15020010005", {u8"螺丝刀", DA15020010005, 2, 2859} }, // 收集品
-                   { "15020010007", {u8"电动爆破锤", DA15020010007, 2, 4012} }, // 收集品
-                   { "15020010008", {u8"原木木板", DA15020010008, 2, 4199} }, // 收集品
-                   { "15020010012", {u8"电线", DA15020010012, 2, 2026} }, // 收集品
-                   { "15020010017", {u8"便携液压扳手", DA15020010017, 2, 2159} }, // 收集品
-                   { "15020010019", {u8"尖嘴钳", DA15020010019, 2, 2473} }, // 收集品
-                   { "15020010020", {u8"电笔", DA15020010020, 2, 2199} }, // 收集品
-                   { "15020010021", {u8"角磨机", DA15020010021, 2, 4070} }, // 收集品
-                   { "15020010026", {u8"波纹软管", DA15020010026, 2, 2349} }, // 收集品
-                   { "15020010027", {u8"模拟温度计", DA15020010027, 2, 2135} }, // 收集品
-                   { "15020010030", {u8"喷漆", DA15020010030, 2, 3899} }, // 收集品
-                   { "15020010032", {u8"LED灯管", DA15020010032, 2, 3328} }, // 收集品
-                   { "15020040003", {u8"压力计", DA15020040003, 2, 4294} }, // 收集品
-                   { "15020040004", {u8"水平仪", DA15020040004, 2, 4230} }, // 收集品
-                   { "15020050007", {u8"电容", DA15020050007, 2, 2193} }, // 收集品
-                   { "15030010002", {u8"手机电池", DA15030010002, 2, 1879} }, // 收集品
-                   { "15030010007", {u8"DVD光驱", DA15030010007, 2, 3918} }, // 收集品
-                   { "15030010011", {u8"电源", DA15030010011, 2, 5975} }, // 收集品
-                   { "15030010013", {u8"印刷电路板", DA15030010013, 2, 2703} }, // 收集品
-                   { "15030010014", {u8"键盘", DA15030010014, 2, 2518} }, // 收集品
-                   { "15030010018", {u8"风冷散热器", DA15030010018, 2, 2839} }, // 收集品
-                   { "15030010019", {u8"机械硬盘", DA15030010019, 2, 2806} }, // 收集品
-                   { "15030040011", {u8"超高频读卡器", DA15030040011, 2, 2238} }, // 收集品
-                   { "15040010003", {u8"古老的斯芬克斯像", DA15040010003, 2, 5277} }, // 收集品
-                   { "15040010012", {u8"插座", DA15040010012, 2, 2032} }, // 收集品
-                   { "15060010001", {u8"盐溶液", DA15060010001, 2, 2005} }, // 收集品
-                   { "15060010002", {u8"手术镊子", DA15060010002, 2, 2520} }, // 收集品
-                   { "15060010003", {u8"小药瓶", DA15060010003, 2, 2710} }, // 收集品
-                   { "15060010010", {u8"注射器", DA15060010010, 2, 2145} }, // 收集品
-                   { "15060010012", {u8"输液工具", DA15060010012, 2, 2291} }, // 收集品
-                   { "15060080001", {u8"苹果", DA15060080001, 2, 2398} }, // 收集品
-                   { "15060080004", {u8"无糖缓释能量棒", DA15060080004, 2, 1698} }, // 收集品
-                   { "15060080006", {u8"纯净水", DA15060080006, 2, 2191} }, // 收集品
-                   { "15060080009", {u8"野外能量棒", DA15060080009, 2, 2983} }, // 收集品
-                   { "15070010005", {u8"建筑图纸1号", DA15070010005, 2, 3076} }, // 收集品
-                   { "15070010006", {u8"建筑图纸2号", DA15070010006, 2, 3919} }, // 收集品
-                   { "15070010007", {u8"建筑图纸3号", DA15070010007, 2, 3410} }, // 收集品
-                   { "15070010008", {u8"建筑图纸4号", DA15070010008, 2, 4169} }, // 收集品
-                   { "15070010009", {u8"建筑图纸5号", DA15070010009, 2, 3305} }, // 收集品
-                   { "15080010003", {u8"非洲鼓", DA15080010003, 2, 4273} }, // 收集品
-                   { "15080010004", {u8"太阳碟", DA15080010004, 2, 5463} }, // 收集品
-                   { "15080040004", {u8"残弹挂坠", DA15080040004, 2, 3488} }, // 收集品
-                   { "15080040005", {u8"非洲木雕", DA15080040005, 2, 4363} }, // 收集品
-                   { "15080050007", {u8"锈迹斑斑的海盗铜币", DA15080050007, 2, 2273} }, // 收集品
-                   { "15080050017", {u8"阿萨拉特色陶瓷", DA15080050017, 2, 6111} }, // 收集品
-                   { "15080050019", {u8"酒店宣传海报", DA15080050019, 2, 4736} }, // 收集品
-                   { "15080050020", {u8"阿萨拉新闻周刊", DA15080050020, 2, 6070} }, // 收集品
-                   { "15080050022", {u8"阿萨拉娱乐月刊", DA15080050022, 2, 5142} }, // 收集品
-                   { "15080050077", {u8"调料套组", DA15080050077, 2, 7073} }, // 收集品
-                   { "15080050078", {u8"袋装咖啡豆", DA15080050078, 2, 5448} }, // 收集品
-                   { "15080050079", {u8"当地再制咖啡", DA15080050079, 2, 2570} }, // 收集品
-                   { "15080050080", {u8"强力胶", DA15080050080, 2, 2933} }, // 收集品
-                   { "15080050084", {u8"石工锤", DA15080050084, 2, 13508} }, // 收集品
-                   { "15080050087", {u8"手锯", DA15080050087, 2, 12658} }, // 收集品
-                   { "15080050110", {u8"充电电池组", DA15080050110, 2, 3858} }, // 收集品
-                   { "15080050111", {u8"9V电池", DA15080050111, 2, 2850} }, // 收集品
-                   { "15090910017", {u8"私密笔记簿", DA15090910017, 2, 5072} }, // 收集品
-                   { "15090910022", {u8"签章联运单", DA15090910022, 2, 4624} }, // 收集品
-                   { "15090910023", {u8"个人信笺", DA15090910023, 2, 2938} }, // 收集品
-                   { "15010010004", {u8"含氟牙膏", DA15010010004, 1, 2156} }, // 收集品
-                   { "15010010008", {u8"火柴", DA15010010008, 1, 1018} }, // 收集品
-                   { "15020010001", {u8"精密工具组", DA15020010001, 1, 1080} }, // 收集品
-                   { "15020010002", {u8"防水胶布", DA15020010002, 1, 1073} }, // 收集品
-                   { "15020010003", {u8"布基胶带", DA15020010003, 1, 1275} }, // 收集品
-                   { "15020010004", {u8"油漆刷", DA15020010004, 1, 1302} }, // 收集品
-                   { "15020010006", {u8"工具刀", DA15020010006, 1, 2292} }, // 收集品
-                   { "15020010010", {u8"音波测距卷尺", DA15020010010, 1, 1073} }, // 收集品
-                   { "15020010014", {u8"直角尺", DA15020010014, 1, 2585} }, // 收集品
-                   { "15030010009", {u8"鼠标", DA15030010009, 1, 921} }, // 收集品
-                   { "15040010007", {u8"扑克牌-J", DA15040010007, 1, 2505} }, // 收集品
-                   { "15040010008", {u8"扑克牌-Q", DA15040010008, 1, 10621} }, // 收集品
-                   { "15040010009", {u8"扑克牌-K", DA15040010009, 1, 10698} }, // 收集品
-                   { "15040010016", {u8"网线", DA15040010016, 1, 1065} }, // 收集品
-                   { "15060010008", {u8"手术剪刀", DA15060010008, 1, 1011} }, // 收集品
-                   { "15060010009", {u8"外科手套", DA15060010009, 1, 1116} }, // 收集品
-                   { "15060080002", {u8"酸奶", DA15060080002, 1, 944} }, // 收集品
-                   { "15060080003", {u8"基础蛋白粉", DA15060080003, 1, 961} }, // 收集品
-                   { "15060080007", {u8"昴星干脆面", DA15060080007, 1, 919} }, // 收集品
-                   { "15080050046", {u8"扑克牌-10", DA15080050046, 1, 1975} }, // 收集品
-                   { "15080050047", {u8"扑克牌-9", DA15080050047, 1, 1881} }, // 收集品
-                   { "15080050048", {u8"扑克牌-8", DA15080050048, 1, 12323} }, // 收集品
-                   { "15080050049", {u8"扑克牌-7", DA15080050049, 1, 2485} }, // 收集品
-                   { "15080050050", {u8"扑克牌-6", DA15080050050, 1, 2150} }, // 收集品
-                   { "15080050051", {u8"扑克牌-5", DA15080050051, 1, 2150} }, // 收集品
-                   { "15080050052", {u8"扑克牌-4", DA15080050052, 1, 2399} }, // 收集品
-                   { "15080050053", {u8"扑克牌-3", DA15080050053, 1, 12605} }, // 收集品
-                   { "15080050054", {u8"扑克牌-2", DA15080050054, 1, 11974} }, // 收集品
-                   { "15080050055", {u8"扑克牌-A", DA15080050055, 1, 7929} }, // 收集品
-                   { "15080050056", {u8"资料残页", DA15080050056, 1, 903} }, // 收集品
-                   { "15080050059", {u8"扑克牌-小王", DA15080050059, 1, 13379} }, // 收集品
-                   { "15080050060", {u8"扑克牌-大王", DA15080050060, 1, 12968} }, // 收集品
-                   { "15080050081", {u8"胡椒瓶", DA15080050081, 1, 1766} }, // 收集品
-                   { "15080050085", {u8"羊角锤", DA15080050085, 1, 3632} }, // 收集品
-                   { "15080050086", {u8"一盒钉子", DA15080050086, 1, 2663} }, // 收集品
-                   { "15080050112", {u8"盒装蜡烛", DA15080050112, 1, 2263} }, // 收集品
-                   { "15090010024", {u8"军情照片", DA15090010024, 1, 2152} }, // 收集品
-                   { "15090010026", {u8"人像照片", DA15090010026, 1, 2053} }, // 收集品
-                   { "15090010077", {u8"样本试管", DA15090010077, 1, 1976} }, // 收集品
-                   { "15090910016", {u8"当地小报", DA15090910016, 1, 1944} }, // 收集品
-                   { "15090910019", {u8"物流信息单", DA15090910019, 1, 1038} }, // 收集品
+                // �ռ�Ʒ
+                   { "15010050001", {u8"�ƽ����", DA15010050001, 6, 427838} }, // �ռ�Ʒ
+                   { "15020010031", {u8"ǿ��̼��ά��", DA15020010031, 6, 2185778} }, // �ռ�Ʒ
+                   { "15020010033", {u8"���ȼ��", DA15020010033, 6, 0} }, // �ռ�Ʒ
+                   { "15030010012", {u8"��Ӱ��", DA15030010012, 6, 618559} }, // �ռ�Ʒ
+                   { "15030050001", {u8"�Կ�", DA15030050001, 6, 331001} }, // �ռ�Ʒ
+                   { "15030050002", {u8"�������˻�", DA15030050002, 6, 532212} }, // �ռ�Ʒ
+                   { "15030050004", {u8"���õ�̨", DA15030050004, 6, 970794} }, // �ռ�Ʒ
+                   { "15030050007", {u8"�ʼǱ�����", DA15030050007, 6, 1764286} }, // �ռ�Ʒ
+                   { "15030050008", {u8"��Ƭ������", DA15030050008, 6, 1420960} }, // �ռ�Ʒ
+                   { "15030050012", {u8"���ٴ�������", DA15030050012, 6, 1554589} }, // �ռ�Ʒ
+                   { "15030050013", {u8"G.T.I����ͨ������", DA15030050013, 6, 0} }, // �ռ�Ʒ
+                   { "15030050014", {u8"���м�¼��", DA15030050014, 6, 1430052} }, // �ռ�Ʒ
+                   { "15030050017", {u8"�����ڵ�", DA15030050017, 6, 1441139} }, // �ռ�Ʒ
+                   { "15030050018", {u8"���ÿ����ն�", DA15030050018, 6, 384131} }, // �ռ�Ʒ
+                   { "15040050002", {u8"���͵���˹������", DA15040050002, 6, 1273924} }, // �ռ�Ʒ
+                   { "15060040004", {u8"������", DA15060040004, 6, 443944} }, // �ռ�Ʒ
+                   { "15060080015", {u8"����ޱ�����", DA15060080015, 6, 336662} }, // �ռ�Ʒ
+                   { "15070040003", {u8"ʵ������", DA15070040003, 6, 226099} }, // �ռ�Ʒ
+                   { "15070050001", {u8"���Ӵ洢", DA15070050001, 6, 274523} }, // �ռ�Ʒ
+                   { "15080040001", {u8"����צ��ʯ", DA15080040001, 6, 345791} }, // �ռ�Ʒ
+                   { "15080050003", {u8"����ǹչƷ", DA15080050003, 6, 691815} }, // �ռ�Ʒ
+                   { "15080050006", {u8"����֮��", DA15080050006, 6, 12992658} }, // �ռ�Ʒ
+                   { "15080050010", {u8"�������", DA15080050010, 6, 329840} }, // �ռ�Ʒ
+                   { "15080050014", {u8"�����µĻ���", DA15080050014, 6, 213935} }, // �ռ�Ʒ
+                   { "15080050030", {u8"���¶����㵥Ԫ", DA15080050030, 6, 1998229} }, // �ռ�Ʒ
+                   { "15080050031", {u8"��Я�����״�", DA15080050031, 6, 2087214} }, // �ռ�Ʒ
+                   { "15080050032", {u8"������Ϣ�ն�", DA15080050032, 6, 889166} }, // �ռ�Ʒ
+                   { "15080050040", {u8"��ս̹��ģ��", DA15080050040, 6, 2114731} }, // �ռ�Ʒ
+                   { "15080050041", {u8"��ս��ģ��", DA15080050041, 6, 1299591} }, // �ռ�Ʒ
+                   { "15080050042", {u8"�����е��", DA15080050042, 6, 209873} }, // �ռ�Ʒ
+                   { "15080050044", {u8"���ܷ�����", DA15080050044, 6, 2060896} }, // �ռ�Ʒ
+                   { "15080050058", {u8"�Զ����������", DA15080050058, 6, 1558955} }, // �ռ�Ʒ
+                   { "15080050061", {u8"�ƴ洢����", DA15080050061, 6, 1416121} }, // �ռ�Ʒ
+                   { "15080050066", {u8"ɨ��һ�������", DA15080050066, 6, 1956725} }, // �ռ�Ʒ
+                   { "15080050067", {u8"ǿ��������", DA15080050067, 6, 1422889} }, // �ռ�Ʒ
+                   { "15080050069", {u8"�߼����ȶ�", DA15080050069, 6, 0} }, // �ռ�Ʒ
+                   { "15080050097", {u8"���պ�����", DA15080050097, 6, 8897448} }, // �ռ�Ʒ
+                   { "15080050098", {u8"΢�ͷ�Ӧ¯", DA15080050098, 6, 3628994} }, // �ռ�Ʒ
+                   { "15080050099", {u8"װ�׳����", DA15080050099, 6, 2660546} }, // �ռ�Ʒ
+                   { "15080050100", {u8"���������", DA15080050100, 6, 1828040} }, // �ռ�Ʒ
+                   { "15080050113", {u8"ҽ�ƻ�е��", DA15080050113, 6, 1254905} }, // �ռ�Ʒ
+                   { "15080050120", {u8"��˹��������", DA15080050120, 6, 1260979} }, // �ռ�Ʒ
+                   { "15080050121", {u8"������", DA15080050121, 6, 3292602} }, // �ռ�Ʒ
+                   { "15080050122", {u8"����Բ�ط���", DA15080050122, 6, 553158} }, // �ռ�Ʒ
+                   { "15080050123", {u8"���ݺᡱ", DA15080050123, 6, 3225490} }, // �ռ�Ʒ
+                   { "15080050128", {u8"ECMO", DA15080050128, 6, 2245495} }, // �ռ�Ʒ
+                   { "15080050131", {u8"����ʯ�����ӽ�", DA15080050131, 6, 173646} }, // �ռ�Ʒ
+                   { "15080050142", {u8"����֮��", DA15080050142, 6, 21950167} }, // �ռ�Ʒ
+                   { "15080050144", {u8"���������豸", DA15080050144, 6, 0} }, // �ռ�Ʒ
+                   { "15080050151", {u8"��ϫ������ͼ-4", DA15080050151, 6, 309420} }, // �ռ�Ʒ
+                   { "15080050161", {u8"Alpha�Ի�ʵ������-��ѻ", DA15080050161, 6, 179086} }, // �ռ�Ʒ
+                   { "15200000034", {u8"��������", DA15200000034, 6, 0} }, // �ռ�Ʒ
+                   { "15200000049", {u8"�Ų���С��", DA15200000049, 6, 0} }, // �ռ�Ʒ
+                   { "15200000058", {u8"����ľ��", DA15200000058, 6, 0} }, // �ռ�Ʒ
+                   { "15200000059", {u8"������֮��", DA15200000059, 6, 0} }, // �ռ�Ʒ
+                   { "15200000069", {u8"�Ųʿ�СȦ", DA15200000069, 6, 0} }, // �ռ�Ʒ
+                   { "15200000071", {u8"�ְ�-����櫣�������", DA15200000071, 6, 0} }, // �ռ�Ʒ
+                   { "15200000072", {u8"����Դʯ", DA15200000072, 6, 0} }, // �ռ�Ʒ
+                   { "15020010036", {u8"ȼ�ϵ��", DA15020010036, 5, 366843} }, // �ռ�Ʒ
+                   { "15030040001", {u8"��ͷ", DA15030040001, 5, 165854} }, // �ռ�Ʒ
+                   { "15030040003", {u8"CPU", DA15030040003, 5, 63911} }, // �ռ�Ʒ
+                   { "15030040013", {u8"�ֻ�", DA15030040013, 5, 61139} }, // �ռ�Ʒ
+                   { "15030050003", {u8"�ɱ�̴�����", DA15030050003, 5, 122810} }, // �ռ�Ʒ
+                   { "15030050006", {u8"�������", DA15030050006, 5, 72422} }, // �ռ�Ʒ
+                   { "15030050019", {u8"����ըҩ", DA15030050019, 5, 128883} }, // �ռ�Ʒ
+                   { "15040010019", {u8"E���˶���", DA15040010019, 5, 55705} }, // �ռ�Ʒ
+                   { "15040010023", {u8"�ƶ�����", DA15040010023, 5, 399044} }, // �ռ�Ʒ
+                   { "15060040001", {u8"������λ��", DA15060040001, 5, 78456} }, // �ռ�Ʒ
+                   { "15060040003", {u8"Ѫ����", DA15060040003, 5, 62119} }, // �ռ�Ʒ
+                   { "15060080014", {u8"����", DA15060080014, 5, 68383} }, // �ռ�Ʒ
+                   { "15070040001", {u8"���ϣ����ͼֽ", DA15070040001, 5, 67078} }, // �ռ�Ʒ
+                   { "15080050002", {u8"�������", DA15080050002, 5, 61527} }, // �ռ�Ʒ
+                   { "15080050004", {u8"����ѫ��", DA15080050004, 5, 81328} }, // �ռ�Ʒ
+                   { "15080050009", {u8"�������ĺ������", DA15080050009, 5, 57586} }, // �ռ�Ʒ
+                   { "15080050013", {u8"��˹�����ױ�", DA15080050013, 5, 104954} }, // �ռ�Ʒ
+                   { "15080050015", {u8"��������ɫ�Ʊ�", DA15080050015, 5, 62570} }, // �ռ�Ʒ
+                   { "15080050025", {u8"�߼��ӵ��������", DA15080050025, 5, 0} }, // �ռ�Ʒ
+                   { "15080050033", {u8"��������ͨѶ��", DA15080050033, 5, 230791} }, // �ռ�Ʒ
+                   { "15080050034", {u8"�������", DA15080050034, 5, 129245} }, // �ռ�Ʒ
+                   { "15080050035", {u8"������Զ��", DA15080050035, 5, 93330} }, // �ռ�Ʒ
+                   { "15080050062", {u8"���з�����", DA15080050062, 5, 1141395} }, // �ռ�Ʒ
+                   { "15080050063", {u8"����˻��ܵ���", DA15080050063, 5, 0} }, // �ռ�Ʒ
+                   { "15080050071", {u8"��װ�Ҷ�����", DA15080050071, 5, 213067} }, // �ռ�Ʒ
+                   { "15080050082", {u8"������ɫ����", DA15080050082, 5, 392358} }, // �ռ�Ʒ
+                   { "15080050083", {u8"����", DA15080050083, 5, 203045} }, // �ռ�Ʒ
+                   { "15080050088", {u8"���͵�̨", DA15080050088, 5, 779731} }, // �ռ�Ʒ
+                   { "15080050089", {u8"���õ��������", DA15080050089, 5, 91217} }, // �ռ�Ʒ
+                   { "15080050090", {u8"���ٹ�̬Ӳ��", DA15080050090, 5, 74679} }, // �ռ�Ʒ
+                   { "15080050092", {u8"���ӽ��ָ", DA15080050092, 5, 103562} }, // �ռ�Ʒ
+                   { "15080050093", {u8"�����Ա����", DA15080050093, 5, 68377} }, // �ռ�Ʒ
+                   { "15080050094", {u8"�����µ�����", DA15080050094, 5, 183309} }, // �ռ�Ʒ
+                   { "15080050095", {u8"�Ի����ƶ���", DA15080050095, 5, 57326} }, // �ռ�Ʒ
+                   { "15080050101", {u8"����ȼ��", DA15080050101, 5, 68181} }, // �ռ�Ʒ
+                   { "15080050115", {u8"���ڳ�����", DA15080050115, 5, 57849} }, // �ռ�Ʒ
+                   { "15080050118", {u8"�����ߵ�", DA15080050118, 5, 91895} }, // �ռ�Ʒ
+                   { "15080050126", {u8"���ǵ绰", DA15080050126, 5, 84187} }, // �ռ�Ʒ
+                   { "15080050129", {u8"����֧��", DA15080050129, 5, 76486} }, // �ռ�Ʒ
+                   { "15080050132", {u8"������ʯ��������", DA15080050132, 5, 80639} }, // �ռ�Ʒ
+                   { "15080050133", {u8"�鱦ͷ��", DA15080050133, 5, 143446} }, // �ռ�Ʒ
+                   { "15080050135", {u8"��������ٸ", DA15080050135, 5, 90471} }, // �ռ�Ʒ
+                   { "15080050137", {u8"����������", DA15080050137, 5, 58569} }, // �ռ�Ʒ
+                   { "15080050138", {u8"��֦���", DA15080050138, 5, 84769} }, // �ռ�Ʒ
+                   { "15080050140", {u8"����Ͳ", DA15080050140, 5, 56992} }, // �ռ�Ʒ
+                   { "15080050143", {u8"���ǰ�С����", DA15080050143, 5, 55951} }, // �ռ�Ʒ
+                   { "15080050148", {u8"��ϫ������ͼ-1", DA15080050148, 5, 10037} }, // �ռ�Ʒ
+                   { "15080050149", {u8"��ϫ������ͼ-2", DA15080050149, 5, 24916} }, // �ռ�Ʒ
+                   { "15080050150", {u8"��ϫ������ͼ-3", DA15080050150, 5, 76937} }, // �ռ�Ʒ
+                   { "15080050162", {u8"Ӫ�����ͷ", DA15080050162, 5, 59055} }, // �ռ�Ʒ
+                   { "15080050163", {u8"�������ͷ", DA15080050163, 5, 57903} }, // �ռ�Ʒ
+                   { "15080050164", {u8"��ѻ��׹", DA15080050164, 5, 60080} }, // �ռ�Ʒ
+                   { "15090010040", {u8"��е����ģ��", DA15090010040, 5, 0} }, // �ռ�Ʒ
+                   { "15200000031", {u8"�Ի�relinkҽ�Ʊ���", DA15200000031, 5, 513263} }, // �ռ�Ʒ
+                   { "15200000032", {u8"�����Ӧ.ħ��", DA15200000032, 5, 181515} }, // �ռ�Ʒ
+                   { "15200000048", {u8"��С��", DA15200000048, 5, 0} }, // �ռ�Ʒ
+                   { "15200000068", {u8"��СȦ", DA15200000068, 5, 0} }, // �ռ�Ʒ
+                   { "15200000070", {u8"�ְ�-�����", DA15200000070, 5, 0} }, // �ռ�Ʒ
+                   { "15200000075", {u8"���շ���OST-1", DA15200000075, 5, 0} }, // �ռ�Ʒ
+                   { "15020010024", {u8"�߳�������ǯ", DA15020010024, 4, 55199} }, // �ռ�Ʒ
+                   { "15020010035", {u8"�߼�ȼ��", DA15020010035, 4, 0} }, // �ռ�Ʒ
+                   { "15020050001", {u8"�������־�", DA15020050001, 4, 54184} }, // �ռ�Ʒ
+                   { "15020050003", {u8"����ϩ��ά", DA15020050003, 4, 47153} }, // �ռ�Ʒ
+                   { "15020050004", {u8"�����մ�", DA15020050004, 4, 0} }, // �ռ�Ʒ
+                   { "15020050005", {u8"���ָ�", DA15020050005, 4, 44805} }, // �ռ�Ʒ
+                   { "15020050006", {u8"�ѺϽ�", DA15020050006, 4, 0} }, // �ռ�Ʒ
+                   { "15030040005", {u8"��̬Ӳ��", DA15030040005, 4, 33639} }, // �ռ�Ʒ
+                   { "15030040006", {u8"�ڴ���", DA15030040006, 4, 26127} }, // �ռ�Ʒ
+                   { "15030040007", {u8"ASOS��������", DA15030040007, 4, 47207} }, // �ռ�Ʒ
+                   { "15030040012", {u8"������", DA15030040012, 4, 23915} }, // �ռ�Ʒ
+                   { "15030040014", {u8"���Ӹ�����", DA15030040014, 4, 11983} }, // �ռ�Ʒ
+                   { "15030050005", {u8"HIFI����", DA15030050005, 4, 24980} }, // �ռ�Ʒ
+                   { "15030050011", {u8"GS5 �ֱ�", DA15030050011, 4, 29317} }, // �ռ�Ʒ
+                   { "15040010014", {u8"����������ˮ��", DA15040010014, 4, 31964} }, // �ռ�Ʒ
+                   { "15040010015", {u8"�����", DA15040010015, 4, 20952} }, // �ռ�Ʒ
+                   { "15040040007", {u8"�綯�����", DA15040040007, 4, 82482} }, // �ռ�Ʒ
+                   { "15040050003", {u8"���𻵵�������", DA15040050003, 4, 46700} }, // �ռ�Ʒ
+                   { "15060040002", {u8"Ѫѹ��", DA15060040002, 4, 36755} }, // �ռ�Ʒ
+                   { "15060080005", {u8"�������ʲ�", DA15060080005, 4, 14912} }, // �ռ�Ʒ
+                   { "15060080008", {u8"������ζ��������", DA15060080008, 4, 27495} }, // �ռ�Ʒ
+                   { "15070050002", {u8"���ϣ������鱨", DA15070050002, 4, 12479} }, // �ռ�Ʒ
+                   { "15080040002", {u8"�����䵶", DA15080040002, 4, 22750} }, // �ռ�Ʒ
+                   { "15080040003", {u8"����ǽ��", DA15080040003, 4, 17029} }, // �ռ�Ʒ
+                   { "15080050001", {u8"��������", DA15080050001, 4, 13927} }, // �ռ�Ʒ
+                   { "15080050016", {u8"��������ɫ�ƺ�", DA15080050016, 4, 24586} }, // �ռ�Ʒ
+                   { "15080050018", {u8"�ƽ�����", DA15080050018, 4, 20368} }, // �ռ�Ʒ
+                   { "15080050024", {u8"�м��ӵ��������", DA15080050024, 4, 0} }, // �ռ�Ʒ
+                   { "15080050036", {u8"����������", DA15080050036, 4, 70234} }, // �ռ�Ʒ
+                   { "15080050037", {u8"��Ǿ�ͷ", DA15080050037, 4, 51514} }, // �ռ�Ʒ
+                   { "15080050038", {u8"רҵ����", DA15080050038, 4, 44363} }, // �ռ�Ʒ
+                   { "15080050043", {u8"�ǵ�ذ��", DA15080050043, 4, 104488} }, // �ռ�Ʒ
+                   { "15080050045", {u8"����·����", DA15080050045, 4, 44884} }, // �ռ�Ʒ
+                   { "15080050057", {u8"�޾����ϰ�", DA15080050057, 4, 21193} }, // �ռ�Ʒ
+                   { "15080050064", {u8"���������ӻ��ܵ���", DA15080050064, 4, 23659} }, // �ռ�Ʒ
+                   { "15080050068", {u8"���ҿ��Ȼ�����", DA15080050068, 4, 38473} }, // �ռ�Ʒ
+                   { "15080050070", {u8"���������ֲ��ӣ���ӥ׹�䣨��װ�棩", DA15080050070, 4, 0} }, // �ռ�Ʒ
+                   { "15080050091", {u8"��Я����", DA15080050091, 4, 26830} }, // �ռ�Ʒ
+                   { "15080050102", {u8"�źŰ�", DA15080050102, 4, 22690} }, // �ռ�Ʒ
+                   { "15080050103", {u8"ȼ�����", DA15080050103, 4, 33288} }, // �ռ�Ʒ
+                   { "15080050105", {u8"����¶Ӫ��", DA15080050105, 4, 44882} }, // �ռ�Ʒ
+                   { "15080050106", {u8"��Я��������", DA15080050106, 4, 23899} }, // �ռ�Ʒ
+                   { "15080050114", {u8"�˹�ϥ�ؽ�", DA15080050114, 4, 23981} }, // �ռ�Ʒ
+                   { "15080050117", {u8"���Ļ�", DA15080050117, 4, 59859} }, // �ռ�Ʒ
+                   { "15080050119", {u8"ֲ������", DA15080050119, 4, 17578} }, // �ռ�Ʒ
+                   { "15080050124", {u8"��������ɫ���", DA15080050124, 4, 35823} }, // �ռ�Ʒ
+                   { "15080050127", {u8"����������", DA15080050127, 4, 55749} }, // �ռ�Ʒ
+                   { "15080050130", {u8"�綯����", DA15080050130, 4, 0} }, // �ռ�Ʒ
+                   { "15080050134", {u8"�����˵�̨", DA15080050134, 4, 119093} }, // �ռ�Ʒ
+                   { "15080050136", {u8"���㵰", DA15080050136, 4, 22607} }, // �ռ�Ʒ
+                   { "15080050139", {u8"ͼ�ڼ�ʸ", DA15080050139, 4, 14436} }, // �ռ�Ʒ
+                   { "15200000044", {u8"OLIGHT WARRIOR 3S�����ֵ�", DA15200000044, 4, 19714} }, // �ռ�Ʒ
+                   { "15200000061", {u8"����Ѫ��", DA15200000061, 4, 0} }, // �ռ�Ʒ
+                   { "15200000074", {u8"�߼��鱨ƾ֤", DA15200000074, 4, 0} }, // �ռ�Ʒ
+                   { "15020010015", {u8"һ��ˮ��", DA15020010015, 3, 53394} }, // �ռ�Ʒ
+                   { "15020010016", {u8"һͰ����", DA15020010016, 3, 21371} }, // �ռ�Ʒ
+                   { "15020010018", {u8"��е���ϴ�", DA15020010018, 3, 29728} }, // �ռ�Ʒ
+                   { "15020010023", {u8"�߾����Կ���", DA15020010023, 3, 15116} }, // �ռ�Ʒ
+                   { "15020010025", {u8"�߷��Ӳ���", DA15020010025, 3, 0} }, // �ռ�Ʒ
+                   { "15020010028", {u8"ȼ��", DA15020010028, 3, 0} }, // �ռ�Ʒ
+                   { "15020010034", {u8"�ͼ�ȼ��", DA15020010034, 3, 14370} }, // �ռ�Ʒ
+                   { "15020010037", {u8"ȼ����", DA15020010037, 3, 21622} }, // �ռ�Ʒ
+                   { "15020040001", {u8"������", DA15020040001, 3, 0} }, // �ռ�Ʒ
+                   { "15020040002", {u8"������ά", DA15020040002, 3, 25232} }, // �ռ�Ʒ
+                   { "15020050002", {u8"���߱�Я����", DA15020050002, 3, 31113} }, // �ռ�Ʒ
+                   { "15020050008", {u8"�̵���", DA15020050008, 3, 9589} }, // �ռ�Ʒ
+                   { "15030010001", {u8"�����ƶ���Դ", DA15030010001, 3, 9581} }, // �ռ�Ʒ
+                   { "15030010008", {u8"��Ƶ������", DA15030010008, 3, 10156} }, // �ռ�Ʒ
+                   { "15030040002", {u8"����ͷ", DA15030040002, 3, 11804} }, // �ռ�Ʒ
+                   { "15030040010", {u8"Һ����ʾ��", DA15030040010, 3, 25085} }, // �ռ�Ʒ
+                   { "15030050016", {u8"̫���ܰ�", DA15030050016, 3, 33513} }, // �ռ�Ʒ
+                   { "15040010017", {u8"��ҩ", DA15040010017, 3, 20287} }, // �ռ�Ʒ
+                   { "15040010021", {u8"ǹе���", DA15040010021, 3, 17542} }, // �ռ�Ʒ
+                   { "15040010022", {u8"ת������", DA15040010022, 3, 10399} }, // �ռ�Ʒ
+                   { "15060010004", {u8"����ǹ", DA15060010004, 3, 11507} }, // �ռ�Ʒ
+                   { "15060010006", {u8"������", DA15060010006, 3, 17066} }, // �ռ�Ʒ
+                   { "15060010007", {u8"ҽ�þƾ�", DA15060010007, 3, 8851} }, // �ռ�Ʒ
+                   { "15060080010", {u8"�����糴��", DA15060080010, 3, 8716} }, // �ռ�Ʒ
+                   { "15060080011", {u8"����", DA15060080011, 3, 13260} }, // �ռ�Ʒ
+                   { "15060080013", {u8"���ù�ͷ", DA15060080013, 3, 18055} }, // �ռ�Ʒ
+                   { "15060080016", {u8"�󶹵��׷۰�", DA15060080016, 3, 12623} }, // �ռ�Ʒ
+                   { "15070010001", {u8"U��", DA15070010001, 3, 11976} }, // �ռ�Ʒ
+                   { "15070010002", {u8"�洢��", DA15070010002, 3, 7426} }, // �ռ�Ʒ
+                   { "15070040002", {u8"���ϣ���ҵ�ļ�", DA15070040002, 3, 7436} }, // �ռ�Ʒ
+                   { "15070050003", {u8"�鱨�ļ�", DA15070050003, 3, 15900} }, // �ռ�Ʒ
+                   { "15080050008", {u8"�Źֵĺ�������", DA15080050008, 3, 9568} }, // �ռ�Ʒ
+                   { "15080050011", {u8"���ϵĺ�����Զ��", DA15080050011, 3, 11371} }, // �ռ�Ʒ
+                   { "15080050012", {u8"�������Ů�ɡ�����", DA15080050012, 3, 15817} }, // �ռ�Ʒ
+                   { "15080050021", {u8"������ʱ���ܿ�", DA15080050021, 3, 16674} }, // �ռ�Ʒ
+                   { "15080050023", {u8"�����ӵ��������", DA15080050023, 3, 20799} }, // �ռ�Ʒ
+                   { "15080050026", {u8"���������ֲ��ӣ���ӥ׹��-ս��֮��", DA15080050026, 3, 9029} }, // �ռ�Ʒ
+                   { "15080050027", {u8"���������ֲ��ӣ��̵���ǲ��", DA15080050027, 3, 11337} }, // �ռ�Ʒ
+                   { "15080050039", {u8"�����¶ȼ�", DA15080050039, 3, 18100} }, // �ռ�Ʒ
+                   { "15080050065", {u8"�Ǿ�", DA15080050065, 3, 21428} }, // �ռ�Ʒ
+                   { "15080050072", {u8"Ħ�����Ⱥ�", DA15080050072, 3, 14893} }, // �ռ�Ʒ
+                   { "15080050073", {u8"ά��������Ƭ", DA15080050073, 3, 9877} }, // �ռ�Ʒ
+                   { "15080050074", {u8"Ӣʽ���ݲ�", DA15080050074, 3, 10072} }, // �ռ�Ʒ
+                   { "15080050075", {u8"ľ���̶�", DA15080050075, 3, 49305} }, // �ռ�Ʒ
+                   { "15080050076", {u8"������", DA15080050076, 3, 12440} }, // �ռ�Ʒ
+                   { "15080050096", {u8"����¼��", DA15080050096, 3, 29383} }, // �ռ�Ʒ
+                   { "15080050107", {u8"���Ի��", DA15080050107, 3, 12687} }, // �ռ�Ʒ
+                   { "15080050108", {u8"����;���", DA15080050108, 3, 8848} }, // �ռ�Ʒ
+                   { "15080050109", {u8"���ͻ���¯��", DA15080050109, 3, 22854} }, // �ռ�Ʒ
+                   { "15080050116", {u8"������΢��", DA15080050116, 3, 15080} }, // �ռ�Ʒ
+                   { "15090010041", {u8"ҽ�����˻�", DA15090010041, 3, 34767} }, // �ռ�Ʒ
+                   { "15200000073", {u8"Դʯ��Ƭ", DA15200000073, 3, 0} }, // �ռ�Ʒ
+                   { "15010010013", {u8"����", DA15010010013, 2, 2782} }, // �ռ�Ʒ
+                   { "15010010015", {u8"��������", DA15010010015, 2, 22439} }, // �ռ�Ʒ
+                   { "15020010005", {u8"��˿��", DA15020010005, 2, 2859} }, // �ռ�Ʒ
+                   { "15020010007", {u8"�綯���ƴ�", DA15020010007, 2, 4012} }, // �ռ�Ʒ
+                   { "15020010008", {u8"ԭľľ��", DA15020010008, 2, 4199} }, // �ռ�Ʒ
+                   { "15020010012", {u8"����", DA15020010012, 2, 2026} }, // �ռ�Ʒ
+                   { "15020010017", {u8"��ЯҺѹ����", DA15020010017, 2, 2159} }, // �ռ�Ʒ
+                   { "15020010019", {u8"����ǯ", DA15020010019, 2, 2473} }, // �ռ�Ʒ
+                   { "15020010020", {u8"���", DA15020010020, 2, 2199} }, // �ռ�Ʒ
+                   { "15020010021", {u8"��ĥ��", DA15020010021, 2, 4070} }, // �ռ�Ʒ
+                   { "15020010026", {u8"��������", DA15020010026, 2, 2349} }, // �ռ�Ʒ
+                   { "15020010027", {u8"ģ���¶ȼ�", DA15020010027, 2, 2135} }, // �ռ�Ʒ
+                   { "15020010030", {u8"����", DA15020010030, 2, 3899} }, // �ռ�Ʒ
+                   { "15020010032", {u8"LED�ƹ�", DA15020010032, 2, 3328} }, // �ռ�Ʒ
+                   { "15020040003", {u8"ѹ����", DA15020040003, 2, 4294} }, // �ռ�Ʒ
+                   { "15020040004", {u8"ˮƽ��", DA15020040004, 2, 4230} }, // �ռ�Ʒ
+                   { "15020050007", {u8"����", DA15020050007, 2, 2193} }, // �ռ�Ʒ
+                   { "15030010002", {u8"�ֻ����", DA15030010002, 2, 1879} }, // �ռ�Ʒ
+                   { "15030010007", {u8"DVD����", DA15030010007, 2, 3918} }, // �ռ�Ʒ
+                   { "15030010011", {u8"��Դ", DA15030010011, 2, 5975} }, // �ռ�Ʒ
+                   { "15030010013", {u8"ӡˢ��·��", DA15030010013, 2, 2703} }, // �ռ�Ʒ
+                   { "15030010014", {u8"����", DA15030010014, 2, 2518} }, // �ռ�Ʒ
+                   { "15030010018", {u8"����ɢ����", DA15030010018, 2, 2839} }, // �ռ�Ʒ
+                   { "15030010019", {u8"��еӲ��", DA15030010019, 2, 2806} }, // �ռ�Ʒ
+                   { "15030040011", {u8"����Ƶ������", DA15030040011, 2, 2238} }, // �ռ�Ʒ
+                   { "15040010003", {u8"���ϵ�˹�ҿ�˹��", DA15040010003, 2, 5277} }, // �ռ�Ʒ
+                   { "15040010012", {u8"����", DA15040010012, 2, 2032} }, // �ռ�Ʒ
+                   { "15060010001", {u8"����Һ", DA15060010001, 2, 2005} }, // �ռ�Ʒ
+                   { "15060010002", {u8"��������", DA15060010002, 2, 2520} }, // �ռ�Ʒ
+                   { "15060010003", {u8"Сҩƿ", DA15060010003, 2, 2710} }, // �ռ�Ʒ
+                   { "15060010010", {u8"ע����", DA15060010010, 2, 2145} }, // �ռ�Ʒ
+                   { "15060010012", {u8"��Һ����", DA15060010012, 2, 2291} }, // �ռ�Ʒ
+                   { "15060080001", {u8"ƻ��", DA15060080001, 2, 2398} }, // �ռ�Ʒ
+                   { "15060080004", {u8"���ǻ���������", DA15060080004, 2, 1698} }, // �ռ�Ʒ
+                   { "15060080006", {u8"����ˮ", DA15060080006, 2, 2191} }, // �ռ�Ʒ
+                   { "15060080009", {u8"Ұ��������", DA15060080009, 2, 2983} }, // �ռ�Ʒ
+                   { "15070010005", {u8"����ͼֽ1��", DA15070010005, 2, 3076} }, // �ռ�Ʒ
+                   { "15070010006", {u8"����ͼֽ2��", DA15070010006, 2, 3919} }, // �ռ�Ʒ
+                   { "15070010007", {u8"����ͼֽ3��", DA15070010007, 2, 3410} }, // �ռ�Ʒ
+                   { "15070010008", {u8"����ͼֽ4��", DA15070010008, 2, 4169} }, // �ռ�Ʒ
+                   { "15070010009", {u8"����ͼֽ5��", DA15070010009, 2, 3305} }, // �ռ�Ʒ
+                   { "15080010003", {u8"���޹�", DA15080010003, 2, 4273} }, // �ռ�Ʒ
+                   { "15080010004", {u8"̫����", DA15080010004, 2, 5463} }, // �ռ�Ʒ
+                   { "15080040004", {u8"�е���׹", DA15080040004, 2, 3488} }, // �ռ�Ʒ
+                   { "15080040005", {u8"����ľ��", DA15080040005, 2, 4363} }, // �ռ�Ʒ
+                   { "15080050007", {u8"�⼣�߰ߵĺ���ͭ��", DA15080050007, 2, 2273} }, // �ռ�Ʒ
+                   { "15080050017", {u8"��������ɫ�մ�", DA15080050017, 2, 6111} }, // �ռ�Ʒ
+                   { "15080050019", {u8"�Ƶ���������", DA15080050019, 2, 4736} }, // �ռ�Ʒ
+                   { "15080050020", {u8"�����������ܿ�", DA15080050020, 2, 6070} }, // �ռ�Ʒ
+                   { "15080050022", {u8"�����������¿�", DA15080050022, 2, 5142} }, // �ռ�Ʒ
+                   { "15080050077", {u8"��������", DA15080050077, 2, 7073} }, // �ռ�Ʒ
+                   { "15080050078", {u8"��װ���ȶ�", DA15080050078, 2, 5448} }, // �ռ�Ʒ
+                   { "15080050079", {u8"�������ƿ���", DA15080050079, 2, 2570} }, // �ռ�Ʒ
+                   { "15080050080", {u8"ǿ����", DA15080050080, 2, 2933} }, // �ռ�Ʒ
+                   { "15080050084", {u8"ʯ����", DA15080050084, 2, 13508} }, // �ռ�Ʒ
+                   { "15080050087", {u8"�־�", DA15080050087, 2, 12658} }, // �ռ�Ʒ
+                   { "15080050110", {u8"�������", DA15080050110, 2, 3858} }, // �ռ�Ʒ
+                   { "15080050111", {u8"9V���", DA15080050111, 2, 2850} }, // �ռ�Ʒ
+                   { "15090910017", {u8"˽�ܱʼǲ�", DA15090910017, 2, 5072} }, // �ռ�Ʒ
+                   { "15090910022", {u8"ǩ�����˵�", DA15090910022, 2, 4624} }, // �ռ�Ʒ
+                   { "15090910023", {u8"�����ż�", DA15090910023, 2, 2938} }, // �ռ�Ʒ
+                   { "15010010004", {u8"��������", DA15010010004, 1, 2156} }, // �ռ�Ʒ
+                   { "15010010008", {u8"���", DA15010010008, 1, 1018} }, // �ռ�Ʒ
+                   { "15020010001", {u8"���ܹ�����", DA15020010001, 1, 1080} }, // �ռ�Ʒ
+                   { "15020010002", {u8"��ˮ����", DA15020010002, 1, 1073} }, // �ռ�Ʒ
+                   { "15020010003", {u8"��������", DA15020010003, 1, 1275} }, // �ռ�Ʒ
+                   { "15020010004", {u8"����ˢ", DA15020010004, 1, 1302} }, // �ռ�Ʒ
+                   { "15020010006", {u8"���ߵ�", DA15020010006, 1, 2292} }, // �ռ�Ʒ
+                   { "15020010010", {u8"����������", DA15020010010, 1, 1073} }, // �ռ�Ʒ
+                   { "15020010014", {u8"ֱ�ǳ�", DA15020010014, 1, 2585} }, // �ռ�Ʒ
+                   { "15030010009", {u8"���", DA15030010009, 1, 921} }, // �ռ�Ʒ
+                   { "15040010007", {u8"�˿���-J", DA15040010007, 1, 2505} }, // �ռ�Ʒ
+                   { "15040010008", {u8"�˿���-Q", DA15040010008, 1, 10621} }, // �ռ�Ʒ
+                   { "15040010009", {u8"�˿���-K", DA15040010009, 1, 10698} }, // �ռ�Ʒ
+                   { "15040010016", {u8"����", DA15040010016, 1, 1065} }, // �ռ�Ʒ
+                   { "15060010008", {u8"��������", DA15060010008, 1, 1011} }, // �ռ�Ʒ
+                   { "15060010009", {u8"�������", DA15060010009, 1, 1116} }, // �ռ�Ʒ
+                   { "15060080002", {u8"����", DA15060080002, 1, 944} }, // �ռ�Ʒ
+                   { "15060080003", {u8"�������׷�", DA15060080003, 1, 961} }, // �ռ�Ʒ
+                   { "15060080007", {u8"���Ǹɴ���", DA15060080007, 1, 919} }, // �ռ�Ʒ
+                   { "15080050046", {u8"�˿���-10", DA15080050046, 1, 1975} }, // �ռ�Ʒ
+                   { "15080050047", {u8"�˿���-9", DA15080050047, 1, 1881} }, // �ռ�Ʒ
+                   { "15080050048", {u8"�˿���-8", DA15080050048, 1, 12323} }, // �ռ�Ʒ
+                   { "15080050049", {u8"�˿���-7", DA15080050049, 1, 2485} }, // �ռ�Ʒ
+                   { "15080050050", {u8"�˿���-6", DA15080050050, 1, 2150} }, // �ռ�Ʒ
+                   { "15080050051", {u8"�˿���-5", DA15080050051, 1, 2150} }, // �ռ�Ʒ
+                   { "15080050052", {u8"�˿���-4", DA15080050052, 1, 2399} }, // �ռ�Ʒ
+                   { "15080050053", {u8"�˿���-3", DA15080050053, 1, 12605} }, // �ռ�Ʒ
+                   { "15080050054", {u8"�˿���-2", DA15080050054, 1, 11974} }, // �ռ�Ʒ
+                   { "15080050055", {u8"�˿���-A", DA15080050055, 1, 7929} }, // �ռ�Ʒ
+                   { "15080050056", {u8"���ϲ�ҳ", DA15080050056, 1, 903} }, // �ռ�Ʒ
+                   { "15080050059", {u8"�˿���-С��", DA15080050059, 1, 13379} }, // �ռ�Ʒ
+                   { "15080050060", {u8"�˿���-����", DA15080050060, 1, 12968} }, // �ռ�Ʒ
+                   { "15080050081", {u8"����ƿ", DA15080050081, 1, 1766} }, // �ռ�Ʒ
+                   { "15080050085", {u8"��Ǵ�", DA15080050085, 1, 3632} }, // �ռ�Ʒ
+                   { "15080050086", {u8"һ�ж���", DA15080050086, 1, 2663} }, // �ռ�Ʒ
+                   { "15080050112", {u8"��װ����", DA15080050112, 1, 2263} }, // �ռ�Ʒ
+                   { "15090010024", {u8"������Ƭ", DA15090010024, 1, 2152} }, // �ռ�Ʒ
+                   { "15090010026", {u8"������Ƭ", DA15090010026, 1, 2053} }, // �ռ�Ʒ
+                   { "15090010077", {u8"�����Թ�", DA15090010077, 1, 1976} }, // �ռ�Ʒ
+                   { "15090910016", {u8"����С��", DA15090910016, 1, 1944} }, // �ռ�Ʒ
+                   { "15090910019", {u8"������Ϣ��", DA15090910019, 1, 1038} }, // �ռ�Ʒ
 
-                   // 消耗品
-               { "14060000003", {u8"高级头盔维修组合", DA14060000003, 6, 244225} }, // 消耗品
-               { "14060000004", {u8"高级护甲维修组合", DA14060000004, 6, 563026} }, // 消耗品
-               { "14020000006", {u8"战地医疗箱", DA14020000006, 5, 103056} }, // 消耗品
-               { "14060000001", {u8"精密头盔维修包", DA14060000001, 5, 141408} }, // 消耗品
-               { "14060000002", {u8"精密护甲维修包", DA14060000002, 5, 209971} }, // 消耗品
-               { "14020000005", {u8"户外医疗箱", DA14020000005, 4, 47615} }, // 消耗品
-               { "14030000003", {u8"DEK野战手术包", DA14030000003, 4, 26054} }, // 消耗品
-               { "14050000003", {u8"DVE止疼片", DA14050000003, 4, 23341} }, // 消耗品
-               { "14060000005", {u8"标准头盔维修包", DA14060000005, 4, 33822} }, // 消耗品
-               { "14060000006", {u8"标准护甲维修包", DA14060000006, 4, 80903} }, // 消耗品
-               { "14070000003", {u8"M2肌肉注射剂", DA14070000003, 4, 16510} }, // 消耗品
-               { "14070000005", {u8"感知强化剂", DA14070000005, 4, 30203} }, // 消耗品
-               { "14070000007", {u8"体能强化剂", DA14070000007, 4, 82904} }, // 消耗品
-               { "14020000004", {u8"野战急救包", DA14020000004, 3, 15907} }, // 消耗品
-               { "14060000007", {u8"自制头盔维修包", DA14060000007, 3, 16011} }, // 消耗品
-               { "14060000008", {u8"自制护甲维修包", DA14060000008, 3, 19915} }, // 消耗品
-               { "14070000001", {u8"M1肌肉强化针", DA14070000001, 3, 8043} }, // 消耗品
-               { "14070000004", {u8"感知激活针", DA14070000004, 3, 17732} }, // 消耗品
-               { "14070000006", {u8"体能激活针", DA14070000006, 3, 27240} }, // 消耗品
-               { "14070000008", {u8"OE2战斗兴奋剂", DA14070000008, 3, 30669} }, // 消耗品
-               { "14070000009", {u8"去甲肾上腺素", DA14070000009, 3, 8850} }, // 消耗品
-               { "14020000003", {u8"强效注射器", DA14020000003, 2, 7158} }, // 消耗品
-               { "14030000002", {u8"战术快拆手术包", DA14030000002, 2, 8934} }, // 消耗品
-               { "14050000002", {u8"瓶装抗生素", DA14050000002, 2, 6555} }, // 消耗品
-               { "14020000001", {u8"简易注射器", DA14020000001, 1, 1587} }, // 消耗品
-               { "14020000002", {u8"车载急救包", DA14020000002, 1, 3037} }, // 消耗品
-               { "14030000001", {u8"简易手术包", DA14030000001, 1, 2350} }, // 消耗品
-               { "14040000001", {u8"CAT止血带", DA14040000001, 1, 2507} }, // 消耗品
-               { "14040000002", {u8"弹力绷带", DA14040000002, 1, 1039} }, // 消耗品
-               { "14050000001", {u8"缓释止痛片", DA14050000001, 1, 1960} }, // 消耗品
+                   // ����Ʒ
+               { "14060000003", {u8"�߼�ͷ��ά�����", DA14060000003, 6, 244225} }, // ����Ʒ
+               { "14060000004", {u8"�߼�����ά�����", DA14060000004, 6, 563026} }, // ����Ʒ
+               { "14020000006", {u8"ս��ҽ����", DA14020000006, 5, 103056} }, // ����Ʒ
+               { "14060000001", {u8"����ͷ��ά�ް�", DA14060000001, 5, 141408} }, // ����Ʒ
+               { "14060000002", {u8"���ܻ���ά�ް�", DA14060000002, 5, 209971} }, // ����Ʒ
+               { "14020000005", {u8"����ҽ����", DA14020000005, 4, 47615} }, // ����Ʒ
+               { "14030000003", {u8"DEKҰս������", DA14030000003, 4, 26054} }, // ����Ʒ
+               { "14050000003", {u8"DVEֹ��Ƭ", DA14050000003, 4, 23341} }, // ����Ʒ
+               { "14060000005", {u8"��׼ͷ��ά�ް�", DA14060000005, 4, 33822} }, // ����Ʒ
+               { "14060000006", {u8"��׼����ά�ް�", DA14060000006, 4, 80903} }, // ����Ʒ
+               { "14070000003", {u8"M2����ע���", DA14070000003, 4, 16510} }, // ����Ʒ
+               { "14070000005", {u8"��֪ǿ����", DA14070000005, 4, 30203} }, // ����Ʒ
+               { "14070000007", {u8"����ǿ����", DA14070000007, 4, 82904} }, // ����Ʒ
+               { "14020000004", {u8"Ұս���Ȱ�", DA14020000004, 3, 15907} }, // ����Ʒ
+               { "14060000007", {u8"����ͷ��ά�ް�", DA14060000007, 3, 16011} }, // ����Ʒ
+               { "14060000008", {u8"���ƻ���ά�ް�", DA14060000008, 3, 19915} }, // ����Ʒ
+               { "14070000001", {u8"M1����ǿ����", DA14070000001, 3, 8043} }, // ����Ʒ
+               { "14070000004", {u8"��֪������", DA14070000004, 3, 17732} }, // ����Ʒ
+               { "14070000006", {u8"���ܼ�����", DA14070000006, 3, 27240} }, // ����Ʒ
+               { "14070000008", {u8"OE2ս���˷ܼ�", DA14070000008, 3, 30669} }, // ����Ʒ
+               { "14070000009", {u8"ȥ����������", DA14070000009, 3, 8850} }, // ����Ʒ
+               { "14020000003", {u8"ǿЧע����", DA14020000003, 2, 7158} }, // ����Ʒ
+               { "14030000002", {u8"ս�����������", DA14030000002, 2, 8934} }, // ����Ʒ
+               { "14050000002", {u8"ƿװ������", DA14050000002, 2, 6555} }, // ����Ʒ
+               { "14020000001", {u8"����ע����", DA14020000001, 1, 1587} }, // ����Ʒ
+               { "14020000002", {u8"���ؼ��Ȱ�", DA14020000002, 1, 3037} }, // ����Ʒ
+               { "14030000001", {u8"����������", DA14030000001, 1, 2350} }, // ����Ʒ
+               { "14040000001", {u8"CATֹѪ��", DA14040000001, 1, 2507} }, // ����Ʒ
+               { "14040000002", {u8"��������", DA14040000002, 1, 1039} }, // ����Ʒ
+               { "14050000001", {u8"����ֹʹƬ", DA14050000001, 1, 1960} }, // ����Ʒ
 
-               //消耗品大类
-
-
-               //钥匙大类
-
-               // 钥匙
-               // 钥匙
-                  { "15050100008", {u8"变电站技术室", DA零号大坝白卡, 6, 3613050} }, // 钥匙
-                  { "15050100019", {u8"东楼经理室", DA零号大坝金卡, 6, 4212541} }, // 钥匙
-                  { "15050200001", {u8"总裁室会客厅", DA航天基地金卡, 6, 7077879} }, // 钥匙
-                  { "15050200004", {u8"黑室服务器室", DA航天基地白卡, 6, 4056129} }, // 钥匙
-                  { "15050200005", {u8"蓝室核心", DA航天基地白卡, 6, 4162410} }, // 钥匙
-                  { "15050300001", {u8"酒店国王房", DA长弓溪谷金卡, 6, 4594744} }, // 钥匙
-                  { "15050300013", {u8"雷达站无人机平台", DA长弓溪谷金卡, 6, 4006798} }, // 钥匙
-                  { "15050400001", {u8"地下金库储藏间", DA巴克什金卡, 6, 3414306} }, // 钥匙
-                  { "15050400002", {u8"博物馆展厅套间", DA巴克什白卡, 6, 1711804} }, // 钥匙
-                  { "15050400005", {u8"老浴场贵宾室", DA巴克什白卡, 6, 1835820} }, // 钥匙
-                  { "15050400006", {u8"旅店用餐间", DA巴克什白卡, 6, 2326554} }, // 钥匙
-                  { "15050400013", {u8"总裁会议室", DA巴克什白卡, 6, 3247104} }, // 钥匙
-                  { "15050500002", {u8"生物样本室", DA15050500002, 6, 5395769} }, // 钥匙
-                  { "15050500004", {u8"典狱长收藏室", DA15050500004, 6, 5684335} }, // 钥匙
-                  { "15050500013", {u8"三级监狱权限卡", DA15050500013, 6, 5583075} }, // 钥匙
-                  { "15050100013", {u8"西楼调控房", DA零号大坝白卡, 5, 1317784} }, // 钥匙
-                  { "15050100014", {u8"西楼监视室", DA零号大坝白卡, 5, 481025} }, // 钥匙
-                  { "15050100016", {u8"设备领用室", DA零号大坝白卡, 5, 372112} }, // 钥匙
-                  { "15050200002", {u8"东区吊桥", DA航天基地白卡, 5, 1382240} }, // 钥匙
-                  { "15050200003", {u8"蓝室数据中心", DA航天基地白卡, 5, 1968792} }, // 钥匙
-                  { "15050300005", {u8"酒店王子房", DA长弓溪谷白卡, 5, 1697248} }, // 钥匙
-                  { "15050300008", {u8"酒店黑桃房", DA长弓溪谷白卡, 5, 1457225} }, // 钥匙
-                  { "15050300011", {u8"酒店方片房", DA长弓溪谷白卡, 5, 1102652} }, // 钥匙
-                  { "15050300014", {u8"雷达站控制室", DA长弓溪谷白卡, 5, 1210851} }, // 钥匙
-                  { "15050300015", {u8"雷达站数据中心", DA长弓溪谷白卡, 5, 1576100} }, // 钥匙
-                  { "15050300019", {u8"实验楼资料室", DA长弓溪谷白卡, 5, 1677231} }, // 钥匙
-                  { "15050300020", {u8"实验楼办公室", DA长弓溪谷白卡, 5, 1196680} }, // 钥匙
-                  { "15050300032", {u8"酒店将军房", DA长弓溪谷白卡, 5, 1130303} }, // 钥匙
-                  { "15050400003", {u8"博物馆废弃展厅", DA巴克什白卡, 5, 1123542} }, // 钥匙
-                  { "15050400004", {u8"博物馆监控室", DA巴克什白卡, 5, 243070} }, // 钥匙
-                  { "15050400011", {u8"1号审讯室", DA巴克什白卡, 5, 877424} }, // 钥匙
-                  { "15050400014", {u8"巴别塔供电权限卡", DA巴克什白卡, 5, 527425} }, // 钥匙
-                  { "15050400015", {u8"生物数据机房", DA巴克什白卡, 5, 424877} }, // 钥匙
-                  { "15050400016", {u8"Relink植入手术室", DA巴克什白卡, 5, 1792190} }, // 钥匙
-                  { "15050400017", {u8"医疗会议室", DA巴克什白卡, 5, 1154787} }, // 钥匙
-                  { "15050400018", {u8"门诊室", DA巴克什白卡, 5, 652159} }, // 钥匙
-                  { "15050500001", {u8"监狱审讯室", DA15050500001, 5, 2899148} }, // 钥匙
-                  { "15050500005", {u8"人偶影印室", DA15050500005, 5, 1999222} }, // 钥匙
-                  { "15050500010", {u8"水位控制室", DA15050500010, 5, 2312673} }, // 钥匙
-                  { "15050500012", {u8"二级监狱权限卡", DA15050500012, 5, 2706341} }, // 钥匙
-                  { "15050100001", {u8"水泥厂办公室", DA零号大坝白卡, 4, 373298} }, // 钥匙
-                  { "15050100003", {u8"水泥厂宿舍201", DA零号大坝白卡, 4, 387552} }, // 钥匙
-                  { "15050100004", {u8"军营保管室", DA零号大坝白卡, 4, 443739} }, // 钥匙
-                  { "15050100006", {u8"售票办公室", DA零号大坝白卡, 4, 557461} }, // 钥匙
-                  { "15050100007", {u8"中心贵宾室", DA零号大坝白卡, 4, 344005} }, // 钥匙
-                  { "15050100022", {u8"地下通道钥匙", DA零号大坝白卡, 4, 208552} }, // 钥匙
-                  { "15050200006", {u8"浮力室医务间", DA航天基地白卡, 4, 413955} }, // 钥匙
-                  { "15050200007", {u8"西区大门", DA航天基地白卡, 4, 808943} }, // 钥匙
-                  { "15050200008", {u8"中控室三楼", DA航天基地白卡, 4, 565558} }, // 钥匙
-                  { "15050200009", {u8"员工通道", DA航天基地白卡, 4, 1001393} }, // 钥匙
-                  { "15050200010", {u8"组装车间二楼实验室", DA航天基地白卡, 4, 801020} }, // 钥匙
-                  { "15050200011", {u8"蓝室玻璃房", DA航天基地白卡, 4, 1092185} }, // 钥匙
-                  { "15050200012", {u8"3号宿舍里屋", DA航天基地白卡, 4, 1057755} }, // 钥匙
-                  { "15050300017", {u8"雷达站会议室", DA长弓溪谷白卡, 4, 463243} }, // 钥匙
-                  { "15050300025", {u8"运输机会议室", DA长弓溪谷白卡, 4, 468712} }, // 钥匙
-                  { "15050300026", {u8"小镇餐厅", DA长弓溪谷白卡, 4, 715081} }, // 钥匙
-                  { "15050400007", {u8"旅店员工休息室", DA巴克什白卡, 4, 324206} }, // 钥匙
-                  { "15050400008", {u8"西城民宅卧室", DA巴克什白卡, 4, 222794} }, // 钥匙
-                  { "15050400009", {u8"东城民宅卧室", DA巴克什白卡, 4, 323908} }, // 钥匙
-                  { "15050400010", {u8"老浴场餐厅", DA巴克什白卡, 4, 424963} }, // 钥匙
-                  { "15050400012", {u8"海洋监测厅", DA巴克什白卡, 4, 555146} }, // 钥匙
-                  { "15050500003", {u8"监狱体检室", DA15050500003, 4, 856509} }, // 钥匙
-                  { "15050500006", {u8"顶层办公间", DA15050500006, 4, 738163} }, // 钥匙
-                  { "15050500007", {u8"仓库区监控房", DA15050500007, 4, 729879} }, // 钥匙
-                  { "15050500008", {u8"监狱服务器房", DA15050500008, 4, 838838} }, // 钥匙
-                  { "15050500009", {u8"食堂洗碗间", DA15050500009, 4, 1348015} }, // 钥匙
-                  { "15050500011", {u8"一级监狱权限卡", DA15050500011, 4, 859074} }, // 钥匙
-                  { "15050100009", {u8"变电站宿舍", DA零号大坝白卡, 3, 38626} }, // 钥匙
-                  { "15050100011", {u8"西楼医务室", DA零号大坝白卡, 3, 119963} }, // 钥匙
-                  { "15050300021", {u8"雷达侧门钥匙", DA长弓溪谷白卡, 3, 221046} }, // 钥匙
-                  { "15050300029", {u8"检查站库房", DA长弓溪谷白卡, 3, 231926} }, // 钥匙
-                  { "15050300031", {u8"牧场管理房", DA长弓溪谷白卡, 3, 47294} }, // 钥匙
-                  { "15050300033", {u8"铁脊车站售票室", DA长弓溪谷白卡, 3, 38754} }, // 钥匙
+               //����Ʒ����
 
 
-                  { "15110400001", {u8"青铜身份牌", NULL,3, 1500} }, // 身份牌
-                  { "15110400002", {u8"白银身份牌",NULL, 3, 1500} }, // 身份牌
-                  { "15110400003", {u8"黄金身份牌",NULL, 3, 1500} }, // 身份牌
-                  { "15110400004", {u8"铂金身份牌",NULL, 3, 1500} }, // 身份牌
-                  { "15110400005", {u8"钻石身份牌",NULL, 3, 1500} }, // 身份牌
-                  { "15110400006", {u8"黑鹰身份牌",NULL, 3, 1500} }, // 身份牌
-                  { "15110400007", {u8"巅峰身份牌",NULL, 3, 1500} }, // 身份牌
+               //Կ�״���
 
-                  { "15059990002",{u8"塞伊德黑卡", NULL,6, 20000} }, //零号大坝万能卡
-                  { "15059990003",{u8"雷斯黑卡",NULL, 6, 20000} }, //长弓溪谷万能卡
-                   { "15059900004", {u8"巴克什万能钥匙",NULL, 6, 20000} },
-                   { "15059900005", {u8"航天基地万能钥匙",NULL, 6, 20000} },
-                   { "15059900006", {u8"潮汐监狱万能钥匙",NULL, 6, 20000} },
-                   { "15059900001", {u8"万能钥匙", NULL,6, 200000} },
+               // Կ��
+               // Կ��
+                  { "15050100008", {u8"���վ������", DA��Ŵ�Ӱ׿�, 6, 3613050} }, // Կ��
+                  { "15050100019", {u8"��¥������", DA��Ŵ�ӽ�, 6, 4212541} }, // Կ��
+                  { "15050200001", {u8"�ܲ��һ����", DA������ؽ�, 6, 7077879} }, // Կ��
+                  { "15050200004", {u8"���ҷ�������", DA������ذ׿�, 6, 4056129} }, // Կ��
+                  { "15050200005", {u8"���Һ���", DA������ذ׿�, 6, 4162410} }, // Կ��
+                  { "15050300001", {u8"�Ƶ������", DA����Ϫ�Ƚ�, 6, 4594744} }, // Կ��
+                  { "15050300013", {u8"�״�վ���˻�ƽ̨", DA����Ϫ�Ƚ�, 6, 4006798} }, // Կ��
+                  { "15050400001", {u8"���½�ⴢ�ؼ�", DA�Ϳ�ʲ��, 6, 3414306} }, // Կ��
+                  { "15050400002", {u8"�����չ���׼�", DA�Ϳ�ʲ�׿�, 6, 1711804} }, // Կ��
+                  { "15050400005", {u8"��ԡ�������", DA�Ϳ�ʲ�׿�, 6, 1835820} }, // Կ��
+                  { "15050400006", {u8"�õ��òͼ�", DA�Ϳ�ʲ�׿�, 6, 2326554} }, // Կ��
+                  { "15050400013", {u8"�ܲû�����", DA�Ϳ�ʲ�׿�, 6, 3247104} }, // Կ��
+                  { "15050500002", {u8"����������", DA15050500002, 6, 5395769} }, // Կ��
+                  { "15050500004", {u8"�������ղ���", DA15050500004, 6, 5684335} }, // Կ��
+                  { "15050500013", {u8"��������Ȩ�޿�", DA15050500013, 6, 5583075} }, // Կ��
+                  { "15050100013", {u8"��¥���ط�", DA��Ŵ�Ӱ׿�, 5, 1317784} }, // Կ��
+                  { "15050100014", {u8"��¥������", DA��Ŵ�Ӱ׿�, 5, 481025} }, // Կ��
+                  { "15050100016", {u8"�豸������", DA��Ŵ�Ӱ׿�, 5, 372112} }, // Կ��
+                  { "15050200002", {u8"��������", DA������ذ׿�, 5, 1382240} }, // Կ��
+                  { "15050200003", {u8"������������", DA������ذ׿�, 5, 1968792} }, // Կ��
+                  { "15050300005", {u8"�Ƶ����ӷ�", DA����Ϫ�Ȱ׿�, 5, 1697248} }, // Կ��
+                  { "15050300008", {u8"�Ƶ���ҷ�", DA����Ϫ�Ȱ׿�, 5, 1457225} }, // Կ��
+                  { "15050300011", {u8"�Ƶ귽Ƭ��", DA����Ϫ�Ȱ׿�, 5, 1102652} }, // Կ��
+                  { "15050300014", {u8"�״�վ������", DA����Ϫ�Ȱ׿�, 5, 1210851} }, // Կ��
+                  { "15050300015", {u8"�״�վ��������", DA����Ϫ�Ȱ׿�, 5, 1576100} }, // Կ��
+                  { "15050300019", {u8"ʵ��¥������", DA����Ϫ�Ȱ׿�, 5, 1677231} }, // Կ��
+                  { "15050300020", {u8"ʵ��¥�칫��", DA����Ϫ�Ȱ׿�, 5, 1196680} }, // Կ��
+                  { "15050300032", {u8"�Ƶ꽫����", DA����Ϫ�Ȱ׿�, 5, 1130303} }, // Կ��
+                  { "15050400003", {u8"����ݷ���չ��", DA�Ϳ�ʲ�׿�, 5, 1123542} }, // Կ��
+                  { "15050400004", {u8"����ݼ����", DA�Ϳ�ʲ�׿�, 5, 243070} }, // Կ��
+                  { "15050400011", {u8"1����Ѷ��", DA�Ϳ�ʲ�׿�, 5, 877424} }, // Կ��
+                  { "15050400014", {u8"�ͱ�������Ȩ�޿�", DA�Ϳ�ʲ�׿�, 5, 527425} }, // Կ��
+                  { "15050400015", {u8"�������ݻ���", DA�Ϳ�ʲ�׿�, 5, 424877} }, // Կ��
+                  { "15050400016", {u8"Relinkֲ��������", DA�Ϳ�ʲ�׿�, 5, 1792190} }, // Կ��
+                  { "15050400017", {u8"ҽ�ƻ�����", DA�Ϳ�ʲ�׿�, 5, 1154787} }, // Կ��
+                  { "15050400018", {u8"������", DA�Ϳ�ʲ�׿�, 5, 652159} }, // Կ��
+                  { "15050500001", {u8"������Ѷ��", DA15050500001, 5, 2899148} }, // Կ��
+                  { "15050500005", {u8"��żӰӡ��", DA15050500005, 5, 1999222} }, // Կ��
+                  { "15050500010", {u8"ˮλ������", DA15050500010, 5, 2312673} }, // Կ��
+                  { "15050500012", {u8"��������Ȩ�޿�", DA15050500012, 5, 2706341} }, // Կ��
+                  { "15050100001", {u8"ˮ�೧�칫��", DA��Ŵ�Ӱ׿�, 4, 373298} }, // Կ��
+                  { "15050100003", {u8"ˮ�೧����201", DA��Ŵ�Ӱ׿�, 4, 387552} }, // Կ��
+                  { "15050100004", {u8"��Ӫ������", DA��Ŵ�Ӱ׿�, 4, 443739} }, // Կ��
+                  { "15050100006", {u8"��Ʊ�칫��", DA��Ŵ�Ӱ׿�, 4, 557461} }, // Կ��
+                  { "15050100007", {u8"���Ĺ����", DA��Ŵ�Ӱ׿�, 4, 344005} }, // Կ��
+                  { "15050100022", {u8"����ͨ��Կ��", DA��Ŵ�Ӱ׿�, 4, 208552} }, // Կ��
+                  { "15050200006", {u8"������ҽ���", DA������ذ׿�, 4, 413955} }, // Կ��
+                  { "15050200007", {u8"��������", DA������ذ׿�, 4, 808943} }, // Կ��
+                  { "15050200008", {u8"�п�����¥", DA������ذ׿�, 4, 565558} }, // Կ��
+                  { "15050200009", {u8"Ա��ͨ��", DA������ذ׿�, 4, 1001393} }, // Կ��
+                  { "15050200010", {u8"��װ�����¥ʵ����", DA������ذ׿�, 4, 801020} }, // Կ��
+                  { "15050200011", {u8"���Ҳ�����", DA������ذ׿�, 4, 1092185} }, // Կ��
+                  { "15050200012", {u8"3����������", DA������ذ׿�, 4, 1057755} }, // Կ��
+                  { "15050300017", {u8"�״�վ������", DA����Ϫ�Ȱ׿�, 4, 463243} }, // Կ��
+                  { "15050300025", {u8"�����������", DA����Ϫ�Ȱ׿�, 4, 468712} }, // Կ��
+                  { "15050300026", {u8"С�����", DA����Ϫ�Ȱ׿�, 4, 715081} }, // Կ��
+                  { "15050400007", {u8"�õ�Ա����Ϣ��", DA�Ϳ�ʲ�׿�, 4, 324206} }, // Կ��
+                  { "15050400008", {u8"������լ����", DA�Ϳ�ʲ�׿�, 4, 222794} }, // Կ��
+                  { "15050400009", {u8"������լ����", DA�Ϳ�ʲ�׿�, 4, 323908} }, // Կ��
+                  { "15050400010", {u8"��ԡ������", DA�Ϳ�ʲ�׿�, 4, 424963} }, // Կ��
+                  { "15050400012", {u8"��������", DA�Ϳ�ʲ�׿�, 4, 555146} }, // Կ��
+                  { "15050500003", {u8"���������", DA15050500003, 4, 856509} }, // Կ��
+                  { "15050500006", {u8"����칫��", DA15050500006, 4, 738163} }, // Կ��
+                  { "15050500007", {u8"�ֿ�����ط�", DA15050500007, 4, 729879} }, // Կ��
+                  { "15050500008", {u8"������������", DA15050500008, 4, 838838} }, // Կ��
+                  { "15050500009", {u8"ʳ��ϴ���", DA15050500009, 4, 1348015} }, // Կ��
+                  { "15050500011", {u8"һ������Ȩ�޿�", DA15050500011, 4, 859074} }, // Կ��
+                  { "15050100009", {u8"���վ����", DA��Ŵ�Ӱ׿�, 3, 38626} }, // Կ��
+                  { "15050100011", {u8"��¥ҽ����", DA��Ŵ�Ӱ׿�, 3, 119963} }, // Կ��
+                  { "15050300021", {u8"�״����Կ��", DA����Ϫ�Ȱ׿�, 3, 221046} }, // Կ��
+                  { "15050300029", {u8"���վ�ⷿ", DA����Ϫ�Ȱ׿�, 3, 231926} }, // Կ��
+                  { "15050300031", {u8"����������", DA����Ϫ�Ȱ׿�, 3, 47294} }, // Կ��
+                  { "15050300033", {u8"������վ��Ʊ��", DA����Ϫ�Ȱ׿�, 3, 38754} }, // Կ��
 
-                   { "16110900003", {u8"隐秘协议箱#L4",NULL, 5, 5000} },
-                   { "16110900004", {u8"隐秘协议箱#L1",NULL, 5, 5000} },
-                   { "16110900005", {u8"隐秘协议箱#L2",NULL, 5, 5000} },
-                   { "16110900006", {u8"隐秘协议箱#L3",NULL, 5, 5000} },
-                   { "16110900008", {u8"隐秘协议箱#D4",NULL, 5, 5000} },
-                   { "16110900009", {u8"隐秘协议箱#D1",NULL, 5, 5000} },
-                   { "16110900010", {u8"隐秘协议箱#D2",NULL, 5, 5000} },
-                   { "16110900011", {u8"隐秘协议箱#D3",NULL, 5, 5000} },
-                   { "16110900012", {u8"隐秘协议箱#D5",NULL, 5, 5000} },
-                   { "16110900013", {u8"隐秘协议箱#L5",NULL, 5, 5000} },
-                   { "16110900014", {u8"隐秘协议箱#S1",NULL, 5, 5000} },
-                   { "16110900015", {u8"隐秘协议箱#S2",NULL, 5, 5000} },
-                   { "16110900016", {u8"隐秘协议箱#S3",NULL, 5, 5000} },
-                   { "16110900017", {u8"隐秘协议箱#L6",NULL, 5, 5000} },
-                   { "16110900019", {u8"隐秘协议箱#B1",NULL, 5, 5000} },
-                   { "16110900020", {u8"隐秘协议箱#B2",NULL, 5, 5000} },
-                   { "16110900021", {u8"隐秘协议箱#B3",NULL, 5, 5000} },
-                   { "16110900023", {u8"隐秘协议箱#D6",NULL, 5, 5000} },
-                   { "16110900026", {u8"隐秘协议箱#B4",NULL, 5, 5000} },
-                   { "16110900027", {u8"隐秘协议箱#X1",NULL, 5, 5000} },
-                   { "16110900028", {u8"隐秘协议箱#X2",NULL, 5, 5000} },
-                   { "16110900029", {u8"隐秘协议箱#X3",NULL, 5, 5000} },
-                   { "16110900030", {u8"隐秘协议箱#X4",NULL, 5, 5000} },
-                   { "16110900031", {u8"隐秘协议箱#B5",NULL, 5, 5000} },
-                   { "16110900033", {u8"隐秘协议箱#L7",NULL, 5, 5000} },
-                   { "16110900034", {u8"隐秘协议箱#D7",NULL, 5, 5000} },
-                   { "16110900035", {u8"隐秘协议箱#S4",NULL, 5, 5000} },
-                   { "16110900036", {u8"隐秘协议箱#B6",NULL, 5, 5000} },
-                   { "16110900037", {u8"隐秘协议箱#D8", NULL,5, 5000} },
-                   { "16110900038", {u8"隐秘协议箱#T1",NULL, 5, 5000} },
-                   { "16110900039", {u8"隐秘协议箱#T2",NULL, 5, 5000} },
-                   { "16110900040", {u8"隐秘协议箱#T3",NULL, 5, 5000} },
-                   { "16110900041", {u8"隐秘协议箱#T4",NULL, 5, 5000} },
-                   { "16110900051", {u8"隐秘协议箱#D9",NULL, 5, 5000} },
-                   { "16110900052", {u8"隐秘协议箱#D10",NULL, 5, 5000} },
-                   { "16110900053", {u8"隐秘协议箱#D11",NULL, 5, 5000} },
-                   { "16110900054", {u8"隐秘协议箱#D12", NULL,5, 5000} },
-                   { "16110900055", {u8"隐秘协议箱#D13", NULL,5, 5000} },
+
+                  { "15110400001", {u8"��ͭ������", NULL,3, 1500} }, // ������
+                  { "15110400002", {u8"����������",NULL, 3, 1500} }, // ������
+                  { "15110400003", {u8"�ƽ�������",NULL, 3, 1500} }, // ������
+                  { "15110400004", {u8"����������",NULL, 3, 1500} }, // ������
+                  { "15110400005", {u8"��ʯ������",NULL, 3, 1500} }, // ������
+                  { "15110400006", {u8"��ӥ������",NULL, 3, 1500} }, // ������
+                  { "15110400007", {u8"�۷�������",NULL, 3, 1500} }, // ������
+
+                  { "15059990002",{u8"�����ºڿ�", NULL,6, 20000} }, //��Ŵ�����ܿ�
+                  { "15059990003",{u8"��˹�ڿ�",NULL, 6, 20000} }, //����Ϫ�����ܿ�
+                   { "15059900004", {u8"�Ϳ�ʲ����Կ��",NULL, 6, 20000} },
+                   { "15059900005", {u8"�����������Կ��",NULL, 6, 20000} },
+                   { "15059900006", {u8"��ϫ��������Կ��",NULL, 6, 20000} },
+                   { "15059900001", {u8"����Կ��", NULL,6, 200000} },
+
+                   { "16110900003", {u8"����Э����#L4",NULL, 5, 5000} },
+                   { "16110900004", {u8"����Э����#L1",NULL, 5, 5000} },
+                   { "16110900005", {u8"����Э����#L2",NULL, 5, 5000} },
+                   { "16110900006", {u8"����Э����#L3",NULL, 5, 5000} },
+                   { "16110900008", {u8"����Э����#D4",NULL, 5, 5000} },
+                   { "16110900009", {u8"����Э����#D1",NULL, 5, 5000} },
+                   { "16110900010", {u8"����Э����#D2",NULL, 5, 5000} },
+                   { "16110900011", {u8"����Э����#D3",NULL, 5, 5000} },
+                   { "16110900012", {u8"����Э����#D5",NULL, 5, 5000} },
+                   { "16110900013", {u8"����Э����#L5",NULL, 5, 5000} },
+                   { "16110900014", {u8"����Э����#S1",NULL, 5, 5000} },
+                   { "16110900015", {u8"����Э����#S2",NULL, 5, 5000} },
+                   { "16110900016", {u8"����Э����#S3",NULL, 5, 5000} },
+                   { "16110900017", {u8"����Э����#L6",NULL, 5, 5000} },
+                   { "16110900019", {u8"����Э����#B1",NULL, 5, 5000} },
+                   { "16110900020", {u8"����Э����#B2",NULL, 5, 5000} },
+                   { "16110900021", {u8"����Э����#B3",NULL, 5, 5000} },
+                   { "16110900023", {u8"����Э����#D6",NULL, 5, 5000} },
+                   { "16110900026", {u8"����Э����#B4",NULL, 5, 5000} },
+                   { "16110900027", {u8"����Э����#X1",NULL, 5, 5000} },
+                   { "16110900028", {u8"����Э����#X2",NULL, 5, 5000} },
+                   { "16110900029", {u8"����Э����#X3",NULL, 5, 5000} },
+                   { "16110900030", {u8"����Э����#X4",NULL, 5, 5000} },
+                   { "16110900031", {u8"����Э����#B5",NULL, 5, 5000} },
+                   { "16110900033", {u8"����Э����#L7",NULL, 5, 5000} },
+                   { "16110900034", {u8"����Э����#D7",NULL, 5, 5000} },
+                   { "16110900035", {u8"����Э����#S4",NULL, 5, 5000} },
+                   { "16110900036", {u8"����Э����#B6",NULL, 5, 5000} },
+                   { "16110900037", {u8"����Э����#D8", NULL,5, 5000} },
+                   { "16110900038", {u8"����Э����#T1",NULL, 5, 5000} },
+                   { "16110900039", {u8"����Э����#T2",NULL, 5, 5000} },
+                   { "16110900040", {u8"����Э����#T3",NULL, 5, 5000} },
+                   { "16110900041", {u8"����Э����#T4",NULL, 5, 5000} },
+                   { "16110900051", {u8"����Э����#D9",NULL, 5, 5000} },
+                   { "16110900052", {u8"����Э����#D10",NULL, 5, 5000} },
+                   { "16110900053", {u8"����Э����#D11",NULL, 5, 5000} },
+                   { "16110900054", {u8"����Э����#D12", NULL,5, 5000} },
+                   { "16110900055", {u8"����Э����#D13", NULL,5, 5000} },
                    { "15050901001", {u8"???#L1-3",NULL, 5, 6000} },
                    { "15050901002", {u8"???#L2-3", NULL,5, 6000} },
                    { "15050901003", {u8"???#L3-3",NULL, 5, 6000} },
@@ -5126,12 +5126,12 @@ std::map<std::string, Item> initializeItem() {
                    { "15050901007", {u8"???#D2-3",NULL, 5, 6000} },
                    { "15050901008", {u8"???#D3-3",NULL, 5, 6000} },
 
-                  //钥匙大类
+                  //Կ�״���
 
-                  // 曼德尔砖
-                  { "16110000014", {u8"曼德尔砖-棱镜攻势", DA16110000014, 6, 0} }, // 曼德尔砖
-                  { "16110000017", {u8"曼德尔砖-美杜莎", DA16110000014, 6, 0} }, // 曼德尔砖
-                  { "16110000018", {u8"曼德尔砖-电玩高手", DA16110000014, 6, 0} }, // 曼德尔砖
+                  // ���¶�ש
+                  { "16110000014", {u8"���¶�ש-�⾵����", DA16110000014, 6, 0} }, // ���¶�ש
+                  { "16110000017", {u8"���¶�ש-����ɯ", DA16110000014, 6, 0} }, // ���¶�ש
+                  { "16110000018", {u8"���¶�ש-�������", DA16110000014, 6, 0} }, // ���¶�ש
 
     };
 }
