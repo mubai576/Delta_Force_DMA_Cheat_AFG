@@ -92,14 +92,20 @@ namespace Map {
     void GetMapScreenPos(FVector Pos, float Pitch, FVector2D& ScreenPos, FVector2D& Direction) {
         ScreenPos = { 0,0 };
         Direction = { 0,0 };
-        if (!s_MapRectReady) return;
-        // 以可靠自机相机坐标为参考，敌人按世界差 × scale × 当前缩放 相对落点；off 决定自机在屏位置
-        float offX, offY, sx, sy; GetMapCalib(offX, offY, sx, sy);
-        float z = (s_Zoom > 0.01f && s_Zoom < 1000.0f) ? s_Zoom : 1.0f;
-        float nx = offX + (Pos.X - GData::ACamera.Location.X) * sx * z;
-        float ny = offY + (Pos.Y - GData::ACamera.Location.Y) * sy * z;
-        ScreenPos = { nx * GameCamera.ScreenSize.X, ny * GameCamera.ScreenSize.Y };
-        Direction = FVector2D(ScreenPos.X + cos(Pitch * M_PI / 180) * 22, ScreenPos.Y + sin(Pitch * M_PI / 180) * 22);
+        // 原版：用 Mapinfo(MapObj+MapinfoOffset) 里的每图仿射参数直接投影
+        if (Map.W <= 1.0f || Map.H <= 1.0f) return;
+        if (Map.MapX == 330062) // 长弓溪谷（带旋转/缩放校正）
+        {
+            ImVec2 MapPos = { float(Map.MapX) * 1.00675f - Pos.Y - Map.X, float(Map.MapY) * 0.99805f + Pos.X - Map.Y };
+            ScreenPos = { MapPos.x / Map.W * GameCamera.ScreenSize.X, MapPos.y / Map.H * GameCamera.ScreenSize.Y };
+            Direction = FVector2D(ScreenPos.X + cos((Pitch + 90) * M_PI / 180) * 22, ScreenPos.Y + sin((Pitch + 90) * M_PI / 180) * 22);
+        }
+        else
+        {
+            ImVec2 MapPos = { float(Map.MapX) + Pos.X - Map.X, float(Map.MapY) + Pos.Y - Map.Y };
+            ScreenPos = { MapPos.x / Map.W * GameCamera.ScreenSize.X, MapPos.y / Map.H * GameCamera.ScreenSize.Y };
+            Direction = FVector2D(ScreenPos.X + cos(Pitch * M_PI / 180) * 22, ScreenPos.Y + sin(Pitch * M_PI / 180) * 22);
+        }
     }
 
     void GetMiniMapScreenPos(FVector Pos, float Pitch, FVector2D& ScreenPos, FVector2D& Direction) {
@@ -578,9 +584,15 @@ void GetData() {
         GData::AExit = AExit;
         DrawA.unlock();
 
-        if (!mem::IsValidPointer(Map::MapObj) && !mem::IsValidPointer(Map::MiniMapObj) && !开关.靶场) {
-            playerConditionTimer.clear();
-            Map::GetMapObject(GData::LPlayere.PlayerController);
+        // [BIGMAP-FIX] 大地图对象未定位即限速重扫：小地图先就绪也不阻止大地图重扫，避免 MapObj 恒为 0
+        if (!mem::IsValidPointer(Map::MapObj) && !开关.靶场) {
+            static auto lastMapScan = std::chrono::steady_clock::now() - std::chrono::seconds(2);
+            auto nmS = std::chrono::steady_clock::now();
+            if (std::chrono::duration_cast<std::chrono::milliseconds>(nmS - lastMapScan).count() >= 400) {
+                lastMapScan = nmS;
+                playerConditionTimer.clear();
+                Map::GetMapObject(GData::LPlayere.PlayerController);
+            }
         }
 
         // 检查是否达到 20 秒重置时间
@@ -675,6 +687,17 @@ void ScatterData() {
         Map::CurrentScale = CurrentScale;
         GData::LPlayere.Recoil = Recoil;
 
+        // 读取原版 Mapinfo（世界→屏幕仿射参数），恢复大地图正确投影
+        if (mem::IsValidPointer(Map::MapObj)) {
+            uintptr_t mo = Map::MapObj + Off.MapinfoOffset;
+            Map::Map.X    = mem::ReadEx<float>(mo + 0x00);
+            Map::Map.Y    = mem::ReadEx<float>(mo + 0x04);
+            Map::Map.W    = mem::ReadEx<float>(mo + 0x08);
+            Map::Map.H    = mem::ReadEx<float>(mo + 0x0C);
+            Map::Map.MapX = mem::ReadEx<int>(mo + 0x10);
+            Map::Map.MapY = mem::ReadEx<int>(mo + 0x14);
+        }
+
         // 直读覆盖：scatter 批被数百角色读打爆时地图字段常读不回(返回0)，这里用单条直读兜底
         if (mem::IsValidPointer(Map::MapObj)) {
             float _sc = mem::ReadEx<float>(Map::MapObj + 0x5B0);
@@ -708,6 +731,7 @@ void ScatterData() {
                 printf("[MAPVIEW] self=(%.0f,%.0f) | BIG wc=(%.1f,%.1f) we=(%.1f,%.1f) sc=%.3f uv=(%.4f,%.4f) | MINI wc=(%.1f,%.1f) we=(%.1f,%.1f) sc=%.3f uv=(%.4f,%.4f)\n",
                     GData::ACamera.Location.X, GData::ACamera.Location.Y,
                     bx,by,bwex,bwey,bsc,bux,buy, wx,wy,wwex,wwey,wsc,wux,wuy);
+                printf("[MAPINFO] X=%.2f Y=%.2f W=%.2f H=%.2f MapX=%d MapY=%d off=0x%X\n", Map::Map.X, Map::Map.Y, Map::Map.W, Map::Map.H, Map::Map.MapX, Map::Map.MapY, Off.MapinfoOffset);
                 fflush(stdout);
             }
         }
@@ -748,11 +772,11 @@ void ScatterData() {
             auto nMD = std::chrono::steady_clock::now();
             if (std::chrono::duration_cast<std::chrono::seconds>(nMD - lastMD).count() >= 3 && mem::IsValidPointer(Map::MapObj)) {
                 lastMD = nMD;
-                printf("[MAPDUMP] --- MapObj=0x%llX floats 0x4C0..0x680 (每行4个) ---\n", (unsigned long long)Map::MapObj);
-                for (int o=0x4C0; o<=0x680; o+=0x10) {
-                    printf("[MAPDUMP] 0x%X: %.2f %.2f %.2f %.2f\n", o,
-                        mem::ReadEx<float>(Map::MapObj+o),   mem::ReadEx<float>(Map::MapObj+o+4),
-                        mem::ReadEx<float>(Map::MapObj+o+8), mem::ReadEx<float>(Map::MapObj+o+12));
+                printf("[MAPDUMP] --- MapObj=0x%llX 0x5A0..0xA00 f=float i=int ---\n", (unsigned long long)Map::MapObj);
+                for (int o=0x5A0; o<=0xA00; o+=0x8) {
+                    float f1 = mem::ReadEx<float>(Map::MapObj+o), f2 = mem::ReadEx<float>(Map::MapObj+o+4);
+                    int   i1 = mem::ReadEx<int>(Map::MapObj+o),   i2 = mem::ReadEx<int>(Map::MapObj+o+4);
+                    printf("[MAPDUMP] 0x%X: f[%.2f,%.2f] i[%d,%d]\n", o, f1, f2, i1, i2);
                 }
                 fflush(stdout);
             }
