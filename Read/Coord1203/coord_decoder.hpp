@@ -223,7 +223,6 @@ class ExternalSnapshotDecoder {
         Address context=0, table=0;
         std::uint32_t generation=0;
         std::uint64_t key=0;
-        std::int32_t count=0;
         bool matches(Address c,Address t,std::uint32_t g) const {
             return valid && context==c && table==t && generation==g;
         }
@@ -245,8 +244,7 @@ public:
     ExternalSnapshotDecoder(dfcoord::Reader reader,Address base)
         :reader_(std::move(reader)),base_(base){}
 
-    // Integration: keys are independently confirmed for every capture. A game
-    // can mutate a key chain without changing the snapshot generation/table.
+    // Integration hook: force a fresh double-sample every capture (key chain can churn without generation change).
     void ResetKeySamples() { samples_={}; }
 
     Result Decode(Address root,std::uint32_t max_attempts=4096) {
@@ -328,7 +326,6 @@ public:
             auto& saved=samples_[bi];
             if (!saved.matches(context,table,generation)) saved=Sample{};
             std::uint64_t key=0;
-            std::int32_t key_count=saved.count;
             bool new_read=false;
             if (saved.valid&&saved.confirmed) key=saved.key;
             else {
@@ -337,7 +334,7 @@ public:
                     r.reason=coord_20261105::KeyStatusName(read_key.status);
                     r.key_step=read_key.step;r.error_address=read_key.fault_address;continue;
                 }
-                key=read_key.key;key_count=read_key.count;new_read=true;
+                key=read_key.key;new_read=true;
             }
             // 避免把 generic 快照的 key==1 原样/回调分支当作 fast backend 算术。
             if (key==1) {r.reason="key-one callback/identity route not implemented";return r;}
@@ -345,8 +342,8 @@ public:
                 r.reason="snapshot changed during capture";continue;
             }
             if (new_read) {
-                if (!saved.valid || saved.key!=key || saved.count!=key_count) {
-                    saved=Sample{true,false,context,table,generation,key,key_count};
+                if (!saved.valid || saved.key!=key) {
+                    saved=Sample{true,false,context,table,generation,key};
                     r.reason="waiting for matching independent key sample";continue;
                 }
                 saved.confirmed=true;
@@ -363,3 +360,7 @@ public:
     }
 };
 } // namespace coord_new
+
+
+
+

@@ -156,8 +156,7 @@ namespace
         if (error != 0)
             return false;
         error = FT_Select_Charmap(Face, FT_ENCODING_UNICODE);
-        if (error != 0)
-            return false;
+        if (error != 0) { if (Face->num_charmaps > 0) FT_Set_Charmap(Face, Face->charmaps[0]); }
 
         // Convert to FreeType flags (NB: Bold and Oblique are processed separately)
         UserFlags = cfg.FontBuilderFlags | extra_font_builder_flags;

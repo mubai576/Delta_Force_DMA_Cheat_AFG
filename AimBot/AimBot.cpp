@@ -1,6 +1,9 @@
 ﻿#include "AimBot.h"
 #include "../RTModel/RTModel.h"
 #include <random>
+#include <cstdio>
+#include <cmath>
+#include <windows.h>
 float RemainMouseX = 0.0f;
 float RemainMouseY = 0.0f;
 bool 锁定 = false;
@@ -24,6 +27,15 @@ void Move(int x, int y) {
             上次移动时间 = now;
             KmBox::Move(x, y);
         }
+    }
+    else {
+        // 本地方案（无 KMBox 硬件）：向系统注入相对鼠标移动
+        INPUT in = {};
+        in.type = INPUT_MOUSE;
+        in.mi.dx = x;
+        in.mi.dy = y;
+        in.mi.dwFlags = MOUSEEVENTF_MOVE;
+        SendInput(1, &in, sizeof(INPUT));
     }
 }
 
@@ -144,6 +156,10 @@ void LeftClick() {
         sprintf_s(cmd, "km.left(0)\r\n");
         KmBox::write(cmd);
     }
+    else {
+        INPUT down = {}; down.type = INPUT_MOUSE; down.mi.dwFlags = MOUSEEVENTF_LEFTDOWN; SendInput(1, &down, sizeof(INPUT));
+        INPUT up = {}; up.type = INPUT_MOUSE; up.mi.dwFlags = MOUSEEVENTF_LEFTUP; SendInput(1, &up, sizeof(INPUT));
+    }
 }
 
 bool 左键已按下 = false;
@@ -161,6 +177,10 @@ void LeftClick2() {
         KmBox::write(cmd);
         左键已按下 = true;
     }
+    else {
+        INPUT down = {}; down.type = INPUT_MOUSE; down.mi.dwFlags = MOUSEEVENTF_LEFTDOWN; SendInput(1, &down, sizeof(INPUT));
+        左键已按下 = true;
+    }
 }
 void LeftUP2() {
     if (KmBoxNet状态 == true) {
@@ -171,6 +191,10 @@ void LeftUP2() {
         char cmd[1024] = { 0 };
         sprintf_s(cmd, "km.left(0)\r\n");
         KmBox::write(cmd);
+        左键已按下 = false;
+    }
+    else {
+        INPUT up = {}; up.type = INPUT_MOUSE; up.mi.dwFlags = MOUSEEVENTF_LEFTUP; SendInput(1, &up, sizeof(INPUT));
         左键已按下 = false;
     }
     
@@ -208,6 +232,18 @@ void AimThread() {
         //printf("左键按下状态 = %d\n",左键已按下);
 
 
+        {
+            static auto _aimLast = std::chrono::steady_clock::now();
+            auto _aimNow = std::chrono::steady_clock::now();
+            if (_aimNow - _aimLast >= std::chrono::seconds(1)) {
+                _aimLast = _aimNow;
+                printf("[AIM-STAT] 启用=%d 目标=%llu KmNet=%d KmBPro=%d\n",
+                    (int)开关.武器.启用自瞄, (unsigned long long)目标玩家.Objaddr,
+                    (int)KmBoxNet状态, (int)KmBoxBPro状态);
+                fflush(stdout);
+            }
+        }
+
         if (开关.武器.启用自瞄 && 目标玩家.Objaddr)
         {
             FVector 自瞄对象坐标;
@@ -218,7 +254,7 @@ void AimThread() {
                 for (int d = 0; d < 目标玩家.BoneID.size(); d++)
                 {
                     if (开关.武器.hitbox[d]) {
-                        bool 部位可视 = RTModel::IsVisible(GData::ACamera.Location, 目标玩家.BonePos[d]);
+                        bool 部位可视 = RTModel::GetBoneVis(目标玩家.Objaddr, d);
                         if (部位可视)
                         {
                             自瞄对象坐标 = 目标玩家.BonePos[d];
@@ -237,7 +273,7 @@ void AimThread() {
                     for (int d = 0; d < 目标玩家.BoneID.size(); d++)
                     {
                         if (开关.武器.hitbox2[d]) {
-                            bool 部位可视 = RTModel::IsVisible(GData::ACamera.Location, 目标玩家.BonePos[d]);
+                            bool 部位可视 = RTModel::GetBoneVis(目标玩家.Objaddr, d);
                             if (部位可视)
                             {
                                 float 距离 = 计算距离到准星(目标玩家.BonePos[d], px, py);
@@ -254,7 +290,7 @@ void AimThread() {
                 else {
                     // 开火时：锁定已选定的部位，如果不可视则重新寻找
                     if (锁定部位ID != -1) {
-                        bool 部位可视 = RTModel::IsVisible(GData::ACamera.Location, 目标玩家.BonePos[锁定部位ID]);
+                        bool 部位可视 = RTModel::GetBoneVis(目标玩家.Objaddr, 锁定部位ID);
                         if (部位可视) {
                             自瞄对象坐标 = 目标玩家.BonePos[锁定部位ID];
                             CanAim = true;
@@ -266,7 +302,7 @@ void AimThread() {
 
                             for (int d = 0; d < 目标玩家.BoneID.size(); d++) {
                                 if (开关.武器.hitbox[d]) {
-                                    bool 部位可视 = RTModel::IsVisible(GData::ACamera.Location, 目标玩家.BonePos[d]);
+                                    bool 部位可视 = RTModel::GetBoneVis(目标玩家.Objaddr, d);
                                     if (部位可视) {
                                         float 距离 = 计算距离到准星(目标玩家.BonePos[d], px, py);
                                         if (距离 < 最小距离) {
@@ -315,7 +351,7 @@ void AimThread() {
 
                 if (Boneindex != -1)
                 {
-                    bool 优先部位可视 = RTModel::IsVisible(GData::ACamera.Location, 目标玩家.BonePos[Boneindex]);
+                    bool 优先部位可视 = RTModel::GetBoneVis(目标玩家.Objaddr, Boneindex);
                     if (优先部位可视)
                     {
                         自瞄对象坐标 = 目标玩家.BonePos[Boneindex];
@@ -329,7 +365,7 @@ void AimThread() {
                             for (int d = 0; d < 目标玩家.BoneID.size(); d++)
                             {
 
-                                bool 部位可视 = RTModel::IsVisible(GData::ACamera.Location, 目标玩家.BonePos[d]);
+                                bool 部位可视 = RTModel::GetBoneVis(目标玩家.Objaddr, d);
                                 if (部位可视)
                                 {
                                     float 距离 = 计算距离到准星(目标玩家.BonePos[d], px, py);
@@ -346,7 +382,7 @@ void AimThread() {
                         else {
                             // 开火时：锁定已选定的部位，如果不可视则重新寻找
                             if (锁定部位ID != -1) {
-                                bool 部位可视 = RTModel::IsVisible(GData::ACamera.Location, 目标玩家.BonePos[锁定部位ID]);
+                                bool 部位可视 = RTModel::GetBoneVis(目标玩家.Objaddr, 锁定部位ID);
                                 if (部位可视) {
                                     自瞄对象坐标 = 目标玩家.BonePos[锁定部位ID];
                                     CanAim = true;
@@ -358,7 +394,7 @@ void AimThread() {
 
                                     for (int d = 0; d < 目标玩家.BoneID.size(); d++) {
 
-                                        bool 部位可视 = RTModel::IsVisible(GData::ACamera.Location, 目标玩家.BonePos[d]);
+                                        bool 部位可视 = RTModel::GetBoneVis(目标玩家.Objaddr, d);
                                         if (部位可视) {
                                             float 距离 = 计算距离到准星(目标玩家.BonePos[d], px, py);
                                             if (距离 < 最小距离) {
@@ -420,7 +456,7 @@ void AimThread() {
                     for (int d = 0; d < 扳机目标玩家.BoneID.size(); d++)
                     {
                         if (开关.武器.扳机hitbox[d]) {
-                            bool 部位可视 = RTModel::IsVisible(GData::ACamera.Location, 扳机目标玩家.BonePos[d]);
+                            bool 部位可视 = RTModel::GetBoneVis(扳机目标玩家.Objaddr, d);
                             if (部位可视)
                             {
                                 if (d == 0)
@@ -447,7 +483,7 @@ void AimThread() {
                         for (int d = 0; d < 扳机目标玩家.BoneID.size(); d++)
                         {
                             if (开关.武器.扳机hitbox2[d]) {
-                                bool 部位可视 = RTModel::IsVisible(GData::ACamera.Location, 扳机目标玩家.BonePos[d]);
+                                bool 部位可视 = RTModel::GetBoneVis(扳机目标玩家.Objaddr, d);
                                 if (部位可视)
                                 {
                                     float 距离 = 计算距离到准星(扳机目标玩家.BonePos[d], px, py);
@@ -472,7 +508,7 @@ void AimThread() {
                     else {
                         // 开火时：锁定已选定的部位，如果不可视则重新寻找
                         if (锁定部位ID != -1) {
-                            bool 部位可视 = RTModel::IsVisible(GData::ACamera.Location, 扳机目标玩家.BonePos[锁定部位ID]);
+                            bool 部位可视 = RTModel::GetBoneVis(扳机目标玩家.Objaddr, 锁定部位ID);
                             if (部位可视) {
                                 if (锁定部位ID == 0)
                                 {
@@ -492,7 +528,7 @@ void AimThread() {
 
                                 for (int d = 0; d < 扳机目标玩家.BoneID.size(); d++) {
                                     if (开关.武器.扳机hitbox[d]) {
-                                        bool 部位可视 = RTModel::IsVisible(GData::ACamera.Location, 扳机目标玩家.BonePos[d]);
+                                        bool 部位可视 = RTModel::GetBoneVis(扳机目标玩家.Objaddr, d);
                                         if (部位可视) {
                                             float 距离 = 计算距离到准星(扳机目标玩家.BonePos[d], px, py);
                                             if (距离 < 最小距离) {
@@ -551,7 +587,7 @@ void AimThread() {
 
                     if (Boneindex != -1)
                     {
-                        bool 优先部位可视 = RTModel::IsVisible(GData::ACamera.Location, 扳机目标玩家.BonePos[Boneindex]);
+                        bool 优先部位可视 = RTModel::GetBoneVis(扳机目标玩家.Objaddr, Boneindex);
                         if (优先部位可视)
                         {
                             if (Boneindex == 0)
@@ -573,7 +609,7 @@ void AimThread() {
                                 for (int d = 0; d < 扳机目标玩家.BoneID.size(); d++)
                                 {
 
-                                    bool 部位可视 = RTModel::IsVisible(GData::ACamera.Location, 扳机目标玩家.BonePos[d]);
+                                    bool 部位可视 = RTModel::GetBoneVis(扳机目标玩家.Objaddr, d);
                                     if (部位可视)
                                     {
                                         float 距离 = 计算距离到准星(扳机目标玩家.BonePos[d], px, py);
@@ -598,7 +634,7 @@ void AimThread() {
                             else {
                                 // 开火时：锁定已选定的部位，如果不可视则重新寻找
                                 if (锁定部位ID != -1) {
-                                    bool 部位可视 = RTModel::IsVisible(GData::ACamera.Location, 扳机目标玩家.BonePos[锁定部位ID]);
+                                    bool 部位可视 = RTModel::GetBoneVis(扳机目标玩家.Objaddr, 锁定部位ID);
                                     if (部位可视) {
                                         if (锁定部位ID == 0)
                                         {
@@ -618,7 +654,7 @@ void AimThread() {
 
                                         for (int d = 0; d < 扳机目标玩家.BoneID.size(); d++) {
 
-                                            bool 部位可视 = RTModel::IsVisible(GData::ACamera.Location, 扳机目标玩家.BonePos[d]);
+                                            bool 部位可视 = RTModel::GetBoneVis(扳机目标玩家.Objaddr, d);
                                             if (部位可视) {
                                                 float 距离 = 计算距离到准星(扳机目标玩家.BonePos[d], px, py);
                                                 if (距离 < 最小距离) {

@@ -1,4 +1,4 @@
-#pragma once
+﻿#pragma once
 #include "Coord1203/coord_decoder.hpp"
 
 namespace game_coordinates {

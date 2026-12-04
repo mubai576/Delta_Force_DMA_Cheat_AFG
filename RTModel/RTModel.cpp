@@ -3,6 +3,11 @@
 bool 已有模型加载 = false;
 bool 模型可卸载 = false;
 #include <future>   // 使用 std::future
+#include <array>
+#include <thread>
+#include <chrono>
+#include <mutex>
+#include <shared_mutex>
 
 struct Model
 {
@@ -241,6 +246,80 @@ bool IsVisible(const physx::PxVec3& start, const physx::PxVec3& end) {
     bool isBlocked = gScene->raycast(start, direction, distance, hit);
     gScene->unlockRead();
     return !isBlocked || !hit.hasBlock;
+}
+
+// ===== 独立射线线程：把逐骨骼可见性算在后台线程，渲染线程只查表 =====
+namespace {
+    std::mutex g_boneVisMtx;
+    std::unordered_map<uint64_t, std::array<unsigned char, 20>> g_boneVis;
+}
+
+bool RTModel::GetBoneVis(uint64_t objaddr, int idx)
+{
+    if (objaddr == 0 || idx < 0 || idx >= 20) return false;
+    std::lock_guard<std::mutex> lk(g_boneVisMtx);
+    auto it = g_boneVis.find(objaddr);
+    if (it == g_boneVis.end()) return false;
+    return it->second[idx] != 0;
+}
+
+static void RayVisLoop()
+{
+    while (true)
+    {
+        std::vector<Character> snap;
+        {
+            std::shared_lock<std::shared_mutex> lk(DrawB);
+            snap = GData::DrawACharacter;
+        }
+        FVector cam = GData::ACamera.Location;
+        std::unordered_map<uint64_t, std::array<unsigned char, 20>> local;
+        {
+            std::lock_guard<std::mutex> plock(gPhysXMutex); // 与模型加载/卸载互斥，保证 gScene 生命周期安全
+            if (gScene)
+            {
+                physx::PxVec3 s(cam.X, cam.Y, cam.Z);
+                gScene->lockRead();
+                for (auto& p : snap)
+                {
+                    if (p.Objaddr == 0) continue;        // 全量角色入表，供绘制/自瞄共用同一份可见性
+                    std::array<unsigned char, 20> vis{};
+                    for (int k = 0; k < 19; k++)
+                    {
+                        const FVector& e = p.BonePos[k];
+                        bool v = false;
+                        if (s.isFinite() && physx::PxVec3(e.X, e.Y, e.Z).isFinite())
+                        {
+                            physx::PxVec3 en(e.X, e.Y, e.Z);
+                            physx::PxVec3 dir = en - s;
+                            physx::PxReal d = dir.magnitude();
+                            if (d < 1e-6f) { v = true; }
+                            else {
+                                dir.normalize();
+                                physx::PxRaycastBuffer hit;
+                                bool blocked = gScene->raycast(s, dir, d, hit);
+                                v = !(blocked && hit.hasBlock);
+                            }
+                        }
+                        else v = true;
+                        vis[k] = v ? 1 : 0;
+                    }
+                    local[p.Objaddr] = vis;
+                }
+                gScene->unlockRead();
+            }
+        }
+        {
+            std::lock_guard<std::mutex> lk(g_boneVisMtx);
+            g_boneVis.swap(local);
+        }
+        std::this_thread::sleep_for(std::chrono::milliseconds(2));
+    }
+}
+
+void RTModel::StartRayThread()
+{
+    std::thread(RayVisLoop).detach();
 }
 
 // 模型管理器
@@ -930,8 +1009,10 @@ namespace RTModel
 
         TArray<uint64_t> Actors = mem::Read<TArray<uint64_t>>(PxScene + 0x2618);
 
+        if (mem::IsLocal() && (Actors.Count<=0 || Actors.Count>2000000)) return;
         uint64_t* actors = new uint64_t[Actors.Count];
-        VMMDLL_MemReadEx(DmaData::vHandle, DmaData::PID, (uint64_t)Actors.Data, (PBYTE)actors, Actors.Count * sizeof(uint64_t), 0, VMMDLL_FLAG_ZEROPAD_ON_FAIL);
+        const bool actorsRead=mem::ReadCompat((uint64_t)Actors.Data, (PBYTE)actors, Actors.Count * sizeof(uint64_t), VMMDLL_FLAG_ZEROPAD_ON_FAIL);
+        if (mem::IsLocal() && !actorsRead) {delete[] actors;return;}
         int temp = 0;
         std::vector<Ver> tempvccc;
         for (size_t i = 0; i < Actors.Count; i++)
@@ -944,7 +1025,7 @@ namespace RTModel
                 continue;
 
             PxActor mActor;
-            if (VMMDLL_MemReadEx(DmaData::vHandle, DmaData::PID, PxActors, (PBYTE)&mActor, sizeof(mActor), 0, VMMDLL_FLAG_ZEROPAD_ON_FAIL) == false)
+            if (mem::ReadCompat(PxActors, (PBYTE)&mActor, sizeof(mActor), VMMDLL_FLAG_ZEROPAD_ON_FAIL) == false)
                 continue;
 
             physx::PxTransform body2World;
@@ -965,14 +1046,17 @@ namespace RTModel
             }
 
             PtrTable mShapes = mActor.getShapes();
+            if (mem::IsLocal() && mShapes.mCount>4096) continue;
             if (mShapes.mCount)
             {
                 uint64_t* Shapes = new uint64_t[mShapes.mCount];
 
                 if (mShapes.mCount == 1)
                     Shapes[0] = mShapes.mList;
-                else
-                    VMMDLL_MemReadEx(DmaData::vHandle, DmaData::PID, mShapes.mList, (PBYTE)Shapes, mShapes.mCount * sizeof(uint64_t), 0, VMMDLL_FLAG_ZEROPAD_ON_FAIL);
+                else {
+                    const bool shapesRead=mem::ReadCompat(mShapes.mList, (PBYTE)Shapes, mShapes.mCount * sizeof(uint64_t), VMMDLL_FLAG_ZEROPAD_ON_FAIL);
+                    if (mem::IsLocal() && !shapesRead) {delete[] Shapes;continue;}
+                }
 
                 bool isDuplicate = false;
                 for (int d = 0; d < mShapes.mCount; ++d)
@@ -984,7 +1068,8 @@ namespace RTModel
                         continue;
 
                     PxShape Shape;
-                    VMMDLL_MemReadEx(DmaData::vHandle, DmaData::PID, Shapes[d], (PBYTE)&Shape, sizeof(PxShape), 0, VMMDLL_FLAG_ZEROPAD_ON_FAIL);
+                    const bool shapeRead=mem::ReadCompat(Shapes[d], (PBYTE)&Shape, sizeof(PxShape), VMMDLL_FLAG_ZEROPAD_ON_FAIL);
+                    if (mem::IsLocal() && !shapeRead) continue;
 
                     physx::PxTransform Shape2Actor = Shape.getLocalPos();
                     physx::PxTransform Shape2World = body2World * Shape2Actor;
@@ -995,13 +1080,18 @@ namespace RTModel
                         PxTriangleMeshGeometry TriangleMeshGeometry = Shape.getTriangleMeshGeometry();
 
                         PxTriangleMesh TriangleMesh;
-                        VMMDLL_MemReadEx(DmaData::vHandle, DmaData::PID, TriangleMeshGeometry.getTriangleMesh(), (PBYTE)&TriangleMesh, sizeof(TriangleMesh), 0, VMMDLL_FLAG_ZEROPAD_ON_FAIL);
+                        const bool meshRead=mem::ReadCompat(TriangleMeshGeometry.getTriangleMesh(), (PBYTE)&TriangleMesh, sizeof(TriangleMesh), VMMDLL_FLAG_ZEROPAD_ON_FAIL);
+                        if (mem::IsLocal() && (!meshRead || TriangleMesh.getNbVertices()<3 ||
+                            TriangleMesh.getNbVertices()>4000000 || !TriangleMesh.getNbTriangles() ||
+                            TriangleMesh.getNbTriangles()>4000000)) continue;
 
                         physx::PxVec3* Vertices = (physx::PxVec3*)malloc(TriangleMesh.getNbVertices() * sizeof(physx::PxVec3));
                         uint16_t* Indices = (uint16_t*)malloc(TriangleMesh.getNbTriangles() * 3 * sizeof(uint16_t));
 
-                        VMMDLL_MemReadEx(DmaData::vHandle, DmaData::PID, TriangleMesh.getVertices(), (PBYTE)Vertices, TriangleMesh.getNbVertices() * sizeof(physx::PxVec3), 0, VMMDLL_FLAG_ZEROPAD_ON_FAIL);
-                        VMMDLL_MemReadEx(DmaData::vHandle, DmaData::PID, TriangleMesh.getTriangles(), (PBYTE)Indices, TriangleMesh.getNbTriangles() * 3 * sizeof(uint16_t), 0, VMMDLL_FLAG_ZEROPAD_ON_FAIL);
+                        if (mem::IsLocal() && (!Vertices || !Indices)) {free(Vertices);free(Indices);continue;}
+                        const bool verticesRead=mem::ReadCompat(TriangleMesh.getVertices(), (PBYTE)Vertices, TriangleMesh.getNbVertices() * sizeof(physx::PxVec3), VMMDLL_FLAG_ZEROPAD_ON_FAIL);
+                        const bool indicesRead=mem::ReadCompat(TriangleMesh.getTriangles(), (PBYTE)Indices, TriangleMesh.getNbTriangles() * 3 * sizeof(uint16_t), VMMDLL_FLAG_ZEROPAD_ON_FAIL);
+                        if (mem::IsLocal() && (!verticesRead || !indicesRead)) {free(Vertices);free(Indices);continue;}
 
                         for (int j = 0; j < vccc.size(); j++)
                         {

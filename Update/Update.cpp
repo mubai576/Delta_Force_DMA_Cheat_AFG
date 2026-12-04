@@ -125,10 +125,10 @@ void GameData::UpdateData(uintptr_t Base)
     } else {
         Uworld = mem::ReadEx<uintptr_t>(Base + Off.Uworld);
     }
-    NetDriver = mem::ReadEx<uintptr_t>(Uworld + Off.NetDriver);
+    NetDriver = mem::ReadEx<uintptr_t>(Uworld + Off.NetDriver) & 0xFFFFFFFFFFULL;
 
     //检测到进入大厅或靶场逻辑
-    ADFMGameState = mem::ReadEx<uintptr_t>(Uworld + Off.GameState);
+    ADFMGameState = mem::ReadEx<uintptr_t>(Uworld + Off.GameState) & 0xFFFFFFFFFFULL;
     if (mem::ReadEx<int>(ADFMGameState + Off.FName) == 0 && !开关.台服 && !current)
     {
         ADFMGameState = GetNewPrt(Base, Uworld + Off.GameState);
@@ -207,26 +207,56 @@ void GameData::UpdateData(uintptr_t Base)
 
     GData::MatrixPrt = current ? 0 : mem::ReadEx<uintptr_t>(MatrixTemp + 0x20) + 0x280;
 
-    uintptr_t GameInstance = mem::ReadEx<uintptr_t>(Uworld + Off.GameInstance);
-    uintptr_t LocalPlayers = mem::ReadEx<uintptr_t>(GameInstance + Off.LocalPlayers);
-    uintptr_t UPlayer = mem::ReadEx<uintptr_t>(LocalPlayers + Off.UPlayer);
+    uintptr_t GameInstance = mem::ReadEx<uintptr_t>(Uworld + Off.GameInstance) & 0xFFFFFFFFFFULL;
+    uintptr_t LocalPlayers = mem::ReadEx<uintptr_t>(GameInstance + Off.LocalPlayers) & 0xFFFFFFFFFFULL;
+    uintptr_t UPlayer = mem::ReadEx<uintptr_t>(LocalPlayers + Off.UPlayer) & 0xFFFFFFFFFFULL;
 
-    GData::PlayerController = mem::ReadEx<uintptr_t>(UPlayer + Off.PlayerController);
+    GData::PlayerController = mem::ReadEx<uintptr_t>(UPlayer + Off.PlayerController) & 0xFFFFFFFFFFULL;
     if (!mem::IsValidPointer(GData::PlayerController) || (!current && 开关.已加密))
     {
-        auto ServerConnection = mem::ReadEx<uintptr_t>(NetDriver + Off.ServerConnection);
-        GData::PlayerController = mem::ReadEx<uintptr_t>(ServerConnection + Off.PlayerController);
+        auto ServerConnection = mem::ReadEx<uintptr_t>(NetDriver + Off.ServerConnection) & 0xFFFFFFFFFFULL;
+        GData::PlayerController = mem::ReadEx<uintptr_t>(ServerConnection + Off.PlayerController) & 0xFFFFFFFFFFULL;
     }
 
-    GData::APawn = mem::ReadEx<uintptr_t>(GData::PlayerController + Off.APawn);
+    GData::APawn = mem::ReadEx<uintptr_t>(GData::PlayerController + Off.APawn) & 0xFFFFFFFFFFULL;
     if (mem::ReadEx<int>(GData::APawn + Off.FName) == 0 && !开关.台服 && !current)
     {
         GData::APawn = GetNewPrt(Base, GData::PlayerController + Off.APawn);
     }
 
+    // [SCENE] 场景识别：依本地被 Possess 的 Pawn 类名区分 大厅 / 靶场 / 对局。
+    // 大厅与靶场同属 IrisSafeHouse 图、GameState 一致，仅凭 GameState 无法区分；
+    // 本地 Pawn 类名才是可靠判据：
+    //   BP_DFMCharacter_Range_C     -> 靶场(2)
+    //   BP_DFMCharacter_SafeHouse_C -> 大厅(1)
+    //   BP_DFMCharacter_C / AI_DT   -> 对局(3)
+    {
+        std::string pawnCls;
+        if (mem::IsValidPointer(GData::APawn)) {
+            int fnIdx = mem::ReadEx<int>(GData::APawn + Off.FName);
+            pawnCls = GetFname(fnIdx);
+        }
+        int scene = 0;
+        if (pawnCls.find("Range") != std::string::npos)              scene = 2;
+        else if (pawnCls.find("SafeHouse") != std::string::npos)     scene = 1;
+        else if (pawnCls.find("DFMCharacter") != std::string::npos
+              || pawnCls.find("AI_DT") != std::string::npos)         scene = 3;
+        开关.场景 = scene;
+        开关.是否对局 = (scene == 3);
+        static auto lastDbg = std::chrono::steady_clock::now();
+        auto nowDbg = std::chrono::steady_clock::now();
+        if (nowDbg - lastDbg >= std::chrono::seconds(3)) {
+            printf("[SCENE] 场景=%d pawn=%s PC=0x%llX APawn=0x%llX 靶场=%d 地图=%s\n",
+                scene, pawnCls.c_str(),
+                (unsigned long long)GData::PlayerController, (unsigned long long)GData::APawn,
+                (int)开关.靶场, 开关.当前地图.c_str());
+            fflush(stdout); lastDbg = nowDbg;
+        }
+    }
+
     if (开关.当前地图 != u8"大厅" && !开关.靶场)
     {
-        NetDriver = mem::ReadEx<uintptr_t>(Uworld + Off.NetDriver);
+        NetDriver = mem::ReadEx<uintptr_t>(Uworld + Off.NetDriver) & 0xFFFFFFFFFFULL;
 
         if (开关.已加密)
         {
@@ -396,8 +426,8 @@ void Character::Update()
         bisMy = true;
     }
        
-    HealthComp = mem::ReadEx<uintptr_t>(this->Objaddr + Off.HealthComp);
-    GPAttributeSetHealth = mem::ReadEx<uintptr_t>(HealthComp + Off.GPAttributeSetHealth);
+    HealthComp = mem::ReadEx<uintptr_t>(this->Objaddr + Off.HealthComp) & 0xFFFFFFFFFFULL;
+    GPAttributeSetHealth = mem::ReadEx<uintptr_t>(HealthComp + Off.GPAttributeSetHealth) & 0xFFFFFFFFFFULL;
     IsAlive = mem::ReadEx<float>(GPAttributeSetHealth + Off.IsAlive);
     //printf("111");
     if (IsAlive == 2)
@@ -405,7 +435,7 @@ void Character::Update()
 
     if (this->Objaddr)
     {
-        APlayerState = mem::ReadEx<uintptr_t>(this->Objaddr + Off.APlayerState);
+        APlayerState = mem::ReadEx<uintptr_t>(this->Objaddr + Off.APlayerState) & 0xFFFFFFFFFFULL;
         if (mem::IsValidPointer(APlayerState))
         {
             bIsAI = false;
@@ -417,7 +447,7 @@ void Character::Update()
         //判断是否人机进行细分读取，减少一丢丢读取
         if (!bIsAI)
         {
-            APlayerState = mem::ReadEx<uintptr_t>(this->Objaddr + Off.APlayerState);
+            APlayerState = mem::ReadEx<uintptr_t>(this->Objaddr + Off.APlayerState) & 0xFFFFFFFFFFULL;
             bFinishGame = mem::ReadEx<bool>(APlayerState + Off.bFinishGame);
             if (bFinishGame)
                 this->Objaddr = 0;
@@ -440,11 +470,11 @@ void Character::Update()
             
             HeroID = mem::ReadEx<int>(APlayerState + Off.HeroID);
             GetPlayerName();
-            BlackBoard = mem::ReadEx<uintptr_t>(this->Objaddr + Off.BlackBoard);
+            BlackBoard = mem::ReadEx<uintptr_t>(this->Objaddr + Off.BlackBoard) & 0xFFFFFFFFFFULL;
         }
         else
         {
-            AICharacterTags = mem::ReadEx<uint64_t>(this->Objaddr + Off.AICharacterTags);
+            AICharacterTags = mem::ReadEx<uint64_t>(this->Objaddr + Off.AICharacterTags) & 0xFFFFFFFFFFULL;
             AITags = mem::ReadEx<uint8_t>(AICharacterTags);
             PlayerNamePrivate = GetAIName(AITags);
         }
@@ -452,15 +482,15 @@ void Character::Update()
         //printf("%p %d\n", mem::ReadEx<int>(mem::ReadEx<uintptr_t>(this->Objaddr + 0x29E8)+0x2a8), mem::ReadEx<int>(mem::ReadEx<uintptr_t>(this->Objaddr + 0x29E8)+ 0x2b0));
 
         RootComponent = GameCoordinates::RootComponent(this->Objaddr);
-        USkeletalMeshComponent = mem::ReadEx<uintptr_t>(this->Objaddr + Off.USkeletalMeshComponent);
+        USkeletalMeshComponent = mem::ReadEx<uintptr_t>(this->Objaddr + Off.USkeletalMeshComponent) & 0xFFFFFFFFFFULL;
         cotne = mem::ReadEx<int>(USkeletalMeshComponent + Off.BoneArray + 0x8);
-        CharacterEquip = mem::ReadEx<uintptr_t>(this->Objaddr + Off.CharacterEquip);
-        EquipedArmorInfoArray = mem::ReadEx<uintptr_t>(CharacterEquip + Off.EquipedArmorInfoArray);
+        CharacterEquip = mem::ReadEx<uintptr_t>(this->Objaddr + Off.CharacterEquip) & 0xFFFFFFFFFFULL;
+        EquipedArmorInfoArray = mem::ReadEx<uintptr_t>(CharacterEquip + Off.EquipedArmorInfoArray) & 0xFFFFFFFFFFULL;
         EquipTarryLevel[0] = getArmorLevel(mem::ReadEx<uint64_t>(EquipedArmorInfoArray + 0x30));
         EquipTarryLevel[1] = getHelmetLevel(mem::ReadEx<uint64_t>(EquipedArmorInfoArray + 0xF0));
         ArmorHP[0] = mem::ReadEx<float>(EquipedArmorInfoArray + 0x30 + 0x18);
         ArmorHP[1] = mem::ReadEx<float>(EquipedArmorInfoArray + 0xF0 + 0x18);
-        CharacterMovement = mem::ReadEx<uintptr_t>(this->Objaddr + Off.CharacterMovement);
+        CharacterMovement = mem::ReadEx<uintptr_t>(this->Objaddr + Off.CharacterMovement) & 0xFFFFFFFFFFULL;
         MaxHealth = mem::ReadEx<float>(GPAttributeSetHealth + Off.MaxHealth);
     }
 
@@ -494,11 +524,11 @@ void Character::Scatter_Prepare(VMMDLL_SCATTER_HANDLE Handle)
 }
 
 float Character::GetBulletSpeed() {
-    uintptr_t UWeaponDataComponentFiring = mem::ReadEx<uintptr_t>(CurrentWeapon + Off.UWeaponDataComponentFiring);
-    uintptr_t UGPWeaponFireRecoilBase = mem::ReadEx<uintptr_t>(UWeaponDataComponentFiring + Off.UGPWeaponFireRecoilBase);
-    uintptr_t UGPWeaponFuncComponentFiring = mem::ReadEx<uintptr_t>(UGPWeaponFireRecoilBase + Off.UGPWeaponFuncComponentFiring);
-    uintptr_t UGPWeaponFireModeBase = mem::ReadEx<uintptr_t>(UGPWeaponFuncComponentFiring + Off.UGPWeaponFireModeBase);
-    uintptr_t UGPWeaponFireModeParamsBase = mem::ReadEx<uintptr_t>(UGPWeaponFireModeBase + Off.UGPWeaponFireModeParamsBase);
+    uintptr_t UWeaponDataComponentFiring = mem::ReadEx<uintptr_t>(CurrentWeapon + Off.UWeaponDataComponentFiring) & 0xFFFFFFFFFFULL;
+    uintptr_t UGPWeaponFireRecoilBase = mem::ReadEx<uintptr_t>(UWeaponDataComponentFiring + Off.UGPWeaponFireRecoilBase) & 0xFFFFFFFFFFULL;
+    uintptr_t UGPWeaponFuncComponentFiring = mem::ReadEx<uintptr_t>(UGPWeaponFireRecoilBase + Off.UGPWeaponFuncComponentFiring) & 0xFFFFFFFFFFULL;
+    uintptr_t UGPWeaponFireModeBase = mem::ReadEx<uintptr_t>(UGPWeaponFuncComponentFiring + Off.UGPWeaponFireModeBase) & 0xFFFFFFFFFFULL;
+    uintptr_t UGPWeaponFireModeParamsBase = mem::ReadEx<uintptr_t>(UGPWeaponFireModeBase + Off.UGPWeaponFireModeParamsBase) & 0xFFFFFFFFFFULL;
 
     uintptr_t tempaddr = mem::ReadEx<uintptr_t>(CurrentWeapon + Off.FiringAnimOff);
 
@@ -551,7 +581,7 @@ FVector Character::GetVelocity(FVector Pos, FVector Location, FLOAT BulletSpeed)
 void Character::GetPlayerName()
 {
     wchar_t Name[18] = { '\0' };
-    uintptr_t addr = mem::ReadEx<uintptr_t>(APlayerState + Off.PlayerNamePrivate);
+    uintptr_t addr = mem::ReadEx<uintptr_t>(APlayerState + Off.PlayerNamePrivate) & 0xFFFFFFFFFFULL;
     mem::Readdata(addr, &Name, sizeof(Name));
     PlayerNamePrivate = WstringToUTF8(Name);
 }
@@ -683,8 +713,10 @@ void Character::Scatter_Read(VMMDLL_SCATTER_HANDLE Handle)
         if (!bIsAI)
         {
             mem::scatterRead(Handle, BlackBoard + Off.CurrentWeapon, sizeof(uintptr_t), (PBYTE)&CurrentWeapon, &bytesRead);
+            CurrentWeapon &= 0xFFFFFFFFFFULL;
         }
         BoneArray = BoneArray != 0 ? BoneArray : BoneArrayB;
+        BoneArray &= 0xFFFFFFFFFFULL;
     }
     //这里开始每个对象的二次分散设置
 }
