@@ -49,7 +49,7 @@
     <ConfigurationType>Application</ConfigurationType>
     <UseDebugLibraries>false</UseDebugLibraries>
     <PlatformToolset>v143</PlatformToolset>
-    <WholeProgramOptimization>true</WholeProgramOptimization>
+    <WholeProgramOptimization>false</WholeProgramOptimization>
     <CharacterSet>Unicode</CharacterSet>
   </PropertyGroup>
   <Import Project="$(VCTargetsPath)\Microsoft.Cpp.props" />
@@ -131,8 +131,9 @@
     </ClCompile>
     <Link>
       <SubSystem>Console</SubSystem>
-      <EnableCOMDATFolding>true</EnableCOMDATFolding>
-      <OptimizeReferences>true</OptimizeReferences>
+      <EnableCOMDATFolding>false</EnableCOMDATFolding>
+      <OptimizeReferences>false</OptimizeReferences>
+      <LinkTimeCodeGeneration>Default</LinkTimeCodeGeneration>
       <GenerateDebugInformation>true</GenerateDebugInformation>
       <AdditionalLibraryDirectories>Physx 4.1\lib\relsase;Imgui\libs\freetype\win64;Memory\libs;%(AdditionalLibraryDirectories)</AdditionalLibraryDirectories>
       <DelayLoadDLLs>vmm.dll;leechcore.dll;%(DelayLoadDLLs)</DelayLoadDLLs>
@@ -166,6 +167,7 @@
     <ClCompile Include="Radar\Radar.cpp" />
     <ClCompile Include="Read\Read.cpp" />
     <ClCompile Include="Read\Coordinates.cpp" />
+    <ClCompile Include="Read\Coord1203\coord_decoder_impl.cpp" />
     <ClCompile Include="RTModel\RTModel.cpp" />
     <ClCompile Include="UE4Math\matrix.cpp" />
     <ClCompile Include="UE4Math\quat.cpp" />

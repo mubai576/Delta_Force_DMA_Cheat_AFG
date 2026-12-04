@@ -1,5 +1,7 @@
-﻿#pragma once
+#pragma once
 #include "Coord1203/coord_decoder.hpp"
+#include <cstdio>
+#include <chrono>
 
 namespace game_coordinates {
 // Layout shared by the 2026-12-03 reference traverser and the DMA adapter.
@@ -57,11 +59,20 @@ public:
         const unsigned tag=before[0]|(unsigned(before[1])<<8);
         if (before[2] && tag!=0xFFFF) {
             if (!VerifyVersion()) { result.reason="version_mismatch"; return result; }
-            // The reference CLI may spend 2.5 seconds on ONE component. Keep
-            // the render collection loop bounded and retry on the next update.
-            snapshot_.ResetKeySamples();
-            result=snapshot_.Decode(component,4);
-            if (!result.ok) result=coord_new::DecodeCurrentValue(read_,base_,component);
+            // Reuse one decoder across all roots (keep key cache, no reset), 4096 attempts by default.
+            result=snapshot_.DecodeSnapshot(component, 4096u);
+            const char* snap_reason=result.reason; const unsigned snap_att=result.sample_attempts;
+            const int snap_ok=result.ok; const unsigned snap_ks=result.key_step; const unsigned long long snap_ea=(unsigned long long)result.error_address;
+            if (!result.ok) {
+                result=coord_new::DecodeCurrentValue(read_,base_,component);
+                static thread_local auto last_dbg=std::chrono::steady_clock::now()-std::chrono::seconds(9);
+                const auto nowd=std::chrono::steady_clock::now();
+                if (nowd-last_dbg>=std::chrono::seconds(2)) {
+                    last_dbg=nowd;
+                    printf("[DECDBG] root=0x%llX tag=0x%04X h=%02X%02X%02X%02X snap=%s(ok=%d att=%u ks=%u ea=0x%llX) cv=%s\n",
+                        (unsigned long long)component,tag,before[0],before[1],before[2],before[3],snap_reason,snap_ok,snap_att,snap_ks,snap_ea,result.reason);
+                }
+            }
             if (!result.ok) return result;
         } else {
             if (!read_(component+PositionOffset,result.value.bytes.data(),16)) {
