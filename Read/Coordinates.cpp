@@ -10,7 +10,7 @@ std::atomic<std::uint64_t> active_world{0};
 struct DecoderState {
     int pid=0;
     std::uint64_t base=0,world=0;
-    VMM_HANDLE handle=nullptr;
+    std::uint64_t identity=0;
     bool isCr3=false;
     std::unique_ptr<game_coordinates::PositionReader> decoder;
 };
@@ -33,17 +33,17 @@ bool ReadComponent(std::uint64_t component, FVector& position) {
     }
     const auto world=active_world.load(std::memory_order_relaxed);
     if (!state.decoder || state.pid!=DmaData::PID || state.base!=mem::Baseaddr ||
-        state.world!=world || state.handle!=DmaData::vHandle || state.isCr3!=mem::isCr3) {
-        state.pid=DmaData::PID; state.base=mem::Baseaddr; state.world=world; state.handle=DmaData::vHandle;
+        state.world!=world || state.identity!=mem::ReaderIdentity() || state.isCr3!=mem::isCr3) {
+        state.pid=DmaData::PID; state.base=mem::Baseaddr; state.world=world; state.identity=mem::ReaderIdentity();
         state.isCr3=mem::isCr3;
         const auto pid=state.pid;
         const auto base=state.base;
-        const auto handle=state.handle;
+        const auto identity=state.identity;
         const bool isCr3=state.isCr3;
         state.decoder=std::make_unique<game_coordinates::PositionReader>(
-            [pid,base,handle,isCr3,world](dfcoord::Address a,void* out,std::size_t n) {
+            [pid,base,identity,isCr3,world](dfcoord::Address a,void* out,std::size_t n) {
                 const auto sameSession=[=]() {
-                    return pid==DmaData::PID && base==mem::Baseaddr && handle==DmaData::vHandle &&
+                    return pid==DmaData::PID && base==mem::Baseaddr && identity==mem::ReaderIdentity() &&
                         isCr3==mem::isCr3 && world==active_world.load(std::memory_order_relaxed);
                 };
                 return sameSession() && mem::Read(a,out,n) && sameSession();

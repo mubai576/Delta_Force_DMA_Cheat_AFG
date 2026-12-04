@@ -132,7 +132,7 @@ void ClearFnameCache() {
 
 std::string GetFname(int Index) {
     // Capture one reader/session identity; do not mix live globals inside a scan.
-    const auto handle = DmaData::vHandle;
+    const auto identity = mem::ReaderIdentity();
     const auto pid = DmaData::PID;
     const auto base = mem::Baseaddr;
     const bool isCr3 = mem::isCr3;
@@ -140,20 +140,22 @@ std::string GetFname(int Index) {
         (static_cast<std::uint64_t>(开关.台服) << 1) | (static_cast<std::uint64_t>(isCr3) << 2);
     const name_pool::Context context{
         base, static_cast<std::uint32_t>(pid), Off.GFName,
-        version, reinterpret_cast<std::uintptr_t>(handle)
+        version, static_cast<std::uintptr_t>(identity)
     };
-    const name_pool::Reader reader = [handle, pid, base, isCr3](std::uint64_t address, void* buffer, std::size_t size) {
+    const name_pool::Reader reader = [identity, pid, base, isCr3](std::uint64_t address, void* buffer, std::size_t size) {
         const auto sameSession = [=]() {
-            return DmaData::vHandle == handle && DmaData::PID == pid &&
+            return mem::ReaderIdentity() == identity && DmaData::PID == pid &&
                 mem::Baseaddr == base && mem::isCr3 == isCr3;
         };
-        if (!handle || pid <= 0 || size > 0xFFFFFFFFULL || !sameSession()) return false;
+        if (!mem::ReaderReady() || pid <= 0 || size > 0xFFFFFFFFULL || !sameSession()) return false;
         // mem::Read enforces complete, fresh reads and handles the active CR3 mode.
         return mem::Read(address, buffer, size) && sameSession();
     };
-    return FnameResolver().Resolve(context, Index, reader,
+    const auto name=FnameResolver().Resolve(context, Index, reader,
         [](unsigned int length, unsigned char* buffer) { decrypt_buffer(length, buffer); },
         [](const std::string& message) { LOG("[NamePool] %s\n", message.c_str()); });
+    return mem::ReaderIdentity()==identity && DmaData::PID==pid && mem::Baseaddr==base &&
+        mem::isCr3==isCr3 ? name : "None";
 }
 
 std::vector<KeyRoom>GetKtyroom(std::string MapName) {
@@ -972,9 +974,9 @@ void UpOff() {
     //国服 (class offsets updated from SJZSDK1130; ⚠=SDK未导出/无法确认，保留原值)
     if (!开关.国际服)
     {
-        Off.Uworld = 0x1E11E3D8; // 解密1203 coord_current::WorldRva
+        Off.Uworld = 0x1E122428; // 解密1204 coord_current::WorldRva
         Off.Matrix = 0x1263C520;
-        Off.GFName = 0x12F50400;////48 8D 0D ?? ?? ?? ?? E8 ?? ?? ?? ?? 48 8B F0 C6
+        Off.GFName = 0x1ECE8700;////2026-12-04 build: live-verified GNamePool (entry[0]=="None", idx1000=="InterpCurveVector2D")
 
         Off.GameState = 0x140; // World -> GameState
         Off.MapConfig = 0x660; // ⚠ GPGameState/DFMGameState -> MapConfig (SDK未导出)
@@ -988,7 +990,7 @@ void UpOff() {
         Off.NetDriverArray_Count = 0x530; // ⚠
         Off.NetDriverArray2 = 0x578; // ⚠ NetDriver -> 原生数组(按+8偏移推断)
         Off.NetDriverArray2_Count = 0x580; // ⚠
-        Off.FName = 0x1C; // 解密1203: Actor name ID
+        Off.FName = 0x1C; // 解密1203: Actor 对象名 NamePrivate (dumper: 对象名@0x1C, 类名@0x28; 需支持 wide 条目)
         Off.GameInstance = 0x190; // World -> OwningGameInstance
         Off.LocalPlayers = 0x38; // GameInstance -> LocalPlayers
         Off.UPlayer = 0x0;
@@ -1039,7 +1041,7 @@ void UpOff() {
         Off.USkeletalMeshComponent = 0x3D0; // CHARACTER -> Mesh
         Off.CharacterMovement = 0x3D8; // CHARACTER -> CharacterMovement
         Off.Velocity = 0x10C; // MovementComponent -> Velocity
-        Off.BoneArray = 0xA18; // SkeletalMeshComponent -> CachedBoneSpaceTransforms
+        Off.BoneArray = 0x760; // SkeletalMeshComponent -> CachedBoneSpaceTransforms (probe-verified: DataPtr@+0, Num=75@+0x8)
         Off.FActor = 0x210; // ⚠ 原生 ComponentToWorld (SDK未导出)
         Off.LastRenderTimeOnScreen = 0x2E8; // ⚠ 原生字段 (SDK未导出)
         Off.LastSubmitTime = 0x2EC; // ⚠ 原生字段 (SDK未导出)

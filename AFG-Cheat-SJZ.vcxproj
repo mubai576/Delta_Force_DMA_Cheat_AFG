@@ -135,7 +135,8 @@
       <OptimizeReferences>true</OptimizeReferences>
       <GenerateDebugInformation>true</GenerateDebugInformation>
       <AdditionalLibraryDirectories>Physx 4.1\lib\relsase;Imgui\libs\freetype\win64;Memory\libs;%(AdditionalLibraryDirectories)</AdditionalLibraryDirectories>
-      <AdditionalDependencies>d3d11.lib;d3dcompiler.lib;dxgi.lib;freetype.lib;DbgHelp.lib;wldap32.lib;Crypt32.lib;SetupAPI.lib;ws2_32.lib;leechcore.lib;vmm.lib;PhysX_64.lib;PhysXCommon_64.lib;PhysXFoundation_64.lib;PhysXCooking_64.lib;PhysXExtensions_static_64.lib;qrencode.lib;libz.lib;%(AdditionalDependencies)</AdditionalDependencies>
+      <DelayLoadDLLs>vmm.dll;leechcore.dll;%(DelayLoadDLLs)</DelayLoadDLLs>
+      <AdditionalDependencies>d3d11.lib;d3dcompiler.lib;dxgi.lib;freetype.lib;DbgHelp.lib;wldap32.lib;Crypt32.lib;SetupAPI.lib;ws2_32.lib;leechcore.lib;vmm.lib;delayimp.lib;PhysX_64.lib;PhysXCommon_64.lib;PhysXFoundation_64.lib;PhysXCooking_64.lib;PhysXExtensions_static_64.lib;qrencode.lib;libz.lib;%(AdditionalDependencies)</AdditionalDependencies>
     </Link>
   </ItemDefinitionGroup>
   <ItemGroup>
@@ -156,6 +157,9 @@
     <ClCompile Include="KmBox\Net\kmboxNet.cpp" />
     <ClCompile Include="main.cpp" />
     <ClCompile Include="Memory\Mem.cpp" />
+    <ClCompile Include="Memory\Backend.cpp" />
+    <ClCompile Include="Memory\IntelLocalClient.cpp" />
+    <ClCompile Include="Memory\SjzCoordClient.cpp" />
     <ClCompile Include="Memory\MemIO.cpp" />
     <ClCompile Include="Memory\pch.cpp" />
     <ClCompile Include="Menu\Menu.cpp" />
@@ -201,6 +205,12 @@
     <ClInclude Include="Memory\framework.h" />
     <ClInclude Include="Memory\Mem.h" />
     <ClInclude Include="Memory\ExactReader.hpp" />
+    <ClInclude Include="Memory\Backend.h" />
+    <ClInclude Include="Memory\IntelLocalClient.h" />
+    <ClInclude Include="Memory\SjzCoordClient.h" />
+    <ClInclude Include="Memory\driver_protocol.h" />
+    <ClInclude Include="Memory\IntelLocalProtocol.h" />
+    <ClInclude Include="Memory\LocalScatter.hpp" />
     <ClInclude Include="Function\NamePool.hpp" />
     <ClInclude Include="Memory\MemIO.h" />
     <ClInclude Include="Memory\pch.h" />

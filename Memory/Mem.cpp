@@ -14,6 +14,7 @@ std::shared_mutex mutexDec;
 //初始化DMA
 VMM_HANDLE mem::DMA_Initialize()
 {
+    if (IsLocal()) return nullptr;
     // Create a vector of command-line arguments
     vector<LPCSTR> args = { "-norefresh", "-device", "FPGA" };
     // Initialize the VMM library with these arguments and get the handle
@@ -23,6 +24,7 @@ VMM_HANDLE mem::DMA_Initialize()
 unsigned char abort2[4] = { 0x10, 0x00, 0x10, 0x00 };
 bool mem::SetFPGA()
 {
+    if (IsLocal()) return false;
     ULONG64 qwID = 0, qwVersionMajor = 0, qwVersionMinor = 0;
     if (!VMMDLL_ConfigGet(DmaData::vHandle, LC_OPT_FPGA_FPGA_ID, &qwID) && VMMDLL_ConfigGet(DmaData::vHandle, LC_OPT_FPGA_VERSION_MAJOR, &qwVersionMajor) && VMMDLL_ConfigGet(DmaData::vHandle, LC_OPT_FPGA_VERSION_MINOR, &qwVersionMinor))
     {
@@ -53,6 +55,7 @@ bool mem::SetFPGA()
 }
 
 bool mem::DMA_Init() {
+    if (IsLocal()) return false;
 
     vector<LPCSTR> args = { "-norefresh", "-device", "fpga://algo=0" };
 
@@ -77,6 +80,7 @@ bool mem::DMA_Init() {
 //DMA获取进程ID
 int mem::Get_Process_Id(const char* process_name)
 {
+    if (IsLocal()) return LocalProcessId(process_name);
     DWORD buffer;
     if (VMMDLL_PidGetFromName(DmaData::vHandle, (LPSTR)process_name, &buffer))
         return buffer;
@@ -85,6 +89,7 @@ int mem::Get_Process_Id(const char* process_name)
 
 bool mem::Read(uintptr_t address, void* buffer, size_t size)
 {
+    if (IsLocal()) return LocalReadForPid(DmaData::PID,address,buffer,size);
     const auto handle = DmaData::vHandle;
     const auto pid = DmaData::PID;
     const bool physicalMode = isCr3;
@@ -110,6 +115,7 @@ bool mem::Read(uintptr_t address, void* buffer, size_t size)
 //DMA获取模块基址
 uint64_t mem::Get_Moduleaddr(VMM_HANDLE Hvmm, int PID, const char* module_name)
 {
+    if (IsLocal()) return LocalModule(PID,module_name);
     return VMMDLL_ProcessGetModuleBaseU(Hvmm, PID, (LPSTR)module_name);
 }
 
@@ -159,6 +165,7 @@ struct Info
 std::string process_name = "DeltaForceClient-Win64-Shipping.exe";
 bool mem::FixCr32()
 {
+    if (IsLocal()) return false;
     PVMMDLL_MAP_MODULEENTRY module_entry = NULL;
     PVMMDLL_MAP_PFN pfnMap;
     DWORD progress = 0;             // 进度
@@ -190,6 +197,7 @@ bool mem::FixCr32()
 
 bool mem::FixCr3()
 {
+    if (IsLocal()) return false;
     PVMMDLL_MAP_MODULEENTRY module_entry = NULL;
     bool result;// = VMMDLL_Map_GetModuleFromNameU(DmaData::vmm_handle, DmaData::PID, const_cast<LPSTR>("DeltaForceClient-Win64-Shipping.exe"), &module_entry, NULL);
     //if (result)
@@ -291,6 +299,7 @@ bool mem::FixCr3()
 void mem::ReadTArry(uint64_t Adr, int Count, uint64_t* actors) {
 
 
+    if (IsLocal()) { if (Count>0) Read(Adr,actors,static_cast<size_t>(Count)*sizeof(uint64_t));return; }
     VMMDLL_MemReadEx(DmaData::vHandle, DmaData::PID, (uint64_t)Adr, (PBYTE)actors, Count * sizeof(uint64_t), 0, VMMDLL_FLAG_NOCACHE);
 
 
@@ -330,7 +339,8 @@ uint64_t mem::FindSignature(const char* signature, uint64_t range_start, uint64_
         PID = DmaData::PID;
 
     std::vector<uint8_t> buffer(range_end - range_start);
-    if (!VMMDLL_MemReadEx(DmaData::vHandle, PID, range_start, buffer.data(), buffer.size(), 0, VMMDLL_FLAG_NOCACHE))
+    if (IsLocal() ? !LocalReadForPid(PID,range_start,buffer.data(),buffer.size()) :
+        !VMMDLL_MemReadEx(DmaData::vHandle, PID, range_start, buffer.data(), buffer.size(), 0, VMMDLL_FLAG_NOCACHE))
         return 0;
 
     const char* pat = signature;
@@ -359,6 +369,7 @@ uint64_t mem::FindSignature(const char* signature, uint64_t range_start, uint64_
 
 bool c_keys::InitKeyboard()
 {
+    if (mem::IsLocal()) return true;
     std::string win = registry.QueryValue("HKLM\\SOFTWARE\\Microsoft\\Windows NT\\CurrentVersion\\CurrentBuild", e_registry_type::sz);
     int Winver = 0;
     if (!win.empty())
@@ -503,6 +514,10 @@ bool c_keys::InitKeyboard()
 
 void c_keys::UpdateMousePosition()
 {
+    if (mem::IsLocal()) {
+        POINT cursor{};if (GetCursorPos(&cursor)) {mouse_positionx=cursor.x;mouse_positiony=cursor.y;}
+        return;
+    }
     if (gptCursorAsyncExport < 0x7FFFFFFFFFFF)
         return;
 
@@ -529,6 +544,7 @@ void c_keys::UpdateMousePosition()
 
 void c_keys::UpdateKeys()
 {
+    if (mem::IsLocal()) return;
     uint8_t previous_key_state_bitmap[64] = { 0 };
     memcpy(previous_key_state_bitmap, state_bitmap, 64);
 
@@ -540,6 +556,7 @@ void c_keys::UpdateKeys()
 
 bool c_keys::IsKeyDown(uint32_t virtual_key_code)
 {
+    if (mem::IsLocal()) return virtual_key_code<256 && (GetAsyncKeyState(static_cast<int>(virtual_key_code))&0x8000)!=0;
     if (gafAsyncKeyStateExport < 0x7FFFFFFFFFFF)
         return false;
     if (std::chrono::system_clock::now() - start > std::chrono::milliseconds(100))
@@ -551,6 +568,7 @@ bool c_keys::IsKeyDown(uint32_t virtual_key_code)
 }
 
 void mem::scatterClear(VMMDLL_SCATTER_HANDLE h) {
+    if (IsLocal()) { LocalScatterClear(h);return; }
     VMMDLL_Scatter_Clear(h, DmaData::PID, VMMDLL_FLAG_NOCACHE | VMMDLL_FLAG_ZEROPAD_ON_FAIL);
 }
 
@@ -560,29 +578,35 @@ bool mem::IsValidPointer(uint64_t Ptr)
 }
 
 void mem::scatterExec(VMMDLL_SCATTER_HANDLE h) {
+    if (IsLocal()) { LocalScatterExecute(h);return; }
     VMMDLL_Scatter_ExecuteRead(h);
 }
 
 VMMDLL_SCATTER_HANDLE mem::scatterInit() {
+    if (IsLocal()) return LocalScatterInit();
     return VMMDLL_Scatter_Initialize(DmaData::vHandle, DmaData::PID, VMMDLL_FLAG_NOCACHE | VMMDLL_FLAG_ZEROPAD_ON_FAIL);
 }
 
 void mem::scatterDestroy(VMMDLL_SCATTER_HANDLE h) {
+    if (IsLocal()) { LocalScatterDestroy(h);return; }
     VMMDLL_Scatter_CloseHandle(h);
 }
 
 void mem::scatterPrep(VMMDLL_SCATTER_HANDLE h, uint64_t address, int size) {
+    if (IsLocal()) { LocalScatterPrepare(h,address,size);return; }
     VMMDLL_Scatter_Prepare(h, address, size);
 }
 
 void mem::scatterRead(VMMDLL_SCATTER_HANDLE hS, QWORD addr, DWORD size, PBYTE pb, PDWORD pcbRead)
 {
+    if (IsLocal()) { LocalScatterRead(hS,addr,size,pb,pcbRead);return; }
     VMMDLL_Scatter_Read(hS, addr, size, pb, pcbRead);
 }
 
 
 void mem::RefreshConfigSet()
 {
+    if (IsLocal()) return;
     VMMDLL_ConfigSet(DmaData::vHandle, VMMDLL_OPT_REFRESH_FREQ_MEM_PARTIAL, 1);
     if (!isCr3) {
         VMMDLL_ConfigSet(DmaData::vHandle, VMMDLL_OPT_REFRESH_FREQ_TLB_PARTIAL, 1);
@@ -591,6 +615,7 @@ void mem::RefreshConfigSet()
 }
 void mem::RefreshConfigSetALL()
 {
+    if (IsLocal()) return;
     VMMDLL_ConfigSet(DmaData::vHandle, VMMDLL_OPT_REFRESH_ALL, 1);
 }
 
@@ -610,6 +635,7 @@ std::string mem::RegistryQueryValue(std::string path, DWORD type) {
 
 std::vector<int> mem::GetPidList(std::string name)
 {
+    if (IsLocal()) { const int pid=LocalProcessId(name.c_str());return pid ? std::vector<int>{pid} : std::vector<int>{}; }
     PVMMDLL_PROCESS_INFORMATION process_info = NULL;
     DWORD total_processes = 0;
     std::vector<int> list = { };
@@ -630,6 +656,7 @@ std::vector<int> mem::GetPidList(std::string name)
 }
 
 bool mem::InitRemoteKeyDetection() {
+    if (IsLocal()) return true;
     std::string win = RegistryQueryValue("HKLM\\SOFTWARE\\Microsoft\\Windows NT\\CurrentVersion\\CurrentBuild", REG_SZ);
     int Winver = 0;
     if (win.empty()) {
@@ -688,6 +715,7 @@ bool mem::InitRemoteKeyDetection() {
 
 uint64_t mem::FindAddr(uint64_t addr)
 {
+    if (IsLocal()) return 0;
     // 第一步：读缓存（共享锁）
     {
         std::shared_lock lock(mutexDec);  // RAII锁 (C++17)
@@ -721,5 +749,6 @@ uint64_t mem::FindAddr(uint64_t addr)
 
 bool mem::Readdata(uint64_t addr, void* buffer, _In_ DWORD cb)
 {
+    if (IsLocal()) return Read(addr,buffer,cb);
     return VMMDLL_MemRead(DmaData::vHandle, DmaData::PID, addr, (PBYTE)buffer, cb);
 }

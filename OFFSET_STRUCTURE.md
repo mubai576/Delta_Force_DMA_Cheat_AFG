@@ -21,7 +21,7 @@
 DeltaForceClient-Win64-Shipping.exe 基址 Base
 ├─ Base + 0x1264B580 + 0x1008  ──→ UWorld                     Off.Uworld   ❌(全局RVA)
 ├─ Base + 0x1263C520           ──→ Matrix 容器                 Off.Matrix   ❌(全局RVA)
-├─ Base + 0x12F50400           ──→ GNames（FName 索引表）      Off.GFName   ❌(全局RVA)
+├─ Base + 0x1ECE8700           ──→ GNames（FName 索引表）      Off.GFName   ✅(全局RVA,2026-12-04实测)
 └─ 指针解密器 GetNewPrt()：                                   🟡
       func_index = [Base + 0x12F4C3C0]
       open_enc   = [Base + 0x12F4C3C4]
@@ -193,9 +193,9 @@ CurrentWeapon
 角色 + 0x3D8 CharacterMovement
         └ 0x10C Velocity           ✅
 角色 + 0x3D0 Mesh ──→ SkeletalMeshComponent
-        ├ 0xA18 CachedBoneSpaceTransforms（骨骼变换数组） ✅
+        ├ 0x760 CachedBoneSpaceTransforms（骨骼变换数组，DataPtr@+0 / Num@+0x8=75） ✅（本build实测；旧值0xA18在此build读出0）
         │      └ 骨骼 i 的 FTransform = BoneArray + i*0x30
-        └ 0x210 ComponentToWorld (FTransform)             ❌ 原生字段，SDK 未导出
+        └ 0x210 ComponentToWorld (FTransform)             ✅ 原生字段；方框/骨骼世界坐标均验证正确
 ```
 
 ---
@@ -300,7 +300,7 @@ APlayerController + 0x400 MyHUD ──→ BaseHUD                ✅
 |---|---|---|---|
 | Uworld | 0x1264B580+0x1008 | 全局 RVA | ❌ |
 | Matrix | 0x1263C520 | 全局 RVA | ❌ |
-| GFName | 0x12F50400 | 全局 RVA | ❌ |
+| GFName | 0x1ECE8700 | 全局 RVA | ✅(2026-12-04实测) |
 | GameState | 0x140 | World.GameState | ✅ |
 | MapConfig | 0x660 | DFMGameState（无此字段） | ❌ |
 | ULevelArray / _Count | 0x158 / 0x160 | World.Levels | ✅ |
@@ -335,8 +335,8 @@ APlayerController + 0x400 MyHUD ──→ BaseHUD                ✅
 | USkeletalMeshComponent | 0x3D0 | CHARACTER.Mesh | ✅ |
 | CharacterMovement | 0x3D8 | CHARACTER.CharacterMovement | ✅ |
 | Velocity | 0x10C | MovementComponent.Velocity | ✅ |
-| BoneArray | 0xA18 | SkeletalMeshComponent.CachedBoneSpaceTransforms | ✅ |
-| FActor | 0x210 | SceneComponent.ComponentToWorld（原生） | ❌ |
+| BoneArray | 0x760 | SkeletalMeshComponent.CachedBoneSpaceTransforms | ✅（本build实测 DataPtr@+0/Num=75@+0x8；旧值0xA18读出0） |
+| FActor | 0x210 | SceneComponent.ComponentToWorld（原生） | ✅（方框/骨骼投影均正确） |
 | LastRenderTimeOnScreen / LastSubmitTime | 0x2E8 / 0x2EC | PrimitiveComponent 原生 | ❌ |
 | HealthComp | 0x10F8 | GPCharacterBase.HealthComp | ✅ |
 | GPAttributeSetHealth | 0x280 | GPHealthDataComponent.HealthSet | ✅ |
@@ -424,3 +424,43 @@ APlayerController + 0x400 MyHUD ──→ BaseHUD                ✅
 4. **物品行指针**：新版 `InventoryItemInfo` 只有 `ItemID{Category,Sequence}`，没有行指针，物品名/价格无法直接从物品对象取到。
 5. **`ULevel.Actors`**：SDK 未导出，靶场路径依赖 0x90 旧布局。
 6. **未使用字段**：`Off.ULevel`、`Off.CameraCachePrivate`、`Off.DeadBodyBoxInfo` 在代码里没有读取点。
+
+---
+
+## 12. 地图雷达修复（2026-12-04）
+
+### 12.1 正确的地图控件遍历路径（HudFramework）
+旧路径 `MyHUD->HUDComponents@0x490->ChildControllers->View` 在本版本错误（0x490 只含 WeaponInputHUDComponent，无地图）。正确路径：
+```
+PlayerController +Off.MyHUD(0x400)         -> MyHUD (BaseHUD, BP_DFMHUD_C)
+MyHUD +0x4A8                              -> NewHudManager (BP_SOLHudManager_C)
+HudManager +0x130                         -> HudEntity
+HudEntity +0x28                           -> TMap<FName, controller*> (Data=+0x28,Num=+0x30,Max=+0x34)
+  逐元素 stride 0x18: +0x0=FName key, +0x8=controller*
+   key=="MobileHUD_BigMap"  -> ctrl+0x228 = 大地图 view (WBP_Map_Main_PC_C, DFBigMapHUDView)
+   key=="MobileHUD_MiniMap" -> ctrl+0x228 = 小地图 view (WBP_MiniMap_Mobile_C, DFMiniMapHUDView)
+```
+实机：MapObj=5346099216(WBP_Map_Main_PC_C)  Mini=641728741504(WBP_MiniMap_Mobile_C)。
+
+### 12.2 地图 view 字段（DFMapBaseHUDView）
+`WorldCenter@0x524`(FVector)、`WorldExtent@0x530`(FVector,半幅)、`CurrentScale@0x5B0`(float)、
+`CurrentMapUVPos@0x5B4`(float×2 内联, [0,1] UV)、`bIsBigMap@0x7B9`、`preShouldDraw@0x9CC`(大地图开=1)、`MapView@0x7C8`、`MapBase@0x758`。
+
+### 12.3 世界→地图投影（关键）
+`WorldCenter/WorldExtent` 与角色坐标**不在同一坐标系**（实测 camNX=-1.55, camNY=5.18，玩家远在界外 → 直接用会全错）。
+改用**平移法**（等价于加密坐标的平移校准）：
+```
+min      = WorldCenter - WorldExtent
+pUV      = CurrentMapUVPos(小地图视图, 小地图以本人为中心 => 本人地图 UV)
+trueSelf = min + pUV * (2*WorldExtent)         // 本人在“地图空间”的位置
+offset   = trueSelf - ACamera.Location          // 每帧恒定 => 纯平移
+// 任意实体：
+uv       = (entityPos + offset - min) / (2*WorldExtent)
+screen   = uv * ScreenSize                      // 大地图按全屏处理；若控件非全屏，需读 MapBase 几何校正
+```
+实测自洽：玩家移动 dx=96cm↔ΔUV=0.0006、dy=1072cm↔ΔUV=0.0067（吻合 2*WorldExtent），offset 恒为 ≈(354158,-786859)。
+
+### 12.4 地图名误判（雷达门控）
+真实对局中 `MapConfig` 读成 0 → `开关.当前地图=="大厅"`（但 `场景==3`）。而圆形雷达 `绘制雷达` 门控为 `当前地图!="大厅"` → 整块被关。
+**修复**：门控改为 `(开关.场景==3 || 开关.当前地图!="大厅")`（Draw.cpp L196、L240）。大战场(true)时也放开 `GetMapObject` 调用（Read.cpp L548 去掉 `&& !开关.大战场`）。
+

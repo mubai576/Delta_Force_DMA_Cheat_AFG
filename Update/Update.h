@@ -179,9 +179,9 @@ public:
       60,//左脚跟
     };
 
-    FVector BonePos[18];
-    FTransform BoneTransform[18];
-    bool BoneIsVisible[18];
+    FVector BonePos[19];
+    FTransform BoneTransform[19];
+    bool BoneIsVisible[19];
     uint64_t RootComponent = 0;
     bool PositionValid = false;
     FVector RelativeLocation;

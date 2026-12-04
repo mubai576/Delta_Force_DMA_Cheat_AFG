@@ -607,6 +607,7 @@ struct 菜单开关 {
     bool 显示菜单 = true;
     bool 战斗模式 = true;
     bool 是否对局 = false;
+    int 场景 = 0; // 0未知 1大厅 2靶场 3对局 (依本地 Pawn 类名)
     std::string 当前地图 = "";
     std::string 当前模型 = "";
 

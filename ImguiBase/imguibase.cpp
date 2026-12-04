@@ -4,6 +4,9 @@
 #include "../Menu/Menu.h"
 #include "../Function/Function.h"
 #include"../struct.h"
+#include <chrono>
+#include <thread>
+#include <cstdio>
 
 
 DWORD picker_flags = ImGuiColorEditFlags_NoSidePreview | ImGuiColorEditFlags_AlphaBar | ImGuiColorEditFlags_NoInputs | ImGuiColorEditFlags_AlphaPreview;
@@ -173,6 +176,7 @@ void ImGUI_Init(int X, int Y)
     {
         CleanupDeviceD3D();
         ::UnregisterClassW(wc.lpszClassName, wc.hInstance);
+        return;
     }
 
     ::ShowWindow(hwnd, SW_SHOWDEFAULT);
@@ -239,6 +243,11 @@ void ImGUI_Init(int X, int Y)
     if (texture::healthy_sp_r_leg == nullptr) D3DX11CreateShaderResourceViewFromMemory(g_pd3dDevice, healthy_sp_r_leg, sizeof(healthy_sp_r_leg), &info, pump, &texture::healthy_sp_r_leg, 0);
     初始化图片();
     ItemMap = initializeItem();
+
+    // 置顶只设置一次（每帧 SetWindowPos/SWP_SHOWWINDOW 会持续触发 DWM 重排 → 拖累游戏帧）
+    ::SetWindowPos(hwnd, HWND_TOPMOST, 0, 0, X, Y, SWP_SHOWWINDOW);
+    int _prevLayered = -1;   // 记录当前是否已加 WS_EX_LAYERED，仅在变化时改样式
+
     bool done = false;
     while (!done)
     {
@@ -262,21 +271,26 @@ void ImGUI_Init(int X, int Y)
 
 
         {
-            SetWindowPos(hwnd, HWND_TOPMOST,0, 0, X, Y, SWP_SHOWWINDOW);
-
-            // 控制窗口状态切换
+            // 鼠标坐标每帧更新（开销很小）
             POINT MousePos;
             GetCursorPos(&MousePos);
             ScreenToClient(hwnd, &MousePos);
             ImGui::GetIO().MousePos.x = static_cast<float>(MousePos.x);
             ImGui::GetIO().MousePos.y = static_cast<float>(MousePos.y);
 
-            if (ImGui::GetIO().WantCaptureMouse)
-                SetWindowLong(hwnd, GWL_EXSTYLE, GetWindowLong(hwnd, GWL_EXSTYLE) & (~WS_EX_LAYERED));
-            else
-                SetWindowLong(hwnd, GWL_EXSTYLE, GetWindowLong(hwnd, GWL_EXSTYLE) | WS_EX_LAYERED);
+            // 仅在“鼠标捕获状态”变化时修改 GWL_EXSTYLE，避免每帧 SetWindowLong 触发 DWM 卡顿
+            int _wantLayered = ImGui::GetIO().WantCaptureMouse ? 0 : 1;
+            if (_wantLayered != _prevLayered)
+            {
+                LONG _es = GetWindowLong(hwnd, GWL_EXSTYLE);
+                if (_wantLayered) _es |= WS_EX_LAYERED;
+                else              _es &= ~WS_EX_LAYERED;
+                SetWindowLong(hwnd, GWL_EXSTYLE, _es);
+                _prevLayered = _wantLayered;
+            }
         }
 
+        auto _t0 = std::chrono::steady_clock::now();
         ImGui_ImplDX11_NewFrame();
         ImGui_ImplWin32_NewFrame();
         ImGui::NewFrame();
@@ -291,7 +305,43 @@ void ImGUI_Init(int X, int Y)
         g_pd3dDeviceContext->OMSetRenderTargets(1, &g_mainRenderTargetView, nullptr);
         g_pd3dDeviceContext->ClearRenderTargetView(g_mainRenderTargetView, 开关.融合器模式 ? clear_color_with_alpha2 : clear_color_with_alpha);
         ImGui_ImplDX11_RenderDrawData(ImGui::GetDrawData());
-        g_pSwapChain->Present(开关.垂直同步, 0);
+        auto _t1 = std::chrono::steady_clock::now();
+        g_pSwapChain->Present(0, 0);
+        auto _t2 = std::chrono::steady_clock::now();
+
+        {
+            static auto _fpsLast = std::chrono::steady_clock::now();
+            static double _cpuSum = 0, _presSum = 0; static int _cnt = 0;
+            _cpuSum += std::chrono::duration<double, std::milli>(_t1 - _t0).count();
+            _presSum += std::chrono::duration<double, std::milli>(_t2 - _t1).count();
+            _cnt++;
+            auto _fpsNow = std::chrono::steady_clock::now();
+            if (_fpsNow - _fpsLast >= std::chrono::milliseconds(1000)) {
+                _fpsLast = _fpsNow;
+                printf("[DRAW] overlay_fps=%.1f cpu_ms=%.2f present_ms=%.2f\n", ImGui::GetIO().Framerate, _cpuSum/_cnt, _presSum/_cnt);
+                _cpuSum = _presSum = 0; _cnt = 0;
+            }
+        }
+
+        // 关闭垂直同步时也做个刷新率帧率上限，避免 Present(0,0) 无上限空转吃满 GPU 拖累游戏
+        if (true)
+        {
+            static int _hz = 0;
+            if (_hz <= 0) {
+                DEVMODEW _dm{}; _dm.dmSize = sizeof(_dm);
+                _hz = (::EnumDisplaySettingsW(nullptr, ENUM_CURRENT_SETTINGS, &_dm) && (int)_dm.dmDisplayFrequency > 1) ? (int)_dm.dmDisplayFrequency : 60;
+            }
+            const auto _frameDur = std::chrono::duration<double>(1.0 / _hz);
+            static auto _last = std::chrono::steady_clock::now();
+            auto _el = std::chrono::steady_clock::now() - _last;
+            if (_el < _frameDur) {
+                auto _rem = _frameDur - _el;
+                if (_rem > std::chrono::milliseconds(2))
+                    std::this_thread::sleep_for(_rem - std::chrono::milliseconds(1));
+                while (std::chrono::steady_clock::now() - _last < _frameDur) YieldProcessor();
+            }
+            _last = std::chrono::steady_clock::now();
+        }
     }
 
     ImGui_ImplDX11_Shutdown();

@@ -1,4 +1,8 @@
 ﻿#include <iostream>
+#include <cstdio>
+#include <string>
+#include <windows.h>
+#pragma comment(lib,"advapi32.lib")
 #include "main.h"
 #include "ImguiBase/imguibase.h"
 #include "Memory/Mem.h"
@@ -10,124 +14,131 @@
 static const char* Process = "DeltaForceClient-Win64-Shipping.exe";
 std::filesystem::path currentDir;
 
-int main()
+static bool EnableDebugPrivilege() {
+    HANDLE h = nullptr;
+    if (!OpenProcessToken(GetCurrentProcess(), TOKEN_ADJUST_PRIVILEGES | TOKEN_QUERY, &h)) return false;
+    LUID luid{};
+    if (!LookupPrivilegeValueW(nullptr, SE_DEBUG_NAME, &luid)) { CloseHandle(h); return false; }
+    TOKEN_PRIVILEGES tp{};
+    tp.PrivilegeCount = 1;
+    tp.Privileges[0].Luid = luid;
+    tp.Privileges[0].Attributes = SE_PRIVILEGE_ENABLED;
+    BOOL ok = AdjustTokenPrivileges(h, FALSE, &tp, sizeof(tp), nullptr, nullptr);
+    DWORD err = GetLastError();
+    CloseHandle(h);
+    return ok && err == ERROR_SUCCESS;
+}
+
+namespace {
+void PrintUsage() {
+    std::cout << "Usage: AFG-Cheat-SJZ.exe [--backend dma|local|sjz] [--probe]\n"
+                 "       AFG-Cheat-SJZ.exe --help\n";
+}
+int ReadChoice(const char* prompt,int fallback) {
+    std::cout << prompt << std::flush;
+    char input[64]{};
+    if (!fgets(input,sizeof(input),stdin)) return fallback;
+    const auto newline=strchr(input,'\n');
+    if (!newline) { int next;while ((next=getchar())!='\n' && next!=EOF) {} }
+    input[strcspn(input,"\r\n")]=0;
+    if (strcmp(input,"1")==0) return 1;
+    if (strcmp(input,"2")==0) return 2;
+    if (strcmp(input,"3")==0) return 3;
+    return fallback;
+}
+}
+
+int main(int argc,char** argv)
 {
-    char customdrive_path[10];  // 调整大小，允许存储完整的用户输入
-    printf("请选择是否需要处理动态CR3:\n 1.需要\n 2.不需要\n");
-
-    fgets(customdrive_path, sizeof(customdrive_path), stdin);  // 获取用户输入
-    customdrive_path[strcspn(customdrive_path, "\n")] = 0;  // 去除换行符
-
-    // 使用 strcmp 函数进行字符串内容比较
-    if (strcmp(customdrive_path, "1") == 0)
-    {
-        printf("您选择的是需要处理动态CR3\n");
-        mem::isCr3 = true;
-    }
-    else if (strcmp(customdrive_path, "2") == 0)
-    {
-        printf("您选择的是无需处理动态CR3\n");
-        mem::isCr3 = false;
-    }
-    else
-    {
-        printf("无效的选择，视为不需要处理动态CR3\n");
-        mem::isCr3 = false;
-    }
-
-    if (mem::isCr3)
-    {
-        char customdrive_path1[10];  // 调整大小，允许存储完整的用户输入
-        printf("请选择CR3类型:\n 1.变种Cr3\n 2.正常Cr3\n");
-
-        fgets(customdrive_path1, sizeof(customdrive_path1), stdin);  // 获取用户输入
-        customdrive_path1[strcspn(customdrive_path1, "\n")] = 0;  // 去除换行符
-
-        // 使用 strcmp 函数进行字符串内容比较
-        if (strcmp(customdrive_path1, "1") == 0)
-        {
-            printf("您选择的是变种Cr3\n");
-            mem::NewisCr3 = true;
+    setvbuf(stdout, nullptr, _IONBF, 0);
+    auto backend=mem::ReaderBackend::Dma;
+    bool explicitBackend=false,probe=false;
+    for (int i=1;i<argc;++i) {
+        if (strcmp(argv[i],"--help")==0 || strcmp(argv[i],"-h")==0) { PrintUsage();return 0; }
+        if (strcmp(argv[i],"--probe")==0) {probe=true;continue;}
+        if (strcmp(argv[i],"--backend")==0 && i+1<argc) {
+            const auto value=argv[++i];
+            if (strcmp(value,"dma")==0) backend=mem::ReaderBackend::Dma;
+            else if (strcmp(value,"local")==0) backend=mem::ReaderBackend::IntelLocal;
+            else if (strcmp(value,"sjz")==0) backend=mem::ReaderBackend::SjzCoord;
+            else { PrintUsage();return 2; }
+            explicitBackend=true;continue;
         }
-        else if (strcmp(customdrive_path1, "2") == 0)
-        {
-            printf("您选择的是正常Cr3\n");
-            mem::NewisCr3 = false;
-        }
-        else
-        {
-            printf("无效的选择，视为正常Cr3\n");
-            mem::NewisCr3 = false;
-        }
+        PrintUsage();return 2;
     }
-
-    
-
-    DmaData::vHandle = mem::DMA_Initialize();
-    if (DmaData::vHandle != 0)
-    {
+    if (!explicitBackend) {
+        const int choice=ReadChoice("请选择读取方式:\n 1. DMA（默认）\n 2. 本地 Intel 驱动\n 3. 本地 SJZCoord 驱动（解密1203）\n> ",1);
+        backend = choice==2 ? mem::ReaderBackend::IntelLocal :
+                   choice==3 ? mem::ReaderBackend::SjzCoord : mem::ReaderBackend::Dma;
+    }
+    if (!mem::SelectBackend(backend)) return 1;
+    if (mem::IsLocal()) {
+        mem::isCr3=false;mem::NewisCr3=false;
+        if (!mem::InitializeLocal()) {
+            const char* tag=mem::UseSjzCoord() ? "SjzCoord" : "IntelLocal";
+            std::cerr << "[" << tag << "] 设备连接失败，Win32 error=" << mem::LocalError()
+                      << "。请检查本地读取驱动已安装并启动、当前进程具有设备访问权限。\n";
+            return 1;
+        }
+        std::cout << (mem::UseSjzCoord() ? "[SjzCoord] 本地 SJZCoordMemory 设备及协议检查通过。\n"
+                                         : "[IntelLocal] 本地读取设备及协议检查通过。\n");
+        if (probe) {mem::CloseLocal();return 0;}
+    } else {
+        // DMA DLLs are delay-loaded so local mode starts without this stack.
+        // Load explicitly here to report missing dependencies before first call.
+        if (!LoadLibraryW(L"leechcore.dll") || !LoadLibraryW(L"vmm.dll")) {
+            std::cerr << "[DMA] 加载 leechcore.dll/vmm.dll 失败，Win32 error=" << GetLastError() << "\n";
+            return 1;
+        }
+        mem::isCr3=ReadChoice("请选择是否需要处理动态CR3:\n 1.需要\n 2.不需要（默认）\n> ",2)==1;
+        if (mem::isCr3)
+            mem::NewisCr3=ReadChoice("请选择CR3类型:\n 1.变种Cr3\n 2.正常Cr3（默认）\n> ",2)==1;
+        DmaData::vHandle=mem::DMA_Initialize();
+        if (probe) {
+            if (!DmaData::vHandle) {std::cerr << "[DMA] 设备连接失败。\n";return 1;}
+            std::cout << "[DMA] 设备连接成功。\n";
+            VMMDLL_Close(DmaData::vHandle);DmaData::vHandle=nullptr;return 0;
+        }
+        while (!DmaData::vHandle) {
+            std::cout << "DMA设备连接失败，正在重试...." << std::endl;
+            Sleep(2000);DmaData::vHandle=mem::DMA_Initialize();
+        }
         std::cout << "DMA设备连接成功...." << std::endl;
     }
-    else {
-        std::cout << "DMA设备连接失败....在重新尝试链接" << std::endl;
-    }
 
-    while (DmaData::vHandle == 0)
-    {
-        DmaData::vHandle = mem::DMA_Initialize();
-        if (DmaData::vHandle != 0)
-        {
-            std::cout << "DMA设备连接成功...." << std::endl;
+    EnableDebugPrivilege();
+    DmaData::PID=mem::Get_Process_Id(Process);
+    mem::Baseaddr=mem::Get_Moduleaddr(DmaData::vHandle,DmaData::PID,Process);
+    while (!mem::Baseaddr || !DmaData::PID) {
+        const char* tag = mem::UseSjzCoord() ? "SjzCoord" : "IntelLocal";
+        if (mem::IsLocal() && !mem::LocalDeviceReady()) {
+            std::cerr << "[" << tag << "] 设备会话已断开，Win32 error=" << mem::LocalError() << "\n";
+            mem::CloseLocal();return 1;
         }
-        else {
-            std::cout << "DMA设备连接失败....在重新尝试链接" << std::endl;
+        if (mem::IsLocal() && DmaData::PID && mem::LocalError()==ERROR_ACCESS_DENIED) {
+            std::cerr << "[" << tag << "] 目标进程读取访问失败，Win32 error=5。\n";
+            mem::CloseLocal();return 1;
         }
-        Sleep(2000);
-    }
-
-
-    DmaData::PID = mem::Get_Process_Id(Process);
-    mem::Baseaddr = mem::Get_Moduleaddr(DmaData::vHandle, DmaData::PID, Process);
-
-    while (!mem::Baseaddr || !DmaData::PID)
-    {
-        VMMDLL_ConfigSet(DmaData::vHandle, VMMDLL_OPT_REFRESH_ALL, 1);
+        mem::RefreshConfigSetALL();
         std::cout << "等待游戏打开....或游戏已打开，获取不到base" << std::endl;
-
-        if (!mem::isCr3)
-        {
+        if (!mem::IsLocal() && !mem::isCr3) {
             printf("尝试修补CR3中\n");
-            if (mem::FixCr3())
-            {
-                printf("修补成功，可继续读取\n");
-            }
+            if (mem::FixCr3()) printf("修补成功，可继续读取\n");
         }
-        
-        DmaData::PID = mem::Get_Process_Id(Process);
-        mem::Baseaddr = mem::Get_Moduleaddr(DmaData::vHandle, DmaData::PID, Process);
-        Sleep(10);
+        DmaData::PID=mem::Get_Process_Id(Process);
+        mem::Baseaddr=mem::Get_Moduleaddr(DmaData::vHandle,DmaData::PID,Process);
+        Sleep(mem::IsLocal() ? 1000 : 10);
     }
-
-
-    if (key.InitKeyboard())
-    {
-        std::cout << "热键状态获取成功" << std::endl;
-
-    }
-    else
-    {
-        std::cout << "热键状态获取失败，请尝试重启主机" << std::endl;
-    }
-
+    if (key.InitKeyboard()) std::cout << "热键状态获取成功" << std::endl;
+    else std::cout << "热键状态获取失败，请尝试重启主机" << std::endl;
     std::cout << "初始化完成....PID " << DmaData::PID << "模块" << mem::Baseaddr << std::endl;
 
-    GameCamera.Initialize();//初始化分辨率
-    px = GameCamera.ScreenSize.X / 2;//赋值px
-    py = GameCamera.ScreenSize.Y / 2;//赋值py
-    currentDir = std::filesystem::current_path();
-    zdyfonts = listFontFiles(currentDir);
+    GameCamera.Initialize();
+    px=GameCamera.ScreenSize.X/2;py=GameCamera.ScreenSize.Y/2;
+    currentDir=std::filesystem::current_path();
+    zdyfonts=listFontFiles(currentDir);
     RTModel::Init();
-
+    RTModel::StartRayThread(); // [DIAG] temporarily disabled to measure read starvation
     std::thread A(GetData);
     std::thread B(ScatterData);
     std::thread C(ScatterCamera);
@@ -136,6 +147,5 @@ int main()
     std::thread F(AimThread);
     std::thread G(雷达线程);
     std::thread H(CR3线程);
-   
-    ImGUI_Init(GameCamera.ScreenSize.X, GameCamera.ScreenSize.Y);//IMGUI初始化
+    ImGUI_Init(GameCamera.ScreenSize.X,GameCamera.ScreenSize.Y);
 }

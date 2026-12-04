@@ -14,7 +14,7 @@
 |---|---|---|
 | `Uworld` | `0x1264B580 + 0x1008` | 全局 RVA，SDK 不含全局变量；需特征码自行定位 |
 | `Matrix` | `0x1263C520` | 同上 |
-| `GFName` | `0x12F50400` | 同上 |
+| `GFName` | `0x1ECE8700` | 2026-12-04 实测修正（旧 `0x12F50400` 已过期） |
 | `MapConfig` | `0x660` | `GPGameState`/`DFMGameState` 中无导出的 MapConfig 字段（原生/改名） |
 | `UWeaponDataComponentFiring` | `0x440` | `WeaponBase` 未导出指向 `GPWeaponDataComponentFiring` 的指针 |
 | `FActor` | `0x210` | 原生 `ComponentToWorld`，SDK 未导出 |

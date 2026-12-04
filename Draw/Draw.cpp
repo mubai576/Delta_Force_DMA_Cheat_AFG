@@ -36,6 +36,7 @@ void Draw()
     ACharacter = GData::DrawACharacter;
     DrawB.unlock_shared();
 
+
     DrawC.lock_shared();
     ABox = GData::DrawABox;
     ADBox = GData::DrawADBox;
@@ -192,7 +193,7 @@ void Draw()
 
     }
 
-    if (开关.绘制雷达 && 开关.当前地图 != u8"大厅") {
+    if (开关.绘制雷达 && (开关.场景 == 3 || 开关.当前地图 != u8"大厅")) {
         Draw->AddCircle({ 开关.雷达左边,开关.雷达顶边 }, 130, ImColor(255, 255, 255, 255), 0, 1);
         //Draw->AddLine({ (float)开关.雷达左边, (float)开关.雷达顶边 - 130 }, { (float)开关.雷达左边, (float)开关.雷达顶边 }, ImColor(255, 255, 255, 255), 1);
         Draw->AddLine({ (float)开关.雷达左边 - 130, (float)开关.雷达顶边 }, { (float)开关.雷达左边 + 130, (float)开关.雷达顶边 }, ImColor(255, 255, 255, 255), 1);
@@ -236,7 +237,7 @@ void Draw()
         FQuat Box;
 
 
-        if (开关.绘制雷达 && 开关.当前地图 != u8"大厅" && !Player.BisMyTeam)
+        if (开关.绘制雷达 && (开关.场景 == 3 || 开关.当前地图 != u8"大厅") && !Player.BisMyTeam)
         {
 
             FVector2D  Radar = DrawRadar({ GData::ACamera.Location.X ,GData::ACamera.Location.Y }, { Player.FActor.Translation.X ,Player.FActor.Translation.Y }, GData::ACamera.Rotation.Yaw, 开关.雷达左边, 开关.雷达顶边);
@@ -437,8 +438,8 @@ void Draw()
                             {
                                 if (WorldToScreen2D(结束骨骼XYZ, 结束屏幕骨骼点, GData::AMatrix, GData::ACamera))
                                 {
-                                    if (Player.bIsVisual)
-                                        骨骼点可视 = RTModel::IsVisible(GData::ACamera.Location, 结束骨骼XYZ);
+                                    if (RTModel::GetBoneVis(Player.Objaddr, 三角骨骼连线表[j][1]))
+                                        骨骼点可视 = true;
 
                                     Draw->AddLine({ 起始屏幕骨骼点.X,起始屏幕骨骼点.Y }, { 结束屏幕骨骼点.X,结束屏幕骨骼点.Y }, 骨骼点可视 ? To_ImColor(开关.玩家可视颜色) : To_ImColor(开关.玩家骨骼颜色), 开关.玩家骨骼粗细);
                                 }
@@ -449,8 +450,8 @@ void Draw()
                     if (开关.玩家头部 && 头骨骼点.X)
                     {
                         bool 骨骼点可视 = false;
-                        if (Player.bIsVisual)
-                            骨骼点可视 = RTModel::IsVisible(GData::ACamera.Location, Player.BonePos[0]);
+                        if (RTModel::GetBoneVis(Player.Objaddr, 0))
+                            骨骼点可视 = true;
 
                         Draw->AddCircle({ 头骨骼点.X,头骨骼点.Y }, Box.W / 7, 骨骼点可视 ? To_ImColor(开关.玩家可视颜色) : To_ImColor(开关.玩家头部颜色), 0, 开关.玩家骨骼粗细);
                     }
@@ -464,8 +465,8 @@ void Draw()
                         FVector2D 视线起始屏幕点;
                         FVector2D 视线结束屏幕点;
                         bool 骨骼点可视 = false;
-                        if (Player.bIsVisual)
-                            骨骼点可视 = RTModel::IsVisible(GData::ACamera.Location, Player.BonePos[0]);
+                        if (RTModel::GetBoneVis(Player.Objaddr, 0))
+                            骨骼点可视 = true;
 
                         if (WorldToScreen2D(视线结束XYZ, 视线结束屏幕点, GData::AMatrix, GData::ACamera)) {
                             Draw->AddLine({ 头骨骼点.X, 头骨骼点.Y }, { 视线结束屏幕点.X, 视线结束屏幕点.Y }, 骨骼点可视 ? To_ImColor(开关.玩家可视颜色) : To_ImColor(开关.玩家骨骼颜色), 1.5);
@@ -707,8 +708,8 @@ void Draw()
                             {
                                 if (WorldToScreen2D(结束骨骼XYZ, 结束屏幕骨骼点, GData::AMatrix, GData::ACamera))
                                 {
-                                    if (Player.bIsVisual)
-                                        骨骼点可视 = RTModel::IsVisible(GData::ACamera.Location, 结束骨骼XYZ);
+                                    if (RTModel::GetBoneVis(Player.Objaddr, 三角骨骼连线表[j][1]))
+                                        骨骼点可视 = true;
 
                                     Draw->AddLine({ 起始屏幕骨骼点.X,起始屏幕骨骼点.Y }, { 结束屏幕骨骼点.X,结束屏幕骨骼点.Y }, 骨骼点可视 ? To_ImColor(开关.玩家可视颜色) : To_ImColor(开关.玩家骨骼颜色), 开关.玩家骨骼粗细);
                                 }
@@ -719,8 +720,8 @@ void Draw()
                     if (开关.玩家头部 && 头骨骼点.X)
                     {
                         bool 骨骼点可视 = false;
-                        if (Player.bIsVisual)
-                            骨骼点可视 = RTModel::IsVisible(GData::ACamera.Location, Player.BonePos[0]);
+                        if (RTModel::GetBoneVis(Player.Objaddr, 0))
+                            骨骼点可视 = true;
 
                         Draw->AddCircle({ 头骨骼点.X,头骨骼点.Y }, Box.W / 7, 骨骼点可视 ? To_ImColor(开关.玩家可视颜色) : To_ImColor(开关.玩家头部颜色), 0, 开关.玩家骨骼粗细);
                     }
@@ -765,8 +766,8 @@ void Draw()
                         FVector2D 视线起始屏幕点;
                         FVector2D 视线结束屏幕点;
                         bool 骨骼点可视 = false;
-                        if (Player.bIsVisual)
-                            骨骼点可视 = RTModel::IsVisible(GData::ACamera.Location, Player.BonePos[0]);
+                        if (RTModel::GetBoneVis(Player.Objaddr, 0))
+                            骨骼点可视 = true;
 
                         if (WorldToScreen2D(视线结束XYZ, 视线结束屏幕点, GData::AMatrix, GData::ACamera)) {
                             Draw->AddLine({ 头骨骼点.X, 头骨骼点.Y }, { 视线结束屏幕点.X, 视线结束屏幕点.Y }, 骨骼点可视 ? To_ImColor(开关.玩家可视颜色) : To_ImColor(开关.玩家骨骼颜色), 1.5);
@@ -1023,7 +1024,7 @@ void Draw()
                             if (WorldToScreen2D(结束骨骼XYZ, 结束屏幕骨骼点, GData::AMatrix, GData::ACamera))
                             {
                                 if (Player.bIsVisual)
-                                    骨骼点可视 = RTModel::IsVisible(GData::ACamera.Location, 结束骨骼XYZ);
+                                    骨骼点可视 = true;
 
                                 Draw->AddLine({ 起始屏幕骨骼点.X,起始屏幕骨骼点.Y }, { 结束屏幕骨骼点.X,结束屏幕骨骼点.Y }, 骨骼点可视 ? To_ImColor(开关.玩家可视颜色) : To_ImColor(开关.人机骨骼颜色), 开关.玩家骨骼粗细);
                             }
@@ -1035,7 +1036,7 @@ void Draw()
                 {
                     bool 骨骼点可视 = false;
                     if (Player.bIsVisual)
-                        骨骼点可视 = RTModel::IsVisible(GData::ACamera.Location, Player.BonePos[0]);
+                        骨骼点可视 = true;
 
                     Draw->AddCircle({ 头骨骼点.X,头骨骼点.Y }, Box.W / 7, 骨骼点可视 ? To_ImColor(开关.玩家可视颜色) : To_ImColor(开关.人机头部颜色), 0, 开关.玩家骨骼粗细);
                 }
@@ -1180,8 +1181,8 @@ void Draw()
                             {
                                 if (WorldToScreen2D(结束骨骼XYZ, 结束屏幕骨骼点, GData::AMatrix, GData::ACamera))
                                 {
-                                    if (Player.bIsVisual)
-                                        骨骼点可视 = RTModel::IsVisible(GData::ACamera.Location, 结束骨骼XYZ);
+                                    if (RTModel::GetBoneVis(Player.Objaddr, 三角骨骼连线表[j][1]))
+                                        骨骼点可视 = true;
 
                                     Draw->AddLine({ 起始屏幕骨骼点.X,起始屏幕骨骼点.Y }, { 结束屏幕骨骼点.X,结束屏幕骨骼点.Y }, 骨骼点可视 ? To_ImColor(开关.玩家可视颜色) : To_ImColor(开关.老大骨骼颜色), 开关.玩家骨骼粗细);
                                 }
@@ -1198,7 +1199,7 @@ void Draw()
                 {
                     bool 骨骼点可视 = false;
                     if (Player.bIsVisual)
-                        骨骼点可视 = RTModel::IsVisible(GData::ACamera.Location, Player.BonePos[0]);
+                        骨骼点可视 = true;
 
                     Draw->AddCircle({ 头骨骼点.X,头骨骼点.Y }, Box.W / 7, 骨骼点可视 ? To_ImColor(开关.玩家可视颜色) : To_ImColor(开关.老大头部颜色), 0, 开关.玩家骨骼粗细);
                 }
@@ -1348,13 +1349,15 @@ void Draw()
 
                     if (!shouldSkip)
                     {
-                        for (int d = 0; d < Player.BoneID.size(); d++)
+                        bool 角色可视 = true;
+                        if (!开关.武器.忽略障碍)
+                            角色可视 = RTModel::GetBoneVis(Player.Objaddr, 0);
+                        if (角色可视)
                         {
-                            FVector2D DR;
-                            if (WorldToScreen2D(Player.BonePos[d], DR, GData::AMatrix, GData::ACamera))
+                            for (int d = 0; d < Player.BoneID.size(); d++)
                             {
-                                bool 部位可视 = RTModel::IsVisible(GData::ACamera.Location, Player.BonePos[d]);
-                                if (部位可视)
+                                FVector2D DR;
+                                if (WorldToScreen2D(Player.BonePos[d], DR, GData::AMatrix, GData::ACamera))
                                 {
                                     double distance = std::sqrt(std::pow(DR.X - px, 2) + std::pow(DR.Y - py, 2));
                                     if (distance < closestDistance && distance < 自瞄范围)
@@ -1406,13 +1409,15 @@ void Draw()
 
                     if (!shouldSkip)
                     {
-                        for (int d = 0; d < Player.BoneID.size(); d++)
+                        bool 扳机角色可视 = true;
+                        if (!开关.武器.忽略障碍)
+                            扳机角色可视 = RTModel::GetBoneVis(Player.Objaddr, 0);
+                        if (扳机角色可视)
                         {
-                            FVector2D DR;
-                            if (WorldToScreen2D(Player.BonePos[d], DR, GData::AMatrix, GData::ACamera))
+                            for (int d = 0; d < Player.BoneID.size(); d++)
                             {
-                                bool 部位可视 = RTModel::IsVisible(GData::ACamera.Location, Player.BonePos[d]);
-                                if (部位可视)
+                                FVector2D DR;
+                                if (WorldToScreen2D(Player.BonePos[d], DR, GData::AMatrix, GData::ACamera))
                                 {
                                     double distance = std::sqrt(std::pow(DR.X - px, 2) + std::pow(DR.Y - py, 2));
                                     if (distance < banjiDistance && distance < 扳机范围)

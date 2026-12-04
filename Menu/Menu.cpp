@@ -2234,9 +2234,7 @@ void Menu() {
                             if (ImGui::Button_icon("d", u8"换号重连", ImVec2(ImGui::GetContentRegionMax().x - style->WindowPadding.x, 35)))
                             {
                                 static const char* Process = "DeltaForceClient-Win64-Shipping.exe";
-                                VMMDLL_ConfigSet(DmaData::vHandle, VMMDLL_OPT_REFRESH_ALL, 1);
-                                DmaData::PID = mem::Get_Process_Id(Process);
-                                mem::Baseaddr = mem::Get_Moduleaddr(DmaData::vHandle, DmaData::PID, Process);
+                                mem::ReconnectProcess(Process);
                                 ClearFnameCache();
                             }
                             悬浮提示(u8"换号需要等到大厅后按下该按按钮才有效果");

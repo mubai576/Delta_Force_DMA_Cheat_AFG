@@ -7,6 +7,7 @@
 #include "../Radar/Radar.h"
 #include "Coordinates.h"
 #include "CoordinateReader.hpp"
+#include "../Memory/SjzCoordClient.h"
 
 namespace Map {
     uintptr_t MapObj;
@@ -16,56 +17,89 @@ namespace Map {
     float CurrentScale;
     FVector MiniMapinfo;
 
+    // 地图世界矩形（大地图投影用），由 ScatterData 读取填充
+    FVector s_WC = { 0,0,0 };   // WorldCenter
+    FVector s_WE = { 0,0,0 };   // WorldExtent（半幅）
+    float   s_BigScale = 1.0f;  // 大地图缩放
+    float   s_Zoom = 1.0f;      // 大地图当前缩放(BigScale@0x5B0)，用于相对位移缩放
+    char    s_MapRectReady = 0; // 世界矩形是否可用
+    FVector2D s_PlayerUV = { 0,0 };// 本人在地图上的 UV（取自小地图视图，小地图以本人为中心）
+
     bool GetMapObject(uintptr_t PlayerController) {
-
+        // 新版 HudFramework 路径：
+        //   PlayerController ->(+MyHUD 0x400) MyHUD(BaseHUD) ->(+0x4A8) HudManager
+        //   ->(+0x130) HudEntity ->(+0x28) HudControllerMap(TMap<FName, controller*>)
+        //   逐元素(stride 0x18: +0=FName key, +8=controller*) -> controller(+0x228) MapHUDView(控件)
         uintptr_t MyHUD = mem::ReadEx<uintptr_t>(PlayerController + Off.MyHUD);
-        uintptr_t HUDarray = mem::ReadEx<uintptr_t>(MyHUD + Off.HUDarray);//struct ALuaHUD : AHUD { char pad_468[0x90]; // 0x468(0x90) +8
-        DWORD32 Count = mem::ReadEx<DWORD32>(MyHUD + Off.HUDarray + 8);
-        //printf("%p %p %d\n", MyHUD, HUDarray, Count);
-        if (Count > 0 && Count < 300)
-        {
-            for (size_t i = 0; i < Count; i++)
-            {
-                uintptr_t Obj = mem::ReadEx<uintptr_t>(HUDarray + 8 * i);
-                if (!Obj) continue;
-                uintptr_t ChildControllersArray = mem::ReadEx<uintptr_t>(Obj + Off.ChildControllers);
-                DWORD32 TCount = mem::ReadEx<DWORD32>(Obj + Off.ChildControllers + 8);
-                if (TCount > 0 && TCount < 300) {
-                    for (size_t j = 0; j < TCount; j++)
-                    {
-                        uintptr_t UBaseUIController = mem::ReadEx<uintptr_t>(ChildControllersArray + 8 * j);
-                        if (!UBaseUIController) continue;
-                        uintptr_t View = mem::ReadEx<uintptr_t>(UBaseUIController + Off.View);
-                        if (!View) continue;
-                        std::string MapFname = GetFname(mem::ReadEx<int>(View + Off.FName));
-                        if (MapFname.find("WBP_MiniMap_Mobile_C") != MapFname.npos) {
-                            MiniMapObj = View;
-                        }
-
-                        if (MapFname.find("WBP_Map_Main_PC_C") != MapFname.npos) {
-                            MapObj = View;
-                        }
-                    }
-                }
+        uintptr_t hudMgr = MyHUD ? mem::ReadEx<uintptr_t>(MyHUD + 0x4A8) : 0;
+        uintptr_t hudEnt = hudMgr ? mem::ReadEx<uintptr_t>(hudMgr + 0x130) : 0;
+        static auto lastP = std::chrono::steady_clock::now();
+        auto np = std::chrono::steady_clock::now();
+        bool pnow = std::chrono::duration_cast<std::chrono::seconds>(np - lastP).count() >= 3;
+        if (pnow) { lastP = np; printf("[MAPOBJ] PC=0x%llX MyHUDoff=0x%llX MyHUD=0x%llX hudMgr=0x%llX hudEnt=0x%llX\n", (unsigned long long)PlayerController, (unsigned long long)Off.MyHUD, (unsigned long long)MyHUD, (unsigned long long)hudMgr, (unsigned long long)hudEnt); fflush(stdout); }
+        if (hudEnt < 0x10000ULL || hudEnt > 0x7FFFFFFFFFFFULL) return false;
+        uintptr_t elData = mem::ReadEx<uintptr_t>(hudEnt + 0x28);
+        int elMax = mem::ReadEx<int>(hudEnt + 0x30);
+        if (pnow) { printf("[MAPOBJ] elData=0x%llX elMax=%d\n", (unsigned long long)elData, elMax); fflush(stdout); }
+        if (elData < 0x10000ULL || elData > 0x7FFFFFFFFFFFULL || elMax <= 0 || elMax > 5000) return false;
+        int dumped = 0;
+        for (int i = 0; i < elMax; i++) {
+            uintptr_t elem = elData + (uintptr_t)i * 0x18;
+            uintptr_t ctrl = mem::ReadEx<uintptr_t>(elem + 8);
+            std::string k = GetFname(mem::ReadEx<int>(elem));
+            uintptr_t view = (ctrl > 0x10000ULL && ctrl < 0x7FFFFFFFFFFFULL) ? mem::ReadEx<uintptr_t>(ctrl + 0x228) : 0;
+            if (pnow && dumped < 40 && !k.empty()) {
+                printf("[MAPOBJ]  [%d] key='%s' ctrl=0x%llX view=0x%llX\n", i, k.c_str(), (unsigned long long)ctrl, (unsigned long long)view);
+                ++dumped;
+            }
+            if (ctrl < 0x10000ULL || ctrl > 0x7FFFFFFFFFFFULL) continue;
+            if (k == "MobileHUD_BigMap") {
+                if (view > 0x10000ULL && view < 0x7FFFFFFFFFFFULL) MapObj = view;
+            }
+            else if (k == "MobileHUD_MiniMap") {
+                if (view > 0x10000ULL && view < 0x7FFFFFFFFFFFULL) MiniMapObj = view;
             }
         }
-        return false;
+        if (pnow) fflush(stdout);
+        return (MapObj != 0 || MiniMapObj != 0);
+    }
+
+    // 大地图轴向翻转开关：从 exe 同目录 map_orient.txt 读取 "flipX flipY"(0/1)，免重编即可校正方向。
+    inline void GetMapFlip(bool& fx, bool& fy) {
+        static bool inited = false; static int sx = 0, sy = 0;
+        if (!inited) {
+            inited = true;
+            FILE* f = nullptr;
+            if (fopen_s(&f, "map_orient.txt", "r") == 0 && f) { if (fscanf_s(f, "%d %d", &sx, &sy) < 1) { sx = 0; sy = 0; } fclose(f); }
+        }
+        fx = (sx != 0); fy = (sy != 0);
+    }
+
+    // 大地图比例标定：从 exe 同目录 map_calib.txt 读取 "offX offY scaleX scaleY"
+    // (全部为屏幕UV空间的量；每帧实时读取，改文件即时生效)。以可靠的自机相机坐标为参考点：
+    //   敌屏UV.x = offX + (敌世界X - 自机世界X) * scaleX
+    //   敌屏UV.y = offY + (敌世界Y - 自机世界Y) * scaleY
+    inline void GetMapCalib(float& offX, float& offY, float& sx, float& sy) {
+        offX = 0.5f; offY = 0.5f; sx = 1.0e-5f; sy = -1.0e-5f;
+        FILE* f = nullptr;
+        if (fopen_s(&f, "map_calib.txt", "r") == 0 && f) {
+            float a=0, b=0, c=0, d=0;
+            if (fscanf_s(f, "%f %f %f %f", &a, &b, &c, &d) >= 4) { offX=a; offY=b; sx=c; sy=d; }
+            fclose(f);
+        }
     }
 
     void GetMapScreenPos(FVector Pos, float Pitch, FVector2D& ScreenPos, FVector2D& Direction) {
-        if (Map.MapX == 330062)//长弓溪谷
-        {
-            ImVec2 MapPos = { float(Map.MapX) * 1.00675f - Pos.Y - Map.X  ,float(Map.MapY) * 0.99805f + Pos.X - Map.Y };
-            ScreenPos = { MapPos.x / Map.W * GameCamera.ScreenSize.X,MapPos.y / Map.H * GameCamera.ScreenSize.Y };//记得改分辨率
-            Direction = FVector2D(ScreenPos.X + cos((Pitch + 90) * M_PI / 180) * 22, ScreenPos.Y + sin((Pitch + 90) * M_PI / 180) * 22);
-        }
-        else
-        {
-            //printf("%f %f %f %f %d %d\n", Map.X, Map.Y, Map.W, Map.H, Map.MapX, Map.MapY);
-            ImVec2 MapPos = { float(Map.MapX) + Pos.X - Map.X ,float(Map.MapY) + Pos.Y - Map.Y };
-            ScreenPos = { MapPos.x / Map.W * GameCamera.ScreenSize.X,MapPos.y / Map.H * GameCamera.ScreenSize.Y };//记得改分辨率
-            Direction = FVector2D(ScreenPos.X + cos(Pitch * M_PI / 180) * 22, ScreenPos.Y + sin(Pitch * M_PI / 180) * 22);
-        }
+        ScreenPos = { 0,0 };
+        Direction = { 0,0 };
+        if (!s_MapRectReady) return;
+        // 以可靠自机相机坐标为参考，敌人按世界差 × scale × 当前缩放 相对落点；off 决定自机在屏位置
+        float offX, offY, sx, sy; GetMapCalib(offX, offY, sx, sy);
+        float z = (s_Zoom > 0.01f && s_Zoom < 1000.0f) ? s_Zoom : 1.0f;
+        float nx = offX + (Pos.X - GData::ACamera.Location.X) * sx * z;
+        float ny = offY + (Pos.Y - GData::ACamera.Location.Y) * sy * z;
+        ScreenPos = { nx * GameCamera.ScreenSize.X, ny * GameCamera.ScreenSize.Y };
+        Direction = FVector2D(ScreenPos.X + cos(Pitch * M_PI / 180) * 22, ScreenPos.Y + sin(Pitch * M_PI / 180) * 22);
     }
 
     void GetMiniMapScreenPos(FVector Pos, float Pitch, FVector2D& ScreenPos, FVector2D& Direction) {
@@ -165,24 +199,19 @@ void GetData() {
         
 
         if (GameCoordinates::CurrentBuild()) {
-            // Read the current Levels actor arrays directly. This path does
-            // not depend on old NetDriver entries or a successful map-name read.
+            // 与参考(解密1203)一致：只遍历 ULevels[0] 单关卡的 Actor 数组。
+            // (Update.cpp 已把 Game.WorldArray/WorldArray_Count 算成 ULevels[0]->Actors)
+            // 之前遍历全部 ULevelsCount(可多达数百)子关卡 → 数千污染 actor，scatter 批被打爆，
+            // 角色分类全废 → draw=0。改回单关卡即与参考产出对齐。
             AFPrt.clear();
             actors.clear();
-            std::unordered_set<uint64_t> seen;
-            for (int levelIndex = 0; levelIndex < Game.ULevelsCount; ++levelIndex) {
-                uint64_t level = 0, array = 0;
-                uint32_t actorCount = 0;
-                if (!mem::Read(Game.ULevels + 8ULL * levelIndex, &level, sizeof(level)) ||
-                    !mem::IsValidPointer(level) ||
-                    !mem::Read(level + Off.WorldArray, &array, sizeof(array)) ||
-                    !mem::IsValidPointer(array) ||
-                    !mem::Read(level + Off.WorldArray_Count, &actorCount, sizeof(actorCount)) ||
-                    actorCount == 0 || actorCount > 200000) continue;
-                std::vector<uint64_t> levelActors(actorCount);
-                if (!mem::Read(array, levelActors.data(), levelActors.size() * sizeof(uint64_t))) continue;
-                for (const auto actor : levelActors) {
-                    if (mem::IsValidPointer(actor) && seen.insert(actor).second) actors.push_back(actor);
+            if (mem::IsValidPointer(Game.WorldArray) && Game.WorldArray_Count > 0 && Game.WorldArray_Count <= 200000) {
+                std::vector<uint64_t> levelActors(Game.WorldArray_Count);
+                if (mem::Read(Game.WorldArray, levelActors.data(), levelActors.size() * sizeof(uint64_t))) {
+                    std::unordered_set<uint64_t> seen;
+                    for (const auto actor : levelActors) {
+                        if (mem::IsValidPointer(actor) && seen.insert(actor).second) actors.push_back(actor);
+                    }
                 }
             }
             count = actors.size();
@@ -199,7 +228,7 @@ void GetData() {
             static auto lastReport = std::chrono::steady_clock::now() - std::chrono::seconds(5);
             const auto now = std::chrono::steady_clock::now();
             if (now - lastReport >= std::chrono::seconds(5)) {
-                printf("[Coord1203] world=0x%llX levels=%d actors=%zu\n", Game.Uworld, Game.ULevelsCount, count);
+                printf("[Coord1203] world=0x%llX levels=%d worldActors=%d actors=%zu\n", Game.Uworld, Game.ULevelsCount, Game.WorldArray_Count, count);
                 lastReport = now;
             }
         } else {
@@ -388,7 +417,7 @@ void GetData() {
 
                 Character AACharacter = Character(Actor.Objaddr, Actor.ClassName);
                 AACharacter.Update();
-                if (AACharacter.Objaddr)
+                if (AACharacter.Objaddr && AACharacter.Objaddr != GData::APawn)
                     ACharacter.push_back(AACharacter);
 
                 if (AACharacter.IsAlive == 2)
@@ -549,7 +578,7 @@ void GetData() {
         GData::AExit = AExit;
         DrawA.unlock();
 
-        if (!mem::IsValidPointer(Map::MapObj) && !mem::IsValidPointer(Map::MiniMapObj) && !开关.靶场 && !开关.大战场) {
+        if (!mem::IsValidPointer(Map::MapObj) && !mem::IsValidPointer(Map::MiniMapObj) && !开关.靶场) {
             playerConditionTimer.clear();
             Map::GetMapObject(GData::LPlayere.PlayerController);
         }
@@ -568,11 +597,13 @@ void GetData() {
 }
 
 void ScatterData() {
+    SetThreadPriority(GetCurrentThread(), THREAD_PRIORITY_HIGHEST); // [DIAG] 读取线程提优先级，抵抗游戏占满 CPU 时的调度饥饿
     static VMMDLL_SCATTER_HANDLE data = mem::scatterInit(); //分散初始化
     static VMMDLL_SCATTER_HANDLE bone = mem::scatterInit();//分散初始化
 
     while (true)
     {
+        auto _rd0 = std::chrono::steady_clock::now();
         //创建一个临时的数据，从交换区拿数据
         std::vector<Character> ACharacter;
         DWORD bytesRead = 0;
@@ -592,20 +623,29 @@ void ScatterData() {
         }
 
         if (mem::IsValidPointer(Map::MapObj)) {
-            mem::scatterPrep(data, Map::MapObj + Off.preShouldDrawOffset, sizeof(char));
-            mem::scatterPrep(data, Map::MapObj + Off.MapinfoOffset, sizeof(Mapinfo));
+            mem::scatterPrep(data, Map::MapObj + Off.preShouldDrawOffset, sizeof(char));   // 0x9CC 大地图是否需绘制
+            mem::scatterPrep(data, Map::MapObj + 0x524, sizeof(FVector));                  // WorldCenter
+            mem::scatterPrep(data, Map::MapObj + 0x530, sizeof(FVector));                  // WorldExtent(半幅)
+            mem::scatterPrep(data, Map::MapObj + 0x5B0, sizeof(float));                    // CurrentScale(大)
         }
 
         if (mem::IsValidPointer(Map::MiniMapObj)) {
             mem::scatterPrep(data, Map::MiniMapObj + Off.CurrentScaleOffset, sizeof(float));
+            mem::scatterPrep(data, Map::MiniMapObj + 0x5B4, sizeof(FVector2D)); // 本人地图UV
         }
 
+        auto _rdData0 = std::chrono::steady_clock::now();
         if (ACharacter.size())
             mem::scatterExec(data);
+        auto _rdData1 = std::chrono::steady_clock::now();
 
         char DrawMap = false;
-        Mapinfo Map;
+        FVector bigWC = { 0,0,0 };
+        FVector bigWE = { 0,0,0 };
+        float bigScale = 1.0f;
         float CurrentScale = 10;
+        FVector2D playerUV = { 0,0 };
+        FVector2D bigPlayerUV = { 0,0 };
         FRotator Recoil = { 0,0,0 };
 
         if (mem::IsValidPointer(GData::LPlayere.FireRecoil)) {
@@ -613,26 +653,208 @@ void ScatterData() {
         }
 
         if (mem::IsValidPointer(Map::MapObj)) {
-            mem::scatterRead(data, Map::MapObj + Off.preShouldDrawOffset, sizeof(char), (PBYTE)&DrawMap, &bytesRead);//分散后坐力
-            mem::scatterRead(data, Map::MapObj + Off.MapinfoOffset, sizeof(Mapinfo), (PBYTE)&Map, &bytesRead);//分散后坐力
+            mem::scatterRead(data, Map::MapObj + Off.preShouldDrawOffset, sizeof(char), (PBYTE)&DrawMap, &bytesRead);
+            mem::scatterRead(data, Map::MapObj + 0x524, sizeof(FVector), (PBYTE)&bigWC, &bytesRead);
+            mem::scatterRead(data, Map::MapObj + 0x530, sizeof(FVector), (PBYTE)&bigWE, &bytesRead);
+            mem::scatterRead(data, Map::MapObj + 0x5B0, sizeof(float), (PBYTE)&bigScale, &bytesRead);
+            mem::scatterRead(data, Map::MapObj + 0x5B4, sizeof(FVector2D), (PBYTE)&bigPlayerUV, &bytesRead);//大地图自身的本人UV
         }
 
         if (mem::IsValidPointer(Map::MiniMapObj)) {
             mem::scatterRead(data, Map::MiniMapObj + Off.CurrentScaleOffset, sizeof(float), (PBYTE)&CurrentScale, &bytesRead);//分散后坐力
+            mem::scatterRead(data, Map::MiniMapObj + 0x5B4, sizeof(FVector2D), (PBYTE)&playerUV, &bytesRead);//本人地图UV
         }
 
         Map::DrawMap = DrawMap;
-        Map::Map = Map;
+        Map::s_WC = bigWC;
+        Map::s_WE = bigWE;
+        Map::s_BigScale = bigScale;
+        Map::s_MapRectReady = (bigWE.X > 1.0f && bigWE.Y > 1.0f);
+        // 大地图自身的本人UV优先（大地图正北朝上；小地图会随视角旋转，方向不一致）
+        Map::s_PlayerUV = (bigPlayerUV.X > 0.0001f || bigPlayerUV.Y > 0.0001f) ? bigPlayerUV : playerUV;
         Map::CurrentScale = CurrentScale;
         GData::LPlayere.Recoil = Recoil;
+
+        // 直读覆盖：scatter 批被数百角色读打爆时地图字段常读不回(返回0)，这里用单条直读兜底
+        if (mem::IsValidPointer(Map::MapObj)) {
+            float _sc = mem::ReadEx<float>(Map::MapObj + 0x5B0);
+            float _ux = mem::ReadEx<float>(Map::MapObj + 0x5B4);
+            float _uy = mem::ReadEx<float>(Map::MapObj + 0x5B8);
+            if (_sc > 0.01f && _sc < 1000.0f) Map::s_Zoom = _sc;
+            float _mux = _ux, _muy = _uy;
+            if (!(_ux > 0.0001f || _ux < -0.0001f || _uy > 0.0001f || _uy < -0.0001f)) {
+                if (mem::IsValidPointer(Map::MiniMapObj)) {
+                    float a = mem::ReadEx<float>(Map::MiniMapObj + 0x5B4);
+                    float b = mem::ReadEx<float>(Map::MiniMapObj + 0x5B8);
+                    if (a > 0.0001f || b > 0.0001f) { _mux = a; _muy = b; }
+                }
+            }
+            // 锚点：大地图自身玩家屏幕UV(0x5B4)优先（游戏算好的本人位置）
+            Map::s_PlayerUV = FVector2D{ _mux, _muy };
+        }
+
+        {
+            static auto lastMP = std::chrono::steady_clock::now();
+            auto nMP = std::chrono::steady_clock::now();
+            if (std::chrono::duration_cast<std::chrono::seconds>(nMP - lastMP).count() >= 3 && mem::IsValidPointer(Map::MapObj)) {
+                lastMP = nMP;
+                auto rdV = [](uintptr_t a, float& x, float& y, float& z){ x=mem::ReadEx<float>(a); y=mem::ReadEx<float>(a+4); z=mem::ReadEx<float>(a+8); };
+                float bx=0,by=0,bz=0,wx=0,wy=0,wz=0; rdV(Map::MapObj+0x524,bx,by,bz); rdV(Map::MiniMapObj+0x524,wx,wy,wz);
+                float bwex=mem::ReadEx<float>(Map::MapObj+0x530), bwey=mem::ReadEx<float>(Map::MapObj+0x534);
+                float wwex=mem::ReadEx<float>(Map::MiniMapObj+0x530), wwey=mem::ReadEx<float>(Map::MiniMapObj+0x534);
+                float bsc=mem::ReadEx<float>(Map::MapObj+0x5B0), wsc=mem::ReadEx<float>(Map::MiniMapObj+0x5B0);
+                float bux=mem::ReadEx<float>(Map::MapObj+0x5B4), buy=mem::ReadEx<float>(Map::MapObj+0x5B8);
+                float wux=mem::ReadEx<float>(Map::MiniMapObj+0x5B4), wuy=mem::ReadEx<float>(Map::MiniMapObj+0x5B8);
+                printf("[MAPVIEW] self=(%.0f,%.0f) | BIG wc=(%.1f,%.1f) we=(%.1f,%.1f) sc=%.3f uv=(%.4f,%.4f) | MINI wc=(%.1f,%.1f) we=(%.1f,%.1f) sc=%.3f uv=(%.4f,%.4f)\n",
+                    GData::ACamera.Location.X, GData::ACamera.Location.Y,
+                    bx,by,bwex,bwey,bsc,bux,buy, wx,wy,wwex,wwey,wsc,wux,wuy);
+                fflush(stdout);
+            }
+        }
+
+        {
+            static auto lastWS = std::chrono::steady_clock::now();
+            auto nWS = std::chrono::steady_clock::now();
+            if (std::chrono::duration_cast<std::chrono::seconds>(nWS - lastWS).count() >= 3) {
+                lastWS = nWS;
+                uintptr_t pc = GData::LPlayere.PlayerController;
+                uintptr_t mhud = pc ? mem::ReadEx<uintptr_t>(pc + Off.MyHUD) : 0;
+                uintptr_t hudMgr = mhud ? mem::ReadEx<uintptr_t>(mhud + 0x4A8) : 0;
+                uintptr_t hudEnt = hudMgr ? mem::ReadEx<uintptr_t>(hudMgr + 0x130) : 0;
+                uintptr_t elData = hudEnt ? mem::ReadEx<uintptr_t>(hudEnt + 0x28) : 0;
+                int elMax = hudEnt ? mem::ReadEx<int>(hudEnt + 0x30) : 0;
+                float px = GData::ACamera.Location.X, py = GData::ACamera.Location.Y;
+                if (elData > 0x10000ULL && elData < 0x7FFFFFFFFFFFULL && elMax > 0 && elMax < 5000) {
+                    printf("[WIDGETSCAN] entries=%d player=(%.0f,%.0f)\n", elMax, px, py);
+                    for (int i = 0; i < elMax; i++) {
+                        uintptr_t elem = elData + (uintptr_t)i * 0x18;
+                        std::string k = GetFname(mem::ReadEx<int>(elem));
+                        if (k.find("Map") == std::string::npos && k.find("map") == std::string::npos) continue;
+                        uintptr_t ctrl = mem::ReadEx<uintptr_t>(elem + 8);
+                        uintptr_t view = (ctrl > 0x10000ULL && ctrl < 0x7FFFFFFFFFFFULL) ? mem::ReadEx<uintptr_t>(ctrl + 0x228) : 0;
+                        float cx=0,cy=0,ex=0,ey=0;
+                        if (view > 0x10000ULL && view < 0x7FFFFFFFFFFFULL) { cx=mem::ReadEx<float>(view+0x524); cy=mem::ReadEx<float>(view+0x528); ex=mem::ReadEx<float>(view+0x530); ey=mem::ReadEx<float>(view+0x534); }
+                        bool inside = (ex>1.0f && ey>1.0f) && (px>cx-ex && px<cx+ex && py>cy-ey && py<cy+ey);
+                        printf("[WIDGETSCAN] '%s' ctrl=0x%llX view=0x%llX c=(%.0f,%.0f) e=(%.0f,%.0f) inside=%d\n",
+                            k.c_str(), (unsigned long long)ctrl, (unsigned long long)view, cx, cy, ex, ey, (int)inside);
+                    }
+                    fflush(stdout);
+                }
+            }
+        }
+
+        {
+            static auto lastMD = std::chrono::steady_clock::now();
+            auto nMD = std::chrono::steady_clock::now();
+            if (std::chrono::duration_cast<std::chrono::seconds>(nMD - lastMD).count() >= 3 && mem::IsValidPointer(Map::MapObj)) {
+                lastMD = nMD;
+                printf("[MAPDUMP] --- MapObj=0x%llX floats 0x4C0..0x680 (每行4个) ---\n", (unsigned long long)Map::MapObj);
+                for (int o=0x4C0; o<=0x680; o+=0x10) {
+                    printf("[MAPDUMP] 0x%X: %.2f %.2f %.2f %.2f\n", o,
+                        mem::ReadEx<float>(Map::MapObj+o),   mem::ReadEx<float>(Map::MapObj+o+4),
+                        mem::ReadEx<float>(Map::MapObj+o+8), mem::ReadEx<float>(Map::MapObj+o+12));
+                }
+                fflush(stdout);
+            }
+        }
+
+        {
+            static auto lastMap = std::chrono::steady_clock::now();
+            auto nMap = std::chrono::steady_clock::now();
+            if (std::chrono::duration_cast<std::chrono::seconds>(nMap - lastMap).count() >= 3) {
+                lastMap = nMap;
+                uintptr_t pc = GData::LPlayere.PlayerController;
+                uintptr_t mhud = pc ? mem::ReadEx<uintptr_t>(pc + Off.MyHUD) : 0;
+                int hcnt = mhud ? mem::ReadEx<int>(mhud + Off.HUDarray + 8) : -1;
+                float _minX = Map::s_WC.X - Map::s_WE.X;
+                float _minY = Map::s_WC.Y - Map::s_WE.Y;
+                float camNX = (Map::s_WE.X > 1.0f) ? (GData::ACamera.Location.X - _minX) / (2.0f * Map::s_WE.X) : -999.0f;
+                float camNY = (Map::s_WE.Y > 1.0f) ? (GData::ACamera.Location.Y - _minY) / (2.0f * Map::s_WE.Y) : -999.0f;
+                printf("[MAP-STAT] MapObj=%llu Mini=%llu DrawMap=%d RectReady=%d WC=(%.1f,%.1f) WE=(%.1f,%.1f) BigScale=%.3f MiniScale=%.3f CAM=(%.1f,%.1f) camNX=%.3f camNY=%.3f Hall=%d DR=%d BMR=%d SS=%d Battle=%d Scene=%d",
+                    (unsigned long long)Map::MapObj, (unsigned long long)Map::MiniMapObj, (int)Map::DrawMap, (int)Map::s_MapRectReady,
+                    Map::s_WC.X, Map::s_WC.Y, Map::s_WE.X, Map::s_WE.Y, Map::s_BigScale, Map::CurrentScale,
+                    GData::ACamera.Location.X, GData::ACamera.Location.Y, camNX, camNY,
+                    (int)(开关.当前地图 == u8"大厅"), (int)开关.绘制雷达, (int)开关.绘制大地图雷达, (int)开关.显示自己, (int)开关.大战场, (int)开关.场景);
+                fflush(stdout);
+                {
+                    uintptr_t hm = mhud ? mem::ReadEx<uintptr_t>(mhud + 0x4A8) : 0;
+                    uintptr_t he = hm ? mem::ReadEx<uintptr_t>(hm + 0x130) : 0;
+                    uintptr_t ed = (he > 0x10000ULL && he < 0x7FFFFFFFFFFFULL) ? mem::ReadEx<uintptr_t>(he + 0x28) : 0;
+                    int em = (he > 0x10000ULL && he < 0x7FFFFFFFFFFFULL) ? mem::ReadEx<int>(he + 0x30) : 0;
+                    printf("[HUDCHAIN] pc=0x%llX mhud=0x%llX hcnt=%d hudmgr=0x%llX hudent=0x%llX eldata=0x%llX elmax=%d\n", (unsigned long long)pc, (unsigned long long)mhud, hcnt, (unsigned long long)hm, (unsigned long long)he, (unsigned long long)ed, em);
+                    {
+                        static bool didRaw = false;
+                        if (!didRaw && hm > 0x10000ULL && he > 0x10000ULL) {
+                            didRaw = true;
+                            printf("[HUDRW] hudmgr=0x%llX\n", (unsigned long long)hm);
+                            for (int o = 0; o < 0x150; o += 8) { unsigned long long v = mem::ReadEx<unsigned long long>(hm + o); if (v) printf("[HUDRW]  m+%03X=%llX\n", o, v); }
+                            printf("[HUDRW] hudEnt=0x%llX\n", (unsigned long long)he);
+                            for (int o = 0; o < 0x120; o += 8) { unsigned long long v = mem::ReadEx<unsigned long long>(he + o); if (v) printf("[HUDRW]  e+%03X=%llX\n", o, v); }
+                            fflush(stdout);
+                        }
+                    }
+                    if (ed > 0x10000ULL && ed < 0x7FFFFFFFFFFFULL && em > 0 && em < 5000) {
+                        int shown = 0;
+                        for (int i = 0; i < em; i++) {
+                            uintptr_t el = ed + (uintptr_t)i * 0x18; std::string k = GetFname(mem::ReadEx<int>(el));
+                            uintptr_t c = mem::ReadEx<uintptr_t>(el + 8);
+                            uintptr_t v = (c > 0x10000ULL && c < 0x7FFFFFFFFFFFULL) ? mem::ReadEx<uintptr_t>(c + 0x228) : 0;
+                            if (k.find("Map") != std::string::npos || k.find("Hud") != std::string::npos || k.find("HUD") != std::string::npos || k.find("map") != std::string::npos) { printf("[HUDCHAIN]  [%d] '%s' c=0x%llX v=0x%llX\n", i, k.c_str(), (unsigned long long)c, (unsigned long long)v); shown++; }
+                        }
+                        if (shown == 0) { int ss = 0; for (int i = 0; i < em && ss < 25; i++) { uintptr_t el = ed + (uintptr_t)i * 0x18; std::string k = GetFname(mem::ReadEx<int>(el)); if (!k.empty()) { printf("[HUDCHAIN]  raw[%d]='%s'\n", i, k.c_str()); ss++; } } }
+                    }
+                    fflush(stdout);
+                }
+                if (bigWE.X > 1.0f && bigWE.Y > 1.0f) {
+                    float mnx = bigWC.X - bigWE.X, mny = bigWC.Y - bigWE.Y;
+                    float offX = (mnx + playerUV.X * 2.f * bigWE.X) - GData::ACamera.Location.X;
+                    float offY = (mny + playerUV.Y * 2.f * bigWE.Y) - GData::ACamera.Location.Y;
+                    printf("[MAP-PROJ] pUV=(%.4f,%.4f) off=(%.1f,%.1f) cam=(%.1f,%.1f) nEnemy=%zu", playerUV.X, playerUV.Y, offX, offY, GData::ACamera.Location.X, GData::ACamera.Location.Y, ACharacter.size());
+                    for (size_t ei = 0; ei < ACharacter.size() && ei < 4; ei++) {
+                        float ux = ((ACharacter[ei].FActor.Translation.X + offX) - mnx) / (2.f * bigWE.X);
+                        float uy = ((ACharacter[ei].FActor.Translation.Y + offY) - mny) / (2.f * bigWE.Y);
+                        printf("  e%zu uv=(%.3f,%.3f) w=(%.0f,%.0f)", ei, ux, uy, ACharacter[ei].FActor.Translation.X, ACharacter[ei].FActor.Translation.Y);
+                    }
+                    fflush(stdout);
+                }
+                fflush(stdout);
+            }
+        }
 
         //printf("X->%.1f|Y->%.1f|W->%.1f|H->%.1f|MapX->%.1f|MapY->%.1f\n", Map::Map.X, Map::Map.Y, Map::Map.W, Map::Map.H, Map::Map.MapX, Map::Map.MapY);
 
         // Reject a failed encrypted position before preparing bones or
         // publishing the entity. Ciphertext can otherwise look like finite XYZ.
+        auto _rdS0 = std::chrono::steady_clock::now();
         for (auto& character : ACharacter) character.Scatter_Read(data);
+        auto _rdS1 = std::chrono::steady_clock::now();
         ACharacter.erase(std::remove_if(ACharacter.begin(), ACharacter.end(),
             [](const Character& character) { return !character.PositionValid; }), ACharacter.end());
+
+        {
+            static auto lastProj = std::chrono::steady_clock::now();
+            auto np = std::chrono::steady_clock::now();
+            if (std::chrono::duration_cast<std::chrono::seconds>(np - lastProj).count() >= 3 && Map::s_MapRectReady && Map::s_WE.X > 1.0f) {
+                lastProj = np;
+                float mnx = Map::s_WC.X - Map::s_WE.X, mny = Map::s_WC.Y - Map::s_WE.Y;
+                float offX = (mnx + Map::s_PlayerUV.X * 2.f * Map::s_WE.X) - GData::ACamera.Location.X;
+                float offY = (mny + Map::s_PlayerUV.Y * 2.f * Map::s_WE.Y) - GData::ACamera.Location.Y;
+                printf("[MAP-PROJ2] pUV[big]=(%.4f,%.4f) pUV[mini]=(%.4f,%.4f) off=(%.1f,%.1f) n=%zu", bigPlayerUV.X, bigPlayerUV.Y, playerUV.X, playerUV.Y, offX, offY, ACharacter.size());
+                {
+                    float cwX = GData::ACamera.Location.X, cwY = GData::ACamera.Location.Y;
+                    float csx = (cwX - mnx) / (2.f * Map::s_WE.X), csy = (cwY - mny) / (2.f * Map::s_WE.Y);
+                    float ctx = (cwX + offX - mnx) / (2.f * Map::s_WE.X), cty = (cwY + offY - mny) / (2.f * Map::s_WE.Y);
+                    printf("  SELF w=(%.0f,%.0f) uvs=(%.3f,%.3f) uvt=(%.3f,%.3f)", cwX, cwY, csx, csy, ctx, cty);
+                }
+                for (size_t ei = 0; ei < ACharacter.size() && ei < 5; ei++) {
+                    float wx = ACharacter[ei].FActor.Translation.X, wy = ACharacter[ei].FActor.Translation.Y;
+                    float sux = (wx - mnx) / (2.f * Map::s_WE.X), suy = (wy - mny) / (2.f * Map::s_WE.Y);
+                    float tux = (wx + offX - mnx) / (2.f * Map::s_WE.X), tuy = (wy + offY - mny) / (2.f * Map::s_WE.Y);
+                    printf("  e%zu uvs=(%.3f,%.3f) uvt=(%.3f,%.3f) w=(%.0f,%.0f)", ei, sux, suy, tux, tuy, wx, wy);
+                }
+                printf("\n"); fflush(stdout);
+            }
+        }
 
         //拿基础信息的同时分散骨骼信息
         for (size_t i = 0; i < ACharacter.size(); i++)
@@ -646,8 +868,10 @@ void ScatterData() {
             ACharacter[i].Bone_Prepare(bone);
         }
 
+        auto _rdBone0 = std::chrono::steady_clock::now();
         if (ACharacter.size())
             mem::scatterExec(bone);
+        auto _rdBone1 = std::chrono::steady_clock::now();
 
         for (size_t i = 0; i < ACharacter.size(); i++)
         {
@@ -662,6 +886,67 @@ void ScatterData() {
         GData::DrawACharacter = ACharacter;
         DrawB.unlock();
 
+        // [ESP-STAT] periodic proof the read pipeline produces live entities
+        {
+            static auto lastStat = std::chrono::steady_clock::now();
+            const auto nowStat = std::chrono::steady_clock::now();
+            if (nowStat - lastStat >= std::chrono::seconds(5)) {
+                int aliveN = 0, dummyN = 0;
+                for (const auto& c : ACharacter) {
+                    if (c.IsAlive == 0 || c.IsAlive == 1) ++aliveN;
+                    if (c.ClassName == "BP_RangeTargetCharacter_C") ++dummyN;
+                }
+                printf("[ESP-STAT] draw=%zu alive=%d 假人=%d 场景=%d cam=(%.0f,%.0f,%.0f) fov=%.1f", ACharacter.size(), aliveN, dummyN, 开关.场景, GData::ACamera.Location.X, GData::ACamera.Location.Y, GData::ACamera.Location.Z, GData::ACamera.FOV);
+                if (!ACharacter.empty()) {
+                    const auto& c = ACharacter[0];
+                    printf(" sample=%s hp=%.0f alive=%.0f pos=(%.0f,%.0f,%.0f)",
+                        c.ClassName.c_str(), c.CurHealth, c.IsAlive,
+                        c.FActor.Translation.X, c.FActor.Translation.Y, c.FActor.Translation.Z);
+                    // 骨骼自检：首个有效骨数组角色的头/裆高度与间距
+                    for (const auto& b : ACharacter) {
+                        if (b.BoneArray && b.USkeletalMeshComponent) {
+                            FVector h = b.BonePos[0], p4 = b.BonePos[4];
+                            printf(" bone(headz=%.0f pelz=%.0f hp=%.0f)", h.Z, p4.Z,
+                                std::sqrt((h.X-p4.X)*(h.X-p4.X)+(h.Y-p4.Y)*(h.Y-p4.Y)+(h.Z-p4.Z)*(h.Z-p4.Z)));
+                            break;
+                        }
+                    }
+                    int zeroN = 0, nearN = 0;
+                    { float sx=0, sy=0; int n=0; for (const auto& c : ACharacter){ float ax=fabsf(c.FActor.Translation.X), ay=fabsf(c.FActor.Translation.Y); if(ax<1.f&&ay<1.f) zeroN++; sx+=c.FActor.Translation.X; sy+=c.FActor.Translation.Y; n++; } if(n){ sx/=n; sy/=n; for(const auto& c:ACharacter){ float dx=c.FActor.Translation.X-sx,dy=c.FActor.Translation.Y-sy; if(dx*dx+dy*dy<4.f) nearN++; } } }
+                    printf(" zero2D=%d nearCentroid=%d | list:", zeroN, nearN);
+                    for (size_t li = 0; li < ACharacter.size() && li < 40; li++) {
+                        printf(" %zu:%s(%.0f,%.0f)", li, ACharacter[li].ClassName.c_str(),
+                            ACharacter[li].FActor.Translation.X, ACharacter[li].FActor.Translation.Y);
+                    }
+                }
+                printf("\n"); fflush(stdout);
+                lastStat = nowStat;
+            }
+        }
+
+        {
+            auto _rd1 = std::chrono::steady_clock::now();
+            static auto _rdLast = std::chrono::steady_clock::now();
+            static double _s1 = 0, _s2 = 0, _s3 = 0, _s4 = 0, _s5 = 0, _sS = 0; static int _rdN = 0;
+            _s1 += std::chrono::duration<double, std::milli>(_rdData0 - _rd0).count();
+            _s2 += std::chrono::duration<double, std::milli>(_rdData1 - _rdData0).count();
+            _s3 += std::chrono::duration<double, std::milli>(_rdBone0 - _rdData1).count();
+            _s4 += std::chrono::duration<double, std::milli>(_rdBone1 - _rdBone0).count();
+            _s5 += std::chrono::duration<double, std::milli>(_rd1 - _rdBone1).count();
+            _sS += std::chrono::duration<double, std::milli>(_rdS1 - _rdS0).count();
+            _rdN++;
+            static long long _lastIoctl = 0;
+            if (_rd1 - _rdLast >= std::chrono::seconds(1)) {
+                double _wall = std::chrono::duration<double, std::milli>(_rd1 - _rdLast).count();
+                long long _cur = sjz_coord::g_coordReadIoctls.load(std::memory_order_relaxed);
+                double _ioPerCycle = (double)(_cur - _lastIoctl) / (_rdN ? _rdN : 1);
+                double _ioPerSec = (double)(_cur - _lastIoctl) * 1000.0 / _wall;
+                _lastIoctl = _cur;
+                printf("[READ-FPS] Hz=%.1f S1prep=%.1f S2execD=%.1f S3mid=%.1f Sread=%.1f S4execB=%.1f S5tail=%.1f IOCTL/cyc=%.0f IOCTL/s=%.0f\n",
+                    _rdN * 1000.0 / _wall, _s1 / _rdN, _s2 / _rdN, _s3 / _rdN, _sS / _rdN, _s4 / _rdN, _s5 / _rdN, _ioPerCycle, _ioPerSec); fflush(stdout);
+                _rdLast = _rd1; _s1 = _s2 = _s3 = _s4 = _s5 = _sS = 0; _rdN = 0;
+            }
+        }
         Sleep(1);
     }
 }
@@ -702,9 +987,9 @@ void ScatterBoxData() {
         if (true)
         {
             GData::LPlayere.Objaddr = GData::APawn;
-            GData::LPlayere.PlayerController = mem::ReadEx<uintptr_t>(GData::LPlayere.Objaddr + Off.Controller);
-            GData::FCameraCacheEntry = mem::ReadEx<uintptr_t>(GData::LPlayere.PlayerController + Off.APlayerCameraManager) + Off.ViewTarget;
-            GData::LPlayere.APlayerState = mem::ReadEx<uint64_t>(GData::LPlayere.Objaddr + Off.APlayerState);
+            GData::LPlayere.PlayerController = mem::ReadEx<uintptr_t>(GData::LPlayere.Objaddr + Off.Controller) & 0xFFFFFFFFFFULL;
+            GData::FCameraCacheEntry = (mem::ReadEx<uintptr_t>(GData::LPlayere.PlayerController + Off.APlayerCameraManager) & 0xFFFFFFFFFFULL) + Off.ViewTarget + 0x10;
+            GData::LPlayere.APlayerState = mem::ReadEx<uint64_t>(GData::LPlayere.Objaddr + Off.APlayerState) & 0xFFFFFFFFFFULL;
             DWORD32 TeamId = mem::ReadEx<DWORD32>(GData::LPlayere.APlayerState + Off.TeamId);
             DWORD32 camp = mem::ReadEx<DWORD32>(GData::LPlayere.APlayerState + Off.camp);
 
@@ -717,16 +1002,16 @@ void ScatterBoxData() {
                 GData::LPlayere.TeamId = TeamId;
             }
 
-            GData::LPlayere.HealthComp = mem::ReadEx<uintptr_t>(GData::LPlayere.Objaddr + Off.HealthComp);
-            GData::LPlayere.GPAttributeSetHealth = mem::ReadEx<uintptr_t>(GData::LPlayere.HealthComp + Off.GPAttributeSetHealth);
+            GData::LPlayere.HealthComp = mem::ReadEx<uintptr_t>(GData::LPlayere.Objaddr + Off.HealthComp) & 0xFFFFFFFFFFULL;
+            GData::LPlayere.GPAttributeSetHealth = mem::ReadEx<uintptr_t>(GData::LPlayere.HealthComp + Off.GPAttributeSetHealth) & 0xFFFFFFFFFFULL;
             GData::LPlayere.IsAlive = mem::ReadEx<float>(GData::LPlayere.GPAttributeSetHealth + Off.IsAlive);
 
-            GData::LPlayere.BlackBoard = mem::ReadEx<uintptr_t>(GData::LPlayere.Objaddr + Off.BlackBoard);
-            GData::LPlayere.CurrentWeapon = mem::ReadEx<uintptr_t>(GData::LPlayere.BlackBoard + Off.CurrentWeapon);
+            GData::LPlayere.BlackBoard = mem::ReadEx<uintptr_t>(GData::LPlayere.Objaddr + Off.BlackBoard) & 0xFFFFFFFFFFULL;
+            GData::LPlayere.CurrentWeapon = mem::ReadEx<uintptr_t>(GData::LPlayere.BlackBoard + Off.CurrentWeapon) & 0xFFFFFFFFFFULL;
             GData::LPlayere.WeaponID = mem::ReadEx<uintptr_t>(GData::LPlayere.CurrentWeapon + Off.WeaponID);
             GData::LPlayere.WeaponGUID = mem::ReadEx<uintptr_t>(GData::LPlayere.CurrentWeapon + Off.WeaponGUID);
-            GData::LPlayere.CachedAttributeSetFireMode = mem::ReadEx<uintptr_t>(GData::LPlayere.CurrentWeapon + Off.CachedAttributeSetFireMode);
-            GData::LPlayere.CachedAttributeSetWeaponAmmo = mem::ReadEx<uintptr_t>(GData::LPlayere.CurrentWeapon + Off.CachedAttributeSetWeaponAmmo);
+            GData::LPlayere.CachedAttributeSetFireMode = mem::ReadEx<uintptr_t>(GData::LPlayere.CurrentWeapon + Off.CachedAttributeSetFireMode) & 0xFFFFFFFFFFULL;
+            GData::LPlayere.CachedAttributeSetWeaponAmmo = mem::ReadEx<uintptr_t>(GData::LPlayere.CurrentWeapon + Off.CachedAttributeSetWeaponAmmo) & 0xFFFFFFFFFFULL;
             GData::LPlayere.WeaponAmmoCount = mem::ReadEx<float>(GData::LPlayere.CachedAttributeSetWeaponAmmo + Off.WeaponAmmoCount);//子弹数量
             GData::LPlayere.FiringMode = mem::ReadEx<float>(GData::LPlayere.CachedAttributeSetFireMode + Off.FiringMode);//开火模式 2爆发 1单发 0全自动
 
@@ -1067,7 +1352,14 @@ void ScatterCamera() {
         {
             if (mem::IsValidPointer(GData::FCameraCacheEntry))
             {
-                tmpCamera = mem::Read<FMinimalViewInfo>(GData::FCameraCacheEntry);
+                uintptr_t pov = GData::FCameraCacheEntry;
+                tmpCamera.Location.X = mem::Read<float>(pov + 0x00);
+                tmpCamera.Location.Y = mem::Read<float>(pov + 0x04);
+                tmpCamera.Location.Z = mem::Read<float>(pov + 0x08);
+                tmpCamera.Rotation.Pitch = mem::Read<float>(pov + 0x10);
+                tmpCamera.Rotation.Yaw   = mem::Read<float>(pov + 0x14);
+                tmpCamera.Rotation.Roll  = mem::Read<float>(pov + 0x18);
+                tmpCamera.FOV = mem::Read<float>(pov + 0x1C);
                 GData::ACamera = tmpCamera;
             }
             else
@@ -1083,12 +1375,14 @@ void ScatterCamera() {
             GData::AMatrix = tmpMatrix;
             GData::ACamera = tmpCamera;
         }
+        Sleep(1);
     }
 }
 
 
 void CR3线程()
 {
+    if (mem::IsLocal()) return;
     uint64_t last_pml4 = 0;
     while (true)
     {
