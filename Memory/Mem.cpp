@@ -1,5 +1,8 @@
 ﻿#include"Mem.h"
 #include "ExactReader.hpp"
+#include <array>
+#include <cstring>
+#include <unordered_map>
 #include <thread>
 
 using namespace std;
@@ -585,6 +588,25 @@ void mem::scatterExec(VMMDLL_SCATTER_HANDLE h) {
 VMMDLL_SCATTER_HANDLE mem::scatterInit() {
     if (IsLocal()) return LocalScatterInit();
     return VMMDLL_Scatter_Initialize(DmaData::vHandle, DmaData::PID, VMMDLL_FLAG_NOCACHE | VMMDLL_FLAG_ZEROPAD_ON_FAIL);
+}
+
+void mem::ReadBatch(ReadSpec* specs, size_t count)
+{
+    if (!specs || !count) return;
+    static thread_local VMMDLL_SCATTER_HANDLE h = nullptr;
+    if (!h) h = scatterInit();
+    for (size_t i = 0; i < count; ++i) {
+        if (!specs[i].addr || !specs[i].buf || !specs[i].size) continue;
+        scatterPrep(h, specs[i].addr, static_cast<int>(specs[i].size));
+    }
+    scatterExec(h);
+    for (size_t i = 0; i < count; ++i) {
+        if (!specs[i].addr || !specs[i].buf || !specs[i].size) continue;
+        DWORD bytesRead = 0;
+        scatterRead(h, specs[i].addr, static_cast<DWORD>(specs[i].size),
+            static_cast<PBYTE>(specs[i].buf), &bytesRead);
+    }
+    scatterClear(h);
 }
 
 void mem::scatterDestroy(VMMDLL_SCATTER_HANDLE h) {

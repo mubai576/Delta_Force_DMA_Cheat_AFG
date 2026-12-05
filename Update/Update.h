@@ -250,6 +250,7 @@ public:
     float WeaponAmmoCount;
     float FiringMode;
     void Update();
+    static void UpdateBatch(std::vector<Character>& list);   // [离散读] 跨角色分批更新
 
     float GetBulletSpeed();
     void Scatter_Prepare(VMMDLL_SCATTER_HANDLE Handle);

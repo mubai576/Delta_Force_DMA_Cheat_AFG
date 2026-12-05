@@ -18,17 +18,31 @@
 //    - Open(): handshake via TEST_STATUS / QUERY_PLATFORM;
 //    - BindProcess(pid): store PID and open a PROCESS_VM_READ handle for liveness check
 //      (vt_hook takes PID per request, no BIND command needed);
-//    - Read/ReadBatch: split each request into <=4095B page-aligned chunks, one READ each.
+//    - Read/ReadBatch: split requests larger than VT_HOOK_MAX_SINGLE_READ
+//      (64 KiB) into contiguous chunks; the driver copies cross-page ranges
+//      through its MDL path and packs small chunks into READ_BATCH IOCTLs.
 // ============================================================================
 
 namespace intel_local {
 std::atomic<long long> g_localReadIoctls{0};
 std::atomic<long long> g_localReadBytes{0};
+std::atomic<int> g_batchState{0};   // 0未知 1离散读可用 2不支持
+
+namespace {
+struct IoThreadSlot {
+    unsigned long tid = 0;
+    std::atomic<long long> io{0};
+    std::atomic<long long> bytes{0};
+};
+constexpr int kIoThreadSlots = 32;
+IoThreadSlot g_ioThreadSlots[kIoThreadSlots];
+std::atomic<int> g_ioSlotCount{0};
+thread_local int tl_ioSlot = -1;
+} // namespace
 namespace {
 
 constexpr std::uint64_t MinUserAddress = 0x10000ULL;
 constexpr std::uint64_t MaxUserAddress = 0x7FFFFFFFFFFFULL;
-constexpr std::uint32_t PageSize = VT_HOOK_PAGE_SIZE;
 
 bool ValidHandle(HANDLE handle) {
     return handle != nullptr && handle != INVALID_HANDLE_VALUE;
@@ -112,8 +126,16 @@ public:
 // Issue one vt_hook IOCTL. request is both input and output (METHOD_BUFFERED).
 bool IssueVtHook(HANDLE device, std::uint32_t op, std::uint64_t pid, std::uint64_t address,
     std::uint32_t length, VT_HOOK_DEVICE_REQUEST& req, DWORD& error) {
-    if (op == VT_HOOK_OP_READ) g_localReadIoctls.fetch_add(1, std::memory_order_relaxed);
-    if (op == VT_HOOK_OP_READ_BATCH) g_localReadIoctls.fetch_add(1, std::memory_order_relaxed);
+    if (op == VT_HOOK_OP_READ || op == VT_HOOK_OP_READ_BATCH) {
+        g_localReadIoctls.fetch_add(1, std::memory_order_relaxed);
+        if (tl_ioSlot < 0) {
+            int idx = g_ioSlotCount.fetch_add(1, std::memory_order_relaxed);
+            if (idx >= kIoThreadSlots) idx = kIoThreadSlots - 1;
+            g_ioThreadSlots[idx].tid = ::GetCurrentThreadId();
+            tl_ioSlot = idx;
+        }
+        g_ioThreadSlots[tl_ioSlot].io.fetch_add(1, std::memory_order_relaxed);
+    }
     if (op == VT_HOOK_OP_READ_BATCH) {
         // Caller already filled data[] with the batch descriptor; only touch the
         // header fields so the payload survives.
@@ -121,7 +143,13 @@ bool IssueVtHook(HANDLE device, std::uint32_t op, std::uint64_t pid, std::uint64
         req.operation = op;
         req.processId = pid;
         req.address = address;
-        req.length = 0;
+        // Self-describing: header length mirrors the descriptor bytes contained in
+        // data[]. The driver bounds the batch by count/data[] and does not need this,
+        // but sending the true size keeps the wire format consistent.
+        {
+            const std::uint32_t n = *reinterpret_cast<const std::uint32_t*>(req.data);
+            req.length = VT_HOOK_BATCH_HDR + n * static_cast<std::uint32_t>(sizeof(VT_HOOK_BATCH_ENTRY));
+        }
         req.reserved = 0;
         req.result = 0;
         req.operationStatus = 0;
@@ -221,14 +249,22 @@ struct Client::State {
         }
     }
 
-    // ---- batch read: one IOCTL for all chunks. Returns true if the batch path
-    //      fully handled the request set (items filled accordingly). Returns false
-    //      only when the driver lacks the opcode (so caller falls back to single
-    //      reads). A device/session failure also returns false to let the single
-    //      path surface the real error via the normal reconnect logic. ----
+    // ---- batch read: pack the scatter set into as few READ_BATCH IOCTLs as the
+    //      request budget allows (each attaches the target once). Returns true
+    //      when the batch path fully handled the request set (items filled
+    //      accordingly). Returns false only when the driver lacks the opcode or a
+    //      device/session failure occurs, so the caller falls back to single
+    //      reads and the normal reconnect logic surfaces the real error. ----
     bool TryReadBatch(ReadRequest* requests, std::size_t count, DWORD& operationError) {
         // Plan every chunk: (dest request idx, dest offset, address, bytes).
-        struct Chunk { std::size_t ri; std::size_t off; std::uint64_t addr; std::uint32_t bytes; };
+        struct Chunk {
+            std::size_t ri;
+            std::size_t off;
+            std::uint64_t addr;
+            std::uint32_t bytes;
+            std::size_t outOff = 0;
+            bool ok = false;
+        };
         std::vector<Chunk> chunks;
         for (std::size_t index = 0; index < count; ++index) {
             auto& request = requests[index];
@@ -236,58 +272,111 @@ struct Client::State {
             std::size_t offset = 0;
             while (offset < request.size) {
                 const std::uint64_t curAddr = request.address + offset;
-                const std::size_t pageRemain = PageSize - static_cast<std::size_t>(curAddr & (PageSize - 1));
-                std::size_t bytes = (std::min)(request.size - offset, pageRemain);
-                bytes = (std::min)(bytes, static_cast<std::size_t>(VT_HOOK_MAX_SINGLE_READ));
+                std::size_t bytes = (std::min)(request.size - offset,
+                    static_cast<std::size_t>(VT_HOOK_MAX_SINGLE_READ));
                 chunks.push_back(Chunk{ index, offset, curAddr, static_cast<std::uint32_t>(bytes) });
                 offset += bytes;
-                if (chunks.size() > VT_HOOK_BATCH_MAX_ENTRIES) { return false; } // too many -> single path
             }
         }
         if (chunks.empty()) { return false; }
-        // Layout in data[]: [u32 count][u32 okCount][entries...][output...]
-        const std::size_t entriesBytes = chunks.size() * sizeof(VT_HOOK_BATCH_ENTRY);
-        std::size_t outCursor = VT_HOOK_BATCH_HDR + entriesBytes;
-        VT_HOOK_DEVICE_REQUEST req{};
-        auto* entries = reinterpret_cast<VT_HOOK_BATCH_ENTRY*>(req.data + VT_HOOK_BATCH_HDR);
-        std::vector<std::size_t> entryOutOff(chunks.size());
-        for (std::size_t k = 0; k < chunks.size(); ++k) {
-            if (outCursor + chunks[k].bytes > VT_HOOK_MAX_DATA) { return false; } // no room -> single path
-            entryOutOff[k] = outCursor;
-            entries[k].address = chunks[k].addr;
-            entries[k].length = chunks[k].bytes;
-            entries[k].outOffset = static_cast<std::uint32_t>(outCursor);
-            entries[k].ok = 0;
-            entries[k].reserved = 0;
-            outCursor += chunks[k].bytes;
-        }
-        *reinterpret_cast<std::uint32_t*>(req.data + 0) = static_cast<std::uint32_t>(chunks.size());
-        *reinterpret_cast<std::uint32_t*>(req.data + 4) = 0;
 
-        DWORD ioctlError = ERROR_SUCCESS;
-        { long long _bb=0; for (auto& _c: chunks) _bb += _c.bytes; g_localReadBytes.fetch_add(_bb, std::memory_order_relaxed); }
-        if (!IssueVtHook(device, VT_HOOK_OP_READ_BATCH, pid, 0, 0, req, ioctlError)) {
-            // Not supported by this driver build -> remember and fall back.
-            batchState = 2;
-            return false;
+        // Only "this driver build does not know the opcode" should disable the
+        // batch path for the rest of the session. Access-denied / transient
+        // failures fall back for this call but leave the probe state untouched.
+        const auto batchUnsupported = [](DWORD ioctlError, const VT_HOOK_DEVICE_REQUEST& r) {
+            return ioctlError == ERROR_INVALID_FUNCTION || ioctlError == ERROR_NOT_SUPPORTED ||
+                r.operationStatus == 0xC0000010u /* STATUS_INVALID_DEVICE_REQUEST */ ||
+                r.operationStatus == VT_HOOK_STATUS_NOT_SUPPORTED;
+        };
+
+        // Pack chunks into consecutive batch IOCTLs. A single request carries at
+        // most VT_HOOK_BATCH_MAX_ENTRIES descriptors and its descriptor array plus
+        // payload must stay inside data[] (VT_HOOK_MAX_DATA). Large scatter sets
+        // (an ESP frame is hundreds to thousands of small reads) therefore travel
+        // as ceil(N / capacity) IOCTLs instead of one IOCTL per read.
+        std::size_t cursor = 0;
+        while (cursor < chunks.size()) {
+            // A chunk that cannot fit even alone (header + descriptor + payload >
+            // data[]) is served by one single-address READ and the rest of the
+            // set stays batched. Without this a lone 4 KiB read would force the
+            // whole scatter set back to per-read IOCTLs.
+            if (VT_HOOK_BATCH_HDR + sizeof(VT_HOOK_BATCH_ENTRY) + chunks[cursor].bytes > VT_HOOK_MAX_DATA) {
+                auto& chunk = chunks[cursor];
+                VT_HOOK_DEVICE_REQUEST singleReq{};
+                DWORD singleError = ERROR_SUCCESS;
+                g_localReadBytes.fetch_add(chunk.bytes, std::memory_order_relaxed); if (tl_ioSlot >= 0) g_ioThreadSlots[tl_ioSlot].bytes.fetch_add(chunk.bytes, std::memory_order_relaxed);
+                if (!IssueVtHook(device, VT_HOOK_OP_READ, pid, chunk.addr, chunk.bytes, singleReq, singleError) ||
+                    singleReq.bytesTransferred != chunk.bytes) {
+                    if (batchUnsupported(singleError, singleReq)) { batchState = 2; g_batchState.store(2, std::memory_order_relaxed); }
+                    return false;
+                }
+                std::memcpy(static_cast<unsigned char*>(requests[chunk.ri].buffer) + chunk.off,
+                    singleReq.data, chunk.bytes);
+                chunk.ok = true;
+                ++cursor;
+                continue;
+            }
+            const std::size_t begin = cursor;
+            std::size_t entryBytes = 0, payloadBytes = 0;
+            while (cursor < chunks.size()) {
+                const std::size_t nextEntry = entryBytes + sizeof(VT_HOOK_BATCH_ENTRY);
+                const std::size_t nextPayload = payloadBytes + chunks[cursor].bytes;
+                if (VT_HOOK_BATCH_HDR + nextEntry + nextPayload > VT_HOOK_MAX_DATA) { break; }
+                if (cursor - begin >= VT_HOOK_BATCH_MAX_ENTRIES) { break; }
+                entryBytes = nextEntry;
+                payloadBytes = nextPayload;
+                ++cursor;
+            }
+            if (cursor == begin) { return false; } // a single chunk exceeds the request budget
+            const std::size_t n = cursor - begin;
+
+            VT_HOOK_DEVICE_REQUEST req{};
+            auto* entries = reinterpret_cast<VT_HOOK_BATCH_ENTRY*>(req.data + VT_HOOK_BATCH_HDR);
+            std::size_t outCursor = VT_HOOK_BATCH_HDR + entryBytes;
+            long long batchBytes = 0;
+            for (std::size_t k = 0; k < n; ++k) {
+                auto& chunk = chunks[begin + k];
+                chunk.outOff = outCursor;
+                entries[k].address = chunk.addr;
+                entries[k].length = chunk.bytes;
+                entries[k].outOffset = static_cast<std::uint32_t>(outCursor);
+                entries[k].ok = 0;
+                entries[k].reserved = 0;
+                outCursor += chunk.bytes;
+                batchBytes += chunk.bytes;
+            }
+            *reinterpret_cast<std::uint32_t*>(req.data + 0) = static_cast<std::uint32_t>(n);
+            *reinterpret_cast<std::uint32_t*>(req.data + 4) = 0;
+
+            DWORD ioctlError = ERROR_SUCCESS;
+            g_localReadBytes.fetch_add(batchBytes, std::memory_order_relaxed); if (tl_ioSlot >= 0) g_ioThreadSlots[tl_ioSlot].bytes.fetch_add(batchBytes, std::memory_order_relaxed);
+            if (!IssueVtHook(device, VT_HOOK_OP_READ_BATCH, pid, 0, 0, req, ioctlError)) {
+                // Not supported by this driver build -> remember and fall back.
+                if (batchUnsupported(ioctlError, req)) { batchState = 2; g_batchState.store(2, std::memory_order_relaxed); }
+                return false;
+            }
+            batchState = 1; g_batchState.store(1, std::memory_order_relaxed);
+            // Scatter this batch straight into the destination buffers: req is
+            // reused by the next iteration.
+            for (std::size_t k = 0; k < n; ++k) {
+                auto& chunk = chunks[begin + k];
+                chunk.ok = (entries[k].ok != 0 && entries[k].length == chunk.bytes);
+                if (chunk.ok) {
+                    std::memcpy(static_cast<unsigned char*>(requests[chunk.ri].buffer) + chunk.off,
+                        req.data + chunk.outOff, chunk.bytes);
+                }
+            }
         }
-        batchState = 1;
-        const std::uint32_t okCount = *reinterpret_cast<std::uint32_t*>(req.data + 4);
-        (void)okCount;
-        // Scatter results into the per-request buffers.
+
+        // Summarize each request.
         for (std::size_t r = 0; r < count; ++r) {
             auto& request = requests[r];
             if (!ValidOutput(request) || !ValidRange(request.address, request.size)) continue;
-            bool allOk = true; std::size_t covered = 0;
-            for (std::size_t k = 0; k < chunks.size(); ++k) {
-                if (chunks[k].ri != r) continue;
-                if (entries[k].ok && entries[k].length == chunks[k].bytes) {
-                    std::memcpy(static_cast<unsigned char*>(request.buffer) + chunks[k].off,
-                        req.data + entryOutOff[k], chunks[k].bytes);
-                    covered += chunks[k].bytes;
-                } else {
-                    allOk = false;
-                }
+            bool allOk = true;
+            std::size_t covered = 0;
+            for (const auto& chunk : chunks) {
+                if (chunk.ri != r) continue;
+                if (chunk.ok) covered += chunk.bytes; else allOk = false;
             }
             if (allOk && covered == request.size) {
                 request.bytesRead = request.size;
@@ -322,7 +411,7 @@ struct Client::State {
             return;
         }
 
-        // ---- Fast path: pack every page-split chunk into ONE batch IOCTL ----
+        // ---- Fast path: pack the scatter set into READ_BATCH IOCTLs ----
         // The single-address path pays a full IOCTL round-trip (attach + MDL)
         // per chunk, which is the read-FPS ceiling. The batch opcode attaches
         // once and copies N chunks in one trip. Falls back per below if the
@@ -341,15 +430,13 @@ struct Client::State {
             bool itemOk = true;
             while (offset < request.size) {
                 const std::uint64_t curAddr = request.address + offset;
-                // one page at most, and <=4095 bytes
-                const std::size_t pageRemain =
-                    PageSize - static_cast<std::size_t>(curAddr & (PageSize - 1));
-                std::size_t bytes = (std::min)(request.size - offset, pageRemain);
-                bytes = (std::min)(bytes, static_cast<std::size_t>(VT_HOOK_MAX_SINGLE_READ));
+                // contiguous up to the driver's single-READ limit
+                std::size_t bytes = (std::min)(request.size - offset,
+                    static_cast<std::size_t>(VT_HOOK_MAX_SINGLE_READ));
 
                 VT_HOOK_DEVICE_REQUEST req{};
                 DWORD ioctlError = ERROR_SUCCESS;
-                g_localReadBytes.fetch_add((long long)bytes, std::memory_order_relaxed);
+                g_localReadBytes.fetch_add((long long)bytes, std::memory_order_relaxed); if (tl_ioSlot >= 0) g_ioThreadSlots[tl_ioSlot].bytes.fetch_add((long long)bytes, std::memory_order_relaxed);
                 if (!IssueVtHook(device, VT_HOOK_OP_READ, pid, curAddr,
                         static_cast<std::uint32_t>(bytes), req, ioctlError)) {
                     // A single target read failing (invalid/unmapped/guarded
@@ -427,10 +514,14 @@ bool Client::Open() {
     if (IssueVtHook(state_->device, VT_HOOK_OP_QUERY_PLATFORM, 0, 0, 0, preq, error)) {
         state_->platform = static_cast<std::uint32_t>(preq.result);
     }
-    // vt_hook has no batch protocol: report maxRequests=1 (one request per IOCTL);
-    // maxTransfer is page-scale; the client splits large reads itself.
-    state_->maxRequests = 1;
-    state_->maxTransfer = VT_HOOK_MAX_DATA;
+    // vt_hook READ_BATCH batches many small reads; maxTransfer is the
+    // per-request data budget and the client caps each contiguous read at
+    // VT_HOOK_MAX_SINGLE_READ.
+    state_->maxRequests = VT_HOOK_BATCH_MAX_ENTRIES;
+    state_->maxTransfer = VT_HOOK_MAX_SINGLE_READ;
+    // Re-probe the batch opcode on every fresh device session: a driver rebuilt
+    // with READ_BATCH must be picked up without restarting the client.
+    state_->batchState = 0;
     state_->error = ERROR_SUCCESS;
     state_->AdvanceGeneration();
     return true;
@@ -551,6 +642,25 @@ std::uint64_t Client::ModuleBase(const wchar_t* name) {
     }
     state_->error = ERROR_SUCCESS;
     return req.result;
+}
+
+
+long long ThreadIoCount() {
+    if (tl_ioSlot < 0) return 0;
+    return g_ioThreadSlots[tl_ioSlot].io.load(std::memory_order_relaxed);
+}
+
+int SnapshotIoThreads(IoThreadSnapshot* out, int maxCount) {
+    int n = 0;
+    const int total = (std::min)(g_ioSlotCount.load(std::memory_order_relaxed), kIoThreadSlots);
+    for (int i = 0; i < total && n < maxCount; ++i) {
+        if (g_ioThreadSlots[i].tid == 0) continue;
+        out[n].tid = g_ioThreadSlots[i].tid;
+        out[n].io = g_ioThreadSlots[i].io.load(std::memory_order_relaxed);
+        out[n].bytes = g_ioThreadSlots[i].bytes.load(std::memory_order_relaxed);
+        ++n;
+    }
+    return n;
 }
 
 } // namespace intel_local
