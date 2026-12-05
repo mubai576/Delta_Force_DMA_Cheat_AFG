@@ -12,7 +12,7 @@
 #include <unordered_map>
 #include <cmath>
 #include <array>
-namespace intel_local { extern std::atomic<long long> g_localReadIoctls; }
+namespace intel_local { extern std::atomic<long long> g_localReadIoctls; extern std::atomic<long long> g_localReadBytes; }
 
 namespace Map {
     uintptr_t MapObj;
@@ -979,7 +979,9 @@ void ScatterData() {
                 if (ACharacter[i].FActor.Translation.X == 0 && ACharacter[i].FActor.Translation.Y == 0 && ACharacter[i].FActor.Translation.Z == 0) continue;
                 if (ACharacter[i].IsAlive == 3) ACharacter[i].CurHealth = ACharacter[i].DeathHealth;
                 ACharacter[i].bIsVisual = !(ACharacter[i].LastRenderTimeOnScreen - ACharacter[i].LastSubmitTime >= 0.028);
-                if (ACharacter[i].bIsVisual) cand.push_back(i);
+                // 不再用 bIsVisual 过滤骨骼读取：bIsVisual=!(LastRenderTime-LastSubmit>=0.028) 逐帧抖动，
+                // 会让角色在"读骨骼/不读"间切换→骨骼时有时无=闪烁。budget(40)足够，全部候选都读。
+                cand.push_back(i);
             }
             // 按到相机距离升序(近的优先拿预算)
             std::sort(cand.begin(), cand.end(), [&](size_t a, size_t b) {
@@ -1019,13 +1021,18 @@ void ScatterData() {
             for (size_t i = 0; i < ACharacter.size(); i++) {
                 auto& c = ACharacter[i];
                 if (!c.Objaddr) continue;
-                if (bonePrepMask[i] && c.PositionValid) {
-                    // 本帧读了骨骼 → 更新缓存
+                // 本帧骨骼是否"真正有效": 读了 + 骨骼头点非世界原点。旧版用 (bonePrepMask && PositionValid)
+                // 决定更新缓存，PositionValid 逐帧抖动时该角色既"不更新缓存"又"不补回"→ BonePos 停在(0,0,0)
+                // → 骨骼塌到屏幕原点再恢复 = 闪烁。改为: 读了且有效才更新缓存，否则一律用缓存补回。
+                bool _readBone = (bonePrepMask[i] != 0);
+                bool _boneSane = _readBone && (fabsf(c.BonePos[0].X) > 1.f || fabsf(c.BonePos[0].Y) > 1.f || fabsf(c.BonePos[0].Z) > 1.f);
+                if (_boneSane) {
+                    // 本帧读了骨骼且有效 → 更新缓存
                     std::array<FVector, 20> bones;
                     for (int b = 0; b < 20; b++) bones[b] = c.BonePos[b];
                     g_boneCache[c.Objaddr] = bones;
                 } else {
-                    // 本帧没读骨骼 → 从缓存补回上次有效骨骼，避免骨架消失闪烁
+                    // 本帧没读骨骼 或 骨骼无效(塌到原点) → 一律从缓存补回上次有效骨骼
                     auto it = g_boneCache.find(c.Objaddr);
                     if (it != g_boneCache.end()) {
                         for (int b = 0; b < 20; b++) c.BonePos[b] = it->second[b];
@@ -1075,6 +1082,9 @@ void ScatterData() {
                 std::unordered_map<std::uint64_t, Character> keep;
                 for (auto& c : snapshot) keep[c.Objaddr] = c;
                 g_lastGood.swap(keep);
+                static int _hf=0; static long _hbad=0,_htot=0;
+                _hf++;
+                int _pv=0; for(auto&_c:ACharacter) if(_c.PositionValid)_pv++;
             }
             DrawB.lock();
             GData::DrawACharacter = std::move(snapshot);
@@ -1109,6 +1119,7 @@ void ScatterData() {
                     int zeroN = 0, nearN = 0;
                     { float sx=0, sy=0; int n=0; for (const auto& c : ACharacter){ float ax=fabsf(c.FActor.Translation.X), ay=fabsf(c.FActor.Translation.Y); if(ax<1.f&&ay<1.f) zeroN++; sx+=c.FActor.Translation.X; sy+=c.FActor.Translation.Y; n++; } if(n){ sx/=n; sy/=n; for(const auto& c:ACharacter){ float dx=c.FActor.Translation.X-sx,dy=c.FActor.Translation.Y-sy; if(dx*dx+dy*dy<4.f) nearN++; } } }
                     printf(" zero2D=%d nearCentroid=%d | list:", zeroN, nearN);
+
                     for (size_t li = 0; li < ACharacter.size() && li < 40; li++) {
                         printf(" %zu:%s(%.0f,%.0f)", li, ACharacter[li].ClassName.c_str(),
                             ACharacter[li].FActor.Translation.X, ACharacter[li].FActor.Translation.Y);
@@ -1131,14 +1142,19 @@ void ScatterData() {
             _sS += std::chrono::duration<double, std::milli>(_rdS1 - _rdS0).count();
             _rdN++;
             static long long _lastIoctl = 0;
+            static long long _lastBytes = 0;
             if (_rd1 - _rdLast >= std::chrono::seconds(1)) {
                 double _wall = std::chrono::duration<double, std::milli>(_rd1 - _rdLast).count();
                 long long _cur = sjz_coord::g_coordReadIoctls.load(std::memory_order_relaxed) + intel_local::g_localReadIoctls.load(std::memory_order_relaxed);
                 double _ioPerCycle = (double)(_cur - _lastIoctl) / (_rdN ? _rdN : 1);
                 double _ioPerSec = (double)(_cur - _lastIoctl) * 1000.0 / _wall;
+                long long _curB = intel_local::g_localReadBytes.load(std::memory_order_relaxed);
+                double _bytesPerCycle = (double)(_curB - _lastBytes) / (_rdN ? _rdN : 1);
+                double _kbps = (double)(_curB - _lastBytes) / 1024.0 * 1000.0 / _wall;
+                _lastBytes = _curB;
                 _lastIoctl = _cur;
-                printf("[READ-FPS] Hz=%.1f S1prep=%.1f S2execD=%.1f S3mid=%.1f Sread=%.1f S4execB=%.1f S5tail=%.1f IOCTL/cyc=%.0f IOCTL/s=%.0f\n",
-                    _rdN * 1000.0 / _wall, _s1 / _rdN, _s2 / _rdN, _s3 / _rdN, _sS / _rdN, _s4 / _rdN, _s5 / _rdN, _ioPerCycle, _ioPerSec);
+                printf("[READ-FPS] Hz=%.1f S1prep=%.1f S2execD=%.1f S3mid=%.1f Sread=%.1f S4execB=%.1f S5tail=%.1f IOCTL/cyc=%.0f IOCTL/s=%.0f BYTES/cyc=%.0f KB/s=%.0f\n",
+                    _rdN * 1000.0 / _wall, _s1 / _rdN, _s2 / _rdN, _s3 / _rdN, _sS / _rdN, _s4 / _rdN, _s5 / _rdN, _ioPerCycle, _ioPerSec, _bytesPerCycle, _kbps);
                 _rdLast = _rd1; _s1 = _s2 = _s3 = _s4 = _s5 = _sS = 0; _rdN = 0;
             }
         }

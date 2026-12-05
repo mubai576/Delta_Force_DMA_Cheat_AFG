@@ -1,4 +1,4 @@
-#include "IntelLocalClient.h"
+﻿#include "IntelLocalClient.h"
 #include "IntelLocalProtocol.h"
 #include <cstdio>
 
@@ -23,6 +23,7 @@
 
 namespace intel_local {
 std::atomic<long long> g_localReadIoctls{0};
+std::atomic<long long> g_localReadBytes{0};
 namespace {
 
 constexpr std::uint64_t MinUserAddress = 0x10000ULL;
@@ -264,6 +265,7 @@ struct Client::State {
         *reinterpret_cast<std::uint32_t*>(req.data + 4) = 0;
 
         DWORD ioctlError = ERROR_SUCCESS;
+        { long long _bb=0; for (auto& _c: chunks) _bb += _c.bytes; g_localReadBytes.fetch_add(_bb, std::memory_order_relaxed); }
         if (!IssueVtHook(device, VT_HOOK_OP_READ_BATCH, pid, 0, 0, req, ioctlError)) {
             // Not supported by this driver build -> remember and fall back.
             batchState = 2;
@@ -347,6 +349,7 @@ struct Client::State {
 
                 VT_HOOK_DEVICE_REQUEST req{};
                 DWORD ioctlError = ERROR_SUCCESS;
+                g_localReadBytes.fetch_add((long long)bytes, std::memory_order_relaxed);
                 if (!IssueVtHook(device, VT_HOOK_OP_READ, pid, curAddr,
                         static_cast<std::uint32_t>(bytes), req, ioctlError)) {
                     // A single target read failing (invalid/unmapped/guarded

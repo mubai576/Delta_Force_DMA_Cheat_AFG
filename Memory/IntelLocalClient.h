@@ -1,4 +1,4 @@
-#pragma once
+﻿#pragma once
 
 #include <Windows.h>
 #include <atomic>
@@ -11,6 +11,7 @@ namespace intel_local {
 
 // Diagnostic: cumulative vt_hook READ IOCTL count (for read-FPS breakdown).
 extern std::atomic<long long> g_localReadIoctls;
+extern std::atomic<long long> g_localReadBytes;
 
 struct ReadRequest {
     std::uint64_t address = 0;
