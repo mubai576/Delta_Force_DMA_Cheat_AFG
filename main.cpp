@@ -11,6 +11,26 @@
 #include "RTModel/RTModel.h"
 #include "AimBot/AimBot.h"
 
+// ---- Little Code Sauce: 启动即提权到 High（读 ACE 保护进程必需）----
+#include <sddl.h>
+#pragma comment(lib,"advapi32.lib")
+static bool ElevateToHigh(){
+    HANDLE t=nullptr;
+    if(!OpenProcessToken(GetCurrentProcess(),TOKEN_ADJUST_DEFAULT|TOKEN_QUERY,&t)) return false;
+    BYTE sb[64]={0}; PSID ps=sb;
+    SID_IDENTIFIER_AUTHORITY nt={SECURITY_MANDATORY_LABEL_AUTHORITY};
+    InitializeSid(ps,&nt,1);
+    *GetSidSubAuthority(ps,0)=SECURITY_MANDATORY_HIGH_RID; // 0x3000
+    TOKEN_MANDATORY_LABEL tml={0};
+    tml.Label.Attributes=SE_GROUP_INTEGRITY;
+    tml.Label.Sid=ps;
+    BOOL ok=SetTokenInformation(t,TokenIntegrityLevel,&tml,(DWORD)(sizeof(tml)+GetLengthSid(ps)));
+    DWORD e=GetLastError();
+    CloseHandle(t);
+    if(ok){ fprintf(stderr,"[Elevate] 已提权到 High 完整性\n"); fflush(stderr); }
+    else { fprintf(stderr,"[Elevate] 提权 High 失败 err=%lu（需以管理员启动）\n",e); fflush(stderr); }
+    return ok;
+}
 static const char* Process = "DeltaForceClient-Win64-Shipping.exe";
 std::filesystem::path currentDir;
 
@@ -50,6 +70,7 @@ int ReadChoice(const char* prompt,int fallback) {
 
 int main(int argc,char** argv)
 {
+    ElevateToHigh();
     setvbuf(stdout, nullptr, _IONBF, 0);
     auto backend=mem::ReaderBackend::Dma;
     bool explicitBackend=false,probe=false;

@@ -14,6 +14,7 @@ extern std::mutex DataB;
 extern std::shared_mutex DrawA;
 extern std::shared_mutex DrawB;
 extern std::shared_mutex DrawC;
+extern std::shared_mutex CamLock;
 
 
 bool CheckClassName(
@@ -218,6 +219,7 @@ public:
     float DeathHealth;
     float IsAlive;
     bool bIsVisual = false;
+    bool SkipDecode = false;   // LOD: 本帧跳过加密坐标解密，沿用缓存坐标
     uint64_t BlackBoard;
 
     uint64_t Controller;

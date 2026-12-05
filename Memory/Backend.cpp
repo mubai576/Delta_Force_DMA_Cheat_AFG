@@ -1,4 +1,4 @@
-ï»¿#include "Mem.h"
+#include "Mem.h"
 #include "IntelLocalClient.h"
 #include "SjzCoordClient.h"
 #include "LocalScatter.hpp"
@@ -17,8 +17,8 @@ std::mutex scatterMutex;
 std::unordered_set<local_scatter::Batch*> batches;
 std::mutex bindMutex;
 
-// æœ¬åœ°é©±åŠ¨ç±»åç«¯çš„ç»Ÿä¸€è½¬å‘ï¼šIntelLocal ä¸ SjzCoord çš„ ABI å„å¼‚ï¼Œ
-// ä½†ç­¾åå¯¹é½åå¯ç”¨åŒä¸€ç»„è¡Œæ–‡ã€‚
+// ±¾µØÇı¶¯Ààºó¶ËµÄÍ³Ò»×ª·¢£ºIntelLocal Óë SjzCoord µÄ ABI ¸÷Òì£¬
+// µ«Ç©Ãû¶ÔÆëºó¿ÉÓÃÍ¬Ò»×éĞĞÎÄ¡£
 bool DriverOpen() {
     return mem::UseSjzCoord() ? coordClient.Open() : localClient.Open();
 }
@@ -39,6 +39,12 @@ std::uint32_t DriverProcessId() {
 }
 bool DriverBind(std::uint32_t pid) {
     return mem::UseSjzCoord() ? coordClient.BindProcess(pid) : localClient.BindProcess(pid);
+}
+// Resolve module base directly via the driver (vt_hook GET_MODULE_BASE).
+// Returns 0 for the SJZ backend or on failure (caller falls back to walk).
+std::uint64_t DriverModuleBase(const wchar_t* name) {
+    if (mem::UseSjzCoord()) return 0;
+    return localClient.ModuleBase(name);
 }
 DWORD DriverError() {
     return mem::UseSjzCoord() ? coordClient.LastError() : localClient.LastError();
@@ -63,9 +69,9 @@ void DriverReadBatch(std::vector<intel_local::ReadRequest>& reads) {
 }
 
 // --- PEB-based module base fallback ---
-// ACE ä¼šåœ¨å—ä¿æŠ¤è¿›ç¨‹ä¸Šæ‹’ç» CreateToolhelp32Snapshot(TH32CS_SNAPMODULE)(err=5)ã€‚
-// é€€è·¯ï¼šNtQueryInformationProcess å– PEBï¼Œå†ç”¨æœ¬åœ°é©±åŠ¨ç›´æ¥è¯»å– PEB->Ldr æ¨¡å—é“¾è¡¨
-// è§£æå‡ºæ¨¡å—åŸºå€ï¼›ä¸»æ¨¡å—ä¹Ÿå¯ç›´æ¥å– PEB+0x10(ImageBaseAddress)ã€‚
+// ACE »áÔÚÊÜ±£»¤½ø³ÌÉÏ¾Ü¾ø CreateToolhelp32Snapshot(TH32CS_SNAPMODULE)(err=5)¡£
+// ÍËÂ·£ºNtQueryInformationProcess È¡ PEB£¬ÔÙÓÃ±¾µØÇı¶¯Ö±½Ó¶ÁÈ¡ PEB->Ldr Ä£¿éÁ´±í
+// ½âÎö³öÄ£¿é»ùÖ·£»Ö÷Ä£¿éÒ²¿ÉÖ±½ÓÈ¡ PEB+0x10(ImageBaseAddress)¡£
 struct PBI_LOCAL { void* Reserved1; void* PebBaseAddress; void* Reserved2[2];
                    unsigned long long UniqueProcessId; void* Reserved3; };
 typedef long (__stdcall *pNtQueryInformationProcess_t)(void*, unsigned long, void*,
@@ -81,8 +87,8 @@ bool DevReadPtr(std::uint64_t addr, std::uint64_t& out) {
 std::uint64_t PEBModuleBaseByWalk(int pid, const std::wstring& wideName) {
     auto ntqip = ResolveNtQIP();
     if (!ntqip) return 0;
-    // ä¿æŠ¤è¿›ç¨‹çš„ PROCESS_QUERY_INFORMATION éœ€ SeDebugPrivilegeï¼›
-    // æ™®é€š/ç»§æ‰¿ä»¤ç‰Œé‡Œè¯¥æƒé™å¸¸ä¸ºç¦ç”¨ï¼Œå›é€€åˆ° LIMITEDï¼ˆåŒæ ·å¯å– ProcessBasicInformationï¼‰ã€‚
+    // ±£»¤½ø³ÌµÄ PROCESS_QUERY_INFORMATION Ğè SeDebugPrivilege£»
+    // ÆÕÍ¨/¼Ì³ĞÁîÅÆÀï¸ÃÈ¨ÏŞ³£Îª½ûÓÃ£¬»ØÍËµ½ LIMITED£¨Í¬Ñù¿ÉÈ¡ ProcessBasicInformation£©¡£
     HANDLE hp = OpenProcess(PROCESS_QUERY_INFORMATION, FALSE, static_cast<DWORD>(pid));
     if (!hp) hp = OpenProcess(PROCESS_QUERY_LIMITED_INFORMATION, FALSE, static_cast<DWORD>(pid));
     if (!hp) return 0;
@@ -112,7 +118,7 @@ std::uint64_t PEBModuleBaseByWalk(int pid, const std::wstring& wideName) {
                         _wcsicmp(nameBuf, wideName.c_str()) == 0)
                         return dllBase;
                 }
-                if (!DevReadPtr(cur, cur)) break; // Flink åœ¨ +0x00
+                if (!DevReadPtr(cur, cur)) break; // Flink ÔÚ +0x00
             }
         }
     }
@@ -122,8 +128,8 @@ std::uint64_t PEBModuleBaseByWalk(int pid, const std::wstring& wideName) {
     }
     return 0;
 }
-// ACE ä¼šè®© CreateToolhelp32Snapshot(SNAPPROCESS) æšä¸¾ä¸ºç©º -> ç”¨ K32EnumProcesses
-// + QueryFullProcessImageNameW æŒ‰é•œåƒååæŸ¥ PIDã€‚
+// ACE »áÈÃ CreateToolhelp32Snapshot(SNAPPROCESS) Ã¶¾ÙÎª¿Õ -> ÓÃ K32EnumProcesses
+// + QueryFullProcessImageNameW °´¾µÏñÃû·´²é PID¡£
 int ResolvePidByImage(const std::wstring& wideName) {
     typedef BOOL (WINAPI *PFN_Enum)(DWORD*, DWORD, DWORD*);
     static PFN_Enum fn = reinterpret_cast<PFN_Enum>(
@@ -155,8 +161,8 @@ int ResolvePidByImage(const std::wstring& wideName) {
     }
     return 0;
 }
-// å…œåº•ï¼šè‹¥ NtQuerySystemInformation è¢«å£³/ä¿æŠ¤ hook å¯¼è‡´è¿›ç¨‹æšä¸¾ä¸å…¨ï¼Œ
-// ç”¨ EnumWindows + GetWindowThreadProcessId ä»æ¸¸æˆçª—å£åæŸ¥ PIDã€‚
+// ¶µµ×£ºÈô NtQuerySystemInformation ±»¿Ç/±£»¤ hook µ¼ÖÂ½ø³ÌÃ¶¾Ù²»È«£¬
+// ÓÃ EnumWindows + GetWindowThreadProcessId ´ÓÓÎÏ·´°¿Ú·´²é PID¡£
 struct WinCtx { const std::wstring* name; int pid; };
 BOOL CALLBACK EnumWinCb(HWND hwnd, LPARAM lp) {
     auto* ctx = reinterpret_cast<WinCtx*>(lp);
@@ -220,7 +226,7 @@ int LocalProcessId(const char* name) {
         } while (Process32NextW(snapshot,&entry));
         CloseHandle(snapshot);
     }
-    // ACE ä¸‹ Toolhelp è¿›ç¨‹æšä¸¾å¯èƒ½ä¸ºç©ºï¼Œå›é€€åˆ° K32EnumProcesses + é•œåƒååŒ¹é…ã€‚
+    // ACE ÏÂ Toolhelp ½ø³ÌÃ¶¾Ù¿ÉÄÜÎª¿Õ£¬»ØÍËµ½ K32EnumProcesses + ¾µÏñÃûÆ¥Åä¡£
     int res = found ? found : ResolvePidByImage(wideName);
     if (!res) res = ResolvePidByWindow(wideName);
     return res;
@@ -232,6 +238,13 @@ std::uint64_t LocalModule(int pid,const char* name) {
     if (!DriverBind(static_cast<std::uint32_t>(pid))) { return 0; }
     const auto identity=DriverIdentity();
     std::uint64_t base=0;
+    // Prefer the driver's own GET_MODULE_BASE (vt_hook) -- reliable under ACE
+    // where Toolhelp is denied and the PEB walk can be flaky.
+    base = DriverModuleBase(wideName.c_str());
+    if (base != 0) {
+        return DriverBound() && DriverProcessId()==static_cast<std::uint32_t>(pid) &&
+            identity==DriverIdentity() ? base : 0;
+    }
     HANDLE snapshot=INVALID_HANDLE_VALUE;
     for (int attempt=0;attempt<4;++attempt) {
         snapshot=CreateToolhelp32Snapshot(TH32CS_SNAPMODULE|TH32CS_SNAPMODULE32,pid);
@@ -246,7 +259,7 @@ std::uint64_t LocalModule(int pid,const char* name) {
         } while (Module32NextW(snapshot,&module));
         CloseHandle(snapshot);
     }
-    // ACE ä¸‹ Toolhelp ä¼šè¢«æ‹’ï¼Œå›é€€åˆ°é©±åŠ¨è¯» PEB æ¨¡å—é“¾è¡¨ã€‚
+    // ACE ÏÂ Toolhelp »á±»¾Ü£¬»ØÍËµ½Çı¶¯¶Á PEB Ä£¿éÁ´±í¡£
     if (base==0) base=PEBModuleBaseByWalk(pid,wideName);
     return DriverBound() && DriverProcessId()==static_cast<std::uint32_t>(pid) &&
         identity==DriverIdentity() ? base : 0;

@@ -1,86 +1,92 @@
 #pragma once
 #include <stdint.h>
 
-// Shared x64 user/kernel ABI. No VMX controls, physical reads or write commands.
-#define INTEL_LOCAL_PROTOCOL_VERSION 1u
-#define INTEL_LOCAL_DEVICE_TYPE 0x8337u
-#define INTEL_LOCAL_READ_ACCESS 1u
-#define INTEL_LOCAL_CTL(function) ((INTEL_LOCAL_DEVICE_TYPE << 16) | (INTEL_LOCAL_READ_ACCESS << 14) | ((function) << 2))
-#define INTEL_LOCAL_IOCTL_QUERY INTEL_LOCAL_CTL(0x800u)
-#define INTEL_LOCAL_IOCTL_BIND INTEL_LOCAL_CTL(0x801u)
-#define INTEL_LOCAL_IOCTL_READ_BATCH INTEL_LOCAL_CTL(0x802u)
-#define INTEL_LOCAL_IOCTL_QUERY_BACKEND INTEL_LOCAL_CTL(0x803u)
-#define INTEL_LOCAL_MAX_REQUESTS 256u
-#define INTEL_LOCAL_MAX_TRANSFER (1024u * 1024u)
-#define INTEL_LOCAL_CAP_READ_BATCH 1u
-#define INTEL_LOCAL_CAP_BACKEND_STATUS 2u
-#define INTEL_LOCAL_BACKEND_IDLE 0u
-#define INTEL_LOCAL_BACKEND_STARTING 1u
-#define INTEL_LOCAL_BACKEND_ACTIVE 2u
-#define INTEL_LOCAL_BACKEND_FAILED 3u
-#define INTEL_LOCAL_BACKEND_INTEL_VMX 2u
-#define INTEL_LOCAL_DEVICE_PATH L"\\\\.\\IntelLocalReader"
-#define INTEL_LOCAL_NT_DEVICE_NAME L"\\Device\\IntelLocalReader"
-#define INTEL_LOCAL_DOS_DEVICE_NAME L"\\DosDevices\\IntelLocalReader"
+// ============================================================================
+//  vt_hook (KtCtlBroker) local read backend protocol
+// ---------------------------------------------------------------------------
+//  This header previously described the IntelLocalReader batch-read protocol.
+//  It now targets the loaded vt_hook driver (intelAndAmdGeneral.sys, device
+//  \\.\KtCtlBroker).
+//
+//  vt_hook read model (differs from old IntelLocalReader):
+//    - one IOCTL reads one address range at a time (not batched); READ=0xDDE6CA85
+//    - each request carries processId (PID); no BIND-handle step
+//    - single length <= 4095 and must not cross a 4KB page (driver hard limit);
+//      the client splits larger reads into page-aligned chunks
+//    - device IOCTL = 0x22E000
+// ============================================================================
+
+#define VT_HOOK_PROTOCOL_VERSION 1u
+
+#define VT_HOOK_DEVICE_PATH          L"\\\\.\\KtCtlBroker"
+#define VT_HOOK_NT_DEVICE_NAME       L"\\Device\\KtCtlBroker"
+#define VT_HOOK_DOS_DEVICE_NAME      L"\\DosDevices\\KtCtlBroker"
+
+#define VT_HOOK_IOCTL_REQUEST        0x22E000u
+
+#define VT_HOOK_OP_READ              0xDDE6CA85u
+#define VT_HOOK_OP_READ_BATCH        0x52444201u   /* batch: attach once, N reads in one IOCTL */
+#define VT_HOOK_OP_WRITE_VISIBLE     0x564D4D30u
+#define VT_HOOK_OP_GET_MODULE_BASE   0xFCFEFAC1u
+#define VT_HOOK_OP_TEST_STATUS       0x33CFFFFDu
+#define VT_HOOK_OP_QUERY_CAPABILITIES 0x414D4403u
+#define VT_HOOK_OP_QUERY_PLATFORM    0x564D4D04u
+#define VT_HOOK_STATUS_MARKER        0x1C2E3A4D5F6C7A8EULL
+#define VT_HOOK_PLATFORM_INTEL       1u
+#define VT_HOOK_PLATFORM_AMD         2u
+
+#define VT_HOOK_MAX_DATA             4096u
+#define VT_HOOK_MAX_MODULE_CHARS     128u
+#define VT_HOOK_PAGE_SIZE            4096u
+#define VT_HOOK_MAX_SINGLE_READ      4095u
+#define VT_HOOK_MAX_TRANSFER         (1024u * 1024u)
+
+#define VT_HOOK_STATUS_SUCCESS       0x00000000u
+#define VT_HOOK_STATUS_NOT_SUPPORTED 0xC00000BBu
 
 #pragma pack(push, 8)
-typedef struct INTEL_LOCAL_QUERY_REPLY {
-    uint32_t Version;
-    uint32_t StructBytes;
-    uint32_t Capabilities;
-    uint32_t MaxRequests;
-    uint32_t MaxTransfer;
-    uint32_t Reserved;
-} INTEL_LOCAL_QUERY_REPLY;
+/* One batch-read descriptor. Layout MUST match driver VMM_BATCH_READ_ENTRY. */
+typedef struct VT_HOOK_BATCH_ENTRY {
+    uint64_t address;
+    uint32_t length;
+    uint32_t outOffset;   /* offset within VT_HOOK_DEVICE_REQUEST.data */
+    uint32_t ok;          /* driver writes: 1 copied, 0 failed */
+    uint32_t reserved;
+} VT_HOOK_BATCH_ENTRY;
+#pragma pack(pop)
+#define VT_HOOK_BATCH_MAX_ENTRIES    256u
+#define VT_HOOK_BATCH_HDR            8u   /* data[]: u32 count; u32 okCount; then entries */
 
-// Optional, read-only extension advertised by CAP_BACKEND_STATUS. QUERY remains
-// available during startup. BIND/READ_BATCH require the ACTIVE state. Status is
-// STATUS_DEVICE_NOT_READY (idle), STATUS_PENDING (starting), zero (active), or
-// a failing NTSTATUS (failed). CpuCount is zero until ACTIVE.
-typedef struct INTEL_LOCAL_BACKEND_REPLY {
-    uint32_t Version;
-    uint32_t StructBytes;
-    uint32_t State;
-    int32_t Status;
-    uint32_t Backend;
-    uint32_t CpuCount;
-} INTEL_LOCAL_BACKEND_REPLY;
-
-typedef struct INTEL_LOCAL_BIND_REQUEST {
-    uint32_t Version;
-    uint32_t Reserved;
-    // A caller-owned process handle with PROCESS_VM_READ. The driver validates
-    // it with ObReferenceObjectByHandle(..., UserMode, ...); it never accepts PID
-    // alone as permission to read another process.
-    uint64_t ProcessHandle;
-} INTEL_LOCAL_BIND_REQUEST;
-
-typedef struct INTEL_LOCAL_BATCH_HEADER {
-    uint32_t Version;
-    uint32_t Count;
-} INTEL_LOCAL_BATCH_HEADER;
-
-typedef struct INTEL_LOCAL_READ_REQUEST {
-    uint64_t Address;
-    uint32_t Size;
-    uint32_t Reserved;
-} INTEL_LOCAL_READ_REQUEST;
-
-typedef struct INTEL_LOCAL_READ_RESULT {
-    int32_t Status;       // NTSTATUS, zero on complete success.
-    uint32_t BytesRead;
-} INTEL_LOCAL_READ_RESULT;
-// Input: header + Count requests. Output: header + Count results + packed data,
-// reserving Size bytes for EVERY request, even when its read fails. Total output
-// (including headers/results) must fit MaxTransfer. BytesRead is authoritative;
-// callers expose an item only for Status == 0 && BytesRead == requested Size.
+#pragma pack(push, 8)
+/* Wire format identical to the driver's VMM_DEVICE_REQUEST (0x1130 bytes).
+   moduleName stored as raw 16-bit units to avoid wchar_t/encoding concerns. */
+typedef struct VT_HOOK_DEVICE_REQUEST {
+    uint32_t version;          /* 0 */
+    uint32_t operation;        /* 4 */
+    uint64_t processId;        /* 8 */
+    uint64_t address;          /* 16 */
+    uint32_t length;           /* 24 */
+    uint32_t reserved;         /* 28 */
+    uint64_t result;           /* 32 */
+    uint32_t operationStatus;  /* 40 */
+    uint32_t bytesTransferred; /* 44 */
+    uint16_t moduleName[VT_HOOK_MAX_MODULE_CHARS];  /* 48, 256 bytes */
+    uint8_t  data[VT_HOOK_MAX_DATA];                /* 304, 4096 bytes */
+} VT_HOOK_DEVICE_REQUEST;
 #pragma pack(pop)
 
+#define VT_HOOK_REQUEST_SIZE  0x1130u
+
 #ifdef __cplusplus
-static_assert(sizeof(INTEL_LOCAL_QUERY_REPLY)==24,"IntelLocal query ABI");
-static_assert(sizeof(INTEL_LOCAL_BACKEND_REPLY)==24,"IntelLocal backend ABI");
-static_assert(sizeof(INTEL_LOCAL_BIND_REQUEST)==16,"IntelLocal bind ABI");
-static_assert(sizeof(INTEL_LOCAL_BATCH_HEADER)==8,"IntelLocal batch ABI");
-static_assert(sizeof(INTEL_LOCAL_READ_REQUEST)==16,"IntelLocal request ABI");
-static_assert(sizeof(INTEL_LOCAL_READ_RESULT)==8,"IntelLocal result ABI");
+static_assert(sizeof(VT_HOOK_DEVICE_REQUEST) == VT_HOOK_REQUEST_SIZE, "vt_hook request ABI = 0x1130");
+static_assert(offsetof(VT_HOOK_DEVICE_REQUEST, processId) == 8, "pid offset");
+static_assert(offsetof(VT_HOOK_DEVICE_REQUEST, result) == 32, "result offset");
+static_assert(offsetof(VT_HOOK_DEVICE_REQUEST, moduleName) == 48, "moduleName offset");
+static_assert(offsetof(VT_HOOK_DEVICE_REQUEST, data) == 304, "data offset");
 #endif
+
+/* Compatibility aliases for code that still references INTEL_LOCAL_* names. */
+#define INTEL_LOCAL_PROTOCOL_VERSION     VT_HOOK_PROTOCOL_VERSION
+#define INTEL_LOCAL_DEVICE_PATH          VT_HOOK_DEVICE_PATH
+#define INTEL_LOCAL_MAX_TRANSFER         VT_HOOK_MAX_TRANSFER
+#define INTEL_LOCAL_BACKEND_ACTIVE       2u
