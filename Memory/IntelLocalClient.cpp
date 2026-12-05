@@ -1,19 +1,33 @@
 #include "IntelLocalClient.h"
 #include "IntelLocalProtocol.h"
+#include <cstdio>
 
 #include <algorithm>
-#include <array>
+#include <atomic>
 #include <cstring>
 #include <limits>
 #include <mutex>
 #include <new>
 #include <utility>
 
+// ============================================================================
+//  AFG local read backend client -- targets the vt_hook driver (\\.\KtCtlBroker)
+// ----------------------------------------------------------------------------
+//  Keeps intel_local::Client public API unchanged (Open/BindProcess/Read/ReadBatch/...),
+//  implements it over vt_hook single-address READ IOCTLs:
+//    - Open(): handshake via TEST_STATUS / QUERY_PLATFORM;
+//    - BindProcess(pid): store PID and open a PROCESS_VM_READ handle for liveness check
+//      (vt_hook takes PID per request, no BIND command needed);
+//    - Read/ReadBatch: split each request into <=4095B page-aligned chunks, one READ each.
+// ============================================================================
+
 namespace intel_local {
+std::atomic<long long> g_localReadIoctls{0};
 namespace {
 
 constexpr std::uint64_t MinUserAddress = 0x10000ULL;
 constexpr std::uint64_t MaxUserAddress = 0x7FFFFFFFFFFFULL;
+constexpr std::uint32_t PageSize = VT_HOOK_PAGE_SIZE;
 
 bool ValidHandle(HANDLE handle) {
     return handle != nullptr && handle != INVALID_HANDLE_VALUE;
@@ -45,7 +59,7 @@ void ClearOutput(ReadRequest& request) {
 class Win32Transport final : public Transport {
 public:
     HANDLE OpenDevice(DWORD& error) override {
-        HANDLE handle = ::CreateFileW(INTEL_LOCAL_DEVICE_PATH, GENERIC_READ,
+        HANDLE handle = ::CreateFileW(VT_HOOK_DEVICE_PATH, GENERIC_READ | GENERIC_WRITE,
             FILE_SHARE_READ | FILE_SHARE_WRITE, nullptr, OPEN_EXISTING,
             FILE_ATTRIBUTE_NORMAL, nullptr);
         error = ValidHandle(handle) ? ERROR_SUCCESS : ::GetLastError();
@@ -53,6 +67,7 @@ public:
     }
 
     HANDLE OpenProcessForRead(std::uint32_t pid, DWORD& error) override {
+        // PROCESS_VM_READ for liveness/creation-time check; vt_hook enforces access by PID.
         HANDLE handle = ::OpenProcess(
             PROCESS_VM_READ | PROCESS_QUERY_LIMITED_INFORMATION, FALSE, pid);
         error = ValidHandle(handle) ? ERROR_SUCCESS : ::GetLastError();
@@ -93,17 +108,52 @@ public:
     }
 };
 
+// Issue one vt_hook IOCTL. request is both input and output (METHOD_BUFFERED).
+bool IssueVtHook(HANDLE device, std::uint32_t op, std::uint64_t pid, std::uint64_t address,
+    std::uint32_t length, VT_HOOK_DEVICE_REQUEST& req, DWORD& error) {
+    if (op == VT_HOOK_OP_READ) g_localReadIoctls.fetch_add(1, std::memory_order_relaxed);
+    if (op == VT_HOOK_OP_READ_BATCH) g_localReadIoctls.fetch_add(1, std::memory_order_relaxed);
+    if (op == VT_HOOK_OP_READ_BATCH) {
+        // Caller already filled data[] with the batch descriptor; only touch the
+        // header fields so the payload survives.
+        req.version = VT_HOOK_PROTOCOL_VERSION;
+        req.operation = op;
+        req.processId = pid;
+        req.address = address;
+        req.length = 0;
+        req.reserved = 0;
+        req.result = 0;
+        req.operationStatus = 0;
+        req.bytesTransferred = 0;
+    } else {
+        std::memset(&req, 0, sizeof(req));
+        req.version = VT_HOOK_PROTOCOL_VERSION;
+        req.operation = op;
+        req.processId = pid;
+        req.address = address;
+        req.length = length;
+    }
+    DWORD returned = 0;
+    error = ERROR_SUCCESS;
+    const BOOL ok = ::DeviceIoControl(device, VT_HOOK_IOCTL_REQUEST,
+        &req, static_cast<DWORD>(sizeof(req)),
+        &req, static_cast<DWORD>(sizeof(req)),
+        &returned, nullptr);
+    if (!ok) { error = ::GetLastError(); return false; }
+    if (returned != sizeof(req)) { error = ERROR_INVALID_DATA; return false; }
+    if (req.operationStatus != VT_HOOK_STATUS_SUCCESS) {
+        // Non-zero NTSTATUS (real value shown for diagnosis)
+        error = ERROR_GEN_FAILURE;
+        return false;
+    }
+    return true;
+}
+
 } // namespace
 
 struct Client::State {
     explicit State(std::shared_ptr<Transport> implementation)
         : transport(std::move(implementation)) {}
-
-    struct Chunk {
-        std::size_t index;
-        std::size_t offset;
-        std::uint32_t size;
-    };
 
     mutable std::mutex mutex;
     std::shared_ptr<Transport> transport;
@@ -114,11 +164,11 @@ struct Client::State {
     std::uint64_t generation = 1;
     std::uint32_t maxRequests = 0;
     std::uint32_t maxTransfer = 0;
+    std::uint32_t platform = 0;
+    int batchState = 0;   // 0 unknown, 1 supported, 2 unsupported (fall back to single READ)
     DWORD error = ERROR_SUCCESS;
 
     void AdvanceGeneration() {
-        // Wrapping would require more lifecycle changes than can occur during a
-        // process lifetime; reserve zero as an invalid external cache token.
         if (++generation == 0) {
             ++generation;
         }
@@ -142,6 +192,7 @@ struct Client::State {
         device = INVALID_HANDLE_VALUE;
         maxRequests = 0;
         maxTransfer = 0;
+        platform = 0;
         ClearProcess(reason);
     }
 
@@ -169,6 +220,85 @@ struct Client::State {
         }
     }
 
+    // ---- batch read: one IOCTL for all chunks. Returns true if the batch path
+    //      fully handled the request set (items filled accordingly). Returns false
+    //      only when the driver lacks the opcode (so caller falls back to single
+    //      reads). A device/session failure also returns false to let the single
+    //      path surface the real error via the normal reconnect logic. ----
+    bool TryReadBatch(ReadRequest* requests, std::size_t count, DWORD& operationError) {
+        // Plan every chunk: (dest request idx, dest offset, address, bytes).
+        struct Chunk { std::size_t ri; std::size_t off; std::uint64_t addr; std::uint32_t bytes; };
+        std::vector<Chunk> chunks;
+        for (std::size_t index = 0; index < count; ++index) {
+            auto& request = requests[index];
+            if (!ValidOutput(request) || !ValidRange(request.address, request.size)) continue;
+            std::size_t offset = 0;
+            while (offset < request.size) {
+                const std::uint64_t curAddr = request.address + offset;
+                const std::size_t pageRemain = PageSize - static_cast<std::size_t>(curAddr & (PageSize - 1));
+                std::size_t bytes = (std::min)(request.size - offset, pageRemain);
+                bytes = (std::min)(bytes, static_cast<std::size_t>(VT_HOOK_MAX_SINGLE_READ));
+                chunks.push_back(Chunk{ index, offset, curAddr, static_cast<std::uint32_t>(bytes) });
+                offset += bytes;
+                if (chunks.size() > VT_HOOK_BATCH_MAX_ENTRIES) { return false; } // too many -> single path
+            }
+        }
+        if (chunks.empty()) { return false; }
+        // Layout in data[]: [u32 count][u32 okCount][entries...][output...]
+        const std::size_t entriesBytes = chunks.size() * sizeof(VT_HOOK_BATCH_ENTRY);
+        std::size_t outCursor = VT_HOOK_BATCH_HDR + entriesBytes;
+        VT_HOOK_DEVICE_REQUEST req{};
+        auto* entries = reinterpret_cast<VT_HOOK_BATCH_ENTRY*>(req.data + VT_HOOK_BATCH_HDR);
+        std::vector<std::size_t> entryOutOff(chunks.size());
+        for (std::size_t k = 0; k < chunks.size(); ++k) {
+            if (outCursor + chunks[k].bytes > VT_HOOK_MAX_DATA) { return false; } // no room -> single path
+            entryOutOff[k] = outCursor;
+            entries[k].address = chunks[k].addr;
+            entries[k].length = chunks[k].bytes;
+            entries[k].outOffset = static_cast<std::uint32_t>(outCursor);
+            entries[k].ok = 0;
+            entries[k].reserved = 0;
+            outCursor += chunks[k].bytes;
+        }
+        *reinterpret_cast<std::uint32_t*>(req.data + 0) = static_cast<std::uint32_t>(chunks.size());
+        *reinterpret_cast<std::uint32_t*>(req.data + 4) = 0;
+
+        DWORD ioctlError = ERROR_SUCCESS;
+        if (!IssueVtHook(device, VT_HOOK_OP_READ_BATCH, pid, 0, 0, req, ioctlError)) {
+            // Not supported by this driver build -> remember and fall back.
+            batchState = 2;
+            return false;
+        }
+        batchState = 1;
+        const std::uint32_t okCount = *reinterpret_cast<std::uint32_t*>(req.data + 4);
+        (void)okCount;
+        // Scatter results into the per-request buffers.
+        for (std::size_t r = 0; r < count; ++r) {
+            auto& request = requests[r];
+            if (!ValidOutput(request) || !ValidRange(request.address, request.size)) continue;
+            bool allOk = true; std::size_t covered = 0;
+            for (std::size_t k = 0; k < chunks.size(); ++k) {
+                if (chunks[k].ri != r) continue;
+                if (entries[k].ok && entries[k].length == chunks[k].bytes) {
+                    std::memcpy(static_cast<unsigned char*>(request.buffer) + chunks[k].off,
+                        req.data + entryOutOff[k], chunks[k].bytes);
+                    covered += chunks[k].bytes;
+                } else {
+                    allOk = false;
+                }
+            }
+            if (allOk && covered == request.size) {
+                request.bytesRead = request.size;
+                request.ok = true;
+            } else {
+                ClearOutput(request);
+                if (operationError == ERROR_SUCCESS) operationError = ERROR_PARTIAL_COPY;
+            }
+        }
+        return true;
+    }
+
+    // Issue single-address READ per request, chunk by chunk.
     void ReadRequests(ReadRequest* requests, std::size_t count) {
         DWORD operationError = ERROR_SUCCESS;
         bool anyValid = false;
@@ -176,7 +306,6 @@ struct Client::State {
             auto& request = requests[index];
             ClearOutput(request);
             if (ValidOutput(request) && ValidRange(request.address, request.size)) {
-                request.ok = true; // Internal eligibility until complete below.
                 anyValid = true;
             } else {
                 operationError = ERROR_INVALID_PARAMETER;
@@ -191,129 +320,66 @@ struct Client::State {
             return;
         }
 
-        // All allocation is bounded by the validated device limits, independent
-        // of caller item count or item size. The public mutex spans all chunks.
-        std::vector<unsigned char> output;
-        std::array<unsigned char, sizeof(INTEL_LOCAL_BATCH_HEADER) +
-            INTEL_LOCAL_MAX_REQUESTS * sizeof(INTEL_LOCAL_READ_REQUEST)> input{};
-        std::array<Chunk, INTEL_LOCAL_MAX_REQUESTS> chunks{};
-        std::array<INTEL_LOCAL_READ_RESULT, INTEL_LOCAL_MAX_REQUESTS> results{};
-        std::size_t nextIndex = 0;
-        std::size_t nextOffset = 0;
+        // ---- Fast path: pack every page-split chunk into ONE batch IOCTL ----
+        // The single-address path pays a full IOCTL round-trip (attach + MDL)
+        // per chunk, which is the read-FPS ceiling. The batch opcode attaches
+        // once and copies N chunks in one trip. Falls back per below if the
+        // loaded driver predates the batch opcode (STATUS_NOT_SUPPORTED).
+        if (batchState != 2 && TryReadBatch(requests, count, operationError)) {
+            error = operationError;
+            return;
+        }
 
-        while (nextIndex < count) {
-            std::size_t chunkCount = 0;
-            std::size_t packedBytes = 0;
-            while (nextIndex < count && chunkCount < maxRequests) {
-                auto& request = requests[nextIndex];
-                if (!request.ok) {
-                    ++nextIndex;
-                    nextOffset = 0;
-                    continue;
-                }
-                const std::size_t overhead = sizeof(INTEL_LOCAL_BATCH_HEADER) +
-                    (chunkCount + 1) * sizeof(INTEL_LOCAL_READ_RESULT);
-                if (overhead + packedBytes >= maxTransfer) {
-                    break;
-                }
-                const std::size_t available = maxTransfer - overhead - packedBytes;
-                const std::size_t bytes = (std::min)(request.size - nextOffset, available);
-                const auto size = static_cast<std::uint32_t>(bytes);
-                chunks[chunkCount] = { nextIndex, nextOffset, size };
-                const INTEL_LOCAL_READ_REQUEST wireRequest{
-                    request.address + nextOffset, size, 0 };
-                std::memcpy(input.data() + sizeof(INTEL_LOCAL_BATCH_HEADER) +
-                    chunkCount * sizeof(wireRequest), &wireRequest, sizeof(wireRequest));
-                ++chunkCount;
-                packedBytes += bytes;
-                nextOffset += bytes;
-                if (nextOffset == request.size) {
-                    ++nextIndex;
-                    nextOffset = 0;
-                }
-            }
-            if (chunkCount == 0) {
-                // The loop may have skipped only ineligible/failed requests.
+        for (std::size_t index = 0; index < count; ++index) {
+            auto& request = requests[index];
+            if (!ValidOutput(request) || !ValidRange(request.address, request.size)) {
                 continue;
             }
-            const INTEL_LOCAL_BATCH_HEADER header{
-                INTEL_LOCAL_PROTOCOL_VERSION, static_cast<std::uint32_t>(chunkCount) };
-            std::memcpy(input.data(), &header, sizeof(header));
-            const auto inputBytes = static_cast<DWORD>(sizeof(header) +
-                chunkCount * sizeof(INTEL_LOCAL_READ_REQUEST));
-            const auto outputBytes = static_cast<DWORD>(sizeof(header) +
-                chunkCount * sizeof(INTEL_LOCAL_READ_RESULT) + packedBytes);
-            try {
-                // Small hot-path reads allocate only their actual packet size.
-                output.resize(outputBytes);
-            } catch (const std::bad_alloc&) {
-                InvalidateRequests(requests, count);
-                error = ERROR_NOT_ENOUGH_MEMORY;
-                return;
-            }
-            std::fill(output.begin(), output.end(), 0);
-            DWORD returned = 0;
-            DWORD ioctlError = ERROR_SUCCESS;
-            if (!transport->Ioctl(device, INTEL_LOCAL_IOCTL_READ_BATCH,
-                input.data(), inputBytes, output.data(), outputBytes, returned, ioctlError)) {
-                Reset(FailureCode(ioctlError));
-                InvalidateRequests(requests, count);
-                return;
-            }
-            INTEL_LOCAL_BATCH_HEADER reply{};
-            if (returned != outputBytes) {
-                Reset(ERROR_INVALID_DATA);
-                InvalidateRequests(requests, count);
-                return;
-            }
-            std::memcpy(&reply, output.data(), sizeof(reply));
-            if (reply.Version != INTEL_LOCAL_PROTOCOL_VERSION || reply.Count != chunkCount) {
-                Reset(ERROR_INVALID_DATA);
-                InvalidateRequests(requests, count);
-                return;
-            }
-            // Check every result before publishing any of this packet's data.
-            for (std::size_t index = 0; index < chunkCount; ++index) {
-                std::memcpy(&results[index], output.data() + sizeof(reply) +
-                    index * sizeof(INTEL_LOCAL_READ_RESULT), sizeof(INTEL_LOCAL_READ_RESULT));
-                if (results[index].BytesRead > chunks[index].size) {
-                    Reset(ERROR_INVALID_DATA);
-                    InvalidateRequests(requests, count);
-                    return;
+            std::size_t offset = 0;
+            bool itemOk = true;
+            while (offset < request.size) {
+                const std::uint64_t curAddr = request.address + offset;
+                // one page at most, and <=4095 bytes
+                const std::size_t pageRemain =
+                    PageSize - static_cast<std::size_t>(curAddr & (PageSize - 1));
+                std::size_t bytes = (std::min)(request.size - offset, pageRemain);
+                bytes = (std::min)(bytes, static_cast<std::size_t>(VT_HOOK_MAX_SINGLE_READ));
+
+                VT_HOOK_DEVICE_REQUEST req{};
+                DWORD ioctlError = ERROR_SUCCESS;
+                if (!IssueVtHook(device, VT_HOOK_OP_READ, pid, curAddr,
+                        static_cast<std::uint32_t>(bytes), req, ioctlError)) {
+                    // A single target read failing (invalid/unmapped/guarded
+                    // address, ACE-protected page) is NOT a device session
+                    // failure. Do NOT reset the device here; only this request
+                    // fails. A genuinely dead device keeps failing on the next
+                    // IOCTL and is handled by the caller's reconnect path.
+                    itemOk = false;
+                    if (operationError == ERROR_SUCCESS) {
+                        operationError = FailureCode(ioctlError);
+                    }
+                    break;
                 }
+                if (req.bytesTransferred != bytes) {
+                    itemOk = false;
+                    break;
+                }
+                std::memcpy(static_cast<unsigned char*>(request.buffer) + offset,
+                    req.data, bytes);
+                offset += bytes;
             }
             if (!ValidateBound()) {
                 InvalidateRequests(requests, count);
                 return;
             }
-            std::size_t dataOffset = sizeof(reply) +
-                chunkCount * sizeof(INTEL_LOCAL_READ_RESULT);
-            for (std::size_t index = 0; index < chunkCount; ++index) {
-                const auto& chunk = chunks[index];
-                const auto& result = results[index];
-                auto& request = requests[chunk.index];
-                if (request.ok && result.Status == 0 && result.BytesRead == chunk.size) {
-                    std::memcpy(static_cast<unsigned char*>(request.buffer) + chunk.offset,
-                        output.data() + dataOffset, chunk.size);
-                    request.bytesRead += chunk.size;
-                } else {
-                    ClearOutput(request);
-                    if (operationError == ERROR_SUCCESS) {
-                        operationError = ERROR_PARTIAL_COPY;
-                    }
-                }
-                // A failed item still owns its full requested data reservation.
-                dataOffset += chunk.size;
-            }
-        }
-        if (!ValidateBound()) {
-            InvalidateRequests(requests, count);
-            return;
-        }
-        for (std::size_t index = 0; index < count; ++index) {
-            auto& request = requests[index];
-            if (!request.ok || request.bytesRead != request.size) {
+            if (itemOk && offset == request.size) {
+                request.bytesRead = request.size;
+                request.ok = true;
+            } else {
                 ClearOutput(request);
+                if (operationError == ERROR_SUCCESS) {
+                    operationError = ERROR_PARTIAL_COPY;
+                }
             }
         }
         error = operationError;
@@ -342,97 +408,26 @@ bool Client::Open() {
         state_->Reset(FailureCode(error));
         return false;
     }
-    INTEL_LOCAL_QUERY_REPLY reply{};
-    DWORD returned = 0;
-    if (!state_->transport->Ioctl(state_->device, INTEL_LOCAL_IOCTL_QUERY,
-        nullptr, 0, &reply, sizeof(reply), returned, error)) {
+
+    // Handshake: TEST_STATUS confirms driver online
+    VT_HOOK_DEVICE_REQUEST req{};
+    if (!IssueVtHook(state_->device, VT_HOOK_OP_TEST_STATUS, 0, 0, 0, req, error)) {
         state_->Reset(FailureCode(error));
         return false;
     }
-    constexpr std::uint32_t minimumTransfer = sizeof(INTEL_LOCAL_BATCH_HEADER) +
-        sizeof(INTEL_LOCAL_READ_RESULT) + 1;
-    constexpr std::uint32_t supportedCapabilities =
-        INTEL_LOCAL_CAP_READ_BATCH | INTEL_LOCAL_CAP_BACKEND_STATUS;
-    if (returned != sizeof(reply) || reply.Version != INTEL_LOCAL_PROTOCOL_VERSION ||
-        reply.StructBytes != sizeof(reply) || reply.Reserved != 0 ||
-        (reply.Capabilities & INTEL_LOCAL_CAP_READ_BATCH) == 0 ||
-        (reply.Capabilities & ~supportedCapabilities) != 0 || reply.MaxRequests == 0 ||
-        reply.MaxRequests > INTEL_LOCAL_MAX_REQUESTS || reply.MaxTransfer < minimumTransfer ||
-        reply.MaxTransfer > INTEL_LOCAL_MAX_TRANSFER) {
-        state_->Reset(ERROR_INVALID_DATA);
+    if (req.result != VT_HOOK_STATUS_MARKER) {
+        state_->Reset(ERROR_NOT_READY);
         return false;
     }
-
-    if ((reply.Capabilities & INTEL_LOCAL_CAP_BACKEND_STATUS) != 0) {
-        constexpr DWORD waitIntervalMs = 100;
-        constexpr DWORD maxWaits = 100;
-        DWORD waits = 0;
-        for (;;) {
-            INTEL_LOCAL_BACKEND_REPLY backend{};
-            DWORD backendReturned = 0;
-            DWORD backendError = ERROR_SUCCESS;
-            if (!state_->transport->Ioctl(state_->device,
-                INTEL_LOCAL_IOCTL_QUERY_BACKEND, nullptr, 0, &backend,
-                sizeof(backend), backendReturned, backendError)) {
-                state_->Reset(FailureCode(backendError));
-                return false;
-            }
-            if (backendReturned != sizeof(backend) ||
-                backend.Version != INTEL_LOCAL_PROTOCOL_VERSION ||
-                backend.StructBytes != sizeof(backend) ||
-                backend.Backend != INTEL_LOCAL_BACKEND_INTEL_VMX) {
-                state_->Reset(ERROR_INVALID_DATA);
-                return false;
-            }
-
-            switch (backend.State) {
-            case INTEL_LOCAL_BACKEND_IDLE:
-                if (backend.Status != static_cast<std::int32_t>(0xC00000A3u) ||
-                    backend.CpuCount != 0) {
-                    state_->Reset(ERROR_INVALID_DATA);
-                } else {
-                    state_->Reset(ERROR_NOT_READY);
-                }
-                return false;
-            case INTEL_LOCAL_BACKEND_STARTING:
-                if (backend.Status != static_cast<std::int32_t>(0x00000103u) ||
-                    backend.CpuCount != 0) {
-                    state_->Reset(ERROR_INVALID_DATA);
-                    return false;
-                }
-                if (waits == maxWaits) {
-                    state_->Reset(ERROR_TIMEOUT);
-                    return false;
-                }
-                state_->transport->WaitForBackend(waitIntervalMs);
-                ++waits;
-                break;
-            case INTEL_LOCAL_BACKEND_ACTIVE:
-                if (backend.Status != 0 || backend.CpuCount == 0 || backend.CpuCount > 64) {
-                    state_->Reset(ERROR_INVALID_DATA);
-                    return false;
-                }
-                state_->maxRequests = reply.MaxRequests;
-                state_->maxTransfer = reply.MaxTransfer;
-                state_->error = ERROR_SUCCESS;
-                state_->AdvanceGeneration();
-                return true;
-            case INTEL_LOCAL_BACKEND_FAILED:
-                if (backend.Status >= 0 || backend.CpuCount != 0) {
-                    state_->Reset(ERROR_INVALID_DATA);
-                } else {
-                    state_->Reset(ERROR_GEN_FAILURE);
-                }
-                return false;
-            default:
-                state_->Reset(ERROR_INVALID_DATA);
-                return false;
-            }
-        }
+    // Platform (recorded; Intel/AMD both accepted)
+    VT_HOOK_DEVICE_REQUEST preq{};
+    if (IssueVtHook(state_->device, VT_HOOK_OP_QUERY_PLATFORM, 0, 0, 0, preq, error)) {
+        state_->platform = static_cast<std::uint32_t>(preq.result);
     }
-
-    state_->maxRequests = reply.MaxRequests;
-    state_->maxTransfer = reply.MaxTransfer;
+    // vt_hook has no batch protocol: report maxRequests=1 (one request per IOCTL);
+    // maxTransfer is page-scale; the client splits large reads itself.
+    state_->maxRequests = 1;
+    state_->maxTransfer = VT_HOOK_MAX_DATA;
     state_->error = ERROR_SUCCESS;
     state_->AdvanceGeneration();
     return true;
@@ -471,20 +466,7 @@ bool Client::BindProcess(std::uint32_t pid) {
         state_->error = ERROR_PROCESS_ABORTED;
         return false;
     }
-    const INTEL_LOCAL_BIND_REQUEST request{ INTEL_LOCAL_PROTOCOL_VERSION, 0,
-        static_cast<std::uint64_t>(reinterpret_cast<std::uintptr_t>(process)) };
-    DWORD returned = 0;
-    if (!state_->transport->Ioctl(state_->device, INTEL_LOCAL_IOCTL_BIND,
-        &request, sizeof(request), nullptr, 0, returned, error)) {
-        state_->transport->Close(process);
-        state_->Reset(FailureCode(error));
-        return false;
-    }
-    if (returned != 0) {
-        state_->transport->Close(process);
-        state_->Reset(ERROR_INVALID_DATA);
-        return false;
-    }
+    // vt_hook needs no BIND IOCTL: PID accompanies each request. Keep handle for liveness.
     state_->process = process;
     state_->pid = pid;
     state_->creationTime = observed.creationTime;
@@ -534,6 +516,38 @@ bool Client::Read(std::uint64_t address, void* buffer, std::size_t size) {
 void Client::ReadBatch(std::vector<ReadRequest>& requests) {
     std::lock_guard<std::mutex> lock(state_->mutex);
     state_->ReadRequests(requests.data(), requests.size());
+}
+
+std::uint64_t Client::ModuleBase(const wchar_t* name) {
+    std::lock_guard<std::mutex> lock(state_->mutex);
+    if (!ValidHandle(state_->device) || state_->pid == 0) {
+        state_->error = ERROR_NOT_READY;
+        return 0;
+    }
+    VT_HOOK_DEVICE_REQUEST req{};
+    std::memset(&req, 0, sizeof(req));
+    req.version = VT_HOOK_PROTOCOL_VERSION;
+    req.operation = VT_HOOK_OP_GET_MODULE_BASE;
+    req.processId = state_->pid;
+    if (name) {
+        std::size_t i = 0;
+        while (name[i] && i + 1 < VT_HOOK_MAX_MODULE_CHARS) {
+            req.moduleName[i] = static_cast<std::uint16_t>(name[i]);
+            ++i;
+        }
+        req.moduleName[i] = 0;
+    }
+    DWORD returned = 0;
+    const BOOL ok = ::DeviceIoControl(state_->device, VT_HOOK_IOCTL_REQUEST,
+        &req, static_cast<DWORD>(sizeof(req)),
+        &req, static_cast<DWORD>(sizeof(req)), &returned, nullptr);
+    if (!ok || returned != sizeof(req) ||
+        req.operationStatus != VT_HOOK_STATUS_SUCCESS) {
+        state_->error = ok ? ERROR_NOT_FOUND : ::GetLastError();
+        return 0;
+    }
+    state_->error = ERROR_SUCCESS;
+    return req.result;
 }
 
 } // namespace intel_local

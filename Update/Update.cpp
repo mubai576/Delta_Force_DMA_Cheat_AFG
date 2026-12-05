@@ -14,6 +14,7 @@ std::mutex DataB;
 std::shared_mutex DrawA;
 std::shared_mutex DrawB;
 std::shared_mutex DrawC;
+std::shared_mutex CamLock;   // 保护 GData::ACamera / GData::AMatrix 的发布与读取(相机双缓冲)
 
 std::vector<GActor> AFPrt;
 std::vector < uint64_t> PackBoxlevel;
@@ -681,6 +682,13 @@ void Box::UpBoxData() {
 void Character::Scatter_Read(VMMDLL_SCATTER_HANDLE Handle)
 {
     DWORD bytesRead = 0;
+    if (SkipDecode) {
+        // LOD: 沿用 Read.cpp 预置的缓存坐标，跳过加密解码（省大量单地址 IOCTL）
+        PositionValid = std::isfinite(FActor.Translation.X) && std::isfinite(FActor.Translation.Y) && std::isfinite(FActor.Translation.Z) &&
+            (FActor.Translation.X != 0 || FActor.Translation.Y != 0 || FActor.Translation.Z != 0);
+        if (PositionValid) RelativeLocation = FActor.Translation;
+        return;
+    }
     mem::scatterRead(Handle, USkeletalMeshComponent + Off.FActor, sizeof(FTransform), (PBYTE)&FActor, &bytesRead);
     PositionValid = bytesRead == sizeof(FTransform);
     if (GameCoordinates::CurrentBuild()) {

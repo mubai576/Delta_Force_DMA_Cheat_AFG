@@ -1,12 +1,16 @@
 #pragma once
 
 #include <Windows.h>
+#include <atomic>
 #include <cstddef>
 #include <cstdint>
 #include <memory>
 #include <vector>
 
 namespace intel_local {
+
+// Diagnostic: cumulative vt_hook READ IOCTL count (for read-FPS breakdown).
+extern std::atomic<long long> g_localReadIoctls;
 
 struct ReadRequest {
     std::uint64_t address = 0;
@@ -65,6 +69,10 @@ public:
     // must keep them alive and nonoverlapping throughout the operation.
     bool Read(std::uint64_t address, void* buffer, std::size_t size);
     void ReadBatch(std::vector<ReadRequest>& requests);
+
+    // Resolve a module base via the driver's GET_MODULE_BASE command.
+    // Returns 0 on failure. name is a UTF-16 module name (e.g. L"game.exe").
+    std::uint64_t ModuleBase(const wchar_t* name);
 
 private:
     struct State;

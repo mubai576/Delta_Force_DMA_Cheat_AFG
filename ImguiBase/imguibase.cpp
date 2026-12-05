@@ -1,4 +1,6 @@
 ﻿#include "imguibase.h"
+#include <timeapi.h>
+#pragma comment(lib, "winmm.lib")
 #include "../Imgui/IMGUI/texture.h"
 #include "../Imgui/IMGUI/font.h"
 #include "../Menu/Menu.h"
@@ -249,6 +251,7 @@ void ImGUI_Init(int X, int Y)
     int _prevLayered = -1;   // 记录当前是否已加 WS_EX_LAYERED，仅在变化时改样式
 
     bool done = false;
+    ::timeBeginPeriod(1);   // 提升系统定时器精度到1ms，否则 sleep_for 按 15.6ms 粒度 → 帧率被卡在~64
     while (!done)
     {
         MSG msg;
@@ -328,8 +331,17 @@ void ImGUI_Init(int X, int Y)
         {
             static int _hz = 0;
             if (_hz <= 0) {
-                DEVMODEW _dm{}; _dm.dmSize = sizeof(_dm);
-                _hz = (::EnumDisplaySettingsW(nullptr, ENUM_CURRENT_SETTINGS, &_dm) && (int)_dm.dmDisplayFrequency > 1) ? (int)_dm.dmDisplayFrequency : 60;
+                DEVMODEW _dm{}; _dm.dmSize = sizeof(_dm); _hz = 0;
+                for (DWORD _di = 0; _di < 8 && _hz <= 1; ++_di) {
+                    DISPLAY_DEVICEW _dd{}; _dd.cb = sizeof(_dd);
+                    if (!::EnumDisplayDevicesW(nullptr, _di, &_dd, 0)) break;
+                    if ((_dd.StateFlags & (DISPLAY_DEVICE_ATTACHED_TO_DESKTOP | DISPLAY_DEVICE_PRIMARY_DEVICE)) == (DISPLAY_DEVICE_ATTACHED_TO_DESKTOP | DISPLAY_DEVICE_PRIMARY_DEVICE)) {
+                        DEVMODEW _dm2{}; _dm2.dmSize = sizeof(_dm2);
+                        if (::EnumDisplaySettingsW(_dd.DeviceName, ENUM_CURRENT_SETTINGS, &_dm2) && (int)_dm2.dmDisplayFrequency > 1) _hz = (int)_dm2.dmDisplayFrequency;
+                    }
+                }
+                if (_hz <= 1 && ::EnumDisplaySettingsW(nullptr, ENUM_CURRENT_SETTINGS, &_dm) && (int)_dm.dmDisplayFrequency > 1) _hz = (int)_dm.dmDisplayFrequency;
+                if (_hz <= 1) _hz = 60;
             }
             const auto _frameDur = std::chrono::duration<double>(1.0 / _hz);
             static auto _last = std::chrono::steady_clock::now();

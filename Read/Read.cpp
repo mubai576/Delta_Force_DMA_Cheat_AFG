@@ -8,6 +8,11 @@
 #include "Coordinates.h"
 #include "CoordinateReader.hpp"
 #include "../Memory/SjzCoordClient.h"
+#include <atomic>
+#include <unordered_map>
+#include <cmath>
+#include <array>
+namespace intel_local { extern std::atomic<long long> g_localReadIoctls; }
 
 namespace Map {
     uintptr_t MapObj;
@@ -175,6 +180,8 @@ void GetData() {
     std::vector<int> valuesAt0x24Array;
 
     while (true) {
+        // 世界枚举每轮都做：降频会让角色发现/消失滞后于转身，画面出现名单抖动(闪烁)。
+        // 读取吞吐已由坐标/骨骼 LOD + 快照控制，这块不再降频，保证列表每帧稳定。
         //auto start = std::chrono::high_resolution_clock::now();
         //开关.调试模式 = true;
         GameData Game;
@@ -263,17 +270,23 @@ void GetData() {
 
             mem::ReadTArry(ArrayAddr, count, actors.data());
 
-            for (int i = 0; i < count; i++)
-            {
-                mem::scatterPrep(Cache, actors[i] + Off.FName, sizeof(int));
+            // 只对"陌生"(未缓存FName)的 actor 分散读 FName；已知 actor 直接用缓存，省大量单读 IOCTL。
+            static std::unordered_map<std::uint64_t, int> s_fnameCache;
+            std::vector<int> needIdx; needIdx.reserve(count);
+            for (int i = 0; i < count; i++) {
+                auto it = actors[i] ? s_fnameCache.find(actors[i]) : s_fnameCache.end();
+                if (it != s_fnameCache.end()) valuesAt0x24Array[i] = it->second;
+                else needIdx.push_back(i);
             }
+            for (int idx : needIdx) mem::scatterPrep(Cache, actors[idx] + Off.FName, sizeof(int));
             mem::scatterExec(Cache);
-
-            for (int i = 0; i < count; i++)
-            {
-                mem::scatterRead(Cache, actors[i] + Off.FName, sizeof(int), (PBYTE)&valuesAt0x24Array[i], &bytesRead);
+            for (int idx : needIdx) {
+                mem::scatterRead(Cache, actors[idx] + Off.FName, sizeof(int), (PBYTE)&valuesAt0x24Array[idx], &bytesRead);
+                if (actors[idx]) s_fnameCache[actors[idx]] = valuesAt0x24Array[idx];
             }
             mem::scatterClear(Cache);
+            // 缓存做有界清理：太久没出现的丢掉
+            if (s_fnameCache.size() > 4096) s_fnameCache.clear();
         }
         else if (ArrayAddr == Game.NetDriverArray && mem::IsValidPointer(ArrayAddr) && count > 0) {
 
@@ -568,9 +581,12 @@ void GetData() {
         }
 
         //缓存数据给到交换区
-        DataA.lock();
-        GData::ACharacter = ACharacter;
-        DataA.unlock();
+        // 仅当本次枚举产出非空角色列表时才替换，避免偶发的空枚举帧把绘制清空 → 闪烁。
+        if (!ACharacter.empty()) {
+            DataA.lock();
+            GData::ACharacter = ACharacter;
+            DataA.unlock();
+        }
 
         DataB.lock();
         GData::ABox = ABox;//容器内物品丢给分散处理
@@ -603,7 +619,8 @@ void GetData() {
             lastResetTime = now; // 重置计时器
             //std::cout << "已重置 AFPt 和 uniqueObjAddresses" << std::endl;
         }
-        Sleep(1);
+        //Sleep(1); 去掉1ms硬节流，读循环跑满
+        SwitchToThread();
 
     }
 }
@@ -687,33 +704,39 @@ void ScatterData() {
         Map::CurrentScale = CurrentScale;
         GData::LPlayere.Recoil = Recoil;
 
-        // 读取原版 Mapinfo（世界→屏幕仿射参数），恢复大地图正确投影
-        if (mem::IsValidPointer(Map::MapObj)) {
-            uintptr_t mo = Map::MapObj + Off.MapinfoOffset;
-            Map::Map.X    = mem::ReadEx<float>(mo + 0x00);
-            Map::Map.Y    = mem::ReadEx<float>(mo + 0x04);
-            Map::Map.W    = mem::ReadEx<float>(mo + 0x08);
-            Map::Map.H    = mem::ReadEx<float>(mo + 0x0C);
-            Map::Map.MapX = mem::ReadEx<int>(mo + 0x10);
-            Map::Map.MapY = mem::ReadEx<int>(mo + 0x14);
-        }
-
-        // 直读覆盖：scatter 批被数百角色读打爆时地图字段常读不回(返回0)，这里用单条直读兜底
-        if (mem::IsValidPointer(Map::MapObj)) {
-            float _sc = mem::ReadEx<float>(Map::MapObj + 0x5B0);
-            float _ux = mem::ReadEx<float>(Map::MapObj + 0x5B4);
-            float _uy = mem::ReadEx<float>(Map::MapObj + 0x5B8);
-            if (_sc > 0.01f && _sc < 1000.0f) Map::s_Zoom = _sc;
-            float _mux = _ux, _muy = _uy;
-            if (!(_ux > 0.0001f || _ux < -0.0001f || _uy > 0.0001f || _uy < -0.0001f)) {
-                if (mem::IsValidPointer(Map::MiniMapObj)) {
-                    float a = mem::ReadEx<float>(Map::MiniMapObj + 0x5B4);
-                    float b = mem::ReadEx<float>(Map::MiniMapObj + 0x5B8);
-                    if (a > 0.0001f || b > 0.0001f) { _mux = a; _muy = b; }
+        // 读取原版 Mapinfo + 地图锚点：这些字段几乎不变，改成 ~0.25s 一次，避免每帧多条单读 IOCTL。
+        {
+            static auto lastMapInfo = std::chrono::steady_clock::now() - std::chrono::seconds(9);
+            auto nMapInfo = std::chrono::steady_clock::now();
+            if (std::chrono::duration_cast<std::chrono::milliseconds>(nMapInfo - lastMapInfo).count() >= 250) {
+                lastMapInfo = nMapInfo;
+                if (mem::IsValidPointer(Map::MapObj)) {
+                    uintptr_t mo = Map::MapObj + Off.MapinfoOffset;
+                    Map::Map.X    = mem::ReadEx<float>(mo + 0x00);
+                    Map::Map.Y    = mem::ReadEx<float>(mo + 0x04);
+                    Map::Map.W    = mem::ReadEx<float>(mo + 0x08);
+                    Map::Map.H    = mem::ReadEx<float>(mo + 0x0C);
+                    Map::Map.MapX = mem::ReadEx<int>(mo + 0x10);
+                    Map::Map.MapY = mem::ReadEx<int>(mo + 0x14);
+                }
+                // 直读覆盖：scatter 批被数百角色读打爆时地图字段常读不回(返回0)，这里用单条直读兜底
+                if (mem::IsValidPointer(Map::MapObj)) {
+                    float _sc = mem::ReadEx<float>(Map::MapObj + 0x5B0);
+                    float _ux = mem::ReadEx<float>(Map::MapObj + 0x5B4);
+                    float _uy = mem::ReadEx<float>(Map::MapObj + 0x5B8);
+                    if (_sc > 0.01f && _sc < 1000.0f) Map::s_Zoom = _sc;
+                    float _mux = _ux, _muy = _uy;
+                    if (!(_ux > 0.0001f || _ux < -0.0001f || _uy > 0.0001f || _uy < -0.0001f)) {
+                        if (mem::IsValidPointer(Map::MiniMapObj)) {
+                            float a = mem::ReadEx<float>(Map::MiniMapObj + 0x5B4);
+                            float b = mem::ReadEx<float>(Map::MiniMapObj + 0x5B8);
+                            if (a > 0.0001f || b > 0.0001f) { _mux = a; _muy = b; }
+                        }
+                    }
+                    // 锚点：大地图自身玩家屏幕UV(0x5B4)优先（游戏算好的本人位置）
+                    Map::s_PlayerUV = FVector2D{ _mux, _muy };
                 }
             }
-            // 锚点：大地图自身玩家屏幕UV(0x5B4)优先（游戏算好的本人位置）
-            Map::s_PlayerUV = FVector2D{ _mux, _muy };
         }
 
         {
@@ -849,11 +872,67 @@ void ScatterData() {
 
         // Reject a failed encrypted position before preparing bones or
         // publishing the entity. Ciphertext can otherwise look like finite XYZ.
+        // === LOD 降采样(严格预算版)：每帧最多解码 kDecodeBudget 个角色(轮转保证公平刷新)，其余沿用缓存；
+        //     永远额外解码"离准心最近的 1 个敌人"以保瞄准；首次出现的角色也必解。IOCTL 有硬上限，单位再多帧率也稳。 ===
         auto _rdS0 = std::chrono::steady_clock::now();
-        for (auto& character : ACharacter) character.Scatter_Read(data);
+        {
+            static std::uint64_t g_frameNo = 0;
+            static std::uint64_t g_cursor = 0;
+            static std::unordered_map<std::uint64_t, FVector> g_posCache;
+            ++g_frameNo;
+            constexpr size_t kDecodeBudget = 24;   // 覆盖全部常规目标每帧解码：避免快速转身时目标坐标滞后于相机 → 框相对画面抖动/闪烁
+            const float camX = GData::ACamera.Location.X, camY = GData::ACamera.Location.Y;
+            const size_t n = ACharacter.size();
+            std::vector<char> dec(n, 0);
+            // 1) 首次出现(无缓存)必须解码
+            for (size_t ci = 0; ci < n; ++ci) {
+                auto& c = ACharacter[ci];
+                if (c.Objaddr && g_posCache.find(c.Objaddr) == g_posCache.end()) dec[ci] = 1;
+            }
+            // 2) 轮转预算：从游标开始挑还未解码的
+            size_t picked = 0;
+            for (size_t step = 0; step < n && picked < kDecodeBudget; ++step) {
+                size_t ci = (g_cursor + step) % n;
+                if (!dec[ci]) { dec[ci] = 1; ++picked; }
+            }
+            g_cursor = (g_cursor + kDecodeBudget) % (n ? n : 1);
+            // 3) 保瞄准：额外解码离相机最近的敌人(若有)
+            if (n) {
+                size_t best = (size_t)-1; float bestD = 1e30f;
+                for (size_t ci = 0; ci < n; ++ci) {
+                    if (ACharacter[ci].bIsAI) continue;
+                    float dx = ACharacter[ci].FActor.Translation.X - camX, dy = ACharacter[ci].FActor.Translation.Y - camY;
+                    float d = dx*dx + dy*dy; if (d < bestD) { bestD = d; best = ci; }
+                }
+                if (best != (size_t)-1) dec[best] = 1;
+            }
+            // 应用：未解码者沿用缓存
+            for (size_t ci = 0; ci < n; ++ci) {
+                auto& c = ACharacter[ci];
+                c.SkipDecode = !dec[ci];
+                if (c.SkipDecode) {
+                    auto it = c.Objaddr ? g_posCache.find(c.Objaddr) : g_posCache.end();
+                    if (it != g_posCache.end()) c.FActor.Translation = it->second;
+                }
+            }
+            for (auto& character : ACharacter) character.Scatter_Read(data);
+            // 写回缓存(本帧解码且有效的)
+            for (auto& character : ACharacter) {
+                if (!character.SkipDecode && character.PositionValid && character.Objaddr)
+                    g_posCache[character.Objaddr] = character.FActor.Translation;
+            }
+            // 清理长期不出现的缓存
+            static std::uint64_t g_lastSweep = 0;
+            if (g_frameNo - g_lastSweep > 600) {
+                g_lastSweep = g_frameNo;
+                std::unordered_map<std::uint64_t, FVector> keep;
+                for (auto& character : ACharacter) if (character.Objaddr) { auto j = g_posCache.find(character.Objaddr); if (j != g_posCache.end()) keep[character.Objaddr] = j->second; }
+                g_posCache.swap(keep);
+            }
+        }
         auto _rdS1 = std::chrono::steady_clock::now();
-        ACharacter.erase(std::remove_if(ACharacter.begin(), ACharacter.end(),
-            [](const Character& character) { return !character.PositionValid; }), ACharacter.end());
+        // 不再在这里删除 PositionValid=false 的角色：保留到快照阶段，用"上次有效快照"补位，
+        // 否则单帧解密失败会让角色从绘制列表里消失 → 闪烁。有效判定在快照阶段处理。
 
         {
             static auto lastProj = std::chrono::steady_clock::now();
@@ -881,15 +960,43 @@ void ScatterData() {
         }
 
         //拿基础信息的同时分散骨骼信息
-        for (size_t i = 0; i < ACharacter.size(); i++)
+        static std::uint64_t g_boneFrame = 0;
+        static std::uint64_t g_boneCursor = 0;
+        ++g_boneFrame;
+        std::vector<char> bonePrepMask(ACharacter.size(), 0);
         {
-            if (ACharacter[i].FActor.Translation.X == 0 && ACharacter[i].FActor.Translation.Y == 0 && ACharacter[i].FActor.Translation.Z == 0)continue;
-
-            if (ACharacter[i].IsAlive == 3)//倒地切换濒死血量
-                ACharacter[i].CurHealth = ACharacter[i].DeathHealth;
-
-            ACharacter[i].bIsVisual = !(ACharacter[i].LastRenderTimeOnScreen - ACharacter[i].LastSubmitTime >= 0.028);//可视判断
-            ACharacter[i].Bone_Prepare(bone);
+            const float bcx = GData::ACamera.Location.X, bcy = GData::ACamera.Location.Y;
+            // 骨骼预算提高，覆盖全部可见角色：之前 budget=8 时 16 个角色只有 8 个读到骨骼，
+            // 另外 8 个永远缺骨架；且"最近 8 个"随相机/角色移动而变化，导致某角色在
+            // "有骨架/无骨架"之间逐帧切换 = 骨骼闪烁。现在 40 足够覆盖常规可见目标数，
+            // 只有极端人多时才会轮转(下面用游标真正轮转)，并另有骨骼缓存补位兜底。
+            constexpr size_t kBoneBudget = 40;
+            const size_t bn = ACharacter.size();
+            // 收集候选(可见且有坐标)
+            std::vector<size_t> cand;
+            for (size_t i = 0; i < bn; i++) {
+                if (!ACharacter[i].PositionValid) continue; // 本帧解密失败的角色不读骨骼(坐标不权威)
+                if (ACharacter[i].FActor.Translation.X == 0 && ACharacter[i].FActor.Translation.Y == 0 && ACharacter[i].FActor.Translation.Z == 0) continue;
+                if (ACharacter[i].IsAlive == 3) ACharacter[i].CurHealth = ACharacter[i].DeathHealth;
+                ACharacter[i].bIsVisual = !(ACharacter[i].LastRenderTimeOnScreen - ACharacter[i].LastSubmitTime >= 0.028);
+                if (ACharacter[i].bIsVisual) cand.push_back(i);
+            }
+            // 按到相机距离升序(近的优先拿预算)
+            std::sort(cand.begin(), cand.end(), [&](size_t a, size_t b) {
+                float ax = ACharacter[a].FActor.Translation.X - bcx, ay = ACharacter[a].FActor.Translation.Y - bcy;
+                float bx = ACharacter[b].FActor.Translation.X - bcx, by = ACharacter[b].FActor.Translation.Y - bcy;
+                return (ax*ax+ay*ay) < (bx*bx+by*by);
+            });
+            // 取最近的 kBoneBudget 个；若候选多于预算，用游标轮转覆盖远处，
+            // 使每个角色最终都能周期性地拿到骨骼(配合骨骼缓存 → 不再闪烁)。
+            const size_t total = cand.size();
+            const size_t take = (total <= kBoneBudget) ? total : kBoneBudget;
+            size_t start = 0;
+            if (total > kBoneBudget) { start = g_boneCursor % total; g_boneCursor = (g_boneCursor + kBoneBudget) % total; }
+            for (size_t k = 0; k < take; ++k) {
+                size_t idx = cand[(start + k) % total];
+                ACharacter[idx].Bone_Prepare(bone); bonePrepMask[idx] = 1;
+            }
         }
 
         auto _rdBone0 = std::chrono::steady_clock::now();
@@ -899,16 +1006,80 @@ void ScatterData() {
 
         for (size_t i = 0; i < ACharacter.size(); i++)
         {
-            ACharacter[i].Bone_Read(bone);
+            if (bonePrepMask[i])
+                ACharacter[i].Bone_Read(bone);
+        }
+
+        // === 骨骼持久缓存：消除"骨骼按预算轮转导致骨架闪烁" ===
+        // 骨骼读取有每帧预算(kBoneBudget)，未被本轮选中的角色若直接用本帧 ACharacter 的
+        // BonePos(来自 GData::ACharacter，通常是 0/陈旧)，骨架就会在"有/无"之间跳变=闪烁。
+        // 这里按 Objaddr 持久化最近一次有效骨骼，未读骨骼的角色沿用上次有效值，保证骨架稳定。
+        {
+            static std::unordered_map<std::uint64_t, std::array<FVector, 20>> g_boneCache;
+            for (size_t i = 0; i < ACharacter.size(); i++) {
+                auto& c = ACharacter[i];
+                if (!c.Objaddr) continue;
+                if (bonePrepMask[i] && c.PositionValid) {
+                    // 本帧读了骨骼 → 更新缓存
+                    std::array<FVector, 20> bones;
+                    for (int b = 0; b < 20; b++) bones[b] = c.BonePos[b];
+                    g_boneCache[c.Objaddr] = bones;
+                } else {
+                    // 本帧没读骨骼 → 从缓存补回上次有效骨骼，避免骨架消失闪烁
+                    auto it = g_boneCache.find(c.Objaddr);
+                    if (it != g_boneCache.end()) {
+                        for (int b = 0; b < 20; b++) c.BonePos[b] = it->second[b];
+                    }
+                }
+            }
+            // 清理长期不出现的骨骼缓存
+            static std::uint64_t g_boneSweep = 0;
+            if (++g_boneSweep > 300) {
+                g_boneSweep = 0;
+                std::unordered_map<std::uint64_t, std::array<FVector, 20>> keep;
+                for (auto& c : ACharacter) if (c.Objaddr) { auto j = g_boneCache.find(c.Objaddr); if (j != g_boneCache.end()) keep[c.Objaddr] = j->second; }
+                g_boneCache.swap(keep);
+            }
         }
 
         //所有信息都拿完,清除分散数据，准备为绘制做数据交换
         mem::scatterClear(data);
         mem::scatterClear(bone);
 
-        DrawB.lock();
-        GData::DrawACharacter = ACharacter;
-        DrawB.unlock();
+        // === 读线程 -> 绘制缓存：持久合并快照，消除闪烁 ===
+        // 读取线程维护一份按 Objaddr 持久化的"最后有效"角色快照；本帧解密/骨骼成功则更新，
+        // 失败(偶发解密失败/LOD未命中)则沿用上次有效快照，绝不因单帧失败把角色从列表里删掉。
+        // 绘制线程只读这份稳定快照(双缓冲)，因此不会出现框/骨骼忽隐忽现的闪烁。
+        {
+            static std::unordered_map<std::uint64_t, Character> g_lastGood;
+            // 用本帧结果更新持久表
+            for (auto& c : ACharacter) {
+                if (c.Objaddr && c.PositionValid) g_lastGood[c.Objaddr] = c;
+            }
+            // 构造稳定快照：本帧出现的角色取"本帧成功->本帧 / 失败->上次有效"
+            std::vector<Character> snapshot;
+            snapshot.reserve(ACharacter.size());
+            for (auto& c : ACharacter) {
+                if (!c.Objaddr) continue;
+                if (c.PositionValid) {
+                    snapshot.push_back(c);
+                } else {
+                    auto it = g_lastGood.find(c.Objaddr);
+                    if (it != g_lastGood.end()) snapshot.push_back(it->second); // 沿用上次有效，避免消失
+                }
+            }
+            // 清理长期不出现的：快照里没有的 key 逐步淘汰（每 300 帧清一次，避免误删短暂遮挡）
+            static std::uint64_t g_snapSweep = 0;
+            if (++g_snapSweep > 300) {
+                g_snapSweep = 0;
+                std::unordered_map<std::uint64_t, Character> keep;
+                for (auto& c : snapshot) keep[c.Objaddr] = c;
+                g_lastGood.swap(keep);
+            }
+            DrawB.lock();
+            GData::DrawACharacter = std::move(snapshot);
+            DrawB.unlock();
+        }
 
         // [ESP-STAT] periodic proof the read pipeline produces live entities
         {
@@ -962,16 +1133,17 @@ void ScatterData() {
             static long long _lastIoctl = 0;
             if (_rd1 - _rdLast >= std::chrono::seconds(1)) {
                 double _wall = std::chrono::duration<double, std::milli>(_rd1 - _rdLast).count();
-                long long _cur = sjz_coord::g_coordReadIoctls.load(std::memory_order_relaxed);
+                long long _cur = sjz_coord::g_coordReadIoctls.load(std::memory_order_relaxed) + intel_local::g_localReadIoctls.load(std::memory_order_relaxed);
                 double _ioPerCycle = (double)(_cur - _lastIoctl) / (_rdN ? _rdN : 1);
                 double _ioPerSec = (double)(_cur - _lastIoctl) * 1000.0 / _wall;
                 _lastIoctl = _cur;
                 printf("[READ-FPS] Hz=%.1f S1prep=%.1f S2execD=%.1f S3mid=%.1f Sread=%.1f S4execB=%.1f S5tail=%.1f IOCTL/cyc=%.0f IOCTL/s=%.0f\n",
-                    _rdN * 1000.0 / _wall, _s1 / _rdN, _s2 / _rdN, _s3 / _rdN, _sS / _rdN, _s4 / _rdN, _s5 / _rdN, _ioPerCycle, _ioPerSec); fflush(stdout);
+                    _rdN * 1000.0 / _wall, _s1 / _rdN, _s2 / _rdN, _s3 / _rdN, _sS / _rdN, _s4 / _rdN, _s5 / _rdN, _ioPerCycle, _ioPerSec);
                 _rdLast = _rd1; _s1 = _s2 = _s3 = _s4 = _s5 = _sS = 0; _rdN = 0;
             }
         }
-        Sleep(1);
+        //Sleep(1); 去掉1ms硬节流，读循环跑满
+        SwitchToThread();
     }
 }
 
@@ -1153,7 +1325,8 @@ void ScatterBoxData() {
         GData::DrawADBox = ADBox2;
         DrawC.unlock();
         mem::RefreshConfigSet();
-        Sleep(1);
+        //Sleep(1); 去掉1ms硬节流，读循环跑满
+        SwitchToThread();
     }
 }
 
@@ -1370,21 +1543,37 @@ void ScatterCamera() {
     FMinimalViewInfo tmpCamera;
     FMatrix tmpMatrix;
 
+    // 相机/矩阵"最后有效"缓存：读取偶发失败(受保护页/指针瞬间失效)会返回 0/NaN，
+    // 若直接发布会让该帧 FOV=0 → tanf(0)=0 → 屏幕坐标爆成 inf → 框瞬间消失再出现 = 闪烁。
+    // 因此只发布"有限且合理"的相机快照，否则沿用上次有效值。
+    FMinimalViewInfo lastGoodCam{};
+    FMatrix lastGoodMatrix{};
+    bool haveGoodCam = false;
+
+    auto camSane = [](const FMinimalViewInfo& c) {
+        return std::isfinite(c.Location.X) && std::isfinite(c.Location.Y) && std::isfinite(c.Location.Z) &&
+               std::isfinite(c.Rotation.Pitch) && std::isfinite(c.Rotation.Yaw) && std::isfinite(c.Rotation.Roll) &&
+               std::isfinite(c.FOV) && c.FOV > 1.0f && c.FOV < 179.0f &&
+               !(c.Location.X == 0.0f && c.Location.Y == 0.0f && c.Location.Z == 0.0f);
+    };
+
     while (true)
     {
+        bool got = false;
         if (开关.已加密)
         {
             if (mem::IsValidPointer(GData::FCameraCacheEntry))
             {
                 uintptr_t pov = GData::FCameraCacheEntry;
-                tmpCamera.Location.X = mem::Read<float>(pov + 0x00);
-                tmpCamera.Location.Y = mem::Read<float>(pov + 0x04);
-                tmpCamera.Location.Z = mem::Read<float>(pov + 0x08);
-                tmpCamera.Rotation.Pitch = mem::Read<float>(pov + 0x10);
-                tmpCamera.Rotation.Yaw   = mem::Read<float>(pov + 0x14);
-                tmpCamera.Rotation.Roll  = mem::Read<float>(pov + 0x18);
-                tmpCamera.FOV = mem::Read<float>(pov + 0x1C);
-                GData::ACamera = tmpCamera;
+                FMinimalViewInfo c{};
+                c.Location.X = mem::Read<float>(pov + 0x00);
+                c.Location.Y = mem::Read<float>(pov + 0x04);
+                c.Location.Z = mem::Read<float>(pov + 0x08);
+                c.Rotation.Pitch = mem::Read<float>(pov + 0x10);
+                c.Rotation.Yaw   = mem::Read<float>(pov + 0x14);
+                c.Rotation.Roll  = mem::Read<float>(pov + 0x18);
+                c.FOV = mem::Read<float>(pov + 0x1C);
+                if (camSane(c)) { tmpCamera = c; got = true; }
             }
             else
             {
@@ -1393,13 +1582,25 @@ void ScatterCamera() {
         }
         else
         {
-            tmpMatrix = mem::Read<FMatrix>(GData::MatrixPrt);
-            tmpCamera = mem::Read<FMinimalViewInfo>(GData::FCameraCacheEntry);
-
-            GData::AMatrix = tmpMatrix;
-            GData::ACamera = tmpCamera;
+            FMatrix m = mem::Read<FMatrix>(GData::MatrixPrt);
+            FMinimalViewInfo c = mem::Read<FMinimalViewInfo>(GData::FCameraCacheEntry);
+            if (camSane(c)) { tmpCamera = c; tmpMatrix = m; got = true; }
         }
-        Sleep(1);
+
+        if (got) {
+            lastGoodCam = tmpCamera;
+            lastGoodMatrix = tmpMatrix;
+            haveGoodCam = true;
+        }
+        // 只有拿到过至少一次有效相机后才发布；发布时持有 CamLock，绘制侧用 shared 读取，避免撕裂。
+        if (haveGoodCam) {
+            CamLock.lock();
+            GData::ACamera = lastGoodCam;
+            GData::AMatrix = lastGoodMatrix;
+            CamLock.unlock();
+        }
+        //Sleep(1); 去掉1ms硬节流，读循环跑满
+        SwitchToThread();
     }
 }
 

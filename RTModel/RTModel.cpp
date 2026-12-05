@@ -274,10 +274,12 @@ static void RayVisLoop()
         }
         FVector cam = GData::ACamera.Location;
         std::unordered_map<uint64_t, std::array<unsigned char, 20>> local;
+        bool sceneReady = false;
         {
             std::lock_guard<std::mutex> plock(gPhysXMutex); // 与模型加载/卸载互斥，保证 gScene 生命周期安全
             if (gScene)
             {
+                sceneReady = true;
                 physx::PxVec3 s(cam.X, cam.Y, cam.Z);
                 gScene->lockRead();
                 for (auto& p : snap)
@@ -309,6 +311,10 @@ static void RayVisLoop()
                 gScene->unlockRead();
             }
         }
+        // 仅在场景就绪且本次确实产出了可见性数据时才整体替换；
+        // 否则(模型加载中/切图，gScene=null)保留上一份可见性表，
+        // 避免把 g_boneVis 清空导致骨骼颜色在"可视色/普通色"之间逐帧跳变(闪烁)。
+        if (sceneReady && !local.empty())
         {
             std::lock_guard<std::mutex> lk(g_boneVisMtx);
             g_boneVis.swap(local);
