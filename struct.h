@@ -661,6 +661,9 @@ struct Offset {
     uint64_t bIsFiring = 0;
 
     uint64_t CurrentWeapon = 0;//struct AWeaponBase* CurrentWeapon;
+    uint64_t CurrentModularWeaponDesc = 0;//WeaponBase -> CurrentModularWeaponDesc
+    uint64_t ModularWeaponDescPoorItemId = 0;//GPModularWeaponDesc -> ModularWeaponInfo.PoorItemId
+    uint64_t WeaponPartNodes = 0;//WeaponBase -> ModularReplicateInfo.WeaponPartNodes (TArray data)
     uint64_t CachedAttributeSetFireMode = 0;
     uint64_t FiringMode = 0;
     uint64_t CachedAttributeSetWeaponAmmo = 0;
