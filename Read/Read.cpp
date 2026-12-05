@@ -880,7 +880,7 @@ void ScatterData() {
             static std::uint64_t g_cursor = 0;
             static std::unordered_map<std::uint64_t, FVector> g_posCache;
             ++g_frameNo;
-            constexpr size_t kDecodeBudget = 24;   // 覆盖全部常规目标每帧解码：避免快速转身时目标坐标滞后于相机 → 框相对画面抖动/闪烁
+            constexpr size_t kDecodeBudget = 6;   // 每帧解码预算：单次解码实测约 250-350 次 IOCTL(见 DECCOST)，必须严格限流，否则打爆驱动吞吐
             const float camX = GData::ACamera.Location.X, camY = GData::ACamera.Location.Y;
             const size_t n = ACharacter.size();
             std::vector<char> dec(n, 0);
