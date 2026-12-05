@@ -9,10 +9,13 @@
 //  \\.\KtCtlBroker).
 //
 //  vt_hook read model (differs from old IntelLocalReader):
-//    - one IOCTL reads one address range at a time (not batched); READ=0xDDE6CA85
+//    - single READ=0xDDE6CA85: one IOCTL per address range
+//    - READ_BATCH=0x52444201: N (address,length) descriptors in one IOCTL; the
+//      driver attaches the target process once and copies every entry, so a
+//      scatter set costs one attach instead of one per read
 //    - each request carries processId (PID); no BIND-handle step
-//    - single length <= 4095 and must not cross a 4KB page (driver hard limit);
-//      the client splits larger reads into page-aligned chunks
+//    - single length <= 65536 (driver MDL path supports cross-page ranges);
+//      the client splits only requests larger than VT_HOOK_MAX_SINGLE_READ
 //    - device IOCTL = 0x22E000
 // ============================================================================
 
@@ -35,10 +38,10 @@
 #define VT_HOOK_PLATFORM_INTEL       1u
 #define VT_HOOK_PLATFORM_AMD         2u
 
-#define VT_HOOK_MAX_DATA             4096u
+#define VT_HOOK_MAX_DATA             65536u
 #define VT_HOOK_MAX_MODULE_CHARS     128u
 #define VT_HOOK_PAGE_SIZE            4096u
-#define VT_HOOK_MAX_SINGLE_READ      4095u
+#define VT_HOOK_MAX_SINGLE_READ      65536u
 #define VT_HOOK_MAX_TRANSFER         (1024u * 1024u)
 
 #define VT_HOOK_STATUS_SUCCESS       0x00000000u
@@ -54,11 +57,11 @@ typedef struct VT_HOOK_BATCH_ENTRY {
     uint32_t reserved;
 } VT_HOOK_BATCH_ENTRY;
 #pragma pack(pop)
-#define VT_HOOK_BATCH_MAX_ENTRIES    256u
+#define VT_HOOK_BATCH_MAX_ENTRIES    1024u
 #define VT_HOOK_BATCH_HDR            8u   /* data[]: u32 count; u32 okCount; then entries */
 
 #pragma pack(push, 8)
-/* Wire format identical to the driver's VMM_DEVICE_REQUEST (0x1130 bytes).
+/* Wire format identical to the driver's VMM_DEVICE_REQUEST (0x10130 bytes).
    moduleName stored as raw 16-bit units to avoid wchar_t/encoding concerns. */
 typedef struct VT_HOOK_DEVICE_REQUEST {
     uint32_t version;          /* 0 */
@@ -71,14 +74,15 @@ typedef struct VT_HOOK_DEVICE_REQUEST {
     uint32_t operationStatus;  /* 40 */
     uint32_t bytesTransferred; /* 44 */
     uint16_t moduleName[VT_HOOK_MAX_MODULE_CHARS];  /* 48, 256 bytes */
-    uint8_t  data[VT_HOOK_MAX_DATA];                /* 304, 4096 bytes */
+    uint8_t  data[VT_HOOK_MAX_DATA];                /* 304, 65536 bytes */
 } VT_HOOK_DEVICE_REQUEST;
 #pragma pack(pop)
 
-#define VT_HOOK_REQUEST_SIZE  0x1130u
+#define VT_HOOK_REQUEST_SIZE  0x10130u
 
 #ifdef __cplusplus
-static_assert(sizeof(VT_HOOK_DEVICE_REQUEST) == VT_HOOK_REQUEST_SIZE, "vt_hook request ABI = 0x1130");
+static_assert(sizeof(VT_HOOK_BATCH_ENTRY) == 24, "batch entry ABI = 24 bytes");
+static_assert(sizeof(VT_HOOK_DEVICE_REQUEST) == VT_HOOK_REQUEST_SIZE, "vt_hook request ABI = 0x10130");
 static_assert(offsetof(VT_HOOK_DEVICE_REQUEST, processId) == 8, "pid offset");
 static_assert(offsetof(VT_HOOK_DEVICE_REQUEST, result) == 32, "result offset");
 static_assert(offsetof(VT_HOOK_DEVICE_REQUEST, moduleName) == 48, "moduleName offset");

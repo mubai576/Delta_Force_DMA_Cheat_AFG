@@ -12,7 +12,7 @@
 #include <unordered_map>
 #include <cmath>
 #include <array>
-namespace intel_local { extern std::atomic<long long> g_localReadIoctls; extern std::atomic<long long> g_localReadBytes; }
+namespace intel_local { extern std::atomic<long long> g_localReadIoctls; extern std::atomic<long long> g_localReadBytes; extern std::atomic<int> g_batchState; struct IoThreadSnapshot { unsigned long tid; long long io; long long bytes; }; int SnapshotIoThreads(IoThreadSnapshot* out, int maxCount); long long ThreadIoCount(); }
 
 namespace Map {
     uintptr_t MapObj;
@@ -174,12 +174,17 @@ struct NetPrt {
 
 
 void GetData() {
+    printf("[TID] GetData=%lu\n", GetCurrentThreadId());
+    // [限速] 世界枚举最高 30Hz
+    auto _gdNext = std::chrono::steady_clock::now();
     static VMMDLL_SCATTER_HANDLE Cache = mem::scatterInit();
     auto lastResetTime = std::chrono::high_resolution_clock::now(); // 记录上次重置时间
     std::vector<uint64_t> actors;
     std::vector<int> valuesAt0x24Array;
 
     while (true) {
+        const long long _gi0 = intel_local::ThreadIoCount();
+        const long long _gc0 = sjz_coord::g_coordReadIoctls.load(std::memory_order_relaxed);
         // 世界枚举每轮都做：降频会让角色发现/消失滞后于转身，画面出现名单抖动(闪烁)。
         // 读取吞吐已由坐标/骨骼 LOD + 快照控制，这块不再降频，保证列表每帧稳定。
         //auto start = std::chrono::high_resolution_clock::now();
@@ -187,6 +192,8 @@ void GetData() {
         GameData Game;
 
         Game.UpdateData(mem::Baseaddr);
+        const long long _gi1 = intel_local::ThreadIoCount();
+        const long long _gc1 = sjz_coord::g_coordReadIoctls.load(std::memory_order_relaxed);
         GData::Game = Game;
         if (GameCoordinates::CurrentBuild()) {
             static uint64_t previousWorld = 0;
@@ -205,6 +212,7 @@ void GetData() {
         std::vector<Box> ADBox;
         std::vector<CodedLock> ACodedLock;
         std::vector<Exit> AExit;
+        std::vector<Character> ACharacterPending;   // [离散读] 待跨角色批读更新的角色
 
         size_t count = 0;
         uint64_t ArrayAddr = 0;
@@ -417,6 +425,8 @@ void GetData() {
                 }
             }
         }
+        const long long _gi2 = intel_local::ThreadIoCount();
+        const long long _gc2 = sjz_coord::g_coordReadIoctls.load(std::memory_order_relaxed);
         AActor = AFPrt;
 
         for (size_t i = 0; i < AActor.size(); i++) {
@@ -434,13 +444,7 @@ void GetData() {
                 }*/
 
 
-                Character AACharacter = Character(Actor.Objaddr, Actor.ClassName);
-                AACharacter.Update();
-                if (AACharacter.Objaddr && AACharacter.Objaddr != GData::APawn)
-                    ACharacter.push_back(AACharacter);
-
-                if (AACharacter.IsAlive == 2)
-                    Actor.Type = 5;
+                ACharacterPending.push_back(Character(Actor.Objaddr, Actor.ClassName));
             }
 
             if (!开关.靶场 || !开关.大战场)
@@ -580,6 +584,16 @@ void GetData() {
             }
         }
 
+        // [离散读] 跨角色分批更新：所有角色 L0/L1/L2 各一条批读
+        if (!ACharacterPending.empty()) {
+            Character::UpdateBatch(ACharacterPending);
+            for (auto& c : ACharacterPending) {
+                if (c.Objaddr && c.Objaddr != GData::APawn) ACharacter.push_back(c);
+            }
+        }
+
+        const long long _gi3 = intel_local::ThreadIoCount();
+        const long long _gc3 = sjz_coord::g_coordReadIoctls.load(std::memory_order_relaxed);
         //缓存数据给到交换区
         // 仅当本次枚举产出非空角色列表时才替换，避免偶发的空枚举帧把绘制清空 → 闪烁。
         if (!ACharacter.empty()) {
@@ -619,13 +633,39 @@ void GetData() {
             lastResetTime = now; // 重置计时器
             //std::cout << "已重置 AFPt 和 uniqueObjAddresses" << std::endl;
         }
-        //Sleep(1); 去掉1ms硬节流，读循环跑满
+        const long long _gi4 = intel_local::ThreadIoCount();
+        const long long _gc4 = sjz_coord::g_coordReadIoctls.load(std::memory_order_relaxed);
+        {
+            static double _gU=0,_gL=0,_gC=0,_gP=0,_gCo=0; static int _gN=0;
+            static auto _gLast = std::chrono::steady_clock::now();
+            _gU += (double)(_gi1-_gi0); _gL += (double)(_gi2-_gi1); _gC += (double)(_gi3-_gi2); _gP += (double)(_gi4-_gi3); _gCo += (double)(_gc4-_gc0); _gN++;
+            auto _gNow = std::chrono::steady_clock::now();
+            if (_gNow - _gLast >= std::chrono::seconds(1)) {
+                double _gw = std::chrono::duration<double, std::milli>(_gNow - _gLast).count();
+                printf("[GETDATA-IO] cyc/s=%.1f upd=%.0f list=%.0f cls=%.0f pub=%.0f coord=%.0f (IOCTL/周期)\n",
+                    _gN * 1000.0 / _gw, _gU / _gN, _gL / _gN, _gC / _gN, _gP / _gN, _gCo / _gN);
+                _gLast = _gNow; _gU=_gL=_gC=_gP=_gCo=0; _gN=0;
+            }
+        }
+        // [限速 30Hz] 33.3ms 周期
+        _gdNext += std::chrono::microseconds(33333);
+        auto _gdNow = std::chrono::steady_clock::now();
+        if (_gdNext > _gdNow) {
+            auto _gdUs = std::chrono::duration_cast<std::chrono::microseconds>(_gdNext - _gdNow).count();
+            DWORD _gdMs = (DWORD)((_gdUs + 999) / 1000);
+            if (_gdMs > 0) Sleep(_gdMs);
+        } else {
+            _gdNext = _gdNow;
+        }
         SwitchToThread();
 
     }
 }
 
 void ScatterData() {
+    printf("[TID] ScatterData=%lu\n", GetCurrentThreadId());
+    // [限速] ESP 数据线程最高 120Hz
+    auto _sdNext = std::chrono::steady_clock::now();
     SetThreadPriority(GetCurrentThread(), THREAD_PRIORITY_HIGHEST); // [DIAG] 读取线程提优先级，抵抗游戏占满 CPU 时的调度饥饿
     static VMMDLL_SCATTER_HANDLE data = mem::scatterInit(); //分散初始化
     static VMMDLL_SCATTER_HANDLE bone = mem::scatterInit();//分散初始化
@@ -633,6 +673,7 @@ void ScatterData() {
     while (true)
     {
         auto _rd0 = std::chrono::steady_clock::now();
+        const long long _io0 = (sjz_coord::g_coordReadIoctls.load(std::memory_order_relaxed) + intel_local::ThreadIoCount());
         //创建一个临时的数据，从交换区拿数据
         std::vector<Character> ACharacter;
         DWORD bytesRead = 0;
@@ -664,9 +705,11 @@ void ScatterData() {
         }
 
         auto _rdData0 = std::chrono::steady_clock::now();
+        const long long _ioD0 = (sjz_coord::g_coordReadIoctls.load(std::memory_order_relaxed) + intel_local::ThreadIoCount());
         if (ACharacter.size())
             mem::scatterExec(data);
         auto _rdData1 = std::chrono::steady_clock::now();
+        const long long _ioD1 = (sjz_coord::g_coordReadIoctls.load(std::memory_order_relaxed) + intel_local::ThreadIoCount());
 
         char DrawMap = false;
         FVector bigWC = { 0,0,0 };
@@ -817,11 +860,11 @@ void ScatterData() {
                 float _minY = Map::s_WC.Y - Map::s_WE.Y;
                 float camNX = (Map::s_WE.X > 1.0f) ? (GData::ACamera.Location.X - _minX) / (2.0f * Map::s_WE.X) : -999.0f;
                 float camNY = (Map::s_WE.Y > 1.0f) ? (GData::ACamera.Location.Y - _minY) / (2.0f * Map::s_WE.Y) : -999.0f;
-                printf("[MAP-STAT] MapObj=%llu Mini=%llu DrawMap=%d RectReady=%d WC=(%.1f,%.1f) WE=(%.1f,%.1f) BigScale=%.3f MiniScale=%.3f CAM=(%.1f,%.1f) camNX=%.3f camNY=%.3f Hall=%d DR=%d BMR=%d SS=%d Battle=%d Scene=%d",
-                    (unsigned long long)Map::MapObj, (unsigned long long)Map::MiniMapObj, (int)Map::DrawMap, (int)Map::s_MapRectReady,
+                printf("[MAP-STAT] Map=%s MapObj=%llu Mini=%llu DrawMap=%d RectReady=%d WC=(%.1f,%.1f) WE=(%.1f,%.1f) BigScale=%.3f MiniScale=%.3f CAM=(%.1f,%.1f) camNX=%.3f camNY=%.3f Hall=%d Enc=%d DR=%d BMR=%d SS=%d Battle=%d Scene=%d",
+                    开关.当前地图.c_str(), (unsigned long long)Map::MapObj, (unsigned long long)Map::MiniMapObj, (int)Map::DrawMap, (int)Map::s_MapRectReady,
                     Map::s_WC.X, Map::s_WC.Y, Map::s_WE.X, Map::s_WE.Y, Map::s_BigScale, Map::CurrentScale,
                     GData::ACamera.Location.X, GData::ACamera.Location.Y, camNX, camNY,
-                    (int)(开关.当前地图 == u8"大厅"), (int)开关.绘制雷达, (int)开关.绘制大地图雷达, (int)开关.显示自己, (int)开关.大战场, (int)开关.场景);
+                    (int)(开关.当前地图 == u8"大厅"), GameCoordinates::CoordEncryptionState(), (int)开关.绘制雷达, (int)开关.绘制大地图雷达, (int)开关.显示自己, (int)开关.大战场, (int)开关.场景);
                 fflush(stdout);
                 {
                     uintptr_t hm = mhud ? mem::ReadEx<uintptr_t>(mhud + 0x4A8) : 0;
@@ -875,6 +918,7 @@ void ScatterData() {
         // === LOD 降采样(严格预算版)：每帧最多解码 kDecodeBudget 个角色(轮转保证公平刷新)，其余沿用缓存；
         //     永远额外解码"离准心最近的 1 个敌人"以保瞄准；首次出现的角色也必解。IOCTL 有硬上限，单位再多帧率也稳。 ===
         auto _rdS0 = std::chrono::steady_clock::now();
+        const long long _ioS0 = (sjz_coord::g_coordReadIoctls.load(std::memory_order_relaxed) + intel_local::ThreadIoCount());
         {
             static std::uint64_t g_frameNo = 0;
             static std::uint64_t g_cursor = 0;
@@ -887,12 +931,14 @@ void ScatterData() {
             // 1) 首次出现(无缓存)必须解码
             for (size_t ci = 0; ci < n; ++ci) {
                 auto& c = ACharacter[ci];
+                if (c.bIsAI) continue;   // [只解玩家] AI 坐标是明文 C2W，无需解密
                 if (c.Objaddr && g_posCache.find(c.Objaddr) == g_posCache.end()) dec[ci] = 1;
             }
             // 2) 轮转预算：从游标开始挑还未解码的
             size_t picked = 0;
             for (size_t step = 0; step < n && picked < kDecodeBudget; ++step) {
                 size_t ci = (g_cursor + step) % n;
+                if (ACharacter[ci].bIsAI) continue;   // [只解玩家]
                 if (!dec[ci]) { dec[ci] = 1; ++picked; }
             }
             g_cursor = (g_cursor + kDecodeBudget) % (n ? n : 1);
@@ -909,7 +955,7 @@ void ScatterData() {
             // 应用：未解码者沿用缓存
             for (size_t ci = 0; ci < n; ++ci) {
                 auto& c = ACharacter[ci];
-                c.SkipDecode = !dec[ci];
+                c.SkipDecode = c.bIsAI || !dec[ci];   // [只解玩家] AI 恒走缓存/明文 C2W
                 if (c.SkipDecode) {
                     auto it = c.Objaddr ? g_posCache.find(c.Objaddr) : g_posCache.end();
                     if (it != g_posCache.end()) c.FActor.Translation = it->second;
@@ -931,6 +977,7 @@ void ScatterData() {
             }
         }
         auto _rdS1 = std::chrono::steady_clock::now();
+        const long long _ioS1 = (sjz_coord::g_coordReadIoctls.load(std::memory_order_relaxed) + intel_local::ThreadIoCount());
         // 不再在这里删除 PositionValid=false 的角色：保留到快照阶段，用"上次有效快照"补位，
         // 否则单帧解密失败会让角色从绘制列表里消失 → 闪烁。有效判定在快照阶段处理。
 
@@ -1002,9 +1049,11 @@ void ScatterData() {
         }
 
         auto _rdBone0 = std::chrono::steady_clock::now();
+        const long long _ioB0 = (sjz_coord::g_coordReadIoctls.load(std::memory_order_relaxed) + intel_local::ThreadIoCount());
         if (ACharacter.size())
             mem::scatterExec(bone);
         auto _rdBone1 = std::chrono::steady_clock::now();
+        const long long _ioB1 = (sjz_coord::g_coordReadIoctls.load(std::memory_order_relaxed) + intel_local::ThreadIoCount());
 
         for (size_t i = 0; i < ACharacter.size(); i++)
         {
@@ -1132,8 +1181,11 @@ void ScatterData() {
 
         {
             auto _rd1 = std::chrono::steady_clock::now();
+        const long long _io1 = (sjz_coord::g_coordReadIoctls.load(std::memory_order_relaxed) + intel_local::ThreadIoCount());
             static auto _rdLast = std::chrono::steady_clock::now();
             static double _s1 = 0, _s2 = 0, _s3 = 0, _s4 = 0, _s5 = 0, _sS = 0; static int _rdN = 0;
+            static double _iO1=0,_iO2=0,_iO3=0,_iO4=0,_iO5=0,_iOS=0;
+            _iO1 += (double)(_ioD0-_io0); _iO2 += (double)(_ioD1-_ioD0); _iO3 += (double)(_ioB0-_ioD1); _iO4 += (double)(_ioB1-_ioB0); _iO5 += (double)(_io1-_ioB1); _iOS += (double)(_ioS1-_ioS0);
             _s1 += std::chrono::duration<double, std::milli>(_rdData0 - _rd0).count();
             _s2 += std::chrono::duration<double, std::milli>(_rdData1 - _rdData0).count();
             _s3 += std::chrono::duration<double, std::milli>(_rdBone0 - _rdData1).count();
@@ -1153,18 +1205,45 @@ void ScatterData() {
                 double _kbps = (double)(_curB - _lastBytes) / 1024.0 * 1000.0 / _wall;
                 _lastBytes = _curB;
                 _lastIoctl = _cur;
-                printf("[READ-FPS] Hz=%.1f S1prep=%.1f S2execD=%.1f S3mid=%.1f Sread=%.1f S4execB=%.1f S5tail=%.1f IOCTL/cyc=%.0f IOCTL/s=%.0f BYTES/cyc=%.0f KB/s=%.0f\n",
-                    _rdN * 1000.0 / _wall, _s1 / _rdN, _s2 / _rdN, _s3 / _rdN, _sS / _rdN, _s4 / _rdN, _s5 / _rdN, _ioPerCycle, _ioPerSec, _bytesPerCycle, _kbps);
-                _rdLast = _rd1; _s1 = _s2 = _s3 = _s4 = _s5 = _sS = 0; _rdN = 0;
+                printf("[READ-FPS] Hz=%.1f S1prep=%.1f S2execD=%.1f S3mid=%.1f Sread=%.1f S4execB=%.1f S5tail=%.1f IOCTL/cyc=%.0f IOCTL/s=%.0f BYTES/cyc=%.0f KB/s=%.0f BATCH=%d\n",
+                    _rdN * 1000.0 / _wall, _s1 / _rdN, _s2 / _rdN, _s3 / _rdN, _sS / _rdN, _s4 / _rdN, _s5 / _rdN, _ioPerCycle, _ioPerSec, _bytesPerCycle, _kbps, intel_local::g_batchState.load(std::memory_order_relaxed));
+                printf("[SIO] prep=%.0f execD=%.0f mid=%.0f read=%.0f execB=%.0f tail=%.0f (IOCTL/周期)\n",
+                    _iO1 / _rdN, _iO2 / _rdN, _iO3 / _rdN, _iOS / _rdN, _iO4 / _rdN, _iO5 / _rdN);
+                {
+                    intel_local::IoThreadSnapshot _ts[32]; int _tn = intel_local::SnapshotIoThreads(_ts, 32);
+                    static long long _pIo[32]{}; static unsigned long _pTid[32]{}; static int _pN = 0;
+                    static long long _pCoord = 0;
+                    long long _cCur = sjz_coord::g_coordReadIoctls.load(std::memory_order_relaxed);
+                    printf("[IO-THREAD]");
+                    for (int _i = 0; _i < _tn; ++_i) {
+                        double _rate = 0;
+                        for (int _j = 0; _j < _pN; ++_j) if (_pTid[_j] == _ts[_i].tid) { _rate = (_ts[_i].io - _pIo[_j]) * 1000.0 / _wall; break; }
+                        printf(" %lu:%.0f", _ts[_i].tid, _rate);
+                    }
+                    printf(" | coord:%.0f | local:%.0f\n", (_cCur - _pCoord) * 1000.0 / _wall, _ioPerSec - (_cCur - _pCoord) * 1000.0 / _wall);
+                    _pCoord = _cCur; _pN = _tn;
+                    for (int _i = 0; _i < _tn; ++_i) { _pTid[_i] = _ts[_i].tid; _pIo[_i] = _ts[_i].io; }
+                }
+                _rdLast = _rd1; _s1 = _s2 = _s3 = _s4 = _s5 = _sS = 0; _rdN = 0; _iO1=_iO2=_iO3=_iO4=_iO5=_iOS=0;
             }
         }
-        //Sleep(1); 去掉1ms硬节流，读循环跑满
+        // [限速 120Hz] 8.33ms 周期
+        _sdNext += std::chrono::microseconds(8333);
+        auto _sdNow = std::chrono::steady_clock::now();
+        if (_sdNext > _sdNow) {
+            auto _sdUs = std::chrono::duration_cast<std::chrono::microseconds>(_sdNext - _sdNow).count();
+            DWORD _sdMs = (DWORD)((_sdUs + 999) / 1000);
+            if (_sdMs > 0) Sleep(_sdMs);
+        } else {
+            _sdNext = _sdNow;
+        }
         SwitchToThread();
     }
 }
 
 uint64_t PxScene;
 void ScatterBoxData() {
+    printf("[TID] ScatterBoxData=%lu\n", GetCurrentThreadId());
     uint64_t PhysX3 = mem::Get_Moduleaddr(DmaData::vHandle, DmaData::PID, "PhysX3_x64.dll");
     while (true)
     {
@@ -1199,42 +1278,95 @@ void ScatterBoxData() {
         if (true)
         {
             GData::LPlayere.Objaddr = GData::APawn;
-            GData::LPlayere.PlayerController = mem::ReadEx<uintptr_t>(GData::LPlayere.Objaddr + Off.Controller) & 0xFFFFFFFFFFULL;
-            GData::FCameraCacheEntry = (mem::ReadEx<uintptr_t>(GData::LPlayere.PlayerController + Off.APlayerCameraManager) & 0xFFFFFFFFFFULL) + Off.ViewTarget + 0x10;
-            GData::LPlayere.APlayerState = mem::ReadEx<uint64_t>(GData::LPlayere.Objaddr + Off.APlayerState) & 0xFFFFFFFFFFULL;
-            DWORD32 TeamId = mem::ReadEx<DWORD32>(GData::LPlayere.APlayerState + Off.TeamId);
-            DWORD32 camp = mem::ReadEx<DWORD32>(GData::LPlayere.APlayerState + Off.camp);
 
-            if (开关.大战场)
-            {
-                GData::LPlayere.TeamId = camp;
-            }
-            else
-            {
-                GData::LPlayere.TeamId = TeamId;
-            }
+            // [缓存] 玩家指针链只在 Pawn 变化或 500ms 到期时重建；其余每圈只读快变量
+            static struct LPlayerChain {
+                uint64_t pawn = 0;
+                uint64_t controller = 0, camMgr = 0, playerState = 0;
+                uint64_t healthComp = 0, gpaHealth = 0, blackBoard = 0, currentWeapon = 0;
+                uint64_t fireModeSet = 0, ammoSet = 0;
+                DWORD32 teamId = 0, camp = 0;
+                std::chrono::steady_clock::time_point last{};
+            } s_chain;
+            const auto _now = std::chrono::steady_clock::now();
+            const bool _refresh = (s_chain.pawn != GData::APawn) || (s_chain.last.time_since_epoch().count() == 0) ||
+                (_now - s_chain.last >= std::chrono::milliseconds(500));
+            if (_refresh && mem::IsValidPointer(GData::APawn)) {
+                uint64_t controller = 0, playerState = 0, healthComp = 0, blackBoard = 0, lastOwner = 0;
+                mem::ReadSpec _a[5] = {
+                    {GData::APawn + Off.Controller, &controller, sizeof(controller)},
+                    {GData::APawn + Off.APlayerState, &playerState, sizeof(playerState)},
+                    {GData::APawn + Off.HealthComp, &healthComp, sizeof(healthComp)},
+                    {GData::APawn + Off.BlackBoard, &blackBoard, sizeof(blackBoard)},
+                    {GData::APawn + Off.LastOwnerUin, &lastOwner, sizeof(lastOwner)},
+                };
+                mem::ReadBatch(_a, 5);   // [离散读] 第1层 5 读 -> 1 IOCTL
+                s_chain.controller = controller & 0xFFFFFFFFFFULL;
+                s_chain.playerState = playerState & 0xFFFFFFFFFFULL;
+                s_chain.healthComp = healthComp & 0xFFFFFFFFFFULL;
+                s_chain.blackBoard = blackBoard & 0xFFFFFFFFFFULL;
+                GData::LPlayere.LastOwnerUin = lastOwner;
 
-            GData::LPlayere.HealthComp = mem::ReadEx<uintptr_t>(GData::LPlayere.Objaddr + Off.HealthComp) & 0xFFFFFFFFFFULL;
-            GData::LPlayere.GPAttributeSetHealth = mem::ReadEx<uintptr_t>(GData::LPlayere.HealthComp + Off.GPAttributeSetHealth) & 0xFFFFFFFFFFULL;
-            GData::LPlayere.IsAlive = mem::ReadEx<float>(GData::LPlayere.GPAttributeSetHealth + Off.IsAlive);
+                uint64_t camMgr = 0, gpaHealth = 0, currentWeapon = 0; DWORD32 teamId = 0, camp = 0;
+                mem::ReadSpec _b[5] = {
+                    {s_chain.controller + Off.APlayerCameraManager, &camMgr, sizeof(camMgr)},
+                    {s_chain.healthComp + Off.GPAttributeSetHealth, &gpaHealth, sizeof(gpaHealth)},
+                    {s_chain.playerState + Off.TeamId, &teamId, sizeof(teamId)},
+                    {s_chain.playerState + Off.camp, &camp, sizeof(camp)},
+                    {s_chain.blackBoard + Off.CurrentWeapon, &currentWeapon, sizeof(currentWeapon)},
+                };
+                mem::ReadBatch(_b, 5);   // [离散读] 第2层 5 读 -> 1 IOCTL
+                s_chain.camMgr = camMgr & 0xFFFFFFFFFFULL;
+                s_chain.gpaHealth = gpaHealth & 0xFFFFFFFFFFULL;
+                s_chain.currentWeapon = currentWeapon & 0xFFFFFFFFFFULL;
+                s_chain.teamId = teamId; s_chain.camp = camp;
 
-            GData::LPlayere.BlackBoard = mem::ReadEx<uintptr_t>(GData::LPlayere.Objaddr + Off.BlackBoard) & 0xFFFFFFFFFFULL;
-            GData::LPlayere.CurrentWeapon = mem::ReadEx<uintptr_t>(GData::LPlayere.BlackBoard + Off.CurrentWeapon) & 0xFFFFFFFFFFULL;
-            GData::LPlayere.WeaponID = mem::ReadEx<uintptr_t>(GData::LPlayere.CurrentWeapon + Off.WeaponID);
-            GData::LPlayere.WeaponGUID = mem::ReadEx<uintptr_t>(GData::LPlayere.CurrentWeapon + Off.WeaponGUID);
-            GData::LPlayere.CachedAttributeSetFireMode = mem::ReadEx<uintptr_t>(GData::LPlayere.CurrentWeapon + Off.CachedAttributeSetFireMode) & 0xFFFFFFFFFFULL;
-            GData::LPlayere.CachedAttributeSetWeaponAmmo = mem::ReadEx<uintptr_t>(GData::LPlayere.CurrentWeapon + Off.CachedAttributeSetWeaponAmmo) & 0xFFFFFFFFFFULL;
-            GData::LPlayere.WeaponAmmoCount = mem::ReadEx<float>(GData::LPlayere.CachedAttributeSetWeaponAmmo + Off.WeaponAmmoCount);//子弹数量
-            GData::LPlayere.FiringMode = mem::ReadEx<float>(GData::LPlayere.CachedAttributeSetFireMode + Off.FiringMode);//开火模式 2爆发 1单发 0全自动
+                uint64_t fireModeSet = 0, ammoSet = 0;
+                mem::ReadSpec _c[4] = {
+                    {s_chain.currentWeapon + Off.WeaponID, &GData::LPlayere.WeaponID, sizeof(uint64_t)},
+                    {s_chain.currentWeapon + Off.WeaponGUID, &GData::LPlayere.WeaponGUID, sizeof(uint64_t)},
+                    {s_chain.currentWeapon + Off.CachedAttributeSetFireMode, &fireModeSet, sizeof(fireModeSet)},
+                    {s_chain.currentWeapon + Off.CachedAttributeSetWeaponAmmo, &ammoSet, sizeof(ammoSet)},
+                };
+                mem::ReadBatch(_c, 4);   // [离散读] 第3层 4 读 -> 1 IOCTL
+                s_chain.fireModeSet = fireModeSet & 0xFFFFFFFFFFULL;
+                s_chain.ammoSet = ammoSet & 0xFFFFFFFFFFULL;
+                s_chain.pawn = GData::APawn;
+                s_chain.last = _now;
 
-            GData::LPlayere.bIsZooming = mem::ReadEx<char>(GData::LPlayere.BlackBoard + Off.bIsZooming);//是否开镜
-            GData::LPlayere.bIsFiring = mem::ReadEx<char>(GData::LPlayere.BlackBoard + Off.bIsFiring);//是否开火
-            GData::LPlayere.LastOwnerUin = mem::ReadEx<uintptr_t>(GData::LPlayere.Objaddr + Off.LastOwnerUin);
-            if (GData::LastWeaponGUID == 0 || GData::LastWeaponGUID != GData::LPlayere.WeaponGUID)
-            {
                 GData::LastWeaponGUID = GData::LPlayere.WeaponGUID;
                 GData::LastWeaponID = GData::LPlayere.WeaponID;
                 GData::LastBulletSpeed = GData::LPlayere.GetBulletSpeed();
+            }
+
+            GData::LPlayere.PlayerController = s_chain.controller;
+            GData::FCameraCacheEntry = s_chain.camMgr + Off.ViewTarget + 0x10;
+            GData::LPlayere.APlayerState = s_chain.playerState;
+            GData::LPlayere.TeamId = 开关.大战场 ? s_chain.camp : s_chain.teamId;
+            GData::LPlayere.HealthComp = s_chain.healthComp;
+            GData::LPlayere.GPAttributeSetHealth = s_chain.gpaHealth;
+            GData::LPlayere.BlackBoard = s_chain.blackBoard;
+            GData::LPlayere.CurrentWeapon = s_chain.currentWeapon;
+            GData::LPlayere.CachedAttributeSetFireMode = s_chain.fireModeSet;
+            GData::LPlayere.CachedAttributeSetWeaponAmmo = s_chain.ammoSet;
+
+            // [离散读] 快变量每圈 5 读 -> 1 IOCTL（30Hz）
+            if (mem::IsValidPointer(s_chain.blackBoard)) {
+                float isAlive = 0, ammo = 0, firingMode = 0;
+                char zoom = 0, firing = 0;
+                mem::ReadSpec _d[5] = {
+                    {s_chain.gpaHealth + Off.IsAlive, &isAlive, sizeof(isAlive)},
+                    {s_chain.ammoSet + Off.WeaponAmmoCount, &ammo, sizeof(ammo)},
+                    {s_chain.fireModeSet + Off.FiringMode, &firingMode, sizeof(firingMode)},
+                    {s_chain.blackBoard + Off.bIsZooming, &zoom, sizeof(zoom)},
+                    {s_chain.blackBoard + Off.bIsFiring, &firing, sizeof(firing)},
+                };
+                mem::ReadBatch(_d, 5);       // 1 IOCTL
+                GData::LPlayere.IsAlive = isAlive;
+                GData::LPlayere.WeaponAmmoCount = ammo;
+                GData::LPlayere.FiringMode = firingMode;
+                GData::LPlayere.bIsZooming = zoom;
+                GData::LPlayere.bIsFiring = firing;
             }
         }
 
@@ -1341,7 +1473,7 @@ void ScatterBoxData() {
         GData::DrawADBox = ADBox2;
         DrawC.unlock();
         mem::RefreshConfigSet();
-        //Sleep(1); 去掉1ms硬节流，读循环跑满
+        Sleep(33); // [限速 30Hz] 指针链缓存 + 分层批读，整圈约 2-4 个 IOCTL
         SwitchToThread();
     }
 }
@@ -1556,6 +1688,7 @@ void 雷达线程() {
 }
 
 void ScatterCamera() {
+    printf("[TID] ScatterCamera=%lu\n", GetCurrentThreadId());
     FMinimalViewInfo tmpCamera;
     FMatrix tmpMatrix;
 
@@ -1573,49 +1706,69 @@ void ScatterCamera() {
                !(c.Location.X == 0.0f && c.Location.Y == 0.0f && c.Location.Z == 0.0f);
     };
 
+    // [限速] 相机线程最高 240Hz
+    auto _camNext = std::chrono::steady_clock::now();
     while (true)
     {
         bool got = false;
+        FMatrix m{}; FMinimalViewInfo c{};
         if (开关.已加密)
         {
             if (mem::IsValidPointer(GData::FCameraCacheEntry))
             {
                 uintptr_t pov = GData::FCameraCacheEntry;
-                FMinimalViewInfo c{};
-                c.Location.X = mem::Read<float>(pov + 0x00);
-                c.Location.Y = mem::Read<float>(pov + 0x04);
-                c.Location.Z = mem::Read<float>(pov + 0x08);
-                c.Rotation.Pitch = mem::Read<float>(pov + 0x10);
-                c.Rotation.Yaw   = mem::Read<float>(pov + 0x14);
-                c.Rotation.Roll  = mem::Read<float>(pov + 0x18);
-                c.FOV = mem::Read<float>(pov + 0x1C);
+                // [离散读] 7 个 float 打包成 1 条批读
+                mem::ReadSpec _cam[7] = {
+                    {pov + 0x00, &c.Location.X, sizeof(float)},
+                    {pov + 0x04, &c.Location.Y, sizeof(float)},
+                    {pov + 0x08, &c.Location.Z, sizeof(float)},
+                    {pov + 0x10, &c.Rotation.Pitch, sizeof(float)},
+                    {pov + 0x14, &c.Rotation.Yaw, sizeof(float)},
+                    {pov + 0x18, &c.Rotation.Roll, sizeof(float)},
+                    {pov + 0x1C, &c.FOV, sizeof(float)},
+                };
+                mem::ReadBatch(_cam, 7);
                 if (camSane(c)) { tmpCamera = c; got = true; }
             }
             else
             {
-                Sleep(2000);
+                Sleep(200);
             }
         }
         else
         {
-            FMatrix m = mem::Read<FMatrix>(GData::MatrixPrt);
-            FMinimalViewInfo c = mem::Read<FMinimalViewInfo>(GData::FCameraCacheEntry);
+            // [离散读] 矩阵 + 相机结构一次批读
+            mem::ReadSpec _cam[2] = {
+                {GData::MatrixPrt, &m, sizeof(FMatrix)},
+                {GData::FCameraCacheEntry, &c, sizeof(FMinimalViewInfo)},
+            };
+            mem::ReadBatch(_cam, 2);
             if (camSane(c)) { tmpCamera = c; tmpMatrix = m; got = true; }
         }
 
+        // [缓存] 读取失败/异常沿用上次有效相机，避免 FOV=0 闪烁
         if (got) {
             lastGoodCam = tmpCamera;
             lastGoodMatrix = tmpMatrix;
             haveGoodCam = true;
         }
-        // 只有拿到过至少一次有效相机后才发布；发布时持有 CamLock，绘制侧用 shared 读取，避免撕裂。
         if (haveGoodCam) {
             CamLock.lock();
             GData::ACamera = lastGoodCam;
             GData::AMatrix = lastGoodMatrix;
             CamLock.unlock();
         }
-        //Sleep(1); 去掉1ms硬节流，读循环跑满
+
+        // [限速 240Hz] 4ms 周期
+        _camNext += std::chrono::microseconds(4167);
+        auto _camNow = std::chrono::steady_clock::now();
+        if (_camNext > _camNow) {
+            auto _us = std::chrono::duration_cast<std::chrono::microseconds>(_camNext - _camNow).count();
+            DWORD _ms = (DWORD)((_us + 999) / 1000);
+            if (_ms > 0) Sleep(_ms);
+        } else {
+            _camNext = _camNow;
+        }
         SwitchToThread();
     }
 }

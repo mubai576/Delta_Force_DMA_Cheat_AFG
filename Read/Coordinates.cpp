@@ -2,11 +2,13 @@
 #include "CoordinateReader.hpp"
 #include "../Update/Update.h"
 #include <atomic>
+#include <cstring>
 #include <memory>
 
 namespace GameCoordinates {
 namespace {
 std::atomic<std::uint64_t> active_world{0};
+std::atomic<int> coord_enc_state{0};   // 0未知 1明文 2加密
 struct DecoderState {
     int pid=0;
     std::uint64_t base=0,world=0;
@@ -18,6 +20,7 @@ thread_local DecoderState state;
 }
 bool CurrentBuild() { return !开关.国际服 && !开关.台服; }
 void SetWorld(std::uint64_t world) { active_world.store(world,std::memory_order_relaxed); }
+int CoordEncryptionState() { return coord_enc_state.load(std::memory_order_relaxed); }
 
 std::uint64_t RootComponent(std::uint64_t actor) {
     std::uint64_t root=0;
@@ -28,8 +31,10 @@ std::uint64_t RootComponent(std::uint64_t actor) {
 bool ReadComponent(std::uint64_t component, FVector& position) {
     position=FVector(0,0,0);
     if (!CurrentBuild()) {
-        return mem::IsValidPointer(component) &&
+        const bool ok = mem::IsValidPointer(component) &&
             mem::Read(component+Off.RelativeLocation,&position,sizeof(position));
+        if (ok) coord_enc_state.store(1,std::memory_order_relaxed);   // 明文坐标
+        return ok;
     }
     const auto world=active_world.load(std::memory_order_relaxed);
     if (!state.decoder || state.pid!=DmaData::PID || state.base!=mem::Baseaddr ||
@@ -50,6 +55,11 @@ bool ReadComponent(std::uint64_t component, FVector& position) {
             },state.base);
     }
     const auto decoded=state.decoder->Decode(component);
+    if (decoded.ok) {
+        // 粘性：一旦出现加密字段就保持"已加密"；仅从未见过加密时才显示"未加密"
+        if (std::strcmp(decoded.reason,"plaintext")!=0) coord_enc_state.store(2,std::memory_order_relaxed);
+        else if (coord_enc_state.load(std::memory_order_relaxed)==0) coord_enc_state.store(1,std::memory_order_relaxed);
+    }
     if (!decoded.ok) {
         static thread_local auto last_log=std::chrono::steady_clock::now()-std::chrono::seconds(5);
         const auto now=std::chrono::steady_clock::now();

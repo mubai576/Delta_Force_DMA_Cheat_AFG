@@ -11,6 +11,7 @@
 #include "../RTModel/RTModel.h"
 #include "../Update/Update.h"
 #include "../Radar/Radar.h"
+#include "../Read/Coordinates.h"
 
 const char* top_tabs_char[] = { u8"透视視覺", u8"自動瞄准",u8"辅助配置" };
 const char* top_tabs_icon_char[] = { "c", "o", "f" };
@@ -2315,7 +2316,12 @@ void Menu() {
 
     std::string 加密状态;
     加密状态 += u8"账号加密状态: ";
-    加密状态 += 开关.已加密 ? u8"已加密 " : u8"未加密 ";
+    {
+        // [加密状态修复] 按实际解密路径显示：2=加密坐标 1=明文坐标 0=未知(回退旧判定)
+        const int _es = GameCoordinates::CoordEncryptionState();
+        const bool _enc = (_es == 2) || (_es == 0 && 开关.已加密);
+        加密状态 += _enc ? u8"已加密 " : u8"未加密 ";
+    }
     ImGui::GetForegroundDrawList()->AddText(font::calibri_bold_hint, 开关.信息字体大小, { 开关.信息显示左边,开关.信息显示顶边 + (开关.信息字体大小 + 3) + (开关.信息字体大小 + 3) + (开关.信息字体大小 + 3) }, ImColor{ 255,255,255 }, 加密状态.c_str());
 
     if (开关.武器.命中框逻辑 == 2)

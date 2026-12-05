@@ -12,6 +12,12 @@ namespace intel_local {
 // Diagnostic: cumulative vt_hook READ IOCTL count (for read-FPS breakdown).
 extern std::atomic<long long> g_localReadIoctls;
 extern std::atomic<long long> g_localReadBytes;
+extern std::atomic<int> g_batchState;
+
+// [IO-THREAD-STAT] 每线程读取 IOCTL 统计（诊断）
+struct IoThreadSnapshot { unsigned long tid; long long io; long long bytes; };
+int SnapshotIoThreads(IoThreadSnapshot* out, int maxCount);
+long long ThreadIoCount();   // 当前线程累计读取 IOCTL
 
 struct ReadRequest {
     std::uint64_t address = 0;

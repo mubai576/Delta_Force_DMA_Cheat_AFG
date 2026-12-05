@@ -123,6 +123,7 @@ void GameData::UpdateData(uintptr_t Base)
     UpOff();
     //开关.调试模式 = true;
     const bool current = GameCoordinates::CurrentBuild();
+    uintptr_t _prefetchGameInstance = 0;
     if (current) {
         if (!mem::Read(Base + Off.Uworld, &Uworld, sizeof(Uworld))) Uworld = 0;
         GameCoordinates::SetWorld(Uworld);
@@ -130,13 +131,27 @@ void GameData::UpdateData(uintptr_t Base)
             Uworld = 0;
             return;
         }
+        // [离散读] UWorld 一级字段一次批读：NetDriver / GameState / GameInstance / ULevels
+        uint64_t _net = 0, _gs = 0, _gi = 0; uintptr_t _lv = 0; int _lvc = 0;
+        mem::ReadSpec _s[5] = {
+            {Uworld + Off.NetDriver, &_net, sizeof(_net)},
+            {Uworld + Off.GameState, &_gs, sizeof(_gs)},
+            {Uworld + Off.GameInstance, &_gi, sizeof(_gi)},
+            {Uworld + Off.ULevelArray, &_lv, sizeof(_lv)},
+            {Uworld + Off.ULevelArray_Count, &_lvc, sizeof(_lvc)},
+        };
+        mem::ReadBatch(_s, 5);   // 5 读 -> 1 IOCTL
+        NetDriver = _net & 0xFFFFFFFFFFULL;
+        ADFMGameState = _gs & 0xFFFFFFFFFFULL;
+        _prefetchGameInstance = _gi & 0xFFFFFFFFFFULL;
+        ULevels = _lv; ULevelsCount = _lvc;
     } else {
         Uworld = mem::ReadEx<uintptr_t>(Base + Off.Uworld);
     }
-    NetDriver = mem::ReadEx<uintptr_t>(Uworld + Off.NetDriver) & 0xFFFFFFFFFFULL;
+    if (!current) NetDriver = mem::ReadEx<uintptr_t>(Uworld + Off.NetDriver) & 0xFFFFFFFFFFULL;
 
     //检测到进入大厅或靶场逻辑
-    ADFMGameState = mem::ReadEx<uintptr_t>(Uworld + Off.GameState) & 0xFFFFFFFFFFULL;
+    if (!current) ADFMGameState = mem::ReadEx<uintptr_t>(Uworld + Off.GameState) & 0xFFFFFFFFFFULL;
     if (mem::ReadEx<int>(ADFMGameState + Off.FName) == 0 && !开关.台服 && !current)
     {
         ADFMGameState = GetNewPrt(Base, Uworld + Off.GameState);
@@ -156,9 +171,24 @@ void GameData::UpdateData(uintptr_t Base)
         开关.靶场 = false;
     }
 
-    MapConfig = mem::ReadEx<uint32_t>(ADFMGameState + Off.MapConfig + 0x10);
-
-    //printf("%d\n", MapConfig);
+    // [地图修复] DFMGameState 并没有 0x660 的 MapConfig 字段（SDK 已确认，旧实现恒读 0 -> 永远"大厅"）。
+    // 实测当前构建(国服/加密)地图 ID 在 GameState+0x5E0（+0x720 为其副本）：2201 = 零号大坝。
+    auto _mapIdValid = [](uint32_t v) {
+        return v == 0 || (v >= 1900 && v <= 2000) || (v >= 2200 && v <= 2300) ||
+               (v >= 3900 && v <= 4000) || (v >= 8100 && v <= 8200) || (v >= 8800 && v <= 8900);
+    };
+    uint32_t _mc = 0;
+    if (mem::IsValidPointer(ADFMGameState)) {
+        if (current) {
+            _mc = mem::ReadEx<uint32_t>(ADFMGameState + 0x5E0);
+            if (!_mapIdValid(_mc)) _mc = mem::ReadEx<uint32_t>(ADFMGameState + 0x720);
+            if (!_mapIdValid(_mc)) _mc = 0;
+        } else {
+            _mc = mem::ReadEx<uint32_t>(ADFMGameState + Off.MapConfig + 0x10);
+        }
+    }
+    MapConfig = _mc;
+//printf("%d\n", MapConfig);
 
     if (MapConfig == 0)
     {
@@ -196,6 +226,9 @@ void GameData::UpdateData(uintptr_t Base)
         开关.大战场 = true;
     }
 
+    // 靶场(训练场)单独标注，避免被 MapConfig==0 误显示为"大厅"
+    if (开关.靶场) 开关.当前地图 = u8"靶场";
+
 
     // No matrix RVA is supplied for this version; use the existing camera
     // projection path rather than dereferencing the previous build's RVA.
@@ -215,7 +248,7 @@ void GameData::UpdateData(uintptr_t Base)
 
     GData::MatrixPrt = current ? 0 : mem::ReadEx<uintptr_t>(MatrixTemp + 0x20) + 0x280;
 
-    uintptr_t GameInstance = mem::ReadEx<uintptr_t>(Uworld + Off.GameInstance) & 0xFFFFFFFFFFULL;
+    uintptr_t GameInstance = current ? _prefetchGameInstance : (mem::ReadEx<uintptr_t>(Uworld + Off.GameInstance) & 0xFFFFFFFFFFULL);
     uintptr_t LocalPlayers = mem::ReadEx<uintptr_t>(GameInstance + Off.LocalPlayers) & 0xFFFFFFFFFFULL;
     uintptr_t UPlayer = mem::ReadEx<uintptr_t>(LocalPlayers + Off.UPlayer) & 0xFFFFFFFFFFULL;
 
@@ -288,8 +321,7 @@ void GameData::UpdateData(uintptr_t Base)
 
 
     if (current) {
-        if (!mem::Read(Uworld + Off.ULevelArray, &ULevels, sizeof(ULevels)) ||
-            !mem::Read(Uworld + Off.ULevelArray_Count, &ULevelsCount, sizeof(ULevelsCount))) ULevelsCount = 0;
+        // [离散读] ULevels / ULevelsCount 已在 UWorld 一级字段批读中完成
     } else {
         ULevels = mem::ReadEx<uintptr_t>(Uworld + Off.ULevelArray);
         ULevelsCount = mem::ReadEx<int>(Uworld + Off.ULevelArray_Count);
@@ -301,8 +333,14 @@ void GameData::UpdateData(uintptr_t Base)
     // Actor arrays are ULevel fields, not UWorld::StreamingLevels.
     if (current) {
         if (ULevelsCount > 0 && mem::Read(ULevels, &ULevel, sizeof(ULevel)) && mem::IsValidPointer(ULevel)) {
-            mem::Read(ULevel + Off.WorldArray, &WorldArray, sizeof(WorldArray));
-            mem::Read(ULevel + Off.WorldArray_Count, &WorldArray_Count, sizeof(WorldArray_Count));
+            // [离散读] 关卡 Actor 数组 + 数量一次批读
+            uintptr_t _wa = 0; int _wac = 0;
+            mem::ReadSpec _s[2] = {
+                {ULevel + Off.WorldArray, &_wa, sizeof(_wa)},
+                {ULevel + Off.WorldArray_Count, &_wac, sizeof(_wac)},
+            };
+            mem::ReadBatch(_s, 2);   // 2 读 -> 1 IOCTL
+            WorldArray = _wa; WorldArray_Count = _wac;
             if (!mem::IsValidPointer(WorldArray) || WorldArray_Count > 200000) WorldArray_Count = 0;
         }
     }
@@ -433,76 +471,251 @@ void Character::Update()
     if (this->Objaddr == GData::APawn) {
         bisMy = true;
     }
-       
-    HealthComp = mem::ReadEx<uintptr_t>(this->Objaddr + Off.HealthComp) & 0xFFFFFFFFFFULL;
-    GPAttributeSetHealth = mem::ReadEx<uintptr_t>(HealthComp + Off.GPAttributeSetHealth) & 0xFFFFFFFFFFULL;
-    IsAlive = mem::ReadEx<float>(GPAttributeSetHealth + Off.IsAlive);
-    //printf("111");
-    if (IsAlive == 2)
-        this->Objaddr = 0;
 
-    if (this->Objaddr)
-    {
-        APlayerState = mem::ReadEx<uintptr_t>(this->Objaddr + Off.APlayerState) & 0xFFFFFFFFFFULL;
-        if (mem::IsValidPointer(APlayerState))
-        {
-            bIsAI = false;
+    // [离散读] 原实现逐字段 ReadEx（约 25 次/角色/帧；GetData 里 16 个角色 = 400 次单发 IOCTL/轮）。
+    // 改按依赖层级分 3 个批次：L0 一级指针 -> L1 二级指针/原子字段 -> L2 数值字段，每批一条 READ_BATCH。
+    struct L0Fields {
+        uintptr_t HealthComp, APlayerState, BlackBoard, USkeletalMeshComponent,
+                  CharacterEquip, CharacterMovement, Root;
+        uint64_t AICharacterTags;
+    } l0{};
+    const uint64_t obj = this->Objaddr;
+    mem::ReadSpec r0[] = {
+        { obj + Off.HealthComp,             &l0.HealthComp,             sizeof(uintptr_t) },
+        { obj + Off.APlayerState,           &l0.APlayerState,           sizeof(uintptr_t) },
+        { obj + Off.BlackBoard,             &l0.BlackBoard,             sizeof(uintptr_t) },
+        { obj + Off.USkeletalMeshComponent, &l0.USkeletalMeshComponent, sizeof(uintptr_t) },
+        { obj + Off.CharacterEquip,         &l0.CharacterEquip,         sizeof(uintptr_t) },
+        { obj + Off.CharacterMovement,      &l0.CharacterMovement,      sizeof(uintptr_t) },
+        { obj + Off.RootComponent,          &l0.Root,                   sizeof(uintptr_t) },
+        { obj + Off.AICharacterTags,        &l0.AICharacterTags,        sizeof(uint64_t) },
+    };
+    mem::ReadBatch(r0, sizeof(r0) / sizeof(r0[0]));
+
+    HealthComp = l0.HealthComp & 0xFFFFFFFFFFULL;
+    APlayerState = l0.APlayerState & 0xFFFFFFFFFFULL;
+    BlackBoard = l0.BlackBoard & 0xFFFFFFFFFFULL;
+    USkeletalMeshComponent = l0.USkeletalMeshComponent & 0xFFFFFFFFFFULL;
+    CharacterEquip = l0.CharacterEquip & 0xFFFFFFFFFFULL;
+    CharacterMovement = l0.CharacterMovement & 0xFFFFFFFFFFULL;
+    RootComponent = GameCoordinates::CurrentBuild() ? (l0.Root & 0xFFFFFFFFFFULL) : l0.Root;
+    AICharacterTags = l0.AICharacterTags & 0xFFFFFFFFFFULL;
+    bIsAI = !mem::IsValidPointer(APlayerState);
+
+    struct L1Fields {
+        uintptr_t GPAttributeSetHealth, EquipedArmorInfoArray, PlayerNamePtr;
+        int cotne;
+        bool bFinishGame;
+        DWORD32 TeamId, camp;
+        int HeroID;
+        uint8_t AITags;
+    } l1{};
+    std::vector<mem::ReadSpec> r1;
+    r1.reserve(8);
+    r1.push_back({ HealthComp + Off.GPAttributeSetHealth, &l1.GPAttributeSetHealth, sizeof(uintptr_t) });
+    r1.push_back({ CharacterEquip + Off.EquipedArmorInfoArray, &l1.EquipedArmorInfoArray, sizeof(uintptr_t) });
+    r1.push_back({ USkeletalMeshComponent + Off.BoneArray + 0x8, &l1.cotne, sizeof(int) });
+    if (!bIsAI) {
+        r1.push_back({ APlayerState + Off.bFinishGame, &l1.bFinishGame, sizeof(bool) });
+        r1.push_back({ APlayerState + Off.TeamId, &l1.TeamId, sizeof(DWORD32) });
+        r1.push_back({ APlayerState + Off.camp, &l1.camp, sizeof(DWORD32) });
+        r1.push_back({ APlayerState + Off.HeroID, &l1.HeroID, sizeof(int) });
+        if (APlayerState) r1.push_back({ APlayerState + Off.PlayerNamePrivate, &l1.PlayerNamePtr, sizeof(uintptr_t) });
+    } else {
+        r1.push_back({ AICharacterTags, &l1.AITags, sizeof(uint8_t) });
+    }
+    mem::ReadBatch(r1.data(), r1.size());
+
+    GPAttributeSetHealth = l1.GPAttributeSetHealth & 0xFFFFFFFFFFULL;
+    EquipedArmorInfoArray = l1.EquipedArmorInfoArray & 0xFFFFFFFFFFULL;
+    cotne = l1.cotne;
+
+    if (!bIsAI) {
+        bFinishGame = l1.bFinishGame;
+        if (bFinishGame) this->Objaddr = 0;
+        TeamId = l1.TeamId;
+        camp = l1.camp;
+        if (开关.大战场) {
+            TeamId = camp;
+            if (TeamId == GData::LPlayere.TeamId) this->Objaddr = 0;
+        } else {
+            if (TeamId == GData::LPlayere.TeamId) BisMyTeam = true;
         }
-        else
-        {
-            bIsAI = true;
-        }
-        //判断是否人机进行细分读取，减少一丢丢读取
-        if (!bIsAI)
-        {
-            APlayerState = mem::ReadEx<uintptr_t>(this->Objaddr + Off.APlayerState) & 0xFFFFFFFFFFULL;
-            bFinishGame = mem::ReadEx<bool>(APlayerState + Off.bFinishGame);
-            if (bFinishGame)
-                this->Objaddr = 0;
-
-            TeamId = mem::ReadEx<DWORD32>(APlayerState + Off.TeamId);
-            camp = mem::ReadEx<DWORD32>(APlayerState + Off.camp);
-            
-            if (开关.大战场)
-            {
-                TeamId = camp;
-
-                if (TeamId == GData::LPlayere.TeamId)
-                    this->Objaddr = 0;
-            }
-            else
-            {
-                if (TeamId == GData::LPlayere.TeamId)
-                    BisMyTeam = true;
-            }
-            
-            HeroID = mem::ReadEx<int>(APlayerState + Off.HeroID);
-            GetPlayerName();
-            BlackBoard = mem::ReadEx<uintptr_t>(this->Objaddr + Off.BlackBoard) & 0xFFFFFFFFFFULL;
-        }
-        else
-        {
-            AICharacterTags = mem::ReadEx<uint64_t>(this->Objaddr + Off.AICharacterTags) & 0xFFFFFFFFFFULL;
-            AITags = mem::ReadEx<uint8_t>(AICharacterTags);
-            PlayerNamePrivate = GetAIName(AITags);
-        }
-
-        //printf("%p %d\n", mem::ReadEx<int>(mem::ReadEx<uintptr_t>(this->Objaddr + 0x29E8)+0x2a8), mem::ReadEx<int>(mem::ReadEx<uintptr_t>(this->Objaddr + 0x29E8)+ 0x2b0));
-
-        RootComponent = GameCoordinates::RootComponent(this->Objaddr);
-        USkeletalMeshComponent = mem::ReadEx<uintptr_t>(this->Objaddr + Off.USkeletalMeshComponent) & 0xFFFFFFFFFFULL;
-        cotne = mem::ReadEx<int>(USkeletalMeshComponent + Off.BoneArray + 0x8);
-        CharacterEquip = mem::ReadEx<uintptr_t>(this->Objaddr + Off.CharacterEquip) & 0xFFFFFFFFFFULL;
-        EquipedArmorInfoArray = mem::ReadEx<uintptr_t>(CharacterEquip + Off.EquipedArmorInfoArray) & 0xFFFFFFFFFFULL;
-        EquipTarryLevel[0] = getArmorLevel(mem::ReadEx<uint64_t>(EquipedArmorInfoArray + 0x30));
-        EquipTarryLevel[1] = getHelmetLevel(mem::ReadEx<uint64_t>(EquipedArmorInfoArray + 0xF0));
-        ArmorHP[0] = mem::ReadEx<float>(EquipedArmorInfoArray + 0x30 + 0x18);
-        ArmorHP[1] = mem::ReadEx<float>(EquipedArmorInfoArray + 0xF0 + 0x18);
-        CharacterMovement = mem::ReadEx<uintptr_t>(this->Objaddr + Off.CharacterMovement) & 0xFFFFFFFFFFULL;
-        MaxHealth = mem::ReadEx<float>(GPAttributeSetHealth + Off.MaxHealth);
+        HeroID = l1.HeroID;
+    } else {
+        AITags = l1.AITags;
+        PlayerNamePrivate = GetAIName(AITags);
     }
 
+    struct L2Fields {
+        float IsAlive, MaxHealth, ArmorHP0, ArmorHP1;
+        uint64_t armor0, armor1;
+        wchar_t name[18];
+    } l2{};
+    std::vector<mem::ReadSpec> r2;
+    r2.reserve(7);
+    r2.push_back({ GPAttributeSetHealth + Off.IsAlive, &l2.IsAlive, sizeof(float) });
+    if (!bIsAI && l1.PlayerNamePtr) r2.push_back({ l1.PlayerNamePtr, l2.name, sizeof(l2.name) });
+    if (this->Objaddr) {
+        r2.push_back({ GPAttributeSetHealth + Off.MaxHealth, &l2.MaxHealth, sizeof(float) });
+        r2.push_back({ EquipedArmorInfoArray + 0x30, &l2.armor0, sizeof(uint64_t) });
+        r2.push_back({ EquipedArmorInfoArray + 0xF0, &l2.armor1, sizeof(uint64_t) });
+        r2.push_back({ EquipedArmorInfoArray + 0x30 + 0x18, &l2.ArmorHP0, sizeof(float) });
+        r2.push_back({ EquipedArmorInfoArray + 0xF0 + 0x18, &l2.ArmorHP1, sizeof(float) });
+    }
+    mem::ReadBatch(r2.data(), r2.size());
+
+    IsAlive = l2.IsAlive;
+    if (IsAlive == 2)
+        this->Objaddr = 0;
+    if (!bIsAI) {
+        if (l2.name[0]) PlayerNamePrivate = WstringToUTF8(l2.name);
+        else PlayerNamePrivate.clear();
+    }
+    if (this->Objaddr) {
+        MaxHealth = l2.MaxHealth;
+        EquipTarryLevel[0] = getArmorLevel(l2.armor0);
+        EquipTarryLevel[1] = getHelmetLevel(l2.armor1);
+        ArmorHP[0] = l2.ArmorHP0;
+        ArmorHP[1] = l2.ArmorHP1;
+    }
 }
+
+// [离散读] 跨角色分批更新：所有角色 L0 一次批读、L1 一次、L2 一次。
+// 16 个角色时 IOCTL 从 16*3=48 降到 3（超过 256 条/4KB 时客户端自动再拆）。
+void Character::UpdateBatch(std::vector<Character>& list)
+{
+    if (list.empty()) return;
+    const size_t n = list.size();
+
+    struct L0Fields {
+        uintptr_t HealthComp, APlayerState, BlackBoard, USkeletalMeshComponent,
+                  CharacterEquip, CharacterMovement, Root;
+        uint64_t AICharacterTags;
+    };
+    std::vector<L0Fields> l0(n);
+    std::vector<mem::ReadSpec> specs;
+    specs.reserve(n * 8);
+    for (size_t i = 0; i < n; ++i) {
+        auto& c = list[i];
+        if (c.Objaddr == GData::APawn) c.bisMy = true;
+        if (!c.Objaddr) continue;
+        const uint64_t obj = c.Objaddr;
+        specs.push_back({ obj + Off.HealthComp,             &l0[i].HealthComp,             sizeof(uintptr_t) });
+        specs.push_back({ obj + Off.APlayerState,           &l0[i].APlayerState,           sizeof(uintptr_t) });
+        specs.push_back({ obj + Off.BlackBoard,             &l0[i].BlackBoard,             sizeof(uintptr_t) });
+        specs.push_back({ obj + Off.USkeletalMeshComponent, &l0[i].USkeletalMeshComponent, sizeof(uintptr_t) });
+        specs.push_back({ obj + Off.CharacterEquip,         &l0[i].CharacterEquip,         sizeof(uintptr_t) });
+        specs.push_back({ obj + Off.CharacterMovement,      &l0[i].CharacterMovement,      sizeof(uintptr_t) });
+        specs.push_back({ obj + Off.RootComponent,          &l0[i].Root,                   sizeof(uintptr_t) });
+        specs.push_back({ obj + Off.AICharacterTags,        &l0[i].AICharacterTags,        sizeof(uint64_t) });
+    }
+    mem::ReadBatch(specs.data(), specs.size());   // L0: 全部角色 1 批
+
+    for (size_t i = 0; i < n; ++i) {
+        auto& c = list[i];
+        c.HealthComp = l0[i].HealthComp & 0xFFFFFFFFFFULL;
+        c.APlayerState = l0[i].APlayerState & 0xFFFFFFFFFFULL;
+        c.BlackBoard = l0[i].BlackBoard & 0xFFFFFFFFFFULL;
+        c.USkeletalMeshComponent = l0[i].USkeletalMeshComponent & 0xFFFFFFFFFFULL;
+        c.CharacterEquip = l0[i].CharacterEquip & 0xFFFFFFFFFFULL;
+        c.CharacterMovement = l0[i].CharacterMovement & 0xFFFFFFFFFFULL;
+        c.RootComponent = GameCoordinates::CurrentBuild() ? (l0[i].Root & 0xFFFFFFFFFFULL) : l0[i].Root;
+        c.AICharacterTags = l0[i].AICharacterTags & 0xFFFFFFFFFFULL;
+        c.bIsAI = !mem::IsValidPointer(c.APlayerState);
+    }
+
+    struct L1Fields {
+        uintptr_t GPAttributeSetHealth, EquipedArmorInfoArray, PlayerNamePtr;
+        int cotne;
+        bool bFinishGame;
+        DWORD32 TeamId, camp;
+        int HeroID;
+        uint8_t AITags;
+    };
+    std::vector<L1Fields> l1(n);
+    specs.clear();
+    for (size_t i = 0; i < n; ++i) {
+        auto& c = list[i];
+        if (!c.Objaddr) continue;
+        specs.push_back({ c.HealthComp + Off.GPAttributeSetHealth, &l1[i].GPAttributeSetHealth, sizeof(uintptr_t) });
+        specs.push_back({ c.CharacterEquip + Off.EquipedArmorInfoArray, &l1[i].EquipedArmorInfoArray, sizeof(uintptr_t) });
+        specs.push_back({ c.USkeletalMeshComponent + Off.BoneArray + 0x8, &l1[i].cotne, sizeof(int) });
+        if (!c.bIsAI) {
+            specs.push_back({ c.APlayerState + Off.bFinishGame, &l1[i].bFinishGame, sizeof(bool) });
+            specs.push_back({ c.APlayerState + Off.TeamId, &l1[i].TeamId, sizeof(DWORD32) });
+            specs.push_back({ c.APlayerState + Off.camp, &l1[i].camp, sizeof(DWORD32) });
+            specs.push_back({ c.APlayerState + Off.HeroID, &l1[i].HeroID, sizeof(int) });
+            specs.push_back({ c.APlayerState + Off.PlayerNamePrivate, &l1[i].PlayerNamePtr, sizeof(uintptr_t) });
+        } else {
+            specs.push_back({ c.AICharacterTags, &l1[i].AITags, sizeof(uint8_t) });
+        }
+    }
+    mem::ReadBatch(specs.data(), specs.size());   // L1: 全部角色 1 批
+
+    for (size_t i = 0; i < n; ++i) {
+        auto& c = list[i];
+        c.GPAttributeSetHealth = l1[i].GPAttributeSetHealth & 0xFFFFFFFFFFULL;
+        c.EquipedArmorInfoArray = l1[i].EquipedArmorInfoArray & 0xFFFFFFFFFFULL;
+        c.cotne = l1[i].cotne;
+        if (!c.bIsAI) {
+            c.bFinishGame = l1[i].bFinishGame;
+            if (c.bFinishGame) c.Objaddr = 0;
+            c.TeamId = l1[i].TeamId;
+            c.camp = l1[i].camp;
+            if (开关.大战场) {
+                c.TeamId = c.camp;
+                if (c.TeamId == GData::LPlayere.TeamId) c.Objaddr = 0;
+            } else {
+                if (c.TeamId == GData::LPlayere.TeamId) c.BisMyTeam = true;
+            }
+            c.HeroID = l1[i].HeroID;
+        } else {
+            c.AITags = l1[i].AITags;
+            c.PlayerNamePrivate = c.GetAIName(c.AITags);
+        }
+    }
+
+    struct L2Fields {
+        float IsAlive, MaxHealth, ArmorHP0, ArmorHP1;
+        uint64_t armor0, armor1;
+        wchar_t name[18];
+    };
+    std::vector<L2Fields> l2(n);
+    specs.clear();
+    for (size_t i = 0; i < n; ++i) {
+        auto& c = list[i];
+        specs.push_back({ c.GPAttributeSetHealth + Off.IsAlive, &l2[i].IsAlive, sizeof(float) });
+        if (!c.bIsAI && l1[i].PlayerNamePtr) specs.push_back({ l1[i].PlayerNamePtr, l2[i].name, sizeof(l2[i].name) });
+        if (c.Objaddr) {
+            specs.push_back({ c.GPAttributeSetHealth + Off.MaxHealth, &l2[i].MaxHealth, sizeof(float) });
+            specs.push_back({ c.EquipedArmorInfoArray + 0x30, &l2[i].armor0, sizeof(uint64_t) });
+            specs.push_back({ c.EquipedArmorInfoArray + 0xF0, &l2[i].armor1, sizeof(uint64_t) });
+            specs.push_back({ c.EquipedArmorInfoArray + 0x30 + 0x18, &l2[i].ArmorHP0, sizeof(float) });
+            specs.push_back({ c.EquipedArmorInfoArray + 0xF0 + 0x18, &l2[i].ArmorHP1, sizeof(float) });
+        }
+    }
+    mem::ReadBatch(specs.data(), specs.size());   // L2: 全部角色 1 批
+
+    for (size_t i = 0; i < n; ++i) {
+        auto& c = list[i];
+        c.IsAlive = l2[i].IsAlive;
+        if (c.IsAlive == 2) c.Objaddr = 0;
+        if (!c.bIsAI) {
+            if (l2[i].name[0]) c.PlayerNamePrivate = WstringToUTF8(l2[i].name);
+            else c.PlayerNamePrivate.clear();
+        }
+        if (c.Objaddr) {
+            c.MaxHealth = l2[i].MaxHealth;
+            c.EquipTarryLevel[0] = getArmorLevel(l2[i].armor0);
+            c.EquipTarryLevel[1] = getHelmetLevel(l2[i].armor1);
+            c.ArmorHP[0] = l2[i].ArmorHP0;
+            c.ArmorHP[1] = l2[i].ArmorHP1;
+        }
+    }
+}
+
+
 
 void Character::Scatter_Prepare(VMMDLL_SCATTER_HANDLE Handle)
 {
@@ -568,10 +781,12 @@ void Character::Bone_Prepare(VMMDLL_SCATTER_HANDLE Handle) {
 
     if (!BisMyTeam)
     {
-        // [骨骼块读优化] 原来每根骨骼单独 scatterPrep(19 次请求/角色)。BoneID 范围 1..64，
-        // FTransform=0x30，跨度 0xC30=3120 字节。改为一次连续块读取，后续 19 次 scatterRead
-        // 全部由 Batch::Read 在缓冲区内 memcpy 切片，驱动 IOCTL 从 19 次/角色降为 1 次/角色。
-        if (BoneArray) mem::scatterPrep(Handle, BoneArray, 0xC30);
+        // [离散读] 只离散准备实际用到的 19 根骨骼（19 × 0x30 = 912 字节/角色），
+        // 不再整块读 0xC30=3120 字节，骨骼带宽省约 70%；Bone_Read 仍按地址逐根读取。
+        if (BoneArray) {
+            for (size_t i = 0; i < BoneID.size() && i < 19; i++)
+                mem::scatterPrep(Handle, BoneArray + BoneID[i] * 0x30, sizeof(FTransform));
+        }
     }
 }
 
@@ -691,6 +906,15 @@ void Character::Scatter_Read(VMMDLL_SCATTER_HANDLE Handle)
     DWORD bytesRead = 0;
     if (SkipDecode) {
         // LOD: 沿用 Read.cpp 预置的缓存坐标，跳过加密解码（省大量单地址 IOCTL）
+        if (bIsAI) {
+            // [只解玩家] AI 坐标是明文 C2W：从已打包的数据批里直接取（零额外 IOCTL）
+            mem::scatterRead(Handle, USkeletalMeshComponent + Off.FActor, sizeof(FTransform), (PBYTE)&FActor, &bytesRead);
+            mem::scatterRead(Handle, GPAttributeSetHealth + Off.Health, sizeof(FLOAT), (PBYTE)&CurHealth, &bytesRead);
+            if (!BisMyTeam) {
+                mem::scatterRead(Handle, GPAttributeSetHealth + Off.ImpendingDeathHealth, sizeof(FLOAT), (PBYTE)&DeathHealth, &bytesRead);
+                mem::scatterRead(Handle, GPAttributeSetHealth + Off.IsAlive, sizeof(FLOAT), (PBYTE)&IsAlive, &bytesRead);
+            }
+        }
         PositionValid = std::isfinite(FActor.Translation.X) && std::isfinite(FActor.Translation.Y) && std::isfinite(FActor.Translation.Z) &&
             (FActor.Translation.X != 0 || FActor.Translation.Y != 0 || FActor.Translation.Z != 0);
         if (PositionValid) RelativeLocation = FActor.Translation;
@@ -712,7 +936,14 @@ void Character::Scatter_Read(VMMDLL_SCATTER_HANDLE Handle)
         // RelativeLocation (X,Y only). The server-replicated world position
         // lives at actor+0x1CD4 (ReplicatedMovement.Location). Fall back to
         // it whenever the decoded/plain transform comes back as (0,0).
-        constexpr uintptr_t kRemoteLoc = 0x1CD4ULL; bool meshOk = PositionValid && GameCoordinates::ReadComponent(USkeletalMeshComponent, position); if (!meshOk && RootComponent) { FVector rp2; if (GameCoordinates::ReadComponent(RootComponent, rp2)) { position = rp2; meshOk = true; } } if (!meshOk) { position = FActor.Translation; } bool posInvalid = !std::isfinite(position.X) || !std::isfinite(position.Y) || !std::isfinite(position.Z) || fabsf(position.X) > 1.0e6f || fabsf(position.Y) > 1.0e6f || (fabsf(position.X) < 1.f && fabsf(position.Y) < 1.f); if (posInvalid && Objaddr) { uintptr_t rpA = Objaddr + kRemoteLoc; float rx = mem::ReadEx<float>(rpA), ry = mem::ReadEx<float>(rpA + 4), rz = mem::ReadEx<float>(rpA + 8); if (std::isfinite(rx) && std::isfinite(ry) && std::isfinite(rz) && (fabsf(rx) > 1.f || fabsf(ry) > 1.f) && fabsf(rx) < 200000.f && fabsf(ry) < 200000.f && fabsf(rz) < 50000.f) { position = FVector(rx, ry, rz); meshOk = true; } } PositionValid = meshOk || (std::isfinite(position.X) && std::isfinite(position.Y) && std::isfinite(position.Z) && fabsf(position.X) < 1.0e6f && fabsf(position.Y) < 1.0e6f && (position.X != 0.f || position.Y != 0.f || position.Z != 0.f));
+        constexpr uintptr_t kRemoteLoc = 0x1CD4ULL;
+        // [跳过解密] C2W 平移本身有限且非零时直接使用（与 LOD 帧同一判据）；只有被 TenProtect 清零的远端玩家才走解密
+        bool c2wSane = std::isfinite(FActor.Translation.X) && std::isfinite(FActor.Translation.Y) && std::isfinite(FActor.Translation.Z) &&
+            fabsf(FActor.Translation.X) < 1.0e6f && fabsf(FActor.Translation.Y) < 1.0e6f && fabsf(FActor.Translation.Z) < 5.0e5f &&
+            (fabsf(FActor.Translation.X) > 1.f || fabsf(FActor.Translation.Y) > 1.f);
+        bool meshOk = false;
+        if (c2wSane) { position = FActor.Translation; meshOk = true; }
+        else meshOk = PositionValid && GameCoordinates::ReadComponent(USkeletalMeshComponent, position); if (!meshOk && RootComponent) { FVector rp2; if (GameCoordinates::ReadComponent(RootComponent, rp2)) { position = rp2; meshOk = true; } } if (!meshOk) { position = FActor.Translation; } bool posInvalid = !std::isfinite(position.X) || !std::isfinite(position.Y) || !std::isfinite(position.Z) || fabsf(position.X) > 1.0e6f || fabsf(position.Y) > 1.0e6f || (fabsf(position.X) < 1.f && fabsf(position.Y) < 1.f); if (posInvalid && Objaddr) { uintptr_t rpA = Objaddr + kRemoteLoc; float rx = mem::ReadEx<float>(rpA), ry = mem::ReadEx<float>(rpA + 4), rz = mem::ReadEx<float>(rpA + 8); if (std::isfinite(rx) && std::isfinite(ry) && std::isfinite(rz) && (fabsf(rx) > 1.f || fabsf(ry) > 1.f) && fabsf(rx) < 200000.f && fabsf(ry) < 200000.f && fabsf(rz) < 50000.f) { position = FVector(rx, ry, rz); meshOk = true; } } PositionValid = meshOk || (std::isfinite(position.X) && std::isfinite(position.Y) && std::isfinite(position.Z) && fabsf(position.X) < 1.0e6f && fabsf(position.Y) < 1.0e6f && (position.X != 0.f || position.Y != 0.f || position.Z != 0.f));
         if (PositionValid) FActor.Translation = position;
     }
     PositionValid = PositionValid && std::isfinite(FActor.Translation.X) &&
@@ -806,7 +1037,7 @@ void Character::Bone_Read(VMMDLL_SCATTER_HANDLE Handle) {
 
     if (!BisMyTeam)
     {
-            // [骨骼读取校验] 读失败/非有限值/塌到世界原点 → 回退该骨点上一帧有效值，杜绝垃圾骨骼=闪。
+            // [骨骼读取校验] 离散读取的 19 根骨骼；读失败/非有限值/塌到世界原点 → 回退该骨点上一帧有效值，杜绝垃圾骨骼=闪。
             static std::unordered_map<uint64_t, std::array<FVector,19>> g_boneHist;
             static std::unordered_map<uint64_t, std::array<bool,19>>    g_boneHistOk;
             std::array<FVector,19> _cur; std::array<bool,19> _curOk{};
