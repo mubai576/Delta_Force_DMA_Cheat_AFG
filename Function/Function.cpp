@@ -971,7 +971,7 @@ int getHelmetLevel(uint64_t HelmetItemID)
 
 
 void UpOff() {
-    //国服 (class offsets updated from SJZSDK1130; ?=SDK未导出/无法确认，保留原值)
+    //国服 (class offsets checked against SJZSDK1206; ?=SDK未导出/无法确认，保留原值)
     if (!开关.国际服)
     {
         Off.Uworld = 0x1E122428; // 解密1204 coord_current::WorldRva
@@ -1024,8 +1024,11 @@ void UpOff() {
         Off.FiringMode = 0x120 + 0xC; // ? GPWeaponAttributeSetFireMode -> FiringMode (SDK未导出属性)
         Off.CachedAttributeSetWeaponAmmo = 0x1280; // WeaponBase -> CachedAttributeSetWeaponAmmo
         Off.WeaponAmmoCount = 0x50; // ? GPWeaponAttributeSetWeaponAmmo -> WeaponAmmoCount (SDK未导出属性)
-        Off.WeaponID = 0x900; // ? WeaponBase -> ModularReplicateInfo.PoorItemId
-        Off.WeaponGUID = 0x9D8; // ? WeaponBase -> ServerActorName (换枪变化检测)
+        Off.WeaponID = 0x900; // WeaponBase -> ModularReplicateInfo.PoorItemId
+        Off.WeaponPartNodes = 0x8F0; // WeaponBase -> ModularReplicateInfo.WeaponPartNodes
+        Off.CurrentModularWeaponDesc = 0xAA0; // WeaponBase -> CurrentModularWeaponDesc
+        Off.ModularWeaponDescPoorItemId = 0x158; // GPModularWeaponDesc -> ModularWeaponInfo.PoorItemId
+        Off.WeaponGUID = 0x9D8; // WeaponBase -> ServerActorName (换枪变化检测)
         Off.UWeaponDataComponentFiring = 0x440; // ? WeaponBase -> GPWeaponDataComponentFiring (SDK未导出)
         Off.UGPWeaponFireRecoilBase = 0x580; // GPWeaponDataComponentFiring -> FireRecoilMethod
         Off.UGPWeaponFuncComponentFiring = 0x38; // GPWeaponFireRecoilBase -> FCFiring
@@ -1126,6 +1129,9 @@ void UpOff() {
         Off.CachedAttributeSetWeaponAmmo = 0x1128; // WeaponBase -> CachedAttributeSetWeaponAmmo
         Off.WeaponAmmoCount = 0x50; // GPWeaponAttributeSetWeaponAmmo -> WeaponAmmoCount
         Off.WeaponID = 0x828; // WeaponBase -> WeaponID
+        Off.WeaponPartNodes = 0x8F0; // WeaponBase -> ModularReplicateInfo.WeaponPartNodes
+        Off.CurrentModularWeaponDesc = 0xAA0; // WeaponBase -> CurrentModularWeaponDesc
+        Off.ModularWeaponDescPoorItemId = 0x158; // GPModularWeaponDesc -> ModularWeaponInfo.PoorItemId
         Off.WeaponGUID = 0x830; // WeaponBase -> WeaponGuid
         Off.UWeaponDataComponentFiring = 0x440;
         Off.UGPWeaponFireRecoilBase = 0x518; // GPWeaponDataComponentFiring -> FireRecoilMethod
@@ -1227,6 +1233,9 @@ void UpOff() {
         Off.CachedAttributeSetWeaponAmmo = 0x1128; // WeaponBase -> CachedAttributeSetWeaponAmmo
         Off.WeaponAmmoCount = 0x50; // GPWeaponAttributeSetWeaponAmmo -> WeaponAmmoCount
         Off.WeaponID = 0x828; // WeaponBase -> WeaponID
+        Off.WeaponPartNodes = 0x8F0; // WeaponBase -> ModularReplicateInfo.WeaponPartNodes
+        Off.CurrentModularWeaponDesc = 0xAA0; // WeaponBase -> CurrentModularWeaponDesc
+        Off.ModularWeaponDescPoorItemId = 0x158; // GPModularWeaponDesc -> ModularWeaponInfo.PoorItemId
         Off.WeaponGUID = 0x830; // WeaponBase -> WeaponGuid
         Off.UWeaponDataComponentFiring = 0x440; //
         Off.UGPWeaponFireRecoilBase = 0x518; // GPWeaponDataComponentFiring -> FireRecoilMethod

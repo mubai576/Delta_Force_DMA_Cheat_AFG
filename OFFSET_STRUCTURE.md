@@ -211,8 +211,7 @@ CurrentWeapon
                       └ 0x80 ArmorLevel
 ```
 
-> ⚠️ 代码仍按**旧布局**读：`数组 + 0x30`（护甲物品指针）、`数组 + 0xF0`（头盔指针）、`+0x18`（护甲值）。
-> 新布局应改为：`数组 + i*0x88 + 0x08` 取 ItemID、`+ 0x18` 取 ArmorHP（护甲/头盔是两个元素，索引待实机确认）。
+> ✅ 2026-12-06 已按新布局适配：`数组 + 0x08` 取元素0 ItemID、`数组 + 0x88 + 0x08` 取元素1 ItemID；`+0x18` / `+0x88 + 0x18` 取 ArmorHP；`+0x00` 的 EquipmentType 为 Helmet=1 / BreastPlate=5，按类型归类后写入 Draw 的头/甲槽位。
 
 ---
 
@@ -227,7 +226,7 @@ InventoryPickup_Container (盒子)
  │        │      ├ 0x110 Count                            ✅
  │        │      └ 元素 Item，步长 = FInventoryItemInfo 0x898  ✅
  │        │             ├ 0x10 ItemID {Category, Sequence}
- │        │             ├ 0x38 ItemCount                   ← 代码读的是 +0x30（ItemSkinId）⚠️
+ │        │             ├ 0x38 ItemCount                   ✅ 代码已改为 +0x38（2026-12-06）
  │        │             └ 0x538 FFDFMCommonItemRow（物品行指针） ❌ 新结构无此字段
  │        └ （旧代码把 RepItemArray 当指针再偏移，= ItemArray 基址+0x108）
  ├ 0x2308 CurrentLootingPlayers (TArray)                  ✅
@@ -404,9 +403,10 @@ APlayerController + 0x400 MyHUD ──→ BaseHUD                ✅
 |---|---|---|
 | `Update.cpp:70–107` `GetNewPrt()` | 0x12F4C3C0/04/08、0x1264AEB0 | 国服指针解密全局表 |
 | `Update.cpp:193` | `Matrix + 0x20 + 0x280` | 矩阵容器 → FMatrix |
-| `Update.cpp:429–432` | 护甲 `+0x30` / `+0xF0` / `+0x18` | 旧 ArmorInfo 布局 |
+| `Update.cpp` 护甲读取 | `+0x00`(EquipmentType) / `+0x08`(ItemID) / `+0x18`(ArmorHP) / `+0x80`(ArmorLevel)，步长 `0x88` | ✅ 2026-12-06：按 Helmet=1/BreastPlate=5 识别，并用 `GPAttributeSetHealth +0x70/+0x98` 兜底 |
+| `Update.cpp` / `Read.cpp` 武器 ID | `WeaponBase + 0x8F0` → `WeaponPartNodes` 首元素 `ItemID @ +0x00` | ✅ 2026-12-06：实测 18020000009/18010000010/18020000001；`+0x900` 仅兜底 |
 | `Update.cpp:547` | 物品行 `+0x10` | DFMCommonItemRow.ItemID ✅ |
-| `Read.cpp:730/775` | 物品数量 `+0x30` | 应为 InventoryItemInfo.ItemCount = 0x38 |
+| `Read.cpp:1412/1457` | 物品数量 `+0x38` | ✅ 已适配 InventoryItemInfo.ItemCount |
 | `Read.cpp` NetDriver 路径 | `NetPrt + 0x58`、`Count*2` | 未核实 |
 | `Read.cpp:410` | 盒子坐标 `RelativeLocation − 0x1C` | 未核实 |
 | `Read.cpp:19–38` | HUD 数组 Count `+8` | TArray 数量在指针后 8 字节 |
@@ -419,8 +419,8 @@ APlayerController + 0x400 MyHUD ──→ BaseHUD                ✅
 > **2026-12-01 决定：第 1–3 条暂不修改**，代码保持现有读法，待实机验证后再定。届时只需按本节列出的新偏移调整，不必重新梳理结构。
 
 1. **生命值 +0x8 还是 +0xC**：新 `GPGameplayAttributeData` 中 BaseValue@+0x8、CurrentValue@+0xC。当前用 +0x8；旧版 +0x14 对应的是「当前值」槽位，因此更可能应该用 +0xC。进游戏看血条是否变化即可判定。
-2. **物品数量 +0x30**：新结构 `ItemCount` 在 ItemCount@+0x38，+0x30 是 `ItemSkinId`，数量会显示错误。
-3. **护甲布局**：`ArmorInfo` 步长 0x88、ItemID@0x8、ArmorHP@0x18；代码仍按旧布局 +0x30/+0xF0 读，需要适配。
+2. ~~物品数量 +0x30~~ → 2026-12-06 已改为 `InventoryItemInfo.ItemCount +0x38`。
+3. ~~护甲布局~~ → 2026-12-06 已按 `ArmorInfo` 步长 0x88、ItemID@0x8、ArmorHP@0x18 适配。
 4. **物品行指针**：新版 `InventoryItemInfo` 只有 `ItemID{Category,Sequence}`，没有行指针，物品名/价格无法直接从物品对象取到。
 5. **`ULevel.Actors`**：SDK 未导出，靶场路径依赖 0x90 旧布局。
 6. **未使用字段**：`Off.ULevel`、`Off.CameraCachePrivate`、`Off.DeadBodyBoxInfo` 在代码里没有读取点。

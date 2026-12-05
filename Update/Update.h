@@ -240,6 +240,8 @@ public:
 
     int Dis;
     uint64_t CurrentWeapon;
+    uint64_t CurrentWeaponDesc;
+    uint64_t WeaponPartNodes;
     uint64_t WeaponID;
     uint64_t WeaponGUID;
     int WeaponType;

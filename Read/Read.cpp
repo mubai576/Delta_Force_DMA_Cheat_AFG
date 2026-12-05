@@ -1284,7 +1284,7 @@ void ScatterBoxData() {
                 uint64_t pawn = 0;
                 uint64_t controller = 0, camMgr = 0, playerState = 0;
                 uint64_t healthComp = 0, gpaHealth = 0, blackBoard = 0, currentWeapon = 0;
-                uint64_t fireModeSet = 0, ammoSet = 0;
+                uint64_t fireModeSet = 0, ammoSet = 0, currentWeaponDesc = 0;
                 DWORD32 teamId = 0, camp = 0;
                 std::chrono::steady_clock::time_point last{};
             } s_chain;
@@ -1321,16 +1321,26 @@ void ScatterBoxData() {
                 s_chain.currentWeapon = currentWeapon & 0xFFFFFFFFFFULL;
                 s_chain.teamId = teamId; s_chain.camp = camp;
 
-                uint64_t fireModeSet = 0, ammoSet = 0;
-                mem::ReadSpec _c[4] = {
+                uint64_t fireModeSet = 0, ammoSet = 0, weaponDesc = 0, weaponPartNodes = 0;
+                mem::ReadSpec _c[6] = {
                     {s_chain.currentWeapon + Off.WeaponID, &GData::LPlayere.WeaponID, sizeof(uint64_t)},
                     {s_chain.currentWeapon + Off.WeaponGUID, &GData::LPlayere.WeaponGUID, sizeof(uint64_t)},
                     {s_chain.currentWeapon + Off.CachedAttributeSetFireMode, &fireModeSet, sizeof(fireModeSet)},
                     {s_chain.currentWeapon + Off.CachedAttributeSetWeaponAmmo, &ammoSet, sizeof(ammoSet)},
+                    {s_chain.currentWeapon + Off.CurrentModularWeaponDesc, &weaponDesc, sizeof(weaponDesc)},
+                    {s_chain.currentWeapon + Off.WeaponPartNodes, &weaponPartNodes, sizeof(weaponPartNodes)},
                 };
-                mem::ReadBatch(_c, 4);   // [离散读] 第3层 4 读 -> 1 IOCTL
+                mem::ReadBatch(_c, 6);   // [离散读] 第3层 6 读 -> 1 IOCTL
                 s_chain.fireModeSet = fireModeSet & 0xFFFFFFFFFFULL;
                 s_chain.ammoSet = ammoSet & 0xFFFFFFFFFFULL;
+                s_chain.currentWeaponDesc = weaponDesc & 0xFFFFFFFFFFULL;
+                weaponPartNodes &= 0xFFFFFFFFFFULL;
+                if (weaponPartNodes) {
+                    uint64_t nodeWeaponId = mem::ReadEx<uint64_t>(weaponPartNodes);
+                    if (nodeWeaponId) GData::LPlayere.WeaponID = nodeWeaponId;
+                }
+                if (!GData::LPlayere.WeaponID && s_chain.currentWeaponDesc)
+                    GData::LPlayere.WeaponID = mem::ReadEx<uint64_t>(s_chain.currentWeaponDesc + Off.ModularWeaponDescPoorItemId);
                 s_chain.pawn = GData::APawn;
                 s_chain.last = _now;
 
@@ -1409,7 +1419,7 @@ void ScatterBoxData() {
                             {
                                 Pickup Item = Pickup(mem::ReadEx<uintptr_t>(AABox.RepItemArray + Off.FFDFMCommonItemRow + (Off.FInventoryItemInfo * d)));//uint64_t BindPlayerId; - > char pad_4C0[0x78];
                                 Item.UpItemRow(Item.Objaddr);
-                                Item.ItemCount = mem::ReadEx<uint32_t>(AABox.RepItemArray + (Off.FInventoryItemInfo * d) + 0x30);
+                                Item.ItemCount = mem::ReadEx<uint32_t>(AABox.RepItemArray + (Off.FInventoryItemInfo * d) + 0x38);
                                 Item.InitialGuidePrice = Item.InitialGuidePrice * Item.ItemCount;
                                 //这里制定过滤规则
                                 if (Item.Objaddr)//上面更新的过滤会将Objaddr=0
@@ -1454,7 +1464,7 @@ void ScatterBoxData() {
                             {
                                 Pickup Item = Pickup(mem::ReadEx<uintptr_t>(RepItemArray + Off.FFDFMCommonItemRow + (Off.FInventoryItemInfo * d)));//uint64_t BindPlayerId; - > char pad_4C0[0x78];
                                 Item.UpItemRow(Item.Objaddr);
-                                Item.ItemCount = mem::ReadEx<uint32_t>(RepItemArray + (Off.FInventoryItemInfo * d) + 0x30);
+                                Item.ItemCount = mem::ReadEx<uint32_t>(RepItemArray + (Off.FInventoryItemInfo * d) + 0x38);
                                 Item.InitialGuidePrice = Item.InitialGuidePrice * Item.ItemCount;
                                 //这里制定过滤规则
                                 if (Item.Objaddr)//上面更新的过滤会将Objaddr=0
@@ -1585,10 +1595,11 @@ void 雷达线程() {
 
             临时.AngleX = (int)tmpCharacter.RotationYaw;
             临时.AngleY = 0.0;//无用
-            临时.ArmorHealth = tmpCharacter.ArmorHP[0];
-            临时.ArmorLevel = tmpCharacter.EquipTarryLevel[0];
-            临时.HeadHealth = tmpCharacter.ArmorHP[1];
-            临时.HeadLevel = tmpCharacter.EquipTarryLevel[1];
+            // Character 内部约定：元素0=头、元素1=甲（与 Draw.cpp 一致）
+            临时.ArmorHealth = tmpCharacter.ArmorHP[1];
+            临时.ArmorLevel = tmpCharacter.EquipTarryLevel[1];
+            临时.HeadHealth = tmpCharacter.ArmorHP[0];
+            临时.HeadLevel = tmpCharacter.EquipTarryLevel[0];
             临时.Health = tmpCharacter.CurHealth;
             临时.HeroName = GetHeroName(tmpCharacter.HeroID);
             临时.IsAi = tmpCharacter.bIsAI;
