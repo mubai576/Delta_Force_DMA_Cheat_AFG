@@ -1,6 +1,7 @@
 ﻿#pragma once
 #include <cstddef>
 #include <cstdint>
+#include <chrono>
 #include <unordered_set>
 
 // Exact arithmetic from +3189478..+31894B2 on a STABLE chain.
@@ -92,4 +93,34 @@ inline KeyResult ReadKey3189410(Read&& read, std::uint64_t context,
     result.key = key; result.status = KeyStatus::Ok; result.fault_address = 0;
     return result;
 }
+
+// 全局解密上下文 key 缓存：
+// 实测 key 链固定 25 节点、context 恒为同一地址，key 与世界/帧无关。
+// 每角色重走整条链(双采样~50读)+DecodeSnapshot 失败重试会让单次解码飙到数百读。
+// 按 context 缓存已确认的 key，短 TTL(ms) 内直接复用，跳过链遍历。
+struct KeyCacheEntry { std::uint64_t key=0; std::int32_t count=0; std::uint64_t expireMs=0; bool valid=false; };
+inline KeyCacheEntry& KeyCacheSlot(std::uint64_t context, int channel) {
+    // 两条 key 算法(ReadKey3189410 与 ReadPackedKey)可能得到不同值，必须分槽，绝不能混用。
+    static KeyCacheEntry slots[2];
+    static std::uint64_t slotCtx[2] = {0,0};
+    if (channel < 0 || channel > 1) channel = 0;
+    if (slotCtx[channel] != context) { slots[channel] = KeyCacheEntry{}; slotCtx[channel] = context; }
+    return slots[channel];
+}
+inline std::uint64_t KeyCacheNowMs() {
+    return (std::uint64_t)std::chrono::duration_cast<std::chrono::milliseconds>(
+        std::chrono::steady_clock::now().time_since_epoch()).count();
+}
+inline bool KeyCacheGet(std::uint64_t context, std::uint64_t& key, std::int32_t& count, int channel = 0, std::uint64_t ttlMs = 250) {
+    auto& e = KeyCacheSlot(context, channel);
+    if (!e.valid || e.key == 0) return false;
+    if (KeyCacheNowMs() > e.expireMs) { e.valid = false; return false; }
+    key = e.key; count = e.count; return true;
+}
+inline void KeyCachePut(std::uint64_t context, std::uint64_t key, std::int32_t count, int channel = 0, std::uint64_t ttlMs = 250) {
+    if (key == 0) return;
+    auto& e = KeyCacheSlot(context, channel);
+    e.key = key; e.count = count; e.valid = true; e.expireMs = KeyCacheNowMs() + ttlMs;
+}
+inline void KeyCacheInvalidate() {}
 } // namespace coord_20261105
