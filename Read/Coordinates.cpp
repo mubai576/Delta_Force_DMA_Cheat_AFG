@@ -3,10 +3,6 @@
 #include "../Update/Update.h"
 #include <atomic>
 #include <memory>
-#include <cstdio>
-#include <chrono>
-
-namespace intel_local { extern std::atomic<long long> g_localReadIoctls; }
 
 namespace GameCoordinates {
 namespace {
@@ -53,21 +49,7 @@ bool ReadComponent(std::uint64_t component, FVector& position) {
                 return sameSession() && mem::Read(a,out,n) && sameSession();
             },state.base);
     }
-    const long long _io0 = intel_local::g_localReadIoctls.load(std::memory_order_relaxed);
     const auto decoded=state.decoder->Decode(component);
-    const long long _io1 = intel_local::g_localReadIoctls.load(std::memory_order_relaxed);
-    {
-        static thread_local long long sCalls=0, sReads=0, sOkCalls=0, sOkReads=0;
-        static thread_local auto lastDbg=std::chrono::steady_clock::now();
-        long long reads=_io1-_io0; ++sCalls; sReads+=reads; if(decoded.ok){++sOkCalls;sOkReads+=reads;}
-        const auto now=std::chrono::steady_clock::now();
-        if(now-lastDbg>=std::chrono::seconds(2)){
-            lastDbg=now;
-            printf("[DECCOST] calls=%lld avgReads=%.1f okCalls=%lld avgOkReads=%.1f\n",
-                sCalls, sCalls?double(sReads)/sCalls:0.0, sOkCalls, sOkCalls?double(sOkReads)/sOkCalls:0.0); fflush(stdout);
-            sCalls=sReads=sOkCalls=sOkReads=0;
-        }
-    }
     if (!decoded.ok) {
         static thread_local auto last_log=std::chrono::steady_clock::now()-std::chrono::seconds(5);
         const auto now=std::chrono::steady_clock::now();
