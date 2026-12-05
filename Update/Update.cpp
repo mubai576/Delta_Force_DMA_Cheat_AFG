@@ -1,7 +1,14 @@
-﻿#include "Update.h"
+﻿#include <unordered_map>
+#include "Update.h"
 #include "../Function/Function.h"
 #include "../Read/Coordinates.h"
 #include "../Read/CoordinateReader.hpp"
+
+// [血量/存活持久缓存] Character 每帧重建且 LOD(SkipDecode) 帧不读血量 -> CurHealth 默认0 -> 血条空闪。
+// 用 Objaddr 持久化上次有效值：SkipDecode 分支恢复，正常分支更新。
+static std::unordered_map<uint64_t, float> g_healthCache;
+static std::unordered_map<uint64_t, float> g_aliveCache;
+static std::unordered_map<uint64_t, float> g_deathCache;
 
 #include <wininet.h>      // WinINet 库的核心头文件
 #pragma comment(lib, "wininet.lib")
@@ -561,10 +568,10 @@ void Character::Bone_Prepare(VMMDLL_SCATTER_HANDLE Handle) {
 
     if (!BisMyTeam)
     {
-        for (size_t i = 0; i < BoneID.size(); i++)
-        {
-            mem::scatterPrep(Handle, BoneArray + BoneID[i] * 0x30, sizeof(FTransform));
-        }
+        // [骨骼块读优化] 原来每根骨骼单独 scatterPrep(19 次请求/角色)。BoneID 范围 1..64，
+        // FTransform=0x30，跨度 0xC30=3120 字节。改为一次连续块读取，后续 19 次 scatterRead
+        // 全部由 Batch::Read 在缓冲区内 memcpy 切片，驱动 IOCTL 从 19 次/角色降为 1 次/角色。
+        if (BoneArray) mem::scatterPrep(Handle, BoneArray, 0xC30);
     }
 }
 
@@ -687,6 +694,12 @@ void Character::Scatter_Read(VMMDLL_SCATTER_HANDLE Handle)
         PositionValid = std::isfinite(FActor.Translation.X) && std::isfinite(FActor.Translation.Y) && std::isfinite(FActor.Translation.Z) &&
             (FActor.Translation.X != 0 || FActor.Translation.Y != 0 || FActor.Translation.Z != 0);
         if (PositionValid) RelativeLocation = FActor.Translation;
+        // [血量抗闪] LOD 帧不读血量，从持久缓存恢复，避免血条空闪
+        if (Objaddr) {
+            auto _ih=g_healthCache.find(Objaddr); if(_ih!=g_healthCache.end()) CurHealth=_ih->second;
+            auto _ia=g_aliveCache.find(Objaddr);  if(_ia!=g_aliveCache.end()) IsAlive=_ia->second;
+            auto _id=g_deathCache.find(Objaddr);  if(_id!=g_deathCache.end()) DeathHealth=_id->second;
+        }
         return;
     }
     mem::scatterRead(Handle, USkeletalMeshComponent + Off.FActor, sizeof(FTransform), (PBYTE)&FActor, &bytesRead);
@@ -729,6 +742,31 @@ void Character::Scatter_Read(VMMDLL_SCATTER_HANDLE Handle)
         }
         BoneArray = BoneArray != 0 ? BoneArray : BoneArrayB;
         BoneArray &= 0xFFFFFFFFFFULL;
+        // [骨骼指针持久缓存] BoneArray/USkeletalMeshComponent 每帧 scatter 重读，偶发读到0(对象重建/LOD)
+        // 会让该角色这帧"无骨骼"→骨骼在"有/无"间跳变=闪烁。用 Objaddr 持久化上次有效指针兜底。
+        {
+            static std::unordered_map<uint64_t, uintptr_t> g_goodBoneArray;
+            static std::unordered_map<uint64_t, uintptr_t> g_goodMesh;
+            if (Objaddr) {
+                if (BoneArray) g_goodBoneArray[Objaddr] = BoneArray;
+                else { auto it=g_goodBoneArray.find(Objaddr); if(it!=g_goodBoneArray.end()) BoneArray=it->second; }
+                if (USkeletalMeshComponent) g_goodMesh[Objaddr] = USkeletalMeshComponent;
+                else { auto it=g_goodMesh.find(Objaddr); if(it!=g_goodMesh.end()) USkeletalMeshComponent=it->second; }
+            }
+        // [血量抗闪] 合法则写入持久缓存；非法(非有限/负/0但未死)则回退上次有效值。
+        {
+            bool _hpBad = !std::isfinite(CurHealth) || CurHealth < 0.f || (CurHealth == 0.f && IsAlive != 2.f);
+            if (!_hpBad) {
+                if (Objaddr) g_healthCache[Objaddr] = CurHealth;
+                if (Objaddr) g_aliveCache[Objaddr] = IsAlive;
+                if (Objaddr && std::isfinite(DeathHealth)) g_deathCache[Objaddr] = DeathHealth;
+            } else {
+                auto _hit=g_healthCache.find(Objaddr);
+                if(_hit!=g_healthCache.end()) CurHealth=_hit->second;
+                else if(MaxHealth>0.f) CurHealth=MaxHealth;
+            }
+        }
+        }
     }
     //这里开始每个对象的二次分散设置
 }
@@ -741,16 +779,59 @@ void Character::Bone_Read(VMMDLL_SCATTER_HANDLE Handle) {
         mem::scatterRead(Handle, CurrentWeapon + Off.WeaponID, sizeof(uint64_t), (PBYTE)&WeaponID, &bytesRead);
     }
 
-    FMatrix Actor = FActor.ToMatrixWithScale();
+    // [骨骼抗闪] 骨骼基准四元数帧间 Slerp 低通。C2W 四元数逐帧抖动(实测~55%帧>2°)会让整副骨骼旋转晃动=闪。
+    // 关键：Character 对象每帧被 GetData 重建，成员 SmoothQuat 每帧重置→平滑无效。故用 keyed-by-Objaddr 的持久 map 存平滑状态。
+    static std::unordered_map<uint64_t, FQuat> g_smoothQuat;
+    FMatrix Actor;
+    {
+        FQuat qRaw = FActor.Rotation;
+        auto sit = g_smoothQuat.find(Objaddr);
+        float sx,sy,sz,sw;
+        if (sit != g_smoothQuat.end()) {
+            FQuat prev = sit->second;
+            float dot = prev.X*qRaw.X + prev.Y*qRaw.Y + prev.Z*qRaw.Z + prev.W*qRaw.W;
+            float qx=qRaw.X, qy=qRaw.Y, qz=qRaw.Z, qw=qRaw.W;
+            if (dot < 0.f) { qx=-qx; qy=-qy; qz=-qz; qw=-qw; dot=-dot; }
+            float t = 0.35f;
+            if (dot < 0.995f) t = 0.15f;
+            sx=prev.X+(qx-prev.X)*t; sy=prev.Y+(qy-prev.Y)*t; sz=prev.Z+(qz-prev.Z)*t; sw=prev.W+(qw-prev.W)*t;
+        } else { sx=qRaw.X; sy=qRaw.Y; sz=qRaw.Z; sw=qRaw.W; }
+        float len=sqrtf(sx*sx+sy*sy+sz*sz+sw*sw); if(len<1e-6f)len=1.f;
+        sx/=len; sy/=len; sz/=len; sw/=len;
+        if (Objaddr) g_smoothQuat[Objaddr] = FQuat(sx,sy,sz,sw);
+        FQuat qs(sx,sy,sz,sw);
+        FTransform baseT(qs, FActor.Translation, FActor.Scale3D);
+        Actor = baseT.ToMatrixWithScale();
+    }
 
     if (!BisMyTeam)
     {
-        for (size_t i = 0; i < BoneID.size(); i++)
-        {
-            FTransform bone;
-            mem::scatterRead(Handle, BoneArray + BoneID[i] * 0x30, sizeof(FTransform), (PBYTE)&bone, &bytesRead);
-            FMatrix boneMatrix = bone.ToMatrixWithScale();
-            BonePos[i] = bone.MarixToVector(boneMatrix.MatrixMulti(Actor));
-        }
+            // [骨骼读取校验] 读失败/非有限值/塌到世界原点 → 回退该骨点上一帧有效值，杜绝垃圾骨骼=闪。
+            static std::unordered_map<uint64_t, std::array<FVector,19>> g_boneHist;
+            static std::unordered_map<uint64_t, std::array<bool,19>>    g_boneHistOk;
+            std::array<FVector,19> _cur; std::array<bool,19> _curOk{};
+            auto _hit = g_boneHist.find(Objaddr);
+            for (size_t i = 0; i < BoneID.size() && i < 19; i++)
+            {
+                FTransform bone; DWORD _br = 0;
+                mem::scatterRead(Handle, BoneArray + BoneID[i] * 0x30, sizeof(FTransform), (PBYTE)&bone, &_br);
+                bool ok = (_br == sizeof(FTransform))
+                    && std::isfinite(bone.Translation.X) && std::isfinite(bone.Translation.Y) && std::isfinite(bone.Translation.Z)
+                    && std::isfinite(bone.Rotation.X) && std::isfinite(bone.Rotation.Y) && std::isfinite(bone.Rotation.Z) && std::isfinite(bone.Rotation.W);
+                FVector wp{0,0,0};
+                if (ok) {
+                    FMatrix boneMatrix = bone.ToMatrixWithScale();
+                    wp = bone.MarixToVector(boneMatrix.MatrixMulti(Actor));
+                    float dActor = sqrtf((wp.X-FActor.Translation.X)*(wp.X-FActor.Translation.X)+(wp.Y-FActor.Translation.Y)*(wp.Y-FActor.Translation.Y)+(wp.Z-FActor.Translation.Z)*(wp.Z-FActor.Translation.Z));
+                    bool nearOrigin = (fabsf(wp.X)<1.f && fabsf(wp.Y)<1.f && fabsf(wp.Z)<1.f);
+                    if (nearOrigin && dActor > 100.f) ok = false;
+                    if (ok && dActor > 5000.f) ok = false;
+                }
+                if (ok) { BonePos[i]=wp; _cur[i]=wp; _curOk[i]=true; }
+                else if (Objaddr && _hit!=g_boneHist.end() && g_boneHistOk[Objaddr][i]) {
+                    BonePos[i]=_hit->second[i]; _cur[i]=_hit->second[i]; _curOk[i]=true;
+                } else { BonePos[i]=FVector{FActor.Translation.X,FActor.Translation.Y,FActor.Translation.Z}; _cur[i]=BonePos[i]; }
+            }
+            if (Objaddr) { g_boneHist[Objaddr]=_cur; g_boneHistOk[Objaddr]=_curOk; }
     }
 }

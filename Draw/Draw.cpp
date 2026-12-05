@@ -17,6 +17,11 @@ bool CompareByPriceDesc(const Pickup& a, const Pickup& b) {
 void Draw()
 {
     ImDrawList* Draw = ImGui::GetForegroundDrawList();
+    // [相机快照] Draw 入口持 CamLock 拷贝相机/矩阵到本线程局部，全程用快照投影。
+    // 根因: ScatterCamera 在 CamLock 下写 GData::ACamera/AMatrix, 绘制线程裸读 -> 撕裂读(半新半旧相机)
+    // -> 所有投影(框/骨/血)逐帧抖动=闪。持 shared 锁拷快照后本帧一致, 消除撕裂。
+    FMinimalViewInfo DrawCam; FMatrix DrawMat;
+    { extern std::shared_mutex CamLock; std::shared_lock<std::shared_mutex> _cl(CamLock); DrawCam = GData::ACamera; DrawMat = GData::AMatrix; }
     std::vector<Character> ACharacter;
     std::vector<Pickup> APickup;
     std::vector<Pickup> ADbug;
@@ -47,14 +52,14 @@ void Draw()
     float AngleXSize = 3.f * Scale;
     float AngleYSize = 8.f * Scale;
     // 获取摄像机的方向向量（前方向）
-    ImVec2 CameraForward = ImVec2(cos(GData::ACamera.Rotation.Yaw * M_PI / 180), sin(GData::ACamera.Rotation.Yaw * M_PI / 180));
+    ImVec2 CameraForward = ImVec2(cos(DrawCam.Rotation.Yaw * M_PI / 180), sin(DrawCam.Rotation.Yaw * M_PI / 180));
 
     // 获取配置中的视场角（FOV），假设单位为度
-    float FOV = GData::ACamera.FOV; // 例如 90 度
+    float FOV = DrawCam.FOV; // 例如 90 度
     float HalfFOV = FOV / 2.0f;
     int 百米预警人数 = 0;
 
-    float FOVRatio = GameCamera.ScreenSize.X / GData::ACamera.FOV;
+    float FOVRatio = GameCamera.ScreenSize.X / DrawCam.FOV;
     float 自瞄范围 = (开关.武器.自瞄范围 * 10) * (16.0f * 0.01);
     float 扳机范围 = (开关.武器.扳机范围 * 10) * (16.0f * 0.01);
 
@@ -89,8 +94,8 @@ void Draw()
     FVector 视线结束点;
     {
         // 假设你有以下变量的定义
-        FVector 摄像机位置 = GData::ACamera.Location;       // 自行填充摄像机坐标
-        FRotator 摄像机旋转 = GData::ACamera.Rotation + GData::LPlayere.Recoil;      // 自行获取旋转角度（度数）
+        FVector 摄像机位置 = DrawCam.Location;       // 自行填充摄像机坐标
+        FRotator 摄像机旋转 = DrawCam.Rotation + GData::LPlayere.Recoil;      // 自行获取旋转角度（度数）
         摄像机旋转.Clamp();
 
         // ======================== 以下是关键修正 ========================
@@ -130,7 +135,7 @@ void Draw()
 
         // ============ 然后进行投影即可 ============
         FVector2D 屏幕点;
-        if (WorldToScreen2D(视线结束点, 屏幕点, GData::AMatrix, GData::ACamera)) {
+        if (WorldToScreen2D(视线结束点, 屏幕点, DrawMat, DrawCam)) {
             开关.准星x = 屏幕点.X;
             开关.准星y = 屏幕点.Y;
         }
@@ -151,10 +156,10 @@ void Draw()
     if (key.IsKeyDown(VK_SHIFT) && false)
     {
         FVector2D 碰撞屏幕点;
-        if (!RTModel::DeBugIsVisible(GData::ACamera.Location, 视线结束点)) {
-            //WorldToScreen2D(pzmode.MmodelLocation, 碰撞屏幕点, GData::AMatrix, GData::ACamera);
+        if (!RTModel::DeBugIsVisible(DrawCam.Location, 视线结束点)) {
+            //WorldToScreen2D(pzmode.MmodelLocation, 碰撞屏幕点, DrawMat, DrawCam);
 
-            WorldToScreen2D(HitPos, 碰撞屏幕点, GData::AMatrix, GData::ACamera);
+            WorldToScreen2D(HitPos, 碰撞屏幕点, DrawMat, DrawCam);
 
             for (int j = 0; j < pzmode.IndicesCount; ++j)
             {
@@ -173,11 +178,11 @@ void Draw()
                 FVector Vertex1 = pzmode.MmodelLocation + RotateVectorByQuaternion(pzmode.Vertices[idx1] * pzmode.Verticesscale, pzmode.VerticesQ);
                 FVector Vertex2 = pzmode.MmodelLocation + RotateVectorByQuaternion(pzmode.Vertices[idx2] * pzmode.Verticesscale, pzmode.VerticesQ);
                 FVector2D DR0, DR1, DR2;
-                if (WorldToScreen2D(Vertex0, DR0, GData::AMatrix, GData::ACamera))
+                if (WorldToScreen2D(Vertex0, DR0, DrawMat, DrawCam))
                 {
-                    if (WorldToScreen2D(Vertex1, DR1, GData::AMatrix, GData::ACamera))
+                    if (WorldToScreen2D(Vertex1, DR1, DrawMat, DrawCam))
                     {
-                        if (WorldToScreen2D(Vertex2, DR2, GData::AMatrix, GData::ACamera))
+                        if (WorldToScreen2D(Vertex2, DR2, DrawMat, DrawCam))
                         {
                             Draw->AddLine({ DR0.X, DR0.Y }, { DR1.X, DR1.Y }, ImColor(255, 255, 255, 255), 开关.玩家骨骼粗细);
                             Draw->AddLine({ DR1.X, DR1.Y }, { DR2.X, DR2.Y }, ImColor(255, 255, 255, 255), 开关.玩家骨骼粗细);
@@ -206,7 +211,7 @@ void Draw()
     {
         FVector2D s;
         FVector2D a;
-        Map::GetMapScreenPos(GData::ACamera.Location, GData::ACamera.Rotation.Yaw, s, a);
+        Map::GetMapScreenPos(DrawCam.Location, DrawCam.Rotation.Yaw, s, a);
         Draw->AddLine({ s.X, s.Y }, { a.X, a.Y }, ImColor(165, 255, 0, 255), 3);
         Draw->AddCircleFilled({ s.X,s.Y }, 10, ImColor(165, 255, 0, 255));
         绘制字体描边(10, s.X - 10, s.Y - 5, ImColor(255, 255, 255, 255), u8"本人");
@@ -216,7 +221,7 @@ void Draw()
     {
         FVector2D s;
         FVector2D a;
-        Map::GetMiniMapScreenPos(GData::ACamera.Location, GData::ACamera.Rotation.Yaw, s, a);
+        Map::GetMiniMapScreenPos(DrawCam.Location, DrawCam.Rotation.Yaw, s, a);
         if (s.X != 0 && s.Y != 0)
         {
             Draw->AddLine({ s.X, s.Y }, { a.X, a.Y }, ImColor(255, 0, 0, 255), 3);
@@ -240,7 +245,7 @@ void Draw()
         if (开关.绘制雷达 && (开关.场景 == 3 || 开关.当前地图 != u8"大厅") && !Player.BisMyTeam)
         {
 
-            FVector2D  Radar = DrawRadar({ GData::ACamera.Location.X ,GData::ACamera.Location.Y }, { Player.FActor.Translation.X ,Player.FActor.Translation.Y }, GData::ACamera.Rotation.Yaw, 开关.雷达左边, 开关.雷达顶边);
+            FVector2D  Radar = DrawRadar({ DrawCam.Location.X ,DrawCam.Location.Y }, { Player.FActor.Translation.X ,Player.FActor.Translation.Y }, DrawCam.Rotation.Yaw, 开关.雷达左边, 开关.雷达顶边);
 
             // 雷达中心点位置
             float centerX = 开关.雷达左边;
@@ -340,7 +345,7 @@ void Draw()
                 continue;
         }
 
-        Player.Dis = GetDis(GData::ACamera.Location, Player.FActor.Translation);
+        Player.Dis = GetDis(DrawCam.Location, Player.FActor.Translation);
 
         if (开关.玩家预警 && !Player.bIsAI)
         {
@@ -348,7 +353,7 @@ void Draw()
             {
 
                 // 计算玩家与摄像机之间的向量
-                ImVec2 PlayerDirection = ImVec2(Player.FActor.Translation.X - GData::ACamera.Location.X, Player.FActor.Translation.Y - GData::ACamera.Location.Y);
+                ImVec2 PlayerDirection = ImVec2(Player.FActor.Translation.X - DrawCam.Location.X, Player.FActor.Translation.Y - DrawCam.Location.Y);
                 PlayerDirection = Normalize(PlayerDirection); // 归一化
 
                 // 计算玩家方向与摄像机前方向的点积
@@ -372,11 +377,11 @@ void Draw()
                     }
 
                     // 计算玩家与摄像机之间的角度
-                    float Angle = atan2(GData::ACamera.Location.Y - Player.FActor.Translation.Y, GData::ACamera.Location.X - Player.FActor.Translation.X);
+                    float Angle = atan2(DrawCam.Location.Y - Player.FActor.Translation.Y, DrawCam.Location.X - Player.FActor.Translation.X);
                     // 将弧度转换为角度
                     Angle = Angle * 180 / M_PI;
                     // 调整角度，确保角度值在0到360度之间
-                    Angle = GData::ACamera.Rotation.Yaw + 360 - Angle; // 注意：由于存储顺序的不同，Y实际上是X
+                    Angle = DrawCam.Rotation.Yaw + 360 - Angle; // 注意：由于存储顺序的不同，Y实际上是X
 
                     // 定义三角形的三个顶点
                     ImVec2 A, B, C;
@@ -401,10 +406,10 @@ void Draw()
             }
         }
 
-        if (WorldToScreen4D(Player.FActor.Translation, Box, GData::AMatrix, GData::ACamera) && Player.IsAlive != 2.0f)
+        if (WorldToScreen4D(Player.FActor.Translation, Box, DrawMat, DrawCam) && Player.IsAlive != 2.0f)
         {
             FVector2D 头骨骼点;
-            WorldToScreen2D(Player.BonePos[0], 头骨骼点, GData::AMatrix, GData::ACamera);
+            WorldToScreen2D(Player.BonePos[0], 头骨骼点, DrawMat, DrawCam);
 
             if (!Player.bIsAI)
             {
@@ -434,9 +439,9 @@ void Draw()
                             FVector 起始骨骼XYZ = Player.BonePos[三角骨骼连线表[j][0]];
                             FVector 结束骨骼XYZ = Player.BonePos[三角骨骼连线表[j][1]];
                             bool 骨骼点可视 = false;
-                            if (WorldToScreen2D(起始骨骼XYZ, 起始屏幕骨骼点, GData::AMatrix, GData::ACamera))
+                            if (WorldToScreen2D(起始骨骼XYZ, 起始屏幕骨骼点, DrawMat, DrawCam))
                             {
-                                if (WorldToScreen2D(结束骨骼XYZ, 结束屏幕骨骼点, GData::AMatrix, GData::ACamera))
+                                if (WorldToScreen2D(结束骨骼XYZ, 结束屏幕骨骼点, DrawMat, DrawCam))
                                 {
                                     if (RTModel::GetBoneVis(Player.Objaddr, 三角骨骼连线表[j][1]))
                                         骨骼点可视 = true;
@@ -468,7 +473,7 @@ void Draw()
                         if (RTModel::GetBoneVis(Player.Objaddr, 0))
                             骨骼点可视 = true;
 
-                        if (WorldToScreen2D(视线结束XYZ, 视线结束屏幕点, GData::AMatrix, GData::ACamera)) {
+                        if (WorldToScreen2D(视线结束XYZ, 视线结束屏幕点, DrawMat, DrawCam)) {
                             Draw->AddLine({ 头骨骼点.X, 头骨骼点.Y }, { 视线结束屏幕点.X, 视线结束屏幕点.Y }, 骨骼点可视 ? To_ImColor(开关.玩家可视颜色) : To_ImColor(开关.玩家骨骼颜色), 1.5);
                         }
 
@@ -476,7 +481,7 @@ void Draw()
 
                     if (开关.被瞄射线 && !开关.大战场)
                     {
-                        FVector2D temp = 内存自瞄算法(Player.BonePos[0], GData::ACamera.Location);
+                        FVector2D temp = 内存自瞄算法(Player.BonePos[0], DrawCam.Location);
                         float delta = std::abs(temp.X - Player.RotationYaw);
 
                         // 检查条件
@@ -704,9 +709,9 @@ void Draw()
                             FVector 起始骨骼XYZ = Player.BonePos[三角骨骼连线表[j][0]];
                             FVector 结束骨骼XYZ = Player.BonePos[三角骨骼连线表[j][1]];
                             bool 骨骼点可视 = false;
-                            if (WorldToScreen2D(起始骨骼XYZ, 起始屏幕骨骼点, GData::AMatrix, GData::ACamera))
+                            if (WorldToScreen2D(起始骨骼XYZ, 起始屏幕骨骼点, DrawMat, DrawCam))
                             {
-                                if (WorldToScreen2D(结束骨骼XYZ, 结束屏幕骨骼点, GData::AMatrix, GData::ACamera))
+                                if (WorldToScreen2D(结束骨骼XYZ, 结束屏幕骨骼点, DrawMat, DrawCam))
                                 {
                                     if (RTModel::GetBoneVis(Player.Objaddr, 三角骨骼连线表[j][1]))
                                         骨骼点可视 = true;
@@ -769,7 +774,7 @@ void Draw()
                         if (RTModel::GetBoneVis(Player.Objaddr, 0))
                             骨骼点可视 = true;
 
-                        if (WorldToScreen2D(视线结束XYZ, 视线结束屏幕点, GData::AMatrix, GData::ACamera)) {
+                        if (WorldToScreen2D(视线结束XYZ, 视线结束屏幕点, DrawMat, DrawCam)) {
                             Draw->AddLine({ 头骨骼点.X, 头骨骼点.Y }, { 视线结束屏幕点.X, 视线结束屏幕点.Y }, 骨骼点可视 ? To_ImColor(开关.玩家可视颜色) : To_ImColor(开关.玩家骨骼颜色), 1.5);
                         }
 
@@ -777,7 +782,7 @@ void Draw()
 
                     if (开关.被瞄射线 && !开关.大战场)
                     {
-                        FVector2D temp = 内存自瞄算法(Player.BonePos[0], GData::ACamera.Location);
+                        FVector2D temp = 内存自瞄算法(Player.BonePos[0], DrawCam.Location);
                         float delta = std::abs(temp.X - Player.RotationYaw);
 
                         // 检查条件
@@ -1019,9 +1024,9 @@ void Draw()
                         FVector 起始骨骼XYZ = Player.BonePos[三角骨骼连线表[j][0]];
                         FVector 结束骨骼XYZ = Player.BonePos[三角骨骼连线表[j][1]];
                         bool 骨骼点可视 = false;
-                        if (WorldToScreen2D(起始骨骼XYZ, 起始屏幕骨骼点, GData::AMatrix, GData::ACamera))
+                        if (WorldToScreen2D(起始骨骼XYZ, 起始屏幕骨骼点, DrawMat, DrawCam))
                         {
-                            if (WorldToScreen2D(结束骨骼XYZ, 结束屏幕骨骼点, GData::AMatrix, GData::ACamera))
+                            if (WorldToScreen2D(结束骨骼XYZ, 结束屏幕骨骼点, DrawMat, DrawCam))
                             {
                                 if (Player.bIsVisual)
                                     骨骼点可视 = true;
@@ -1177,9 +1182,9 @@ void Draw()
                             FVector 起始骨骼XYZ = Player.BonePos[三角骨骼连线表[j][0]];
                             FVector 结束骨骼XYZ = Player.BonePos[三角骨骼连线表[j][1]];
                             bool 骨骼点可视 = false;
-                            if (WorldToScreen2D(起始骨骼XYZ, 起始屏幕骨骼点, GData::AMatrix, GData::ACamera))
+                            if (WorldToScreen2D(起始骨骼XYZ, 起始屏幕骨骼点, DrawMat, DrawCam))
                             {
-                                if (WorldToScreen2D(结束骨骼XYZ, 结束屏幕骨骼点, GData::AMatrix, GData::ACamera))
+                                if (WorldToScreen2D(结束骨骼XYZ, 结束屏幕骨骼点, DrawMat, DrawCam))
                                 {
                                     if (RTModel::GetBoneVis(Player.Objaddr, 三角骨骼连线表[j][1]))
                                         骨骼点可视 = true;
@@ -1357,7 +1362,7 @@ void Draw()
                             for (int d = 0; d < Player.BoneID.size(); d++)
                             {
                                 FVector2D DR;
-                                if (WorldToScreen2D(Player.BonePos[d], DR, GData::AMatrix, GData::ACamera))
+                                if (WorldToScreen2D(Player.BonePos[d], DR, DrawMat, DrawCam))
                                 {
                                     double distance = std::sqrt(std::pow(DR.X - px, 2) + std::pow(DR.Y - py, 2));
                                     if (distance < closestDistance && distance < 自瞄范围)
@@ -1417,7 +1422,7 @@ void Draw()
                             for (int d = 0; d < Player.BoneID.size(); d++)
                             {
                                 FVector2D DR;
-                                if (WorldToScreen2D(Player.BonePos[d], DR, GData::AMatrix, GData::ACamera))
+                                if (WorldToScreen2D(Player.BonePos[d], DR, DrawMat, DrawCam))
                                 {
                                     double distance = std::sqrt(std::pow(DR.X - px, 2) + std::pow(DR.Y - py, 2));
                                     if (distance < banjiDistance && distance < 扳机范围)
@@ -1438,7 +1443,7 @@ void Draw()
     if (目标玩家.Objaddr != 0 && 开关.武器.自瞄射线)
     {
         FVector2D DR;
-        if (WorldToScreen2D(目标玩家.BonePos[0], DR, GData::AMatrix, GData::ACamera))
+        if (WorldToScreen2D(目标玩家.BonePos[0], DR, DrawMat, DrawCam))
         {
             Draw->AddLine({ DR.X,DR.Y }, { px,py }, ImColor(255, 255, 255, 255), 2);
         }
@@ -1477,7 +1482,7 @@ void Draw()
 
             Pickup Item = APickup[i];
             FVector2D Dr;
-            int Dis = GetDis(GData::ACamera.Location, Item.RelativeLocation);
+            int Dis = GetDis(DrawCam.Location, Item.RelativeLocation);
             ImColor Color = LevelGetColor(Item.Quality);
             Item.Price = std::floor((float(Item.InitialGuidePrice) / 10000) * 100) / 100;
             if (Item.Price <= 开关.物品价格过滤)continue;
@@ -1502,7 +1507,7 @@ void Draw()
                 }
             }
 
-            if (WorldToScreen2D(Item.RelativeLocation, Dr, GData::AMatrix, GData::ACamera) && 开关.战斗模式)
+            if (WorldToScreen2D(Item.RelativeLocation, Dr, DrawMat, DrawCam) && 开关.战斗模式)
             {
                 if (Dis >= 开关.物品显示距离)continue;
 
@@ -1563,9 +1568,9 @@ void Draw()
         for (size_t i = 0; i < ADBox.size(); i++) {
             Box Item = ADBox[i];
             FVector2D Dr;
-            int Dis = GetDis(GData::ACamera.Location, Item.RelativeLocation);
+            int Dis = GetDis(DrawCam.Location, Item.RelativeLocation);
 
-            if (WorldToScreen2D(Item.RelativeLocation, Dr, GData::AMatrix, GData::ACamera) && 开关.战斗模式)
+            if (WorldToScreen2D(Item.RelativeLocation, Dr, DrawMat, DrawCam) && 开关.战斗模式)
             {
                 if (Dis >= 开关.尸体显示距离)continue;
 
@@ -1700,9 +1705,9 @@ void Draw()
 
             Box Item = ABox[i];
             FVector2D Dr;
-            int Dis = GetDis(GData::ACamera.Location, Item.RelativeLocation);
+            int Dis = GetDis(DrawCam.Location, Item.RelativeLocation);
 
-            if (WorldToScreen2D(Item.RelativeLocation, Dr, GData::AMatrix, GData::ACamera) && 开关.战斗模式 && GetBox(Item.Name))
+            if (WorldToScreen2D(Item.RelativeLocation, Dr, DrawMat, DrawCam) && 开关.战斗模式 && GetBox(Item.Name))
             {
                 if (Dis >= 开关.容器显示距离)continue;
 
@@ -1799,9 +1804,9 @@ void Draw()
 
             CodedLock Item = ACodedLock[i];
             FVector2D Dr;
-            int Dis = GetDis(GData::ACamera.Location, Item.RelativeLocation);
+            int Dis = GetDis(DrawCam.Location, Item.RelativeLocation);
 
-            if (WorldToScreen2D(Item.RelativeLocation, Dr, GData::AMatrix, GData::ACamera) && 开关.战斗模式)
+            if (WorldToScreen2D(Item.RelativeLocation, Dr, DrawMat, DrawCam) && 开关.战斗模式)
             {
                 if (Dis >= 30)continue;
                 if (开关.密码显示)
@@ -1820,8 +1825,8 @@ void Draw()
 
             Exit Item = AExit[i];
             FVector2D Dr;
-            int Dis = GetDis(GData::ACamera.Location, Item.RelativeLocation);
-            if (WorldToScreen2D(Item.RelativeLocation, Dr, GData::AMatrix, GData::ACamera) && 开关.战斗模式)
+            int Dis = GetDis(DrawCam.Location, Item.RelativeLocation);
+            if (WorldToScreen2D(Item.RelativeLocation, Dr, DrawMat, DrawCam) && 开关.战斗模式)
             {
                 if (Item.Name == u8"撤离点")
                 {
@@ -1853,8 +1858,8 @@ void Draw()
     ////钥匙房绘制
     //for (const auto& tmpKey : Keyroom) {
     //    FVector2D Dr;
-    //    int Dis = GetDis(GData::ACamera.Location, tmpKey.Location);
-    //    if (WorldToScreen2D(tmpKey.Location, Dr, GData::AMatrix, GData::ACamera) && 开关.战斗模式)
+    //    int Dis = GetDis(DrawCam.Location, tmpKey.Location);
+    //    if (WorldToScreen2D(tmpKey.Location, Dr, DrawMat, DrawCam) && 开关.战斗模式)
     //    {
     //        std::string a = "";
     //        ImColor Color = LevelGetColor(tmpKey.Keylevel);
@@ -1877,8 +1882,8 @@ void Draw()
 
             Pickup Item = ADbug[i];
             FVector2D Dr;
-            int Dis = GetDis(GData::ACamera.Location, Item.RelativeLocation);
-            if (WorldToScreen2D(Item.RelativeLocation, Dr, GData::AMatrix, GData::ACamera) && 开关.战斗模式)
+            int Dis = GetDis(DrawCam.Location, Item.RelativeLocation);
+            if (WorldToScreen2D(Item.RelativeLocation, Dr, DrawMat, DrawCam) && 开关.战斗模式)
             {
                 if (Dis >= 开关.物品显示距离)continue;
                 std::string a = "";

@@ -187,6 +187,10 @@ public:
     bool PositionValid = false;
     FVector RelativeLocation;
     FVector ComponentVelocity;
+    // [骨骼抗闪] 对骨骼基准(ComponentToWorld)的四元数做帧间 Slerp 低通，抑制 C2W 四元数逐帧抖动(实测55%帧>2°)
+    // 导致的整副骨骼旋转晃动=闪烁。平移(Translation)保持真实不做平滑。
+    float SmoothQuat[4] = {0.f,0.f,0.f,1.f};
+    bool HasSmoothQuat = false;
     float RotationYaw;
     bool bisMy;
     uint64_t APlayerState;
