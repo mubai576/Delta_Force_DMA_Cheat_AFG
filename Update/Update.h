@@ -180,7 +180,7 @@ public:
       60,//左脚跟
     };
 
-    FVector BonePos[19];
+    FVector BonePos[19]{};
     FTransform BoneTransform[19];
     bool BoneIsVisible[19];
     uint64_t RootComponent = 0;
@@ -209,8 +209,8 @@ public:
     int cotne = 0;
     uint64_t CharacterMovement;
     FVector Velocity;
-    uint64_t BoneArray;
-    uint64_t BoneArrayB;
+    uint64_t BoneArray = 0;
+    uint64_t BoneArrayB = 0;
     FTransform FActor;
     float LastRenderTimeOnScreen;
     float LastSubmitTime;
@@ -255,7 +255,7 @@ public:
     float GetBulletSpeed();
     void Scatter_Prepare(VMMDLL_SCATTER_HANDLE Handle);
     void Scatter_Read(VMMDLL_SCATTER_HANDLE Handle);
-    void Bone_Prepare(VMMDLL_SCATTER_HANDLE Handle);
+    bool Bone_Prepare(VMMDLL_SCATTER_HANDLE Handle);
     void Bone_Read(VMMDLL_SCATTER_HANDLE Handle);
     Character() : HeroID(0) {}
     Character(uint64_t Addr, std::string Fname) {
