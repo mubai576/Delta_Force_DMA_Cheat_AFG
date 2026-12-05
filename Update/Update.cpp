@@ -773,7 +773,8 @@ float Character::GetBulletSpeed() {
     return mem::ReadEx<float>(UGPWeaponFireModeParamsBase + Off.BulletBaseParam);
 }
 
-void Character::Bone_Prepare(VMMDLL_SCATTER_HANDLE Handle) {
+bool Character::Bone_Prepare(VMMDLL_SCATTER_HANDLE Handle) {
+    bool prepared = false;
     if (!bIsAI && !BisMyTeam)
     {
         mem::scatterPrep(Handle, CurrentWeapon + Off.WeaponID, sizeof(uint64_t));//武器id
@@ -783,11 +784,13 @@ void Character::Bone_Prepare(VMMDLL_SCATTER_HANDLE Handle) {
     {
         // [离散读] 只离散准备实际用到的 19 根骨骼（19 × 0x30 = 912 字节/角色），
         // 不再整块读 0xC30=3120 字节，骨骼带宽省约 70%；Bone_Read 仍按地址逐根读取。
-        if (BoneArray) {
+        if (mem::IsValidPointer(BoneArray)) {
             for (size_t i = 0; i < BoneID.size() && i < 19; i++)
                 mem::scatterPrep(Handle, BoneArray + BoneID[i] * 0x30, sizeof(FTransform));
+            prepared = true;
         }
     }
+    return prepared;
 }
 
 
@@ -914,6 +917,15 @@ void Character::Scatter_Read(VMMDLL_SCATTER_HANDLE Handle)
                 mem::scatterRead(Handle, GPAttributeSetHealth + Off.ImpendingDeathHealth, sizeof(FLOAT), (PBYTE)&DeathHealth, &bytesRead);
                 mem::scatterRead(Handle, GPAttributeSetHealth + Off.IsAlive, sizeof(FLOAT), (PBYTE)&IsAlive, &bytesRead);
             }
+        }
+        if (!BisMyTeam) {
+            // [骨骼修复] LOD/AI 分支之前直接 return，BoneArray 保持 Character 构造时的未初始化值，
+            // 导致对局里 AI/未解码玩家的 Bone_Prepare 用垃圾指针 → 骨骼坐标异常。
+            // 这里从 Scatter_Prepare 已打包的数据批里取指针（零额外 IOCTL）。
+            mem::scatterRead(Handle, USkeletalMeshComponent + Off.BoneArray, sizeof(uintptr_t), (PBYTE)&BoneArray, &bytesRead);
+            mem::scatterRead(Handle, USkeletalMeshComponent + Off.BoneArray + 0x10, sizeof(uintptr_t), (PBYTE)&BoneArrayB, &bytesRead);
+            BoneArray = BoneArray != 0 ? BoneArray : BoneArrayB;
+            BoneArray &= 0xFFFFFFFFFFULL;
         }
         PositionValid = std::isfinite(FActor.Translation.X) && std::isfinite(FActor.Translation.Y) && std::isfinite(FActor.Translation.Z) &&
             (FActor.Translation.X != 0 || FActor.Translation.Y != 0 || FActor.Translation.Z != 0);

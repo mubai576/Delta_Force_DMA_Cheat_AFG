@@ -1044,7 +1044,7 @@ void ScatterData() {
             if (total > kBoneBudget) { start = g_boneCursor % total; g_boneCursor = (g_boneCursor + kBoneBudget) % total; }
             for (size_t k = 0; k < take; ++k) {
                 size_t idx = cand[(start + k) % total];
-                ACharacter[idx].Bone_Prepare(bone); bonePrepMask[idx] = 1;
+                bonePrepMask[idx] = ACharacter[idx].Bone_Prepare(bone) ? 1 : 0;
             }
         }
 
@@ -1066,7 +1066,7 @@ void ScatterData() {
         // BonePos(来自 GData::ACharacter，通常是 0/陈旧)，骨架就会在"有/无"之间跳变=闪烁。
         // 这里按 Objaddr 持久化最近一次有效骨骼，未读骨骼的角色沿用上次有效值，保证骨架稳定。
         {
-            static std::unordered_map<std::uint64_t, std::array<FVector, 20>> g_boneCache;
+            static std::unordered_map<std::uint64_t, std::array<FVector, 19>> g_boneCache;
             for (size_t i = 0; i < ACharacter.size(); i++) {
                 auto& c = ACharacter[i];
                 if (!c.Objaddr) continue;
@@ -1077,14 +1077,14 @@ void ScatterData() {
                 bool _boneSane = _readBone && (fabsf(c.BonePos[0].X) > 1.f || fabsf(c.BonePos[0].Y) > 1.f || fabsf(c.BonePos[0].Z) > 1.f);
                 if (_boneSane) {
                     // 本帧读了骨骼且有效 → 更新缓存
-                    std::array<FVector, 20> bones;
-                    for (int b = 0; b < 20; b++) bones[b] = c.BonePos[b];
+                    std::array<FVector, 19> bones;
+                    for (int b = 0; b < 19; b++) bones[b] = c.BonePos[b];
                     g_boneCache[c.Objaddr] = bones;
                 } else {
                     // 本帧没读骨骼 或 骨骼无效(塌到原点) → 一律从缓存补回上次有效骨骼
                     auto it = g_boneCache.find(c.Objaddr);
                     if (it != g_boneCache.end()) {
-                        for (int b = 0; b < 20; b++) c.BonePos[b] = it->second[b];
+                        for (int b = 0; b < 19; b++) c.BonePos[b] = it->second[b];
                     }
                 }
             }
@@ -1092,7 +1092,7 @@ void ScatterData() {
             static std::uint64_t g_boneSweep = 0;
             if (++g_boneSweep > 300) {
                 g_boneSweep = 0;
-                std::unordered_map<std::uint64_t, std::array<FVector, 20>> keep;
+                std::unordered_map<std::uint64_t, std::array<FVector, 19>> keep;
                 for (auto& c : ACharacter) if (c.Objaddr) { auto j = g_boneCache.find(c.Objaddr); if (j != g_boneCache.end()) keep[c.Objaddr] = j->second; }
                 g_boneCache.swap(keep);
             }
