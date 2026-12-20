@@ -463,12 +463,6 @@ void Draw()
     float 自瞄范围 = ResolveRangePx(开关.武器.自瞄范围, 开关.武器.自瞄动态范围, 开关.武器.启用自瞄);
     float 扳机范围 = ResolveRangePx(开关.武器.扳机范围, 开关.武器.扳机动态范围, 开关.武器.启用扳机);
 
-    if (drawWeaponType == 8)
-    {
-        自瞄范围 = 0;
-        扳机范围 = 0;
-    }
-
     // 本地方案（SendInput）同样绘制范围圈，便于确认当前实际生效的像素半径
     if (开关.武器.显示范围 && 开关.武器.启用自瞄)//自瞄范围 
     {
@@ -1531,10 +1525,7 @@ void Draw()
 
             if (开关.武器.启用自瞄)
             {
-                if (开关.武器.忽略障碍)
-                    Player.bIsVisual = true;//强行定义可视，
-
-                if (Player.bIsVisual && drawWeaponType != 7)
+                if (drawWeaponType != 7)
                 {
                     bool shouldSkip = false;
                     // 自瞄过滤条件
@@ -1576,9 +1567,18 @@ void Draw()
 
                     if (!shouldSkip)
                     {
-                        bool 角色可视 = true;
-                        if (!开关.武器.忽略障碍)
-                            角色可视 = RTModel::GetBoneVis(Player.Objaddr, 0);
+                        bool 角色可视 = 开关.武器.忽略障碍;
+                        if (!角色可视)
+                        {
+                            const bool* hb = nullptr;
+                            if (开关.武器.命中框逻辑 == 0) hb = 开关.武器.hitbox;
+                            else if (开关.武器.命中框逻辑 == 1) hb = 开关.武器.hitbox2;
+                            const int boneCount = (std::min)(static_cast<int>(Player.BoneID.size()), 19);
+                            for (int d = 0; d < boneCount; ++d) {
+                                if (hb && !hb[d]) continue;
+                                if (RTModel::GetBoneVis(Player.Objaddr, d)) { 角色可视 = true; break; }
+                            }
+                        }
                         if (角色可视)
                         {
                             for (int d = 0; d < Player.BoneID.size(); d++)
@@ -1605,7 +1605,7 @@ void Draw()
 
             if (开关.武器.启用扳机)
             {
-                if (Player.bIsVisual && drawWeaponType != 7)
+                if (drawWeaponType != 7)
                 {
                     bool shouldSkip = false;
                     // 扳机过滤条件
@@ -1647,9 +1647,18 @@ void Draw()
 
                     if (!shouldSkip)
                     {
-                        bool 扳机角色可视 = true;
-                        if (!开关.武器.忽略障碍)
-                            扳机角色可视 = RTModel::GetBoneVis(Player.Objaddr, 0);
+                        bool 扳机角色可视 = 开关.武器.忽略障碍;
+                        if (!扳机角色可视)
+                        {
+                            const bool* hb = nullptr;
+                            if (开关.武器.扳机命中框逻辑 == 0) hb = 开关.武器.扳机hitbox;
+                            else if (开关.武器.扳机命中框逻辑 == 1) hb = 开关.武器.扳机hitbox2;
+                            const int boneCount = (std::min)(static_cast<int>(Player.BoneID.size()), 19);
+                            for (int d = 0; d < boneCount; ++d) {
+                                if (hb && !hb[d]) continue;
+                                if (RTModel::GetBoneVis(Player.Objaddr, d)) { 扳机角色可视 = true; break; }
+                            }
+                        }
                         if (扳机角色可视)
                         {
                             for (int d = 0; d < Player.BoneID.size(); d++)

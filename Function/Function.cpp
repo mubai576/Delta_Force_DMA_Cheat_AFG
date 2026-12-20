@@ -1034,7 +1034,7 @@ void UpOff() {
         Off.CachedAttributeSetFireMode = 0x1278; // WeaponBase -> CachedAttributeSetFireMode
         Off.FiringMode = 0x120 + 0xC; // ? GPWeaponAttributeSetFireMode -> FiringMode (SDK未导出属性)
         Off.CachedAttributeSetWeaponAmmo = 0x1280; // WeaponBase -> CachedAttributeSetWeaponAmmo
-        Off.WeaponAmmoCount = 0x50; // ? GPWeaponAttributeSetWeaponAmmo -> WeaponAmmoCount (SDK未导出属性)
+        Off.WeaponAmmoCount = 0x48; // ? GPWeaponAttributeSetWeaponAmmo -> WeaponAmmoCount (SDK未导出属性) // 实机验证: +0x48=当前弹药, +0x50 恒为0
         Off.WeaponID = 0x900; // WeaponBase -> ModularReplicateInfo.PoorItemId
         Off.WeaponPartNodes = 0x8F0; // WeaponBase -> ModularReplicateInfo.WeaponPartNodes
         Off.CurrentModularWeaponDesc = 0xAA0; // WeaponBase -> CurrentModularWeaponDesc
@@ -1161,7 +1161,7 @@ void UpOff() {
         Off.CachedAttributeSetFireMode = 0x1120; // WeaponBase -> CachedAttributeSetFireMode
         Off.FiringMode = 0x120 + 0xC; // GPWeaponAttributeSetFireMode -> FiringMode
         Off.CachedAttributeSetWeaponAmmo = 0x1128; // WeaponBase -> CachedAttributeSetWeaponAmmo
-        Off.WeaponAmmoCount = 0x50; // GPWeaponAttributeSetWeaponAmmo -> WeaponAmmoCount
+        Off.WeaponAmmoCount = 0x48; // GPWeaponAttributeSetWeaponAmmo -> WeaponAmmoCount // 实机验证: +0x48=当前弹药, +0x50 恒为0
         Off.WeaponID = 0x828; // WeaponBase -> WeaponID
         Off.WeaponPartNodes = 0x8F0; // WeaponBase -> ModularReplicateInfo.WeaponPartNodes
         Off.CurrentModularWeaponDesc = 0xAA0; // WeaponBase -> CurrentModularWeaponDesc
@@ -1269,7 +1269,7 @@ void UpOff() {
         Off.CachedAttributeSetFireMode = 0x1120; // WeaponBase -> CachedAttributeSetFireMode
         Off.FiringMode = 0x120 + 0xC; // GPWeaponAttributeSetFireMode -> FiringMode
         Off.CachedAttributeSetWeaponAmmo = 0x1128; // WeaponBase -> CachedAttributeSetWeaponAmmo
-        Off.WeaponAmmoCount = 0x50; // GPWeaponAttributeSetWeaponAmmo -> WeaponAmmoCount
+        Off.WeaponAmmoCount = 0x48; // GPWeaponAttributeSetWeaponAmmo -> WeaponAmmoCount // 实机验证: +0x48=当前弹药, +0x50 恒为0
         Off.WeaponID = 0x828; // WeaponBase -> WeaponID
         Off.WeaponPartNodes = 0x8F0; // WeaponBase -> ModularReplicateInfo.WeaponPartNodes
         Off.CurrentModularWeaponDesc = 0xAA0; // WeaponBase -> CurrentModularWeaponDesc
@@ -1511,6 +1511,12 @@ int getWeaponType(uint64_t weaponID) {
         }
     }
 
+    // 旧版本只枚举已知区间的武器；新赛季枪械后缀可能超出区间，
+    // 这里按 1801~1807 前缀兜底归类，避免正常对局中武器被误判为未知(8)而跳过自瞄。
+    const uint64_t prefix = weaponID / 10000000ULL;
+    if (prefix >= 1801ULL && prefix <= 1807ULL) {
+        return static_cast<int>(prefix - 1801ULL);
+    }
     return 8;//未知枪械
 }
 

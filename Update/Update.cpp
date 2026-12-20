@@ -1290,9 +1290,9 @@ void Character::Scatter_Read(VMMDLL_SCATTER_HANDLE Handle, bool haveCachedSpatia
         if (std::isfinite(bx) && std::isfinite(by) && std::isfinite(bz) &&
             std::fabs(bx) < 1.0e6f && std::fabs(by) < 1.0e6f && std::fabs(bz) < 5.0e5f &&
             (std::fabs(bx) >= 1.f || std::fabs(by) >= 1.f)) {
-            float ox = 0.f, oy = 0.f;
-            GameCoordinates::WorldOrigin(ox, oy);
-            out = FVector(bx - ox, by - oy, bz);
+            float ox = 0.f, oy = 0.f, oz = 0.f;
+            GameCoordinates::WorldOrigin(ox, oy, oz);
+            out = FVector(bx - ox, by - oy, bz - oz);
             return true;
         }
         return false;
