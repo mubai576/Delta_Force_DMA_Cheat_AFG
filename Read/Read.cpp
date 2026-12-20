@@ -623,6 +623,7 @@ void GetData() {
                     }
                     identity.hasPlayerName = !playerName.empty();
 
+                    uint64_t ownerState = 0;
                     if (dead_body::HasIdentityLayout(Off.DeadBodyPlayerName, Off.DeadBodyIsAI))
                     {
                         // Victim identity is independent of the box's replicated bIsAI byte.
@@ -631,11 +632,11 @@ void GetData() {
                             dead_body::sdk1206::kTakerFlags, &flags, sizeof(flags));
                         identity.victim = dead_body::VictimKind(gotFlags, flags);
 
-                        uint64_t ownerState = 0;
-                        if (Off.bIsPlayerAI && mem::Read(Actor.Objaddr + dead_body::sdk1206::kOwnerPlayerState,
+                        if (mem::Read(Actor.Objaddr + dead_body::sdk1206::kOwnerPlayerState,
                             &ownerState, sizeof(ownerState)) && mem::IsValidPointer(ownerState))
                         {
-                            identity.ownerPlayerStateAI = readFlag(ownerState + Off.bIsPlayerAI);
+                            if (Off.bIsPlayerAI)
+                                identity.ownerPlayerStateAI = readFlag(ownerState + Off.bIsPlayerAI);
                         }
                     }
 
@@ -669,6 +670,14 @@ void GetData() {
                         AADBox.Name = u8"人机盒子";
                         break;
                     case dead_body::Kind::Player:
+                        if (开关.尸体名称 && playerName.empty() && mem::IsValidPointer(ownerState) && Off.PlayerNamePrivate)
+                        {
+                            const auto wideName = dead_body::ReadPlayerName(ownerState + Off.PlayerNamePrivate,
+                                [](uint64_t address, void* buffer, size_t size) {
+                                    return mem::Read(address, buffer, size);
+                                }, [](uint64_t pointer) { return mem::IsValidPointer(pointer); });
+                            if (!wideName.empty()) playerName = WstringToUTF8(wideName.c_str());
+                        }
                         if (开关.尸体名称 && !playerName.empty())
                             AADBox.Name = playerName + u8"的盒子";
                         else
