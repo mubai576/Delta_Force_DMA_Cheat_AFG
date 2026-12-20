@@ -115,18 +115,18 @@ public:
 
 	NOTIFY_INLINE auto get_color() -> const ImVec4&
 	{
+		static const ImVec4 cNone    = { 0.580f, 0.639f, 0.722f, 1.0f };
+		static const ImVec4 cSuccess = { 0.086f, 0.639f, 0.290f, 1.0f };
+		static const ImVec4 cWarning = { 0.851f, 0.467f, 0.024f, 1.0f };
+		static const ImVec4 cError   = { 0.863f, 0.149f, 0.149f, 1.0f };
+		static const ImVec4 cInfo    = { 0.145f, 0.388f, 0.922f, 1.0f };
 		switch (this->type)
 		{
-		case ImGuiToastType_None:
-			return { 255, 255, 255, 255 };
-		case ImGuiToastType_Success:
-			return { 74, 235, 138, 255 };
-		case ImGuiToastType_Warning:
-			return { 235, 74, 116, 255 };
-		case ImGuiToastType_Error:
-			return { 235, 74, 74, 255 };
-		case ImGuiToastType_Info:
-			return { 74, 169, 235, 255 };
+		case ImGuiToastType_Success: return cSuccess;
+		case ImGuiToastType_Warning: return cWarning;
+		case ImGuiToastType_Error:   return cError;
+		case ImGuiToastType_Info:    return cInfo;
+		default:                     return cNone;
 		}
 	}
 
@@ -233,33 +233,44 @@ namespace ImGui
 			char window_name[50];
 			sprintf_s(window_name, "##TOAST%d", i);
 
-			PushStyleVar(ImGuiStyleVar_Alpha, opacity);
-			SetNextWindowPos(ImVec2(vp_size.x - NOTIFY_PADDING_X, NOTIFY_PADDING_Y + height + 33), ImGuiCond_Always, ImVec2(1.f, 1.0f));
+			const ImVec4 bar_color = current_toast->get_color();
 
-			PushStyleVar(ImGuiStyleVar_WindowPadding, ImVec2(8, 8));
-			PushStyleVar(ImGuiStyleVar_WindowRounding, c::button::rounding);
-			PushStyleColor(ImGuiCol_WindowBg, GetColorU32(c::button::background, 0.6f));
+			PushStyleVar(ImGuiStyleVar_Alpha, opacity);
+			SetNextWindowPos(ImVec2(vp_size.x - 16.f, 16.f + height), ImGuiCond_Always, ImVec2(1.f, 0.f));
+
+			PushStyleVar(ImGuiStyleVar_WindowPadding, ImVec2(14.f, 10.f));
+			PushStyleVar(ImGuiStyleVar_WindowRounding, 8.f);
+			PushStyleVar(ImGuiStyleVar_WindowBorderSize, 1.f);
+			PushStyleColor(ImGuiCol_WindowBg, ImVec4(c::button::background.x, c::button::background.y, c::button::background.z, 0.96f));
+			PushStyleColor(ImGuiCol_Border, c::button::outline);
 			Begin(window_name, NULL, NOTIFY_TOAST_FLAGS);
 
-			ImGui::GetForegroundDrawList()->AddRectFilled(GetCursorScreenPos() + ImVec2(-5, 20), GetCursorScreenPos() + ImVec2(GetContentRegionMax().x, 23), GetColorU32(c::accent), c::button::rounding, ImDrawFlags_RoundCornersTop);
-
 			{
+				const ImVec2 win_pos = GetWindowPos();
+				const ImVec2 win_size = GetWindowSize();
+				GetWindowDrawList()->AddRectFilled(
+					win_pos,
+					ImVec2(win_pos.x + 4.f, win_pos.y + win_size.y),
+					GetColorU32(bar_color),
+					8.f,
+					ImDrawFlags_RoundCornersLeft);
+
 				PushTextWrapPos(vp_size.x / 3.f);
 
 				if (!NOTIFY_NULL_OR_EMPTY(content))
 				{
-					SetCursorPosY(GetCursorPosY() - 1);
-					TextColored(ImColor(GetColorU32(c::text::text_active)), content);
+					SetCursorPosX(GetCursorPosX() + 4.f);
+					TextColored(c::text::text_active, "%s", content);
 				}
 
 				PopTextWrapPos();
 			}
 
-			height += GetWindowHeight() + 6;
+			height += GetWindowHeight() + 8.f;
 
 			End();
-			PopStyleVar(3);
-			PopStyleColor();
+			PopStyleVar(4);
+			PopStyleColor(2);
 		}
 	}
 }

@@ -1,4 +1,5 @@
-﻿#pragma
+﻿#pragma once
+#include <array>
 #include <string>
 #include <vector>
 #include "../Imguibase/imguibase.h"
