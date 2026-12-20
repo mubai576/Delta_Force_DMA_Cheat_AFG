@@ -893,7 +893,7 @@ void ScatterData() {
                     uint64_t nodes = 0; uint32_t count = 0;
                     if (!mem::Read(c + Off.WeaponPartNodes, &nodes, sizeof(nodes)) ||
                         !mem::Read(c + Off.WeaponPartNodes + 8, &count, sizeof(count))) return false;
-                    if (count > 16u) return false;
+                    if (count > 256u) return false;
                     if (count == 0) return true;
                     if (!mem::IsValidPointer(nodes) || (nodes & 7)) return false;
                     uint64_t id = 0;
@@ -1583,7 +1583,6 @@ void ScatterData() {
 uint64_t PxScene;
 void ScatterBoxData() {
     printf("[TID] ScatterBoxData=%lu\n", GetCurrentThreadId());
-    uint64_t PhysX3 = mem::Get_Moduleaddr(DmaData::vHandle, DmaData::PID, "PhysX3_x64.dll");
     while (!g_exitRequested.load(std::memory_order_relaxed))
     {
         FMinimalViewInfo camSnap{};
@@ -1601,10 +1600,9 @@ void ScatterBoxData() {
 
         if (开关.在线模型)
         {
-            uint64_t FPhysScene = mem::Read<uintptr_t>(PhysX3 + 0x1F5878);
-            uint64_t ApexPhysScene = mem::Read<uintptr_t>(FPhysScene + 0x8);
-            PxScene = mem::Read<uintptr_t>(ApexPhysScene + 0x0);
-            Time = mem::Read<uint32_t>(PxScene + 0X247C);
+            uint32_t sceneTime = 0;
+            PxScene = RTModel::ResolvePxScene(&sceneTime);
+            Time = sceneTime;
 
             if (Time == 0)
             {

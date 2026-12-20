@@ -274,6 +274,9 @@
     <ClInclude Include="Draw\Draw.h">
       <Filter>Draw</Filter>
     </ClInclude>
+    <ClInclude Include="Draw\PlayerArmorDisplay.h">
+      <Filter>Draw</Filter>
+    </ClInclude>
     <ClInclude Include="Read\Read.h">
       <Filter>Read</Filter>
     </ClInclude>

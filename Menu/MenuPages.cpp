@@ -155,6 +155,7 @@ void ReloadAllConfigs() {
     if (wep.is_open()) {
         wep.close();
         LoadWeaponConfig(武器, "WeaponConfig.ini");
+        for (auto& cfg : 武器) SanitizeWeaponConfig(cfg);
     }
     MenuUI::ToastInfo(u8"已重新加载配置文件", 2800);
 }
@@ -184,8 +185,8 @@ void RenderVisualsPage(int subtab, float availWidth) {
         MenuUI::ColorToggle(u8"名称", &开关.玩家名称, 开关.玩家名称颜色);
         MenuUI::ColorToggle(u8"团队编号", &开关.玩家团队, 开关.玩家名称颜色);
         MenuUI::ColorToggle(u8"干员英雄", &开关.玩家英雄, 开关.玩家名称颜色);
-        MenuUI::ColorToggle(u8"头甲等级", &开关.玩家头甲, 开关.玩家名称颜色);
-        MenuUI::ColorToggle(u8"头甲耐久", &开关.玩家头甲耐久, 开关.玩家名称颜色);
+        MenuUI::Toggle(u8"头|甲", &开关.玩家头甲, u8"左侧头盔、右侧护甲；1~6级依次为白、绿、蓝、紫、金、红。");
+        MenuUI::Toggle(u8"头甲耐久", &开关.玩家头甲耐久, u8"开启显示耐久数值（45|12），关闭显示等级数值（4|3）。");
         MenuUI::ColorToggle(u8"手持武器", &开关.玩家手持, 开关.玩家手持颜色);
         MenuUI::ColorToggle(u8"生命血条", &开关.玩家健康, 开关.玩家健康颜色);
         MenuUI::ColorToggle(u8"被瞄警示线", &开关.被瞄射线, 开关.被瞄射线颜色);

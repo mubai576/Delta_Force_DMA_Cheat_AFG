@@ -1,828 +1,768 @@
 ﻿#include "AimBot.h"
 #include "../RTModel/RTModel.h"
-#include <random>
-#include <cstdio>
+#include <algorithm>
+#include <atomic>
+#include <cfloat>
+#include <chrono>
+#include <climits>
 #include <cmath>
+#include <cstdio>
+#include <iostream>
+#include <limits>
+#include <mutex>
+#include <shared_mutex>
 #include <windows.h>
+
+std::shared_mutex TargetLock;
+std::atomic_bool 锁定{ false };
+std::atomic_bool 扳机锁定{ false };
+
+Character 目标玩家 = Character(0, "");
+Character 扳机目标玩家 = Character(0, "");
+bool 左键已按下 = false;
+
 namespace {
+
+constexpr int kMaxBones = 19;
+
+std::atomic<float> g_actualCrosshairX{ 0.0f };
+std::atomic<float> g_actualCrosshairY{ 0.0f };
+
 FMinimalViewInfo SnapshotCamera() {
     std::shared_lock<std::shared_mutex> lk(CamLock);
     return GData::ACamera;
 }
+
 void SnapshotCameraMatrix(FMinimalViewInfo& cam, FMatrix& mat) {
     std::shared_lock<std::shared_mutex> lk(CamLock);
     cam = GData::ACamera;
     mat = GData::AMatrix;
 }
-bool PlayerIsFiring() {
+
+struct PlayerSnapshot {
+    bool firing = false;
+    float firingMode = 0.0f;
+};
+
+PlayerSnapshot SnapshotPlayerState() {
     std::shared_lock<std::shared_mutex> lk(PlayerLock);
-    return GData::LPlayere.bIsFiring;
+    return PlayerSnapshot{ GData::LPlayere.bIsFiring, GData::LPlayere.FiringMode };
 }
-float PlayerFiringMode() {
-    std::shared_lock<std::shared_mutex> lk(PlayerLock);
-    return GData::LPlayere.FiringMode;
-}
+
 float LastBulletSpeedSnapshot() {
     std::shared_lock<std::shared_mutex> lk(PlayerLock);
     return GData::LastBulletSpeed;
 }
+
 FRotator PlayerRecoilSnapshot() {
     std::shared_lock<std::shared_mutex> lk(PlayerLock);
     return GData::LPlayere.Recoil;
 }
-} // namespace
 
-float RemainMouseX = 0.0f;
-float RemainMouseY = 0.0f;
-bool 锁定 = false;
-bool 扳机锁定 = false;
+uint64_t LastWeaponIDSnapshot() {
+    std::shared_lock<std::shared_mutex> lk(PlayerLock);
+    return GData::LastWeaponID;
+}
 
-Character 目标玩家 = Character(0, "");
-Character 上次目标玩家 = Character(0, "");
-Character 扳机目标玩家 = Character(0, "");
-Character 上次扳机目标玩家 = Character(0, "");
-
-std::chrono::steady_clock::time_point 上次移动时间;
-void Move(int x, int y) {
-
-    if (KmBoxNet状态) {
-        kmNet_mouse_move(x, y);
+FVector2D CurrentCrosshairSnapshot() {
+    // Draw 线程每帧计算实际准星位置（相机 + 后坐力偏移）。未初始化/异常时退回屏幕中心。
+    const float cx = g_actualCrosshairX.load(std::memory_order_relaxed);
+    const float cy = g_actualCrosshairY.load(std::memory_order_relaxed);
+    if (!std::isfinite(cx) || !std::isfinite(cy) ||
+        (std::fabs(cx) < 0.01f && std::fabs(cy) < 0.01f)) {
+        return FVector2D{ px, py };
     }
-    else if (KmBoxBPro状态) {
-        auto now = std::chrono::steady_clock::now();
-        auto elapsed = std::chrono::duration_cast<std::chrono::milliseconds>(now - 上次移动时间).count();
-        if (elapsed > 开关.Bpro延迟) {  // 10 毫秒限制
-            上次移动时间 = now;
-            KmBox::Move(x, y);
+    return FVector2D{ cx, cy };
+}
+
+struct TargetSnapshot {
+    uint64_t Objaddr = 0;
+    int BoneCount = 0;
+    FVector BonePos[kMaxBones]{};
+    FVector Velocity{};
+};
+
+TargetSnapshot MakeTargetSnapshot(const Character& src) {
+    TargetSnapshot out;
+    out.Objaddr = src.Objaddr;
+    out.BoneCount = (std::min<int>)(kMaxBones, static_cast<int>(src.BoneID.size()));
+    for (int i = 0; i < out.BoneCount; ++i) {
+        out.BonePos[i] = src.BonePos[i];
+    }
+    out.Velocity = src.Velocity;
+    return out;
+}
+
+TargetSnapshot SnapshotAimTarget() {
+    std::shared_lock<std::shared_mutex> lk(TargetLock);
+    return MakeTargetSnapshot(目标玩家);
+}
+
+TargetSnapshot SnapshotTriggerTarget() {
+    std::shared_lock<std::shared_mutex> lk(TargetLock);
+    return MakeTargetSnapshot(扳机目标玩家);
+}
+
+FVector PredictPosition(const TargetSnapshot& target, FVector Pos, FVector Location, float BulletSpeed) {
+    // 与 Character::GetVelocity 保持一致，但使用无锁快照，避免访问 Character 的动态成员。
+    if (!std::isfinite(BulletSpeed) || BulletSpeed <= 1.0f) return Pos;
+    const float Distance = Pos.Distance(Location);
+    const float FlyTime = Distance / BulletSpeed;
+    if (!std::isfinite(FlyTime) || FlyTime < 0.0f || FlyTime > 5.0f) return Pos;
+    FVector Vel = {
+        Pos.X + target.Velocity.X * FlyTime,
+        Pos.Y + target.Velocity.Y * FlyTime,
+        Pos.Z + (target.Velocity.Z * FlyTime) + (230.f * FlyTime * FlyTime)
+    };
+    if (!std::isfinite(Vel.X) || !std::isfinite(Vel.Y) || !std::isfinite(Vel.Z)) return Pos;
+    return Vel;
+}
+
+struct BoneLock {
+    uint64_t targetAddr = 0;
+    int bone = -1;
+
+    void Sync(uint64_t addr) {
+        if (addr != targetAddr) {
+            targetAddr = addr;
+            bone = -1;
         }
     }
-    else {
-        // 本地方案（无 KMBox 硬件）：向系统注入相对鼠标移动
-        INPUT in = {};
-        in.type = INPUT_MOUSE;
-        in.mi.dx = x;
-        in.mi.dy = y;
-        in.mi.dwFlags = MOUSEEVENTF_MOVE;
-        SendInput(1, &in, sizeof(INPUT));
+
+    void Reset() {
+        targetAddr = 0;
+        bone = -1;
+    }
+};
+
+bool IsValidBone(const TargetSnapshot& target, int bone) {
+    return bone >= 0 && bone < target.BoneCount && bone < kMaxBones;
+}
+
+bool IsBoneVisible(const TargetSnapshot& target, int bone) {
+    return IsValidBone(target, bone) && RTModel::GetBoneVis(target.Objaddr, bone);
+}
+
+int PickFirstVisible(const TargetSnapshot& target, const bool* hitbox) {
+    if (!target.Objaddr) return -1;
+    for (int d = 0; d < target.BoneCount && d < kMaxBones; ++d) {
+        if (hitbox && !hitbox[d]) continue;
+        if (RTModel::GetBoneVis(target.Objaddr, d)) return d;
+    }
+    return -1;
+}
+
+int PickNearestVisible(const TargetSnapshot& target, const bool* hitbox) {
+    if (!target.Objaddr) return -1;
+    int best = -1;
+    float bestDist = FLT_MAX;
+    for (int d = 0; d < target.BoneCount && d < kMaxBones; ++d) {
+        if (hitbox && !hitbox[d]) continue;
+        if (!RTModel::GetBoneVis(target.Objaddr, d)) continue;
+        const float dist = 计算距离到准星(target.BonePos[d]);
+        if (dist < bestDist) {
+            bestDist = dist;
+            best = d;
+        }
+    }
+    return best;
+}
+
+int MapPriorityBone(int part) {
+    switch (part) {
+    case 0: return 0;   // 头
+    case 1: return 2;   // 胸
+    case 2: return 4;   // 裆
+    case 3: return 14;  // 膝盖
+    default: return -1;
     }
 }
 
-bool IsValidMousePosition(int MouseX, int MouseY) {
-    return MouseX >= 0 && MouseX <= GameCamera.ScreenSize.X && MouseY >= 0 && MouseY <= GameCamera.ScreenSize.Y;
+int SelectAimBone(const TargetSnapshot& target, const 武器配置& cfg, bool firing, bool forceHead, BoneLock& lock) {
+    int selected = -1;
+
+    if (cfg.命中框逻辑 == 0) {
+        selected = PickFirstVisible(target, cfg.hitbox);
+    }
+    else if (cfg.命中框逻辑 == 1) {
+        if (!firing) {
+            selected = PickNearestVisible(target, cfg.hitbox2);
+            lock.bone = selected;
+        }
+        else if (IsBoneVisible(target, lock.bone)) {
+            selected = lock.bone;
+        }
+        else {
+            // 锁定部位不可见，或开火时尚未建立锁定（lock.bone == -1）→ 重新选择
+            selected = PickNearestVisible(target, cfg.hitbox2);
+            lock.bone = selected;
+        }
+    }
+    else if (cfg.命中框逻辑 == 2) {
+        const int preferred = MapPriorityBone(cfg.自瞄部位);
+        if (IsBoneVisible(target, preferred)) {
+            selected = preferred;
+            lock.bone = selected;
+        }
+        else if (!firing) {
+            selected = PickNearestVisible(target, nullptr);
+            lock.bone = selected;
+        }
+        else if (IsBoneVisible(target, lock.bone)) {
+            selected = lock.bone;
+        }
+        else {
+            selected = PickNearestVisible(target, nullptr);
+            lock.bone = selected;
+        }
+    }
+
+    if (selected < 0 || !IsValidBone(target, selected)) return -1;
+    if (forceHead && target.BoneCount > 0) selected = 0;
+    return selected;
 }
 
-void AimBotAPI(FVector2D MoveXY)
-{
-    if (IsValidMousePosition(MoveXY.X, MoveXY.Y)) {
-        float moveX = (MoveXY.X - px);
-        float moveY = (MoveXY.Y - py);
+float TriggerToleranceDivisor(int bone) {
+    if (bone == 0) return 7.5f;
+    if (bone == 2 || bone == 3 || bone == 4) return 5.0f;
+    return 11.0f;
+}
 
-        float smoothingFactorX = (std::abs(moveX) < 10.0f) ? 1.0f : (float)开关.武器.自瞄平滑X;
-        float smoothingFactorY = (std::abs(moveY) < 10.0f) ? 1.0f : (float)开关.武器.自瞄平滑Y;
-        if (!(smoothingFactorX > 0.0f) || !std::isfinite(smoothingFactorX)) smoothingFactorX = 1.0f;
-        if (!(smoothingFactorY > 0.0f) || !std::isfinite(smoothingFactorY)) smoothingFactorY = 1.0f;
+int SelectTriggerBone(const TargetSnapshot& target, const 武器配置& cfg, bool firing,
+                      bool triggerLockedBefore, bool forceHead, BoneLock& lock) {
+    int selected = -1;
 
-        float AmoveX = moveX / smoothingFactorX;
-        float AmoveY = moveY / smoothingFactorY;
-        int X = static_cast<int>(std::round(AmoveX));
-        int Y = static_cast<int>(std::round(AmoveY));
-        Move(X, Y);
+    if (cfg.扳机命中框逻辑 == 0) {
+        selected = PickFirstVisible(target, cfg.扳机hitbox);
+    }
+    else if (cfg.扳机命中框逻辑 == 1) {
+        if (!firing && !triggerLockedBefore) {
+            selected = PickNearestVisible(target, cfg.扳机hitbox2);
+            lock.bone = selected;
+        }
+        else if (IsBoneVisible(target, lock.bone)) {
+            selected = lock.bone;
+        }
+        else {
+            // 不可见或开火时尚未建立锁定（lock.bone == -1）→ 用与初次选择相同的 hitbox2 重选
+            selected = PickNearestVisible(target, cfg.扳机hitbox2);
+            lock.bone = selected;
+        }
+    }
+    else if (cfg.扳机命中框逻辑 == 2) {
+        const int preferred = MapPriorityBone(cfg.扳机部位);
+        if (IsBoneVisible(target, preferred)) {
+            selected = preferred;
+            lock.bone = selected;
+        }
+        else if (!firing) {
+            selected = PickNearestVisible(target, nullptr);
+            lock.bone = selected;
+        }
+        else if (IsBoneVisible(target, lock.bone)) {
+            selected = lock.bone;
+        }
+        else {
+            selected = PickNearestVisible(target, nullptr);
+            lock.bone = selected;
+        }
+    }
+
+    if (selected < 0 || !IsValidBone(target, selected)) return -1;
+    if (forceHead && target.BoneCount > 0) selected = 0;
+    return selected;
+}
+
+int SafeRoundToInt(float value) {
+    if (!std::isfinite(value)) return 0;
+    const double clamped = std::clamp(static_cast<double>(value), -1000000.0, 1000000.0);
+    return static_cast<int>(std::lround(clamped));
+}
+
+// ---------------------------------------------------------------------------
+// 输入输出层
+// ---------------------------------------------------------------------------
+
+std::mutex g_inputLock;
+std::chrono::steady_clock::time_point g_lastMoveTime{};
+
+enum class MouseBackend {
+    Local,
+    KmBoxNet,
+    KmBoxBPro,
+};
+
+MouseBackend CurrentBackend() {
+    if (KmBoxNet状态) return MouseBackend::KmBoxNet;
+    if (KmBoxBPro状态) return MouseBackend::KmBoxBPro;
+    return MouseBackend::Local;
+}
+
+// 返回 true 表示移动确实已提交；false 表示被节流/发送失败（调用方应保留余数与门控状态）。
+bool MoveInternal(int x, int y) {
+    if (x == 0 && y == 0) return false;
+
+    std::lock_guard<std::mutex> lk(g_inputLock);
+
+    if (KmBoxNet状态) {
+        // kmNet_mouse_move 参数是 short，先夹紧避免大位移溢出成反向移动。
+        const int sx = std::clamp(x, static_cast<int>(SHRT_MIN), static_cast<int>(SHRT_MAX));
+        const int sy = std::clamp(y, static_cast<int>(SHRT_MIN), static_cast<int>(SHRT_MAX));
+        return kmNet_mouse_move(static_cast<short>(sx), static_cast<short>(sy)) == 0;
+    }
+
+    if (KmBoxBPro状态) {
+        const auto now = std::chrono::steady_clock::now();
+        const auto elapsed = std::chrono::duration_cast<std::chrono::milliseconds>(now - g_lastMoveTime).count();
+        float delay = 开关.Bpro延迟;
+        if (!std::isfinite(delay) || delay < 0.0f) delay = 0.0f;
+        if (static_cast<double>(elapsed) < static_cast<double>(delay)) {
+            return false;
+        }
+        g_lastMoveTime = now;
+        KmBox::Move(x, y);
+        return true;
+    }
+
+    INPUT in = {};
+    in.type = INPUT_MOUSE;
+    in.mi.dx = x;
+    in.mi.dy = y;
+    in.mi.dwFlags = MOUSEEVENTF_MOVE;
+    return SendInput(1, &in, sizeof(INPUT)) != 0;
+}
+
+struct LeftButtonState {
+    bool down = false;
+    MouseBackend backend = MouseBackend::Local;
+    std::chrono::steady_clock::time_point pressedAt{};
+};
+
+LeftButtonState g_leftButton;
+
+bool SendLeftEvent(MouseBackend backend, bool down) {
+    std::lock_guard<std::mutex> lk(g_inputLock);
+
+    switch (backend) {
+    case MouseBackend::KmBoxNet:
+        return kmNet_mouse_left(down ? 1 : 0) == 0;
+
+    case MouseBackend::KmBoxBPro: {
+        char cmd[32] = { 0 };
+        sprintf_s(cmd, "km.left(%d)\r\n", down ? 1 : 0);
+        return KmBox::write(cmd) > 0;
+    }
+
+    case MouseBackend::Local:
+    default: {
+        INPUT ev = {};
+        ev.type = INPUT_MOUSE;
+        ev.mi.dwFlags = down ? MOUSEEVENTF_LEFTDOWN : MOUSEEVENTF_LEFTUP;
+        return SendInput(1, &ev, sizeof(INPUT)) != 0;
+    }
     }
 }
 
-void AimBotAPI3(FVector2D MoveXY, float 平滑X, float 平滑Y)
-{
-    // 检查输入是否为 NaN
-    if (std::isnan(MoveXY.X) || std::isnan(MoveXY.Y) || std::isnan(平滑X) || std::isnan(平滑Y)) {
-        RemainMouseX = RemainMouseY = 0.0f;
-        return;
-    }
+bool PressLeft() {
+    if (g_leftButton.down) return true;
 
-    // 检查 MoveXY 的长度
-    if (MoveXY.Length() == 0) {
-        RemainMouseX = RemainMouseY = 0.0f;
-        return;
-    }
+    const MouseBackend backend = CurrentBackend();
+    if (!SendLeftEvent(backend, true)) return false;
 
-    FVector FMouseXY = { (float)MoveXY.X, (float)MoveXY.Y, 0.0f };
-    float Length = FMouseXY.Length();
-    if (Length > 0.0f) {
-        FMouseXY.Normalize();
-    }
-    else {
-        RemainMouseX = RemainMouseY = 0.0f;
-        return;
-    }
-
-    float ClampedX = std::clamp(平滑X * FMouseXY.X, -(float)abs(MoveXY.X), (float)abs(MoveXY.X));
-    float ClampedY = std::clamp(平滑Y * FMouseXY.Y, -(float)abs(MoveXY.Y), (float)abs(MoveXY.Y));
-    if (std::isnan(ClampedX) || std::isnan(ClampedY)) {
-        RemainMouseX = RemainMouseY = 0.0f;
-        return;
-    }
-
-    float MouseX = RemainMouseX + ClampedX;
-    float MouseY = RemainMouseY + ClampedY;
-    RemainMouseX = MouseX - truncf(MouseX);
-    RemainMouseY = MouseY - truncf(MouseY);
-
-    if (abs(MouseX) > 0 || abs(MouseY) > 0) {
-        Move(MouseX, MouseY);
-    }
+    g_leftButton.down = true;
+    g_leftButton.backend = backend;
+    g_leftButton.pressedAt = std::chrono::steady_clock::now();
+    左键已按下 = true;
+    return true;
 }
 
-float 计算距离到准星(FVector 部位坐标, int px, int py) {
-    // 将 3D 世界坐标转换为 2D 屏幕坐标
+bool ReleaseLeft() {
+    if (!g_leftButton.down) {
+        左键已按下 = false;
+        return true;
+    }
+
+    // 使用按下时记录的后端释放，避免中途切换 KmBox 配置导致原设备左键卡住。
+    if (!SendLeftEvent(g_leftButton.backend, false)) {
+        return false;
+    }
+
+    g_leftButton.down = false;
+    左键已按下 = false;
+    return true;
+}
+
+struct LeftButtonGuard {
+    ~LeftButtonGuard() {
+        if (g_leftButton.down) {
+            ReleaseLeft();
+        }
+    }
+};
+
+// ---------------------------------------------------------------------------
+// 瞄准输出（按通道保存门控/余数状态）
+// ---------------------------------------------------------------------------
+
+struct AimOutputState {
+    float remainX = 0.0f;
+    float remainY = 0.0f;
+    FRotator lastCamRot{};
+    FRotator lastRecoil{};
+    bool haveLastCam = false;
+    std::chrono::steady_clock::time_point lastSend{};
+};
+
+AimOutputState g_aimOutputState;
+AimOutputState g_triggerOutputState;
+
+float WrappedAngleDelta(float a, float b) {
+    float d = std::fmod(a - b + 540.0f, 360.0f);
+    if (d < 0.0f) d += 360.0f;
+    return d - 180.0f;
+}
+
+void AimBotAPI3WithState(AimOutputState& state, FVector2D MoveXY, float 平滑X, float 平滑Y) {
+    if (!std::isfinite(MoveXY.X) || !std::isfinite(MoveXY.Y) ||
+        !std::isfinite(平滑X) || !std::isfinite(平滑Y) ||
+        平滑X < 0.0f || 平滑Y < 0.0f) {
+        state.remainX = state.remainY = 0.0f;
+        return;
+    }
+
+    const float length = std::sqrt(MoveXY.X * MoveXY.X + MoveXY.Y * MoveXY.Y);
+    if (!(length > 0.0f) || !std::isfinite(length)) {
+        state.remainX = state.remainY = 0.0f;
+        return;
+    }
+
+    // 平滑值表示每个轴单次修正的像素上限（沿用原 AimBotAPI3 的参数语义）：
+    // - 两轴都使用完整配置值，不再只把 X 除以 2；
+    // - 逐轴 clamp 而不是对归一化方向乘不同系数，避免 X/Y 不同平滑时路径偏向；
+    // - 负值/非法值不会造成反向移动。
+    const float smoothX = (std::max)(0.0f, 平滑X);
+    const float smoothY = (std::max)(0.0f, 平滑Y);
+    const float stepX = std::clamp(MoveXY.X, -smoothX, smoothX);
+    const float stepY = std::clamp(MoveXY.Y, -smoothY, smoothY);
+    const float rawTotalX = state.remainX + stepX;
+    const float rawTotalY = state.remainY + stepY;
+    if (!std::isfinite(rawTotalX) || !std::isfinite(rawTotalY)) {
+        state.remainX = state.remainY = 0.0f;
+        return;
+    }
+
+    // 限制在安全范围，避免 lround 溢出；正常瞄准不会接近这个上限。
+    const float totalX = std::clamp(rawTotalX, -1000000.0f, 1000000.0f);
+    const float totalY = std::clamp(rawTotalY, -1000000.0f, 1000000.0f);
+    const int sendX = static_cast<int>(std::lround(totalX));
+    const int sendY = static_cast<int>(std::lround(totalY));
+    const float newRemainX = totalX - static_cast<float>(sendX);
+    const float newRemainY = totalY - static_cast<float>(sendY);
+
+    if (sendX == 0 && sendY == 0) {
+        // 还没有形成整像素位移：只累计余数，不占用相机帧门控。
+        state.remainX = newRemainX;
+        state.remainY = newRemainY;
+        return;
+    }
+
+    // 相机/后坐力以离散帧更新。只有游戏处理完上一帧（角度或后坐力变化）后才允许下一次修正，
+    // 避免单个游戏帧内重复叠加导致过冲；40ms 作为异常情况下的兜底。
+    const FMinimalViewInfo camNow = SnapshotCamera();
+    const FRotator recoilNow = PlayerRecoilSnapshot();
+    const auto now = std::chrono::steady_clock::now();
+    const bool camChanged = !state.haveLastCam ||
+        std::fabs(WrappedAngleDelta(camNow.Rotation.Yaw, state.lastCamRot.Yaw)) > 0.02f ||
+        std::fabs(camNow.Rotation.Pitch - state.lastCamRot.Pitch) > 0.02f ||
+        std::fabs(WrappedAngleDelta(recoilNow.Yaw, state.lastRecoil.Yaw)) > 0.005f ||
+        std::fabs(recoilNow.Pitch - state.lastRecoil.Pitch) > 0.005f;
+    if (!camChanged && now - state.lastSend < std::chrono::milliseconds(40)) {
+        return;
+    }
+
+    // 只有实际成功提交移动后才消费余数和门控状态；BPro 节流或注入失败时下一轮重试。
+    if (!MoveInternal(sendX, sendY)) {
+        return;
+    }
+
+    state.remainX = newRemainX;
+    state.remainY = newRemainY;
+    state.lastCamRot = camNow.Rotation;
+    state.lastRecoil = recoilNow;
+    state.haveLastCam = true;
+    state.lastSend = now;
+}
+
+} // namespace
+
+void SetActualCrosshair(float x, float y) {
+    if (!std::isfinite(x) || !std::isfinite(y)) return;
+    g_actualCrosshairX.store(x, std::memory_order_relaxed);
+    g_actualCrosshairY.store(y, std::memory_order_relaxed);
+}
+
+void Move(int x, int y) {
+    (void)MoveInternal(x, y);
+}
+
+float 计算距离到准星(FVector 部位坐标) {
     FVector2D 屏幕坐标;
-    FMinimalViewInfo camSnap; FMatrix matSnap;
+    FMinimalViewInfo camSnap;
+    FMatrix matSnap;
     SnapshotCameraMatrix(camSnap, matSnap);
 
-    if (WorldToScreen2D(部位坐标, 屏幕坐标, matSnap, camSnap))
-    {
-        // 计算屏幕坐标与准星的距离
-        float dx = 屏幕坐标.X - px;
-        float dy = 屏幕坐标.Y - py;
-        return sqrtf(dx * dx + dy * dy); // 返回欧几里得距离
+    if (!WorldToScreen2D(部位坐标, 屏幕坐标, matSnap, camSnap)) {
+        // 投影失败不能返回 0，否则会被最近点选择当成“距离准星 0 像素”的最近骨骼。
+        return FLT_MAX;
+    }
+    if (!std::isfinite(屏幕坐标.X) || !std::isfinite(屏幕坐标.Y)) {
+        return FLT_MAX;
     }
 
-    return 0;
+    const FVector2D 准星 = CurrentCrosshairSnapshot();
+    const float dx = 屏幕坐标.X - 准星.X;
+    const float dy = 屏幕坐标.Y - 准星.Y;
+    const float dist = std::sqrt(dx * dx + dy * dy);
+    return std::isfinite(dist) ? dist : FLT_MAX;
 }
 
-FVector2D GetMoveXY(FVector 自瞄对象坐标, bool 是否压枪, float 压枪强度,float 自瞄强度) {
+FVector2D GetMoveXY(FVector 自瞄对象坐标, bool 是否压枪, float 压枪强度, float 自瞄强度) {
     if (!std::isfinite(自瞄强度) || 自瞄强度 <= 0.0001f) return FVector2D{ 0.0f, 0.0f };
     if (!std::isfinite(压枪强度)) 压枪强度 = 0.0f;
-    const float screenX = (float)GameCamera.ScreenSize.X;
+    压枪强度 = (std::max)(0.0f, 压枪强度);
+    if (!std::isfinite(自瞄对象坐标.X) || !std::isfinite(自瞄对象坐标.Y) ||
+        !std::isfinite(自瞄对象坐标.Z)) {
+        return FVector2D{ 0.0f, 0.0f };
+    }
+
+    const float screenX = GameCamera.ScreenSize.X;
     if (!(screenX > 0.0f)) return FVector2D{ 0.0f, 0.0f };
 
     // 获取相机的位置和旋转（持锁快照，避免与 ScatterCamera 发布撕裂）
     const FMinimalViewInfo camSnap = SnapshotCamera();
-    FVector 相机位置 = camSnap.Location;
+    const FVector 相机位置 = camSnap.Location;
     FRotator 相机旋转 = camSnap.Rotation;
     if (!std::isfinite(camSnap.FOV) || camSnap.FOV <= 0.001f) return FVector2D{ 0.0f, 0.0f };
 
-    // 如果需要压枪，调整旋转
+    // 如果需要压枪，调整旋转：Yaw/Pitch 都使用同一个压枪强度缩放
     if (是否压枪) {
         const FRotator recoil = PlayerRecoilSnapshot();
-        相机旋转.Yaw += recoil.Yaw;
+        相机旋转.Yaw += recoil.Yaw * 压枪强度;
         相机旋转.Pitch += recoil.Pitch * 压枪强度;
     }
 
+    const FVector toTarget = 自瞄对象坐标 - 相机位置;
+    if (!std::isfinite(toTarget.X) || !std::isfinite(toTarget.Y) ||
+        !std::isfinite(toTarget.Z) || toTarget.Length() <= 0.0001f) {
+        return FVector2D{ 0.0f, 0.0f };
+    }
+
     // 计算自瞄方向与当前相机方向的角度差
-    FRotator RotationInput = (自瞄对象坐标 - 相机位置).GetDirectionRotator() - 相机旋转;
+    FRotator RotationInput = toTarget.GetDirectionRotator() - 相机旋转;
     RotationInput.Clamp();
 
     const float strength = 自瞄强度 * 0.1f;
-    if (!(strength > 0.0001f)) return FVector2D{ 0.0f, 0.0f };
+    if (!(strength > 0.0001f) || !std::isfinite(strength)) return FVector2D{ 0.0f, 0.0f };
 
     // 将角度差转换为鼠标移动量
-    auto GetMouseXY = [&](FRotator RotationInput) {
-        RotationInput.Clamp();
+    auto GetMouseXY = [&](FRotator input) {
+        input.Clamp();
         return FVector2D{
-            float(RotationInput.Yaw / strength * (screenX / camSnap.FOV)),
-            float(-RotationInput.Pitch / strength * (screenX / camSnap.FOV))
+            static_cast<float>(input.Yaw / strength * (screenX / camSnap.FOV)),
+            static_cast<float>(-input.Pitch / strength * (screenX / camSnap.FOV))
         };
     };
 
-    FVector2D MoveXY = GetMouseXY(RotationInput);
-    return MoveXY;
+    return GetMouseXY(RotationInput);
 }
-
-void LeftClick() {
-    if (KmBoxNet状态 == true) {
-        kmNet_mouse_left(1);
-        kmNet_mouse_left(0);
-    }
-    else if (KmBoxBPro状态 == true) {
-        char cmd[1024] = { 0 };
-        sprintf_s(cmd, "km.left(1)\r\n");
-        KmBox::write(cmd);
-        sprintf_s(cmd, "km.left(0)\r\n");
-        KmBox::write(cmd);
-    }
-    else {
-        INPUT down = {}; down.type = INPUT_MOUSE; down.mi.dwFlags = MOUSEEVENTF_LEFTDOWN; SendInput(1, &down, sizeof(INPUT));
-        INPUT up = {}; up.type = INPUT_MOUSE; up.mi.dwFlags = MOUSEEVENTF_LEFTUP; SendInput(1, &up, sizeof(INPUT));
-    }
-}
-
-bool 左键已按下 = false;
 
 void LeftClick2() {
-
-    // 原来的逻辑保持不变
-    if (KmBoxNet状态 == true) {
-        kmNet_mouse_left(1);
-        左键已按下 = true;
-    }
-    else if (KmBoxBPro状态 == true) {
-        char cmd[1024] = { 0 };
-        sprintf_s(cmd, "km.left(1)\r\n");
-        KmBox::write(cmd);
-        左键已按下 = true;
-    }
-    else {
-        INPUT down = {}; down.type = INPUT_MOUSE; down.mi.dwFlags = MOUSEEVENTF_LEFTDOWN; SendInput(1, &down, sizeof(INPUT));
-        左键已按下 = true;
-    }
+    (void)PressLeft();
 }
+
 void LeftUP2() {
-    if (KmBoxNet状态 == true) {
-        kmNet_mouse_left(0);
-        左键已按下 = false;
-    }
-    else if (KmBoxBPro状态 == true) {
-        char cmd[1024] = { 0 };
-        sprintf_s(cmd, "km.left(0)\r\n");
-        KmBox::write(cmd);
-        左键已按下 = false;
-    }
-    else {
-        INPUT up = {}; up.type = INPUT_MOUSE; up.mi.dwFlags = MOUSEEVENTF_LEFTUP; SendInput(1, &up, sizeof(INPUT));
-        左键已按下 = false;
-    }
-    
+    (void)ReleaseLeft();
 }
 
-
-clock_t 上次按下时间 = 0;
-clock_t 上次按住时间 = 0;
+void AimBotAPI3(FVector2D MoveXY, float 平滑X, float 平滑Y) {
+    AimBotAPI3WithState(g_aimOutputState, MoveXY, 平滑X, 平滑Y);
+}
 
 void AimThread() {
-
-    int 锁定部位ID = -1;  // 用于保存锁定的部位 ID，初始值为 -1 表示未锁定
-    bool 目标丢失 = false; // 标志位，用于标记是否已经处理过丢失目标的情况
-    auto startTime2 = std::chrono::steady_clock::now();; // 用于记录开始时间
-    auto LastTime = std::chrono::system_clock::now();
+    BoneLock aimLock;
+    BoneLock triggerLock;
+    auto startTime2 = std::chrono::steady_clock::now();
+    auto lastSimMove = startTime2 - std::chrono::milliseconds(50);
+    bool simWasFiring = false;
+    LeftButtonGuard leftGuard;
 
     while (!g_exitRequested.load(std::memory_order_relaxed)) {
+        const 武器配置 cfg = 开关.武器;
+        const PlayerSnapshot playerState = SnapshotPlayerState();
+        const bool firing = playerState.firing;
+        const TargetSnapshot aimTarget = SnapshotAimTarget();
+        const TargetSnapshot triggerTarget = SnapshotTriggerTarget();
 
-        //解决扳机卡左键
-        static auto 上次按住时间 = std::chrono::steady_clock::now();
-        if ((KmBoxBPro状态 || KmBoxNet状态) && 开关.武器.启用扳机)
-        {
-            if (左键已按下)
-            {
-                auto 当前时间 = std::chrono::steady_clock::now();
-                auto 时间间隔 = std::chrono::duration_cast<std::chrono::milliseconds>(当前时间 - 上次按住时间);
-                if (时间间隔.count() >= 开关.武器.持续按住时间)
-                {
-                    上次按住时间 = 当前时间; // 更新触发时间
-                    LeftUP2();    // 再释放左键
-                }
-            }
-        }
-
-        //printf("左键按下状态 = %d\n",左键已按下);
-
-
-        {
-            static auto _aimLast = std::chrono::steady_clock::now();
-            auto _aimNow = std::chrono::steady_clock::now();
-            if (_aimNow - _aimLast >= std::chrono::seconds(1)) {
-                _aimLast = _aimNow;
+        if (开关.调试模式) {
+            static auto debugLast = std::chrono::steady_clock::now();
+            const auto debugNow = std::chrono::steady_clock::now();
+            if (debugNow - debugLast >= std::chrono::seconds(1)) {
+                debugLast = debugNow;
                 printf("[AIM-STAT] 启用=%d 目标=%llu KmNet=%d KmBPro=%d\n",
-                    (int)开关.武器.启用自瞄, (unsigned long long)目标玩家.Objaddr,
-                    (int)KmBoxNet状态, (int)KmBoxBPro状态);
+                    static_cast<int>(cfg.启用自瞄), static_cast<unsigned long long>(aimTarget.Objaddr),
+                    static_cast<int>(KmBoxNet状态), static_cast<int>(KmBoxBPro状态));
                 fflush(stdout);
             }
         }
 
-        if (开关.武器.启用自瞄 && 目标玩家.Objaddr)
-        {
-            FVector 自瞄对象坐标;
-            bool CanAim = false;
-
-            if (开关.武器.命中框逻辑 == 0)
-            {
-                for (int d = 0; d < 目标玩家.BoneID.size(); d++)
-                {
-                    if (开关.武器.hitbox[d]) {
-                        bool 部位可视 = RTModel::GetBoneVis(目标玩家.Objaddr, d);
-                        if (部位可视)
-                        {
-                            自瞄对象坐标 = 目标玩家.BonePos[d];
-                            CanAim = true;
-                            break;
-                        }
-                    }
+        // ------------------------- 自瞄 -------------------------
+        if (cfg.启用自瞄 && aimTarget.Objaddr != 0) {
+            aimLock.Sync(aimTarget.Objaddr);
+            const bool forceHead = key.IsKeyDown(cfg.锁头按键);
+            const int bone = SelectAimBone(aimTarget, cfg, firing, forceHead, aimLock);
+            if (bone >= 0) {
+                FVector aimPos = aimTarget.BonePos[bone];
+                if (cfg.启用预判) {
+                    aimPos = PredictPosition(aimTarget, aimPos, SnapshotCamera().Location, LastBulletSpeedSnapshot());
                 }
-            }
 
-            if (开关.武器.命中框逻辑 == 1)
-            {
-                if (!PlayerIsFiring()) {
-                    float 最小距离 = FLT_MAX; // 初始化为最大浮点值
-
-                    for (int d = 0; d < 目标玩家.BoneID.size(); d++)
-                    {
-                        if (开关.武器.hitbox2[d]) {
-                            bool 部位可视 = RTModel::GetBoneVis(目标玩家.Objaddr, d);
-                            if (部位可视)
-                            {
-                                float 距离 = 计算距离到准星(目标玩家.BonePos[d], px, py);
-                                if (距离 < 最小距离) {
-                                    最小距离 = 距离;
-                                    自瞄对象坐标 = 目标玩家.BonePos[d];
-                                    锁定部位ID = d;
-                                    CanAim = true;
-                                }
-                            }
-                        }
-                    }
+                const bool aimKeyHeld = key.IsKeyDown(cfg.自瞄按键1) || key.IsKeyDown(cfg.自瞄按键2);
+                if (aimKeyHeld) {
+                    const FVector2D moveXY = GetMoveXY(
+                        aimPos, cfg.算法压枪, cfg.算法压枪强度, cfg.自瞄强度);
+                    AimBotAPI3WithState(g_aimOutputState, moveXY, cfg.自瞄平滑X, cfg.自瞄平滑Y);
+                    锁定.store(true, std::memory_order_relaxed);
                 }
                 else {
-                    // 开火时：锁定已选定的部位，如果不可视则重新寻找
-                    if (锁定部位ID != -1) {
-                        bool 部位可视 = RTModel::GetBoneVis(目标玩家.Objaddr, 锁定部位ID);
-                        if (部位可视) {
-                            自瞄对象坐标 = 目标玩家.BonePos[锁定部位ID];
-                            CanAim = true;
-                        }
-                        else {
-                            // 如果锁定的部位不可视，重新寻找新的可视部位
-                            锁定部位ID = -1; // 取消当前锁定
-                            float 最小距离 = FLT_MAX; // 初始化为最大浮点值
-
-                            for (int d = 0; d < 目标玩家.BoneID.size(); d++) {
-                                if (开关.武器.hitbox[d]) {
-                                    bool 部位可视 = RTModel::GetBoneVis(目标玩家.Objaddr, d);
-                                    if (部位可视) {
-                                        float 距离 = 计算距离到准星(目标玩家.BonePos[d], px, py);
-                                        if (距离 < 最小距离) {
-                                            最小距离 = 距离;
-                                            自瞄对象坐标 = 目标玩家.BonePos[d];
-                                            锁定部位ID = d; // 保存新的锁定部位 ID
-                                            CanAim = true;
-                                        }
-                                    }
-                                }
-                            }
-                        }
-                    }
-                }
-
-                if (CanAim && key.IsKeyDown(开关.武器.锁头按键))
-                {
-                    自瞄对象坐标 = 目标玩家.BonePos[0];
+                    锁定.store(false, std::memory_order_relaxed);
                 }
             }
-
-            if (开关.武器.命中框逻辑 == 2)
-            {
-                int Boneindex = -1;
-                if (开关.武器.自瞄部位 == 0)
-                {
-                    Boneindex = 0;
-                }
-                if (开关.武器.自瞄部位 == 1)
-                {
-                    Boneindex = 2;
-                }
-                if (开关.武器.自瞄部位 == 2)
-                {
-                    Boneindex = 4;
-                }
-                if (开关.武器.自瞄部位 == 3)
-                {
-                    Boneindex = 14;
-                }
-
-                if (key.IsKeyDown(开关.武器.锁头按键))
-                {
-                    Boneindex = 0;
-                }
-
-                if (Boneindex != -1)
-                {
-                    bool 优先部位可视 = RTModel::GetBoneVis(目标玩家.Objaddr, Boneindex);
-                    if (优先部位可视)
-                    {
-                        自瞄对象坐标 = 目标玩家.BonePos[Boneindex];
-                        CanAim = true;
-                    }
-                    else
-                    {
-                        if (!PlayerIsFiring()) {
-                            float 最小距离 = FLT_MAX; // 初始化为最大浮点值
-
-                            for (int d = 0; d < 目标玩家.BoneID.size(); d++)
-                            {
-
-                                bool 部位可视 = RTModel::GetBoneVis(目标玩家.Objaddr, d);
-                                if (部位可视)
-                                {
-                                    float 距离 = 计算距离到准星(目标玩家.BonePos[d], px, py);
-                                    if (距离 < 最小距离) {
-                                        最小距离 = 距离;
-                                        自瞄对象坐标 = 目标玩家.BonePos[d];
-                                        锁定部位ID = d;
-                                        CanAim = true;
-                                    }
-                                }
-
-                            }
-                        }
-                        else {
-                            // 开火时：锁定已选定的部位，如果不可视则重新寻找
-                            if (锁定部位ID != -1) {
-                                bool 部位可视 = RTModel::GetBoneVis(目标玩家.Objaddr, 锁定部位ID);
-                                if (部位可视) {
-                                    自瞄对象坐标 = 目标玩家.BonePos[锁定部位ID];
-                                    CanAim = true;
-                                }
-                                else {
-                                    // 如果锁定的部位不可视，重新寻找新的可视部位
-                                    锁定部位ID = -1; // 取消当前锁定
-                                    float 最小距离 = FLT_MAX; // 初始化为最大浮点值
-
-                                    for (int d = 0; d < 目标玩家.BoneID.size(); d++) {
-
-                                        bool 部位可视 = RTModel::GetBoneVis(目标玩家.Objaddr, d);
-                                        if (部位可视) {
-                                            float 距离 = 计算距离到准星(目标玩家.BonePos[d], px, py);
-                                            if (距离 < 最小距离) {
-                                                最小距离 = 距离;
-                                                自瞄对象坐标 = 目标玩家.BonePos[d];
-                                                锁定部位ID = d; // 保存新的锁定部位 ID
-                                                CanAim = true;
-                                            }
-                                        }
-
-                                    }
-                                }
-                            }
-                        }
-                    }
-                }
-            }
-
-            if (开关.武器.启用预判 && CanAim)
-            {
-                自瞄对象坐标 = 目标玩家.GetVelocity(自瞄对象坐标, SnapshotCamera().Location, LastBulletSpeedSnapshot());
-            }
-
-            if (CanAim)
-            {
-                上次目标玩家 = 目标玩家;
-                FVector2D MoveXY = GetMoveXY(自瞄对象坐标, 开关.武器.算法压枪,开关.武器.算法压枪强度, 开关.武器.自瞄强度);
-                if (key.IsKeyDown(开关.武器.自瞄按键1) || key.IsKeyDown(开关.武器.自瞄按键2))
-                {
-                    锁定 = true;
-                    AimBotAPI3(MoveXY,开关.武器.自瞄平滑X / 2, 开关.武器.自瞄平滑Y);
-                }
-                else
-                {
-                    锁定 = false;
-                }
-            }
-            else
-            {
-                锁定 = false;
+            else {
+                锁定.store(false, std::memory_order_relaxed);
             }
         }
-        else
-        {
-            锁定 = false;
+        else {
+            aimLock.Reset();
+            锁定.store(false, std::memory_order_relaxed);
         }
 
-        if (开关.武器.启用扳机)
-        {
-            if (扳机目标玩家.Objaddr)
-            {
-                目标丢失 = false; // 重置标志位，因为目标未丢失
-                FVector 扳机对象坐标;
-                bool CanAim = false;
-                float 容错倍数 = 11;
+        // ------------------------- 扳机 -------------------------
+        bool wantFire = false;
+        if (cfg.启用扳机) {
+            if (triggerTarget.Objaddr != 0) {
+                triggerLock.Sync(triggerTarget.Objaddr);
+                const bool triggerLockedBefore = 扳机锁定.load(std::memory_order_relaxed);
+                const bool forceHead = key.IsKeyDown(cfg.扳机锁头按键);
+                const int bone = SelectTriggerBone(
+                    triggerTarget, cfg, firing, triggerLockedBefore, forceHead, triggerLock);
 
-                if (开关.武器.扳机命中框逻辑 == 0)
-                {
-                    for (int d = 0; d < 扳机目标玩家.BoneID.size(); d++)
-                    {
-                        if (开关.武器.扳机hitbox[d]) {
-                            bool 部位可视 = RTModel::GetBoneVis(扳机目标玩家.Objaddr, d);
-                            if (部位可视)
-                            {
-                                if (d == 0)
-                                {
-                                    容错倍数 = 7.5;
+                if (bone >= 0) {
+                    FVector triggerPos = triggerTarget.BonePos[bone];
+                    if (cfg.扳机启用预判) {
+                        triggerPos = PredictPosition(triggerTarget, triggerPos, SnapshotCamera().Location, LastBulletSpeedSnapshot());
+                    }
+                    const float toleranceDivisor = TriggerToleranceDivisor(bone);
+                    const bool triggerKeyHeld = key.IsKeyDown(cfg.扳机按键1) || key.IsKeyDown(cfg.扳机按键2);
+                    bool inBox = false;
+
+                    if (triggerKeyHeld) {
+                        FQuat Box;
+                        FMinimalViewInfo camSnap;
+                        FMatrix matSnap;
+                        SnapshotCameraMatrix(camSnap, matSnap);
+                        if (WorldToScreen4D(triggerPos, Box, matSnap, camSnap) && std::isfinite(Box.W)) {
+                            float tolerance = Box.W / toleranceDivisor;
+                            if (playerState.firingMode == 0.0f) tolerance *= 2.0f;
+                            if (std::isfinite(tolerance) && tolerance >= 0.0f) {
+                                FVector2D triggerScreen;
+                                if (WorldToScreen2D(triggerPos, triggerScreen, matSnap, camSnap) &&
+                                    std::isfinite(triggerScreen.X) && std::isfinite(triggerScreen.Y)) {
+                                    const FVector2D crosshair = CurrentCrosshairSnapshot();
+                                    inBox = triggerScreen.X >= crosshair.X - tolerance &&
+                                            triggerScreen.X <= crosshair.X + tolerance &&
+                                            triggerScreen.Y >= crosshair.Y - tolerance &&
+                                            triggerScreen.Y <= crosshair.Y + tolerance;
                                 }
-                                if (d == 2 || d == 3 || d == 4)
-                                {
-                                    容错倍数 = 5;
-                                }
-                                扳机对象坐标 = 扳机目标玩家.BonePos[d];
-                                CanAim = true;
-                                break;
                             }
+                        }
+
+                        if (cfg.磁性扳机) {
+                            const FVector2D moveXY = GetMoveXY(
+                                triggerPos, cfg.扳机算法压枪, cfg.扳机算法压枪强度, cfg.扳机强度);
+                            AimBotAPI3WithState(g_triggerOutputState, moveXY, cfg.扳机平滑X, cfg.扳机平滑Y);
                         }
                     }
+
+                    扳机锁定.store(triggerKeyHeld, std::memory_order_relaxed);
+                    wantFire = triggerKeyHeld && inBox;
                 }
+                else {
+                    扳机锁定.store(false, std::memory_order_relaxed);
+                }
+            }
+            else {
+                triggerLock.Reset();
+                扳机锁定.store(false, std::memory_order_relaxed);
+            }
+        }
+        else {
+            triggerLock.Reset();
+            扳机锁定.store(false, std::memory_order_relaxed);
+        }
 
-                if (开关.武器.扳机命中框逻辑 == 1)
-                {
-                    if (!PlayerIsFiring() && !扳机锁定) {
-                        float 最小距离 = FLT_MAX; // 初始化为最大浮点值
+        // 左键状态机：按下时记录后端与时刻；不满足开火条件立即释放；持续到设定时长后释放以支持连发。
+        if (wantFire) {
+            if (!g_leftButton.down) {
+                (void)PressLeft();
+            }
+            else {
+                const float holdMsRaw = cfg.持续按住时间;
+                const double holdMs = (std::isfinite(holdMsRaw) && holdMsRaw > 0.0f)
+                    ? static_cast<double>(holdMsRaw) : 0.0;
+                const double elapsedMs = std::chrono::duration<double, std::milli>(
+                    std::chrono::steady_clock::now() - g_leftButton.pressedAt).count();
+                if (elapsedMs >= holdMs) {
+                    (void)ReleaseLeft();
+                }
+            }
+        }
+        else if (g_leftButton.down) {
+            (void)ReleaseLeft();
+        }
 
-                        for (int d = 0; d < 扳机目标玩家.BoneID.size(); d++)
-                        {
-                            if (开关.武器.扳机hitbox2[d]) {
-                                bool 部位可视 = RTModel::GetBoneVis(扳机目标玩家.Objaddr, d);
-                                if (部位可视)
-                                {
-                                    float 距离 = 计算距离到准星(扳机目标玩家.BonePos[d], px, py);
-                                    if (距离 < 最小距离) {
-                                        最小距离 = 距离;
-                                        if (d == 0)
-                                        {
-                                            容错倍数 = 7.5;
-                                        }
-                                        if (d == 2 || d == 3 || d == 4)
-                                        {
-                                            容错倍数 = 5;
-                                        }
-                                        扳机对象坐标 = 扳机目标玩家.BonePos[d];
-                                        锁定部位ID = d;
-                                        CanAim = true;
-                                    }
-                                }
-                            }
-                        }
+        // ------------------------- 模拟压枪 -------------------------
+        const bool simRecoilEnabled = 开关.模拟压枪 && getWeaponType(LastWeaponIDSnapshot()) != 8;
+        const bool debugTiming = 开关.调试计时;
+        if (simRecoilEnabled) {
+            const auto now = std::chrono::steady_clock::now();
+            if (firing) {
+                simWasFiring = true;
+                if (now - lastSimMove >= std::chrono::milliseconds(50)) {
+                    lastSimMove = now;
+                    const auto durationMs = std::chrono::duration_cast<std::chrono::milliseconds>(
+                        now - startTime2).count();
+                    const float stageDelay = 开关.第二阶段延迟;
+                    if (std::isfinite(stageDelay) && static_cast<double>(durationMs) >= static_cast<double>(stageDelay) * 100.0) {
+                        Move(SafeRoundToInt(开关.第二阶段X軸力度), SafeRoundToInt(开关.第二阶段Y軸力度));
                     }
                     else {
-                        // 开火时：锁定已选定的部位，如果不可视则重新寻找
-                        if (锁定部位ID != -1) {
-                            bool 部位可视 = RTModel::GetBoneVis(扳机目标玩家.Objaddr, 锁定部位ID);
-                            if (部位可视) {
-                                if (锁定部位ID == 0)
-                                {
-                                    容错倍数 = 7.5;
-                                }
-                                if (锁定部位ID == 2 || 锁定部位ID == 3 || 锁定部位ID == 4)
-                                {
-                                    容错倍数 = 5;
-                                }
-                                扳机对象坐标 = 扳机目标玩家.BonePos[锁定部位ID];
-                                CanAim = true;
-                            }
-                            else {
-                                // 如果锁定的部位不可视，重新寻找新的可视部位
-                                锁定部位ID = -1; // 取消当前锁定
-                                float 最小距离 = FLT_MAX; // 初始化为最大浮点值
-
-                                for (int d = 0; d < 扳机目标玩家.BoneID.size(); d++) {
-                                    if (开关.武器.扳机hitbox[d]) {
-                                        bool 部位可视 = RTModel::GetBoneVis(扳机目标玩家.Objaddr, d);
-                                        if (部位可视) {
-                                            float 距离 = 计算距离到准星(扳机目标玩家.BonePos[d], px, py);
-                                            if (距离 < 最小距离) {
-                                                最小距离 = 距离;
-                                                if (d == 0)
-                                                {
-                                                    容错倍数 = 7.5;
-                                                }
-                                                if (d == 2 || d == 3 || d == 4)
-                                                {
-                                                    容错倍数 = 5;
-                                                }
-                                                扳机对象坐标 = 扳机目标玩家.BonePos[d];
-                                                锁定部位ID = d; // 保存新的锁定部位 ID
-                                                CanAim = true;
-                                            }
-                                        }
-                                    }
-                                }
-                            }
-                        }
-
-
+                        Move(SafeRoundToInt(开关.压枪X軸力度), SafeRoundToInt(开关.压枪Y軸力度));
                     }
-
-                    if (CanAim && key.IsKeyDown(开关.武器.扳机锁头按键))
-                    {
-                        扳机对象坐标 = 扳机目标玩家.BonePos[0];
-                    }
-                }
-
-                if (开关.武器.扳机命中框逻辑 == 2)
-                {
-                    int Boneindex = -1;
-                    if (开关.武器.扳机部位 == 0)
-                    {
-                        Boneindex = 0;
-                    }
-                    if (开关.武器.扳机部位 == 1)
-                    {
-                        Boneindex = 2;
-                    }
-                    if (开关.武器.扳机部位 == 2)
-                    {
-                        Boneindex = 4;
-                    }
-                    if (开关.武器.扳机部位 == 3)
-                    {
-                        Boneindex = 14;
-                    }
-
-                    if (key.IsKeyDown(开关.武器.扳机锁头按键))
-                    {
-                        Boneindex = 0;
-                    }
-
-                    if (Boneindex != -1)
-                    {
-                        bool 优先部位可视 = RTModel::GetBoneVis(扳机目标玩家.Objaddr, Boneindex);
-                        if (优先部位可视)
-                        {
-                            if (Boneindex == 0)
-                            {
-                                容错倍数 = 7.5;
-                            }
-                            if (Boneindex == 2 || Boneindex == 3 || Boneindex == 4)
-                            {
-                                容错倍数 = 5;
-                            }
-                            扳机对象坐标 = 扳机目标玩家.BonePos[Boneindex];
-                            CanAim = true;
-                        }
-                        else
-                        {
-                            if (!PlayerIsFiring()) {
-                                float 最小距离 = FLT_MAX; // 初始化为最大浮点值
-
-                                for (int d = 0; d < 扳机目标玩家.BoneID.size(); d++)
-                                {
-
-                                    bool 部位可视 = RTModel::GetBoneVis(扳机目标玩家.Objaddr, d);
-                                    if (部位可视)
-                                    {
-                                        float 距离 = 计算距离到准星(扳机目标玩家.BonePos[d], px, py);
-                                        if (距离 < 最小距离) {
-                                            最小距离 = 距离;
-                                            if (d == 0)
-                                            {
-                                                容错倍数 = 7.5;
-                                            }
-                                            if (d == 2 || d == 3 || d == 4)
-                                            {
-                                                容错倍数 = 5;
-                                            }
-                                            扳机对象坐标 = 扳机目标玩家.BonePos[d];
-                                            锁定部位ID = d;
-                                            CanAim = true;
-                                        }
-                                    }
-
-                                }
-                            }
-                            else {
-                                // 开火时：锁定已选定的部位，如果不可视则重新寻找
-                                if (锁定部位ID != -1) {
-                                    bool 部位可视 = RTModel::GetBoneVis(扳机目标玩家.Objaddr, 锁定部位ID);
-                                    if (部位可视) {
-                                        if (锁定部位ID == 0)
-                                        {
-                                            容错倍数 = 7.5;
-                                        }
-                                        if (锁定部位ID == 2 || 锁定部位ID == 3 || 锁定部位ID == 4)
-                                        {
-                                            容错倍数 = 5;
-                                        }
-                                        扳机对象坐标 = 扳机目标玩家.BonePos[锁定部位ID];
-                                        CanAim = true;
-                                    }
-                                    else {
-                                        // 如果锁定的部位不可视，重新寻找新的可视部位
-                                        锁定部位ID = -1; // 取消当前锁定
-                                        float 最小距离 = FLT_MAX; // 初始化为最大浮点值
-
-                                        for (int d = 0; d < 扳机目标玩家.BoneID.size(); d++) {
-
-                                            bool 部位可视 = RTModel::GetBoneVis(扳机目标玩家.Objaddr, d);
-                                            if (部位可视) {
-                                                float 距离 = 计算距离到准星(扳机目标玩家.BonePos[d], px, py);
-                                                if (距离 < 最小距离) {
-                                                    最小距离 = 距离;
-                                                    if (d == 0)
-                                                    {
-                                                        容错倍数 = 7.5;
-                                                    }
-                                                    if (d == 2 || d == 3 || d == 4)
-                                                    {
-                                                        容错倍数 = 5;
-                                                    }
-                                                    扳机对象坐标 = 扳机目标玩家.BonePos[d];
-                                                    锁定部位ID = d; // 保存新的锁定部位 ID
-                                                    CanAim = true;
-                                                }
-                                            }
-
-                                        }
-                                    }
-                                }
-                            }
-                        }
-                    }
-                }
-
-                if (开关.武器.扳机启用预判 && CanAim)
-                {
-                    扳机对象坐标 = 扳机目标玩家.GetVelocity(扳机对象坐标, SnapshotCamera().Location, LastBulletSpeedSnapshot());
-                }
-
-                if (CanAim)
-                {
-                    上次扳机目标玩家 = 扳机目标玩家;
-                    FVector2D MoveXY = GetMoveXY(扳机对象坐标, 开关.武器.扳机算法压枪, 开关.武器.扳机算法压枪强度,开关.武器.扳机强度);
-                    bool shouldPerformAction = false;
-
-                    FQuat Box;
-                    FMinimalViewInfo camSnap; FMatrix matSnap;
-                    SnapshotCameraMatrix(camSnap, matSnap);
-                    if (WorldToScreen4D(扳机对象坐标, Box, matSnap, camSnap))
-                    {
-                        FVector2D 扳机对象屏幕点;
-                        float 扳机容错 = Box.W / 容错倍数;
-                        if (PlayerFiringMode() == 0) 扳机容错 *= 2.0f;
-
-                        if (WorldToScreen2D(扳机对象坐标, 扳机对象屏幕点, matSnap, camSnap))
-                        {
-                            if (扳机对象屏幕点.X >= 开关.准星x - 扳机容错 && 扳机对象屏幕点.X <= 开关.准星x + 扳机容错 &&
-                                扳机对象屏幕点.Y >= 开关.准星y - 扳机容错 && 扳机对象屏幕点.Y <= 开关.准星y + 扳机容错) {
-                                shouldPerformAction = true;
-                            }
-                        }
-                    }
-
-                    if (key.IsKeyDown(开关.武器.扳机按键1) || key.IsKeyDown(开关.武器.扳机按键2))
-                    {
-                        扳机锁定 = true;
-
-                        if (开关.武器.启用扳机)
-                        {
-                            if (shouldPerformAction == true)
-                            {
-                                LeftClick2();
-                            }
-                        }
-
-                        if (开关.武器.磁性扳机)
-                        {
-                            AimBotAPI3(MoveXY, 开关.武器.扳机平滑X / 2, 开关.武器.扳机平滑Y);
-                        }
-                    }
-                    else
-                    {
-                        扳机锁定 = false;
-                    }
-                }
-                else
-                {
-                    扳机锁定 = false;
                 }
             }
-            else
-            {
-                扳机锁定 = false;
+            else {
+                if (simWasFiring && debugTiming) {
+                    const auto durationMs = std::chrono::duration_cast<std::chrono::milliseconds>(
+                        now - startTime2).count();
+                    std::cout << "第二阶段延迟应设置为: " << durationMs / 100 << std::endl;
+                }
+                simWasFiring = false;
+                startTime2 = now;
             }
         }
-
-        if (开关.模拟压枪 && getWeaponType(GData::LastWeaponID)!= 8 )
-        {
-            // 处理计时逻辑
-            if (!PlayerIsFiring()) {
-                // 如果 bIsFiring 从 false 变为 true，开始计时
-                startTime2 = std::chrono::steady_clock::now();
-            }
-
-            if (开关.模拟压枪)
-            {
-                auto Curtime = std::chrono::system_clock::now();
-                if (Curtime - LastTime > std::chrono::milliseconds(50) && PlayerIsFiring()) {
-                    LastTime = Curtime;
-                    auto endTime = std::chrono::steady_clock::now();
-                    auto duration = std::chrono::duration_cast<std::chrono::milliseconds>(endTime - startTime2).count();
-
-                    // 判断是否进入第二段后坐力
-                    if (duration >= 开关.第二阶段延迟 * 100) {
-                        // 第二段后坐力，压枪力度加倍
-                        Move(开关.第二阶段X軸力度, 开关.第二阶段Y軸力度);
-                    }
-                    else {
-                        // 第一段后坐力，正常压枪
-                        Move(开关.压枪X軸力度, 开关.压枪Y軸力度);
-                    }
-                }
-            }
-
-            if (开关.调试计时)
-            {
-                if (PlayerIsFiring()) {
-                    // 如果 bIsFiring 从 true 变为 false，停止计时并输出结果
-                    auto endTime = std::chrono::steady_clock::now();
-                    auto duration = std::chrono::duration_cast<std::chrono::milliseconds>(endTime - startTime2).count();
-                    std::cout << "第二阶段延迟应设置为: " << duration / 100 << std::endl;
-                }
-            }
+        else {
+            simWasFiring = false;
+            startTime2 = std::chrono::steady_clock::now();
         }
 
         Sleep(1);

@@ -30,6 +30,19 @@ int g_visualSubtab = 0;
 int g_lootSubtab = 0;
 int g_aimSubtab = 0;
 
+} // namespace
+
+void SanitizeWeaponConfig(武器配置& cfg) {
+    auto clampRange = [](float& value, float def) {
+        if (!std::isfinite(value)) value = def;
+        value = std::clamp(value, 32.0f, 640.0f);
+    };
+    clampRange(cfg.自瞄范围, 50.0f);
+    clampRange(cfg.扳机范围, 50.0f);
+}
+
+namespace {
+
 // Smooth menu open & page transition states
 bool  g_wasMenuOpen = false;
 float g_openAlpha = 0.0f;
@@ -72,6 +85,7 @@ void AutoLoadConfigs() {
         if (file.is_open()) {
             file.close();
             LoadWeaponConfig(武器, "WeaponConfig.ini");
+            for (auto& cfg : 武器) SanitizeWeaponConfig(cfg);
         }
         g_weaponConfigLoaded = true;
     }

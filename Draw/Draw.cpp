@@ -1,4 +1,5 @@
 ﻿#include"Draw.h"
+#include "PlayerArmorDisplay.h"
 #include "../Imguibase/imguibase.h"
 #include "../Function/Function.h"
 #include "../RTModel/RTModel.h"
@@ -20,6 +21,14 @@ bool CompareByPriceDesc(const Pickup& a, const Pickup& b) {
 
 // ===== 大地图绘制（样式参考 解密1203 网页雷达） =====
 namespace {
+void DrawPlayerArmorLabel(const player_armor::Label& label, float fontSize, const ImVec2& position)
+{
+    player_armor::DrawLabel(font::calibri_bold_hint, fontSize, position, label,
+        [fontSize](const ImVec2& pos, ImU32 color, const char* text) {
+            绘制字体描边(fontSize, static_cast<int>(pos.x), static_cast<int>(pos.y), ImColor(color), text);
+        });
+}
+
 ImColor BigMapTeamColor(int TeamId)
 {
     // 1203 雷达 TEAM_COLORS 调色板，按 TeamId 循环取色。
@@ -411,18 +420,48 @@ void Draw()
     float HalfFOV = FOV / 2.0f;
     int 百米预警人数 = 0;
 
-    float FOVRatio = GameCamera.ScreenSize.X / DrawCam.FOV;
-    float 自瞄范围 = (开关.武器.自瞄范围 * 10) * (16.0f * 0.01);
-    float 扳机范围 = (开关.武器.扳机范围 * 10) * (16.0f * 0.01);
+    // 连发时准星会受后坐力影响上移，不一定在屏幕中心。
+    // 这里先按“相机旋转 + 当前后坐力偏移”算出实际准星屏幕坐标，
+    // 后续范围圈、目标筛选、准星优先选点都应基于该坐标。
+    FVector2D 准星坐标{ (float)px, (float)py };
+    {
+        FRotator 准星旋转 = DrawCam.Rotation + drawRecoil;
+        准星旋转.Clamp();
+        const float yawRad = ToRadians(准星旋转.Yaw);
+        const float pitchRad = ToRadians(准星旋转.Pitch);
+        FVector 方向;
+        方向.X = std::cos(yawRad) * std::cos(pitchRad);
+        方向.Y = std::sin(yawRad) * std::cos(pitchRad);
+        方向.Z = std::sin(pitchRad);
+        const FVector 终点{
+            DrawCam.Location.X + 方向.X * 100000.0f,
+            DrawCam.Location.Y + 方向.Y * 100000.0f,
+            DrawCam.Location.Z + 方向.Z * 100000.0f
+        };
+        FVector2D 屏幕点;
+        if (WorldToScreen2D(终点, 屏幕点, DrawMat, DrawCam) &&
+            std::isfinite(屏幕点.X) && std::isfinite(屏幕点.Y))
+        {
+            准星坐标 = 屏幕点;
+            SetActualCrosshair(屏幕点.X, 屏幕点.Y);
+        }
+    }
 
-    if (开关.武器.自瞄动态范围)
-    {
-        自瞄范围 = (开关.武器.自瞄范围 * 10) * (FOVRatio * 0.01);
-    }
-    if (开关.武器.扳机动态范围)
-    {
-        扳机范围 = (开关.武器.扳机范围 * 10) * (FOVRatio * 0.01);
-    }
+    // 滑块配置的是屏幕像素半径（0~640 px）。旧版本配置里可能还保存着
+    // 以屏幕宽度为上限的历史值（如 2560），若不夹紧会让范围覆盖整个屏幕，
+    // 表现为“范围限制不生效”。这里统一夹紧，并按 90° FOV 为基准处理动态范围：
+    // 开镜后 FOV 变小，同样角度对应的像素半径按 90/FOV 放大。
+    auto ResolveRangePx = [&](float configured, bool dynamic, bool enabled) -> float {
+        if (!enabled || !std::isfinite(configured)) return 0.0f;
+        float radius = std::clamp(configured, 0.0f, 640.0f);
+        if (radius <= 0.0f) return 0.0f;
+        if (dynamic && std::isfinite(DrawCam.FOV) && DrawCam.FOV > 1.0f && DrawCam.FOV < 179.0f) {
+            radius *= 90.0f / DrawCam.FOV;
+        }
+        return radius;
+    };
+    float 自瞄范围 = ResolveRangePx(开关.武器.自瞄范围, 开关.武器.自瞄动态范围, 开关.武器.启用自瞄);
+    float 扳机范围 = ResolveRangePx(开关.武器.扳机范围, 开关.武器.扳机动态范围, 开关.武器.启用扳机);
 
     if (drawWeaponType == 8)
     {
@@ -430,17 +469,15 @@ void Draw()
         扳机范围 = 0;
     }
 
-    if (KmBoxNet状态 || KmBoxBPro状态)
+    // 本地方案（SendInput）同样绘制范围圈，便于确认当前实际生效的像素半径
+    if (开关.武器.显示范围 && 开关.武器.启用自瞄)//自瞄范围 
     {
-        if (开关.武器.显示范围 && 开关.武器.启用自瞄)//自瞄范围 
-        {
-            Draw->AddCircle({ px,py }, 自瞄范围, ImColor(255, 255, 255, 255), 0, 1.5);
-        }
+        Draw->AddCircle({ 准星坐标.X, 准星坐标.Y }, 自瞄范围, ImColor(255, 255, 255, 255), 0, 1.5);
+    }
 
-        if (开关.武器.扳机显示范围 && 开关.武器.磁性扳机)//自瞄范围 
-        {
-            Draw->AddCircle({ px,py }, 扳机范围, ImColor(120, 50, 50, 255), 0, 1.5);
-        }
+    if (开关.武器.扳机显示范围 && 开关.武器.磁性扳机)//自瞄范围 
+    {
+        Draw->AddCircle({ 准星坐标.X, 准星坐标.Y }, 扳机范围, ImColor(120, 50, 50, 255), 0, 1.5);
     }
 
     FVector 视线结束点;
@@ -487,15 +524,16 @@ void Draw()
 
         // ============ 然后进行投影即可 ============
         FVector2D 屏幕点;
-        if (WorldToScreen2D(视线结束点, 屏幕点, DrawMat, DrawCam)) {
-            开关.准星x = 屏幕点.X;
-            开关.准星y = 屏幕点.Y;
+        if (WorldToScreen2D(视线结束点, 屏幕点, DrawMat, DrawCam) &&
+            std::isfinite(屏幕点.X) && std::isfinite(屏幕点.Y)) {
+            准星坐标 = 屏幕点;
+            SetActualCrosshair(屏幕点.X, 屏幕点.Y);
         }
     }
 
     if (开关.显示准星)
     {
-        Draw->AddCircleFilled({ 开关.准星x, 开关.准星y }, 3, ImColor(0, 255, 0, 255));
+        Draw->AddCircleFilled({ 准星坐标.X, 准星坐标.Y }, 3, ImColor(0, 255, 0, 255));
     }
 
 
@@ -772,6 +810,12 @@ void Draw()
 
             if (!Player.bIsAI)
             {
+                const bool showPlayerArmor = 开关.玩家头甲 &&
+                    (开关.战斗模式 || !开关.屏蔽头甲 || Player.Dis < 开关.完整信息距离);
+                const auto playerArmorLabel = player_armor::MakeLabel(
+                    Player.EquipTarryLevel[0], Player.ArmorHP[0],
+                    Player.EquipTarryLevel[1], Player.ArmorHP[1], 开关.玩家头甲耐久);
+
                 if (开关.自定义样式)
                 {
 
@@ -879,6 +923,7 @@ void Draw()
 
                     std::vector<item_state> Tmptext = {};
 
+                    player_armor::NormalizePreviewItems(esp->text);
                     Tmptext = esp->text;
                     
                     for (int d = 0; d < Tmptext.size(); d++)
@@ -933,81 +978,9 @@ void Draw()
                             Tmptext[d].color = To_ImColor(开关.玩家距离颜色);
                         }
 
-                        if (开关.玩家头甲)
+                        if (player_armor::IsPreviewLabel(esp->text[d].name))
                         {
-
-                            int 头 = 0;
-                            int 头血 = 0;
-                            int 甲 = 0;
-                            int 甲血 = 0;
-
-                            头 = Player.EquipTarryLevel[0];
-                            头血 = Player.ArmorHP[0];
-
-                            甲 = Player.EquipTarryLevel[1];
-                            甲血 = Player.ArmorHP[1];
-
-                            // 绘制头文本
-                            std::string 头文本 = "";
-                            头文本 += std::to_string(头);
-                            头文本 += u8"头";
-                            if (开关.玩家头甲耐久)
-                            {
-                                头文本 += "(";
-                                头文本 += std::to_string(头血);
-                                头文本 += ")";
-                            }
-                            ImColor 头色 = LevelGetColor(头);
-
-                            if (头 == 0)
-                            {
-                                头文本 = "";
-                            }
-
-                            // 绘制甲文本
-                            std::string 甲文本 = "";
-                            甲文本 += std::to_string(甲);
-                            甲文本 += u8"甲";
-                            if (开关.玩家头甲耐久)
-                            {
-                                甲文本 += "(";
-                                甲文本 += std::to_string(甲血);
-                                甲文本 += ")";
-                            }
-                            ImColor  甲色 = LevelGetColor(甲);
-
-                            if (甲 == 0)
-                            {
-                                甲文本 = "";
-                            }
-
-
-                            if (!开关.战斗模式)
-                            {
-                                if (开关.屏蔽头甲 && Player.Dis >= 开关.完整信息距离)
-                                {
-                                    头 = 0;
-                                    甲 = 0;
-                                }
-                            }
-
-                            if (esp->text[d].name == u8"头(45)")
-                            {
-                                std::string a = "";
-                                a += 头文本;
-                                Tmptext[d].name = a;
-                                Tmptext[d].color = 头色;
-                            }
-
-                            if (esp->text[d].name == u8"甲(12)")
-                            {
-                                std::string a = "";
-                                a += 甲文本;
-                                Tmptext[d].name = a;
-                                Tmptext[d].color = 甲色;
-                            }
-
-
+                            Tmptext[d].name = showPlayerArmor ? playerArmorLabel.Text() : "";
                         }
 
                         if (esp->text[d].name == u8"M4A1")
@@ -1025,6 +998,7 @@ void Draw()
                     for (int d = 0; d < Tmptext.size(); d++)
                     {
                         auto& item = Tmptext[d];
+                        if (item.name.empty()) continue;
                         // 计算文本尺寸
                         auto text_size = ImGui::CountTextSize(font::calibri_bold_hint, item.name.c_str(), 开关.玩家文本大小);
                         ImVec2 position;
@@ -1038,7 +1012,14 @@ void Draw()
                         else {
                             position = esp_utils::calculate_regular_position(item.position, box, text_size.x, text_size.y, counters[item.position]);
                         }
-                        绘制字体描边(开关.玩家文本大小, position.x, position.y, item.color, item.name.c_str());
+                        if (player_armor::IsPreviewLabel(esp->text[d].name))
+                        {
+                            DrawPlayerArmorLabel(playerArmorLabel, 开关.玩家文本大小, position);
+                        }
+                        else
+                        {
+                            绘制字体描边(开关.玩家文本大小, position.x, position.y, item.color, item.name.c_str());
+                        }
                     }
 
                 }
@@ -1235,86 +1216,14 @@ void Draw()
                         绘制字体描边(开关.玩家文本大小, (Box.X + (Box.W / 2)) - (Size.x / 2), Box.Y - Size.y - 4, ImColor(255, 0, 0, 255), a.c_str());
                     }
 
-                    if (开关.玩家头甲)
+                    if (showPlayerArmor && playerArmorLabel.visible)
                     {
-                        int 头 = 0;
-                        int 头血 = 0;
-                        int 甲 = 0;
-                        int 甲血 = 0;
-
-                        头 = Player.EquipTarryLevel[0];
-                        头血 = Player.ArmorHP[0];
-
-                        甲 = Player.EquipTarryLevel[1];
-                        甲血 = Player.ArmorHP[1];
-
-                        // 绘制头文本
-                        std::string 头文本 = "";
-                        头文本 += std::to_string(头);
-                        头文本 += u8"头";
-                        if (开关.玩家头甲耐久)
-                        {
-                            头文本 += "(";
-                            头文本 += std::to_string(头血);
-                            头文本 += ")";
-                        }
-                        if (头血 && 甲血)
-                        {
-                            头文本 += " ";
-                        }
-                        ImColor 头色 = LevelGetColor(头);
-                        float 头文本宽度 = 0.0f; // 记录头文本宽度
-                        auto 头Size = ImGui::CountTextSize(font::calibri_bold_hint, 头文本.c_str(), 开关.玩家文本大小);
-
-                        if (甲血)
-                        {
-                            头文本宽度 = 头Size.x;
-                        }
-
-                        // 绘制甲文本
-                        std::string 甲文本 = "";
-                        甲文本 += std::to_string(甲);
-                        甲文本 += u8"甲";
-                        if (开关.玩家头甲耐久)
-                        {
-                            甲文本 += "(";
-                            甲文本 += std::to_string(甲血);
-                            甲文本 += ")";
-                        }
-
-                        float 甲文本宽度 = 0.0f; // 记录头文本宽度
-                        ImColor 甲色 = LevelGetColor(甲);
-                        auto 甲Size = ImGui::CountTextSize(font::calibri_bold_hint, 甲文本.c_str(), 开关.玩家文本大小);
-                        if (头血)
-                        {
-                            甲文本宽度 = 甲Size.x;
-                        }
-
-                        if (!开关.战斗模式)
-                        {
-                            if (开关.屏蔽头甲 && Player.Dis >= 开关.完整信息距离)
-                            {
-                                头血 = 0;
-                                甲血 = 0;
-                            }
-                        }
-
-
-                        if (头血 || 甲血)
-                        {
-                            textindex++;
-                        }
-
-
-                        if (头血)
-                        {
-                            绘制字体描边(开关.玩家文本大小, (Box.X + (Box.W / 2)) - (头Size.x / 2) - 头文本宽度 / 2, Box.Y + Box.Z + (textindex - 1) * 开关.玩家文本大小, 头色, 头文本.c_str());
-                        }
-
-                        if (甲血)
-                        {
-                            绘制字体描边(开关.玩家文本大小, (Box.X + (Box.W / 2)) - (甲Size.x / 2) + 甲文本宽度 / 2, Box.Y + Box.Z + (textindex - 1) * 开关.玩家文本大小, 甲色, 甲文本.c_str());
-                        }
+                        textindex++;
+                        const std::string text = playerArmorLabel.Text();
+                        const auto size = ImGui::CountTextSize(font::calibri_bold_hint, text.c_str(), 开关.玩家文本大小);
+                        DrawPlayerArmorLabel(playerArmorLabel, 开关.玩家文本大小,
+                            ImVec2(Box.X + (Box.W - size.x) / 2.0f,
+                                   Box.Y + Box.Z + (textindex - 1) * 开关.玩家文本大小));
                     }
 
                     if (开关.玩家手持)
@@ -1689,9 +1598,17 @@ void Draw()
 
                     if (开关.武器.持续锁定)//    锁定检查  
                     {
-                        if (锁定 && Player.Objaddr != 目标玩家.Objaddr)
+                        if (锁定.load(std::memory_order_relaxed))
                         {
-                            shouldSkip = true;
+                            uint64_t lockedAimAddr = 0;
+                            {
+                                std::shared_lock<std::shared_mutex> lk(TargetLock);
+                                lockedAimAddr = 目标玩家.Objaddr;
+                            }
+                            if (Player.Objaddr != lockedAimAddr)
+                            {
+                                shouldSkip = true;
+                            }
                         }
                     }
 
@@ -1723,11 +1640,14 @@ void Draw()
                                 FVector2D DR;
                                 if (WorldToScreen2D(Player.BonePos[d], DR, DrawMat, DrawCam))
                                 {
-                                    double distance = std::sqrt(std::pow(DR.X - px, 2) + std::pow(DR.Y - py, 2));
+                                    double distance = std::sqrt(std::pow(DR.X - 准星坐标.X, 2) + std::pow(DR.Y - 准星坐标.Y, 2));
                                     if (distance < closestDistance && distance < 自瞄范围)
                                     {
                                         closestDistance = distance;
-                                        目标玩家 = Player;
+                                        {
+                                            std::unique_lock<std::shared_mutex> lk(TargetLock);
+                                            目标玩家 = Player;
+                                        }
                                         targetFound = true;
                                     }
                                 }
@@ -1749,9 +1669,17 @@ void Draw()
 
                     if (开关.武器.扳机持续锁定)//    锁定检查  
                     {
-                        if (扳机锁定 && Player.Objaddr != 扳机目标玩家.Objaddr)
+                        if (扳机锁定.load(std::memory_order_relaxed))
                         {
-                            shouldSkip = true;
+                            uint64_t lockedTriggerAddr = 0;
+                            {
+                                std::shared_lock<std::shared_mutex> lk(TargetLock);
+                                lockedTriggerAddr = 扳机目标玩家.Objaddr;
+                            }
+                            if (Player.Objaddr != lockedTriggerAddr)
+                            {
+                                shouldSkip = true;
+                            }
                         }
                     }
 
@@ -1783,11 +1711,14 @@ void Draw()
                                 FVector2D DR;
                                 if (WorldToScreen2D(Player.BonePos[d], DR, DrawMat, DrawCam))
                                 {
-                                    double distance = std::sqrt(std::pow(DR.X - px, 2) + std::pow(DR.Y - py, 2));
+                                    double distance = std::sqrt(std::pow(DR.X - 准星坐标.X, 2) + std::pow(DR.Y - 准星坐标.Y, 2));
                                     if (distance < banjiDistance && distance < 扳机范围)
                                     {
                                         banjiDistance = distance;
-                                        扳机目标玩家 = Player;
+                                        {
+                                            std::unique_lock<std::shared_mutex> lk(TargetLock);
+                                            扳机目标玩家 = Player;
+                                        }
                                         banjiFound = true;
                                     }
                                 }
@@ -1799,22 +1730,40 @@ void Draw()
         }
     }
 
-    if (目标玩家.Objaddr != 0 && 开关.武器.自瞄射线)
+    if (开关.武器.自瞄射线)
     {
-        FVector2D DR;
-        if (WorldToScreen2D(目标玩家.BonePos[0], DR, DrawMat, DrawCam))
+        uint64_t aimTargetAddr = 0;
+        FVector aimHeadPos{};
         {
-            Draw->AddLine({ DR.X,DR.Y }, { px,py }, ImColor(255, 255, 255, 255), 2);
+            std::shared_lock<std::shared_mutex> lk(TargetLock);
+            aimTargetAddr = 目标玩家.Objaddr;
+            if (aimTargetAddr != 0 && 目标玩家.BoneID.size() > 0) {
+                aimHeadPos = 目标玩家.BonePos[0];
+            }
+        }
+        if (aimTargetAddr != 0)
+        {
+            FVector2D DR;
+            if (WorldToScreen2D(aimHeadPos, DR, DrawMat, DrawCam))
+            {
+                Draw->AddLine({ DR.X,DR.Y }, { px,py }, ImColor(255, 255, 255, 255), 2);
+            }
         }
     }
 
     if (!targetFound) {
-        目标玩家 = Character(0, "");
+        {
+            std::unique_lock<std::shared_mutex> lk(TargetLock);
+            目标玩家 = Character(0, "");
+        }
         closestDistance = std::numeric_limits<double>::infinity();
     }
 
     if (!banjiFound) {
-        扳机目标玩家 = Character(0, "");
+        {
+            std::unique_lock<std::shared_mutex> lk(TargetLock);
+            扳机目标玩家 = Character(0, "");
+        }
         banjiDistance = std::numeric_limits<double>::infinity();
     }
 

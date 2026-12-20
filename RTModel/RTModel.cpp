@@ -5,9 +5,160 @@ bool 模型可卸载 = false;
 #include <future>   // 使用 std::future
 #include <array>
 #include <thread>
+#include <atomic>
 #include <chrono>
 #include <mutex>
 #include <shared_mutex>
+#include <filesystem>
+#include <fstream>
+#include <unordered_set>
+#include <algorithm>
+
+namespace {
+constexpr size_t kMaxCapturedVertices = 4000000;
+constexpr size_t kMaxCapturedTriangles = 4000000;
+constexpr size_t kMaxLoadedVerVertices = 10000000;
+constexpr size_t kMaxLoadedVerIndices = 30000000;
+constexpr size_t kMaxLoadedModels = 5000000;
+static_assert(sizeof(FVector) == 12, "FVector layout");
+static_assert(sizeof(FQuat) == 16, "FQuat layout");
+
+// 全量内容指纹（128-bit），用于采集/合并阶段的去重。
+struct ModelFingerprint {
+    uint64_t a = 0;
+    uint64_t b = 0;
+    bool operator==(const ModelFingerprint& o) const { return a == o.a && b == o.b; }
+};
+struct ModelFingerprintHash {
+    size_t operator()(const ModelFingerprint& k) const {
+        return static_cast<size_t>(k.a ^ (k.b + 0x9e3779b97f4a7c15ULL + (k.a << 6) + (k.a >> 2)));
+    }
+};
+
+ModelFingerprint FingerprintVer(const Ver& model) {
+    uint64_t a = 1469598103934665603ULL;
+    uint64_t b = 0x9e3779b97f4a7c15ULL;
+    auto feed = [&](const void* data, size_t len) {
+        if (!data || len == 0) return;
+        const uint8_t* p = static_cast<const uint8_t*>(data);
+        for (size_t i = 0; i < len; ++i) {
+            a ^= p[i]; a *= 1099511628211ULL;
+            b ^= p[i]; b *= 0xC2B2AE3D27D4EB4FULL;
+        }
+    };
+    feed(&model.MmodelLocation, sizeof(FVector));
+    feed(&model.Verticesscale, sizeof(FVector));
+    feed(&model.VerticesQ, sizeof(FQuat));
+    feed(&model.VerticesCount, sizeof(model.VerticesCount));
+    const uint64_t vSize = model.Vertices.size();
+    feed(&vSize, sizeof(vSize));
+    if (!model.Vertices.empty()) feed(model.Vertices.data(), model.Vertices.size() * sizeof(FVector));
+    feed(&model.IndicesCount, sizeof(model.IndicesCount));
+    const uint64_t iSize = model.Indices.size();
+    feed(&iSize, sizeof(iSize));
+    if (!model.Indices.empty()) feed(model.Indices.data(), model.Indices.size() * sizeof(uint16_t));
+    return {a, b};
+}
+
+// 保护 vccc / g_vcccKeys（采集线程写、DelModel 保存读）。
+std::mutex g_modelCacheMutex;
+std::unordered_set<ModelFingerprint, ModelFingerprintHash> g_vcccKeys;
+
+
+// PhysX 场景定位：FPhysScene 全局偏移随游戏版本变化，优先尝试已知偏移，
+// 失效时扫描 PhysX3_x64.dll 模块数据，按 PxScene 指针链特征自动定位。
+int g_physX3Pid = 0;
+uint64_t g_physX3Base = 0;
+uintptr_t g_fPhysSceneOffset = 0;
+constexpr uintptr_t kKnownFPhysSceneOffsets[] = { 0x211B78, 0x1F5878 };
+
+bool ReadPxSceneChain(uint64_t physX3, uintptr_t offset, uint64_t& outScene, uint32_t* outTime) {
+    if (!physX3 || !offset) return false;
+    const uint64_t fPhysScene = mem::Read<uintptr_t>(physX3 + offset);
+    if (!mem::IsValidPointer(fPhysScene)) return false;
+    const uint64_t apexPhysScene = mem::Read<uintptr_t>(fPhysScene + 0x8);
+    if (!mem::IsValidPointer(apexPhysScene)) return false;
+    const uint64_t pxScene = mem::Read<uintptr_t>(apexPhysScene + 0x0);
+    if (!mem::IsValidPointer(pxScene)) return false;
+    outScene = pxScene;
+    if (outTime) *outTime = mem::Read<uint32_t>(pxScene + 0x247C);
+    return true;
+}
+
+uintptr_t ScanFPhysSceneOffset(uint64_t physX3) {
+    const uint32_t e_lfanew = mem::Read<uint32_t>(physX3 + 0x3C);
+    if (e_lfanew == 0 || e_lfanew > 0x1000) return 0;
+    const uint32_t sizeOfImage = mem::Read<uint32_t>(physX3 + e_lfanew + 0x50);
+    if (sizeOfImage < 0x1000 || sizeOfImage > 0x8000000) return 0;
+
+    constexpr size_t kChunkSize = 0x10000;
+    std::vector<uint8_t> chunk(kChunkSize);
+    for (uint64_t chunkOff = 0; chunkOff + 8 <= sizeOfImage; chunkOff += kChunkSize) {
+        const size_t toRead = static_cast<size_t>(
+            (std::min<uint64_t>)(kChunkSize, static_cast<uint64_t>(sizeOfImage) - chunkOff));
+        if (!mem::ReadCompat(physX3 + chunkOff, chunk.data(), toRead, VMMDLL_FLAG_ZEROPAD_ON_FAIL))
+            continue;
+        for (size_t off = 0; off + 8 <= toRead; off += 8) {
+            uint64_t fPhysScene = 0;
+            std::memcpy(&fPhysScene, chunk.data() + off, sizeof(fPhysScene));
+            if (!mem::IsValidPointer(fPhysScene)) continue;
+            const uint64_t apex = mem::Read<uintptr_t>(fPhysScene + 0x8);
+            if (!mem::IsValidPointer(apex)) continue;
+            const uint64_t px = mem::Read<uintptr_t>(apex);
+            if (!mem::IsValidPointer(px)) continue;
+            const uint32_t sceneTime = mem::Read<uint32_t>(px + 0x247C);
+            if (sceneTime == 0) continue;
+            const uint64_t actorsData = mem::Read<uintptr_t>(px + 0x2618);
+            const uint32_t actorsCount = mem::Read<uint32_t>(px + 0x2620);
+            const uint32_t actorsMax = mem::Read<uint32_t>(px + 0x2624);
+            if (actorsCount == 0 || actorsCount > 2000000 ||
+                actorsMax < actorsCount || actorsMax > 4000000 ||
+                !mem::IsValidPointer(actorsData))
+                continue;
+            return static_cast<uintptr_t>(chunkOff + off);
+        }
+    }
+    return 0;
+}
+
+uint64_t ResolvePxSceneInternal(uint32_t* outTime) {
+    if (outTime) *outTime = 0;
+    if (g_physX3Base == 0 || g_physX3Pid != DmaData::PID) {
+        g_physX3Pid = DmaData::PID;
+        g_physX3Base = mem::Get_Moduleaddr(DmaData::vHandle, DmaData::PID, "PhysX3_x64.dll");
+        g_fPhysSceneOffset = 0;
+    }
+    if (g_physX3Base == 0) return 0;
+
+    auto tryOffset = [&](uintptr_t offset) -> uint64_t {
+        uint64_t pxScene = 0;
+        if (!ReadPxSceneChain(g_physX3Base, offset, pxScene, outTime)) return 0;
+        g_fPhysSceneOffset = offset;
+        return pxScene;
+    };
+
+    if (g_fPhysSceneOffset) {
+        const uint64_t pxScene = tryOffset(g_fPhysSceneOffset);
+        if (pxScene) return pxScene;
+        g_fPhysSceneOffset = 0;
+    }
+    for (uintptr_t offset : kKnownFPhysSceneOffsets) {
+        const uint64_t pxScene = tryOffset(offset);
+        if (pxScene) return pxScene;
+    }
+    const uintptr_t discovered = ScanFPhysSceneOffset(g_physX3Base);
+    if (discovered) {
+        const uint64_t pxScene = tryOffset(discovered);
+        if (pxScene) {
+            std::cout << "[PhysX] 自动定位 FPhysScene 偏移: 0x" << std::hex << discovered << std::dec << std::endl;
+            return pxScene;
+        }
+    }
+    return 0;
+}
+
+
+} // namespace
 
 struct Model
 {
@@ -162,9 +313,9 @@ struct PxTriangleMesh : public Buffer<0x64>
     {
         return Read<unsigned __int64>(0x30);
     }
-    unsigned __int16 getTriangleMeshFlags()
+    unsigned __int8 getTriangleMeshFlags()
     {
-        return Read<unsigned __int16>(0x5C);
+        return Read<unsigned __int8>(0x5C);
     }
 };
 
@@ -532,6 +683,11 @@ public:
             // 读取文件中存储的模型数量
             size_t modelCount;
             inFile.read(reinterpret_cast<char*>(&modelCount), sizeof(modelCount));
+            if (modelCount > kMaxLoadedModels) {
+                inFile.close();
+                return false;
+            }
+            models.reserve(models.size() + static_cast<size_t>(modelCount));
 
             // 根据模型数量读取所有模型
             for (size_t i = 0; i < modelCount; ++i) {
@@ -724,7 +880,11 @@ namespace RTModel
 
         // 重新初始化和清理（锁外执行，允许其他线程访问新资源）
         Init();
-        vccc.clear();
+        {
+            std::lock_guard<std::mutex> cacheLock(g_modelCacheMutex);
+            vccc.clear();
+            g_vcccKeys.clear();
+        }
         manager.delModel();
         已有模型加载 = false;
         return true;
@@ -745,16 +905,22 @@ namespace RTModel
 
 
         // 手动实现线程池分发
-        std::vector<std::future<CookedMeshData>> futures;
-        for (int i = 0; i < models.size(); i++) {
-            const Ver& temp = models[i];
-            futures.push_back(std::async(std::launch::async, CookModelMesh, temp));
+        const unsigned int hw = std::thread::hardware_concurrency();
+        const size_t maxWorkers = std::min<size_t>(16, hw ? hw : 4);
+        const size_t workerCount = modelCount > 0 ? std::min<size_t>(maxWorkers, modelCount) : 0;
+        std::atomic<size_t> nextModel{0};
+        std::vector<std::thread> workers;
+        workers.reserve(workerCount);
+        for (size_t w = 0; w < workerCount; ++w) {
+            workers.emplace_back([&]() {
+                for (;;) {
+                    const size_t idx = nextModel.fetch_add(1, std::memory_order_relaxed);
+                    if (idx >= modelCount) break;
+                    cookedResults[idx] = CookModelMesh(models[idx]);
+                }
+            });
         }
-
-
-        for (size_t i = 0; i < futures.size(); i++) {
-            cookedResults[i] = futures[i].get();
-        }
+        for (auto& worker : workers) worker.join();
 
 
         // 2. 主线程统一处理有效结果
@@ -1007,179 +1173,235 @@ namespace RTModel
     uint32_t s_Time = 0;
     void OfflineUpdate3(uint64_t PxScene)
     {
-        //模型可卸载 = false;
         auto start = std::chrono::high_resolution_clock::now();
 
-        if (s_Time == Time && Time!=0)
-        {
-            //printf("场景未更新无须读取\n");
+        if (s_Time == Time && Time != 0)
             return;
-        }
-       /* else
-        {
-            printf("场景需要更新\n");
-        }*/
-
 
         TArray<uint64_t> Actors = mem::Read<TArray<uint64_t>>(PxScene + 0x2618);
+        if (Actors.Count == 0 || Actors.Count > 2000000) return;
 
-        if (mem::IsLocal() && (Actors.Count<=0 || Actors.Count>2000000)) return;
-        uint64_t* actors = new uint64_t[Actors.Count];
-        const bool actorsRead=mem::ReadCompat((uint64_t)Actors.Data, (PBYTE)actors, Actors.Count * sizeof(uint64_t), VMMDLL_FLAG_ZEROPAD_ON_FAIL);
-        if (mem::IsLocal() && !actorsRead) {delete[] actors;return;}
-        int temp = 0;
+        std::vector<uint64_t> actors;
+        try { actors.resize(Actors.Count); } catch (...) { return; }
+        if (!mem::ReadCompat((uint64_t)Actors.Data, (PBYTE)actors.data(),
+                             Actors.Count * sizeof(uint64_t), VMMDLL_FLAG_ZEROPAD_ON_FAIL))
+            return;
+
         std::vector<Ver> tempvccc;
+
+        auto addModel = [&](Ver&& model) -> bool {
+            const ModelFingerprint fp = FingerprintVer(model);
+            std::lock_guard<std::mutex> cacheLock(g_modelCacheMutex);
+            if (!g_vcccKeys.insert(fp).second) return false;
+            tempvccc.push_back(model);
+            vccc.push_back(std::move(model));
+            return true;
+        };
+
         for (size_t i = 0; i < Actors.Count; i++)
         {
             if (Time == 0)
-                continue;
+                break;
 
-            uint64_t PxActors = actors[i];
+            const uint64_t PxActors = actors[i];
             if (!mem::IsValidPointer(PxActors))
                 continue;
 
             PxActor mActor;
-            if (mem::ReadCompat(PxActors, (PBYTE)&mActor, sizeof(mActor), VMMDLL_FLAG_ZEROPAD_ON_FAIL) == false)
+            if (!mem::ReadCompat(PxActors, (PBYTE)&mActor, sizeof(mActor), VMMDLL_FLAG_ZEROPAD_ON_FAIL))
                 continue;
 
-            physx::PxTransform body2World;
-
-            // mActor.getType() != 6 &&
+            // 只采集静态刚体（type == 7 = PxRigidStatic）
             if (mActor.getType() != 7)
                 continue;
 
-            if (mActor.getType() == 6)//动态
-            {
-                PxRigidDynamic* DynamicActor = (PxRigidDynamic*)&mActor;
-                body2World = DynamicActor->getGlobalPos();
+            physx::PxTransform body2World;
+            PxRigidStatic* StaticActor = (PxRigidStatic*)&mActor;
+            body2World = StaticActor->getGlobalPos();
+
+            const PtrTable mShapes = mActor.getShapes();
+            if (mShapes.mCount == 0 || mShapes.mCount > 4096)
+                continue;
+
+            std::vector<uint64_t> Shapes(mShapes.mCount);
+            if (mShapes.mCount == 1) {
+                Shapes[0] = mShapes.mList;
+            } else if (!mem::ReadCompat(mShapes.mList, (PBYTE)Shapes.data(),
+                                        mShapes.mCount * sizeof(uint64_t), VMMDLL_FLAG_ZEROPAD_ON_FAIL)) {
+                continue;
             }
-            else if (mActor.getType() == 7)//静态
+
+            for (uint16_t d = 0; d < mShapes.mCount; ++d)
             {
-                PxRigidStatic* StaticActor = (PxRigidStatic*)&mActor;
-                body2World = StaticActor->getGlobalPos();
-            }
+                if (Time == 0)
+                    break;
+                if (!mem::IsValidPointer(Shapes[d]))
+                    continue;
 
-            PtrTable mShapes = mActor.getShapes();
-            if (mem::IsLocal() && mShapes.mCount>4096) continue;
-            if (mShapes.mCount)
-            {
-                uint64_t* Shapes = new uint64_t[mShapes.mCount];
+                PxShape Shape;
+                if (!mem::ReadCompat(Shapes[d], (PBYTE)&Shape, sizeof(PxShape), VMMDLL_FLAG_ZEROPAD_ON_FAIL))
+                    continue;
 
-                if (mShapes.mCount == 1)
-                    Shapes[0] = mShapes.mList;
-                else {
-                    const bool shapesRead=mem::ReadCompat(mShapes.mList, (PBYTE)Shapes, mShapes.mCount * sizeof(uint64_t), VMMDLL_FLAG_ZEROPAD_ON_FAIL);
-                    if (mem::IsLocal() && !shapesRead) {delete[] Shapes;continue;}
-                }
+                if (Shape.GetGeometryType() != physx::PxGeometryType::eTRIANGLEMESH)
+                    continue;
 
-                bool isDuplicate = false;
-                for (int d = 0; d < mShapes.mCount; ++d)
-                {
-                    if (Time == 0)
-                        continue;
+                const physx::PxTransform Shape2Actor = Shape.getLocalPos();
+                const physx::PxTransform Shape2World = body2World * Shape2Actor;
 
-                    if (!mem::IsValidPointer(Shapes[d]))
-                        continue;
+                PxTriangleMeshGeometry TriangleMeshGeometry = Shape.getTriangleMeshGeometry();
+                const uint64_t meshAddr = TriangleMeshGeometry.getTriangleMesh();
+                if (!mem::IsValidPointer(meshAddr))
+                    continue;
 
-                    PxShape Shape;
-                    const bool shapeRead=mem::ReadCompat(Shapes[d], (PBYTE)&Shape, sizeof(PxShape), VMMDLL_FLAG_ZEROPAD_ON_FAIL);
-                    if (mem::IsLocal() && !shapeRead) continue;
+                PxTriangleMesh TriangleMesh;
+                if (!mem::ReadCompat(meshAddr, (PBYTE)&TriangleMesh, sizeof(TriangleMesh), VMMDLL_FLAG_ZEROPAD_ON_FAIL))
+                    continue;
 
-                    physx::PxTransform Shape2Actor = Shape.getLocalPos();
-                    physx::PxTransform Shape2World = body2World * Shape2Actor;
+                const uint32_t nbVertices = TriangleMesh.getNbVertices();
+                const uint32_t nbTriangles = TriangleMesh.getNbTriangles();
+                if (nbVertices < 3 || nbVertices > kMaxCapturedVertices ||
+                    nbTriangles == 0 || nbTriangles > kMaxCapturedTriangles)
+                    continue;
+                if (!mem::IsValidPointer(TriangleMesh.getVertices()) || !mem::IsValidPointer(TriangleMesh.getTriangles()))
+                    continue;
 
-                    if (Shape.GetGeometryType() == physx::PxGeometryType::eTRIANGLEMESH)
-                    {
-                        temp++;
-                        PxTriangleMeshGeometry TriangleMeshGeometry = Shape.getTriangleMeshGeometry();
+                std::vector<physx::PxVec3> rawVertices;
+                try { rawVertices.resize(nbVertices); } catch (...) { continue; }
+                if (!mem::ReadCompat(TriangleMesh.getVertices(), (PBYTE)rawVertices.data(),
+                                     (size_t)nbVertices * sizeof(physx::PxVec3), VMMDLL_FLAG_ZEROPAD_ON_FAIL))
+                    continue;
 
-                        PxTriangleMesh TriangleMesh;
-                        const bool meshRead=mem::ReadCompat(TriangleMeshGeometry.getTriangleMesh(), (PBYTE)&TriangleMesh, sizeof(TriangleMesh), VMMDLL_FLAG_ZEROPAD_ON_FAIL);
-                        if (mem::IsLocal() && (!meshRead || TriangleMesh.getNbVertices()<3 ||
-                            TriangleMesh.getNbVertices()>4000000 || !TriangleMesh.getNbTriangles() ||
-                            TriangleMesh.getNbTriangles()>4000000)) continue;
+                // PhysX 3.4/4.1: PxTriangleMesh::mFlags 位于 +0x5C，e16_BIT_INDICES = (1<<1)。
+                // 未设置该位时索引为 32-bit，需要按 uint32 读取并拆分成 <=65536 顶点的块。
+                const bool use16Bit = (TriangleMesh.getTriangleMeshFlags() &
+                    static_cast<unsigned __int8>(physx::PxTriangleMeshFlag::e16_BIT_INDICES)) != 0;
 
-                        physx::PxVec3* Vertices = (physx::PxVec3*)malloc(TriangleMesh.getNbVertices() * sizeof(physx::PxVec3));
-                        uint16_t* Indices = (uint16_t*)malloc(TriangleMesh.getNbTriangles() * 3 * sizeof(uint16_t));
-
-                        if (mem::IsLocal() && (!Vertices || !Indices)) {free(Vertices);free(Indices);continue;}
-                        const bool verticesRead=mem::ReadCompat(TriangleMesh.getVertices(), (PBYTE)Vertices, TriangleMesh.getNbVertices() * sizeof(physx::PxVec3), VMMDLL_FLAG_ZEROPAD_ON_FAIL);
-                        const bool indicesRead=mem::ReadCompat(TriangleMesh.getTriangles(), (PBYTE)Indices, TriangleMesh.getNbTriangles() * 3 * sizeof(uint16_t), VMMDLL_FLAG_ZEROPAD_ON_FAIL);
-                        if (mem::IsLocal() && (!verticesRead || !indicesRead)) {free(Vertices);free(Indices);continue;}
-
-                        for (int j = 0; j < vccc.size(); j++)
-                        {
-                            if (
-                                body2World.p == physx::PxVec3{ vccc[j].MmodelLocation.X,vccc[j].MmodelLocation.Y,vccc[j].MmodelLocation.Z }
-                                && body2World.q == physx::PxQuat{ vccc[j].VerticesQ.X,vccc[j].VerticesQ.Y,vccc[j].VerticesQ.Z,vccc[j].VerticesQ.W }
-                                && TriangleMesh.getNbVertices() == vccc[j].VerticesCount
-                                && TriangleMesh.getNbTriangles() == vccc[j].IndicesCount
-                                && Vertices[0] == physx::PxVec3{ vccc[j].Vertices[0].X,vccc[j].Vertices[0].Y,vccc[j].Vertices[0].Z }
-                                && Vertices[1] == physx::PxVec3{ vccc[j].Vertices[1].X,vccc[j].Vertices[1].Y,vccc[j].Vertices[1].Z }
-                                && Vertices[2] == physx::PxVec3{ vccc[j].Vertices[2].X,vccc[j].Vertices[2].Y,vccc[j].Vertices[2].Z }
-                                ) {
-                                isDuplicate = true;
-                                break; // 找到重复模型，跳出内层循环
+                std::vector<uint32_t> indices;
+                bool indicesOk = false;
+                try {
+                    indices.resize((size_t)nbTriangles * 3);
+                    if (use16Bit) {
+                        std::vector<uint16_t> raw16((size_t)nbTriangles * 3);
+                        if (mem::ReadCompat(TriangleMesh.getTriangles(), (PBYTE)raw16.data(),
+                                            raw16.size() * sizeof(uint16_t), VMMDLL_FLAG_ZEROPAD_ON_FAIL)) {
+                            indicesOk = true;
+                            for (size_t k = 0; k < raw16.size(); ++k) {
+                                if (raw16[k] >= nbVertices) { indicesOk = false; break; }
+                                indices[k] = raw16[k];
                             }
                         }
-
-                        physx::PxMeshScale MeshScale = TriangleMeshGeometry.getScale();
-                        uint32_t mNbVertices = TriangleMesh.getNbVertices();
-                        uint32_t NbTriangle = TriangleMesh.getNbTriangles();
-
-                        Ver tempVer;
-                        //tempVer.Vertaddr = mActor.Getindex();
-                        tempVer.MmodelLocation = { Shape2World.p.x,Shape2World.p.y ,Shape2World.p.z };
-                        tempVer.VerticesCount = TriangleMesh.getNbVertices();
-                        tempVer.IndicesCount = TriangleMesh.getNbTriangles();
-                        tempVer.Verticesscale = FVector{ TriangleMeshGeometry.getScale().scale.x ,TriangleMeshGeometry.getScale().scale.y ,TriangleMeshGeometry.getScale().scale.z };
-                        tempVer.VerticesQ = FQuat{ body2World.q.x,body2World.q.y,body2World.q.z,body2World.q.w };
-
-                        for (int c = 0; c < tempVer.VerticesCount; c++)
-                        {
-                            tempVer.Vertices.push_back(FVector{ Vertices[c].x ,Vertices[c].y,Vertices[c].z });
-
+                    } else {
+                        if (mem::ReadCompat(TriangleMesh.getTriangles(), (PBYTE)indices.data(),
+                                            indices.size() * sizeof(uint32_t), VMMDLL_FLAG_ZEROPAD_ON_FAIL)) {
+                            indicesOk = true;
+                            for (uint32_t v : indices) {
+                                if (v >= nbVertices) { indicesOk = false; break; }
+                            }
                         }
-
-                        for (int c = 0; c < tempVer.IndicesCount * 3; c++)
-                        {
-                            tempVer.Indices.push_back(Indices[c]);
-                        }
-
-
-                        if (!isDuplicate) {
-
-                            tempvccc.push_back(tempVer);
-                            vccc.push_back(tempVer);
-                        }
-
-                        delete[] Vertices;
-                        delete[] Indices;
                     }
+                } catch (...) { indicesOk = false; }
+                if (!indicesOk)
+                    continue;
 
+                const physx::PxMeshScale MeshScale = TriangleMeshGeometry.getScale();
+                const FVector worldLoc{ Shape2World.p.x, Shape2World.p.y, Shape2World.p.z };
+                const FQuat worldRot{ Shape2World.q.x, Shape2World.q.y, Shape2World.q.z, Shape2World.q.w };
+                const FVector meshScale{ MeshScale.scale.x, MeshScale.scale.y, MeshScale.scale.z };
+
+                auto makeModel = [&](std::vector<FVector>&& verts, std::vector<uint16_t>&& outIndices) -> Ver {
+                    Ver v;
+                    v.MmodelLocation = worldLoc;
+                    v.Verticesscale = meshScale;
+                    v.VerticesQ = worldRot;
+                    v.Vertices = std::move(verts);
+                    v.VerticesCount = static_cast<int>(v.Vertices.size());
+                    v.Indices = std::move(outIndices);
+                    v.IndicesCount = static_cast<int>(v.Indices.size() / 3);
+                    return v;
+                };
+
+                uint32_t maxIndex = 0;
+                for (uint32_t v : indices) maxIndex = (std::max)(maxIndex, v);
+
+                if (maxIndex <= 65535) {
+                    // 单块即可放入 16-bit 索引格式（兼容现有 models.bin 读取端）。
+                    size_t keepVertices = nbVertices <= 65536 ? nbVertices : (size_t)maxIndex + 1;
+                    std::vector<FVector> outVertices;
+                    std::vector<uint16_t> outIndices;
+                    try {
+                        outVertices.reserve(keepVertices);
+                        outIndices.reserve(indices.size());
+                    } catch (...) { continue; }
+                    for (size_t c = 0; c < keepVertices; ++c) {
+                        outVertices.push_back(FVector{ rawVertices[c].x, rawVertices[c].y, rawVertices[c].z });
+                    }
+                    for (uint32_t v : indices) outIndices.push_back(static_cast<uint16_t>(v));
+                    addModel(makeModel(std::move(outVertices), std::move(outIndices)));
+                } else {
+                    // 32-bit 索引大网格：按三角形贪心分块，每块压缩为独立 uint16 子网格。
+                    std::vector<int32_t> remap;
+                    try { remap.assign(nbVertices, -1); } catch (...) { continue; }
+
+                    size_t tri = 0;
+                    while (tri < nbTriangles) {
+                        std::vector<FVector> chunkVertices;
+                        std::vector<uint16_t> chunkIndices;
+                        std::vector<uint32_t> touched;
+                        try { chunkVertices.reserve(1024); chunkIndices.reserve(3072); } catch (...) {}
+                        while (tri < nbTriangles) {
+                            const uint32_t g[3] = {
+                                indices[tri * 3], indices[tri * 3 + 1], indices[tri * 3 + 2]
+                            };
+                            uint32_t uniq[3];
+                            int uniqCount = 0;
+                            int newCount = 0;
+                            for (int k = 0; k < 3; ++k) {
+                                bool duplicate = false;
+                                for (int u = 0; u < uniqCount; ++u) {
+                                    if (uniq[u] == g[k]) { duplicate = true; break; }
+                                }
+                                if (duplicate) continue;
+                                uniq[uniqCount++] = g[k];
+                                if (remap[g[k]] < 0) ++newCount;
+                            }
+                            if (chunkVertices.size() + (size_t)newCount > 65536) break;
+
+                            uint16_t local[3];
+                            for (int k = 0; k < 3; ++k) {
+                                int32_t& slot = remap[g[k]];
+                                if (slot < 0) {
+                                    slot = static_cast<int32_t>(chunkVertices.size());
+                                    const physx::PxVec3& p = rawVertices[g[k]];
+                                    chunkVertices.push_back(FVector{ p.x, p.y, p.z });
+                                    touched.push_back(g[k]);
+                                }
+                                local[k] = static_cast<uint16_t>(slot);
+                            }
+                            chunkIndices.push_back(local[0]);
+                            chunkIndices.push_back(local[1]);
+                            chunkIndices.push_back(local[2]);
+                            ++tri;
+                        }
+                        if (!chunkIndices.empty())
+                            addModel(makeModel(std::move(chunkVertices), std::move(chunkIndices)));
+                        for (uint32_t gi : touched) remap[gi] = -1;
+                    }
                 }
-
-                delete[]Shapes;
             }
         }
 
-        delete[] actors;
-
-        if (tempvccc.size())
+        if (!tempvccc.empty())
         {
             Update(tempvccc);
-            // 获取结束时间
             auto end = std::chrono::high_resolution_clock::now();
-            // 计算时间差，并转换为毫秒单位
             std::chrono::duration<double> duration = end - start;
-            // 输出运行时间（单位：秒）
-            //printf("当前新增模型数量%d\n", tempvccc.size());
             std::cout << "更新模型耗时:" << duration.count() << "s" << std::endl;
-            
-            //printf("当前缓存模型大小%d\n", vccc.size());
-            //模型可卸载 = true;
         }
         s_Time = Time;
+    }
+
+    uint64_t ResolvePxScene(uint32_t* outSceneTime) {
+        return ResolvePxSceneInternal(outSceneTime);
     }
 
     bool IsVisible(FVector Start, FVector End)
