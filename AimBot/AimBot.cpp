@@ -610,6 +610,9 @@ void AimThread() {
     uint64_t switchCooldownFromObj = 0;
     bool switchCooldownActive = false;
     std::chrono::steady_clock::time_point switchCooldownUntil{};
+    bool aimHoldArmed = false;
+    FVector lastAimTargetPos{};
+    std::chrono::steady_clock::time_point lastAimOutputTime{};
 
     while (!g_exitRequested.load(std::memory_order_relaxed)) {
         const 武器配置 cfg = 开关.武器;
@@ -617,6 +620,7 @@ void AimThread() {
         const bool firing = playerState.firing;
         const TargetSnapshot aimTarget = SnapshotAimTarget();
         const TargetSnapshot triggerTarget = SnapshotTriggerTarget();
+        const auto frameNow = std::chrono::steady_clock::now();
 
         bool logAimHasPoint = false;
         int logAimBone = -1;
@@ -631,6 +635,7 @@ void AimThread() {
             lastLockedAimObj = 0;
             switchCooldownFromObj = 0;
             switchCooldownActive = false;
+            aimHoldArmed = false;
         }
 
         if (cfg.启用自瞄 && aimKeyHeld) {
@@ -673,6 +678,9 @@ void AimThread() {
                     logAimMoveComputed = true;
                     AimBotAPI3WithState(g_aimOutputState, moveXY, cfg.自瞄平滑X, cfg.自瞄平滑Y);
                     lastLockedAimObj = aimTarget.Objaddr;
+                    lastAimTargetPos = aimPos;
+                    lastAimOutputTime = frameNow;
+                    aimHoldArmed = true;
                     锁定.store(true, std::memory_order_relaxed);
                 }
                 else {
@@ -691,6 +699,23 @@ void AimThread() {
         else {
             aimLock.Reset();
             锁定.store(false, std::memory_order_relaxed);
+        }
+
+        // 目标丢失后压枪保持：目标消失后，在设定时长内继续以最后有效目标点为参照做闭环压枪，
+        // 避免脱离目标后每帧重复叠加后坐力偏移导致视角持续下压。
+        if (aimTarget.Objaddr == 0 && cfg.启用自瞄 && aimKeyHeld && cfg.算法压枪 && aimHoldArmed && firing) {
+            const float holdMsRaw = cfg.压枪保持时间;
+            const double holdMs = (std::isfinite(holdMsRaw) && holdMsRaw > 0.0f)
+                ? static_cast<double>(holdMsRaw) : 0.0;
+            const double lostMs = std::chrono::duration<double, std::milli>(frameNow - lastAimOutputTime).count();
+            if (holdMs > 0.0 && lostMs >= 0.0 && lostMs <= holdMs) {
+                const FVector2D moveXY = GetMoveXY(
+                    lastAimTargetPos, cfg.算法压枪, cfg.算法压枪强度, cfg.自瞄强度);
+                AimBotAPI3WithState(g_aimOutputState, moveXY, cfg.自瞄平滑X, cfg.自瞄平滑Y);
+            }
+            else if (lostMs > holdMs) {
+                aimHoldArmed = false;
+            }
         }
 
         // ------------------------- 扳机 -------------------------

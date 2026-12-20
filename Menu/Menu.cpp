@@ -43,6 +43,8 @@ void SanitizeWeaponConfig(武器配置& cfg) {
     cfg.预判强度 = std::clamp(cfg.预判强度, 0.0f, 3.0f);
     if (!std::isfinite(cfg.额外预判时间)) cfg.额外预判时间 = 0.0f;
     cfg.额外预判时间 = std::clamp(cfg.额外预判时间, 0.0f, 300.0f);
+    if (!std::isfinite(cfg.压枪保持时间)) cfg.压枪保持时间 = 300.0f;
+    cfg.压枪保持时间 = std::clamp(cfg.压枪保持时间, 0.0f, 2000.0f);
 }
 
 namespace {

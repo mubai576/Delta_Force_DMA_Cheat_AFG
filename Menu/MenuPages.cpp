@@ -701,6 +701,8 @@ void RenderAimPage(int subtab, float availWidth) {
                             u8"目标移动提前量倍率，越大拉枪越靠前；1.0 为原始弹道预判");
         MenuUI::SliderFloat(u8"额外预判时间", &cfg.额外预判时间, 0.0f, 200.0f, "%.0f", " ms",
                             u8"在子弹飞行时间之外，额外预测目标未来多少毫秒的位置");
+        MenuUI::SliderFloat(u8"压枪保持时间", &cfg.压枪保持时间, 0.0f, 2000.0f, "%.0f", " ms",
+                            u8"自瞄目标丢失后，继续按当前后坐力压枪的时长；0 为关闭");
         MenuUI::SliderFloat(u8"自瞄范围", &cfg.自瞄范围, 32.0f, 640.0f, "%.0f", " px");
         MenuUI::SliderFloat(u8"X 轴平滑", &cfg.自瞄平滑X, 32.0f, 640.0f, "%.0f");
         MenuUI::SliderFloat(u8"Y 轴平滑", &cfg.自瞄平滑Y, 32.0f, 640.0f, "%.0f");
