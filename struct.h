@@ -250,6 +250,8 @@ struct 武器配置 {
     bool 自瞄动态范围 = true;
     bool 自瞄射线 = false;
     bool 启用预判 = true;
+    float 预判强度 = 1.15f;
+    float 额外预判时间 = 0.0f;
     bool 忽略障碍 = false;
     bool 忽略人机 = false;
     bool 忽略倒地 = true;

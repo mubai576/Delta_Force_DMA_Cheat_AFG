@@ -104,16 +104,25 @@ TargetSnapshot SnapshotTriggerTarget() {
     return MakeTargetSnapshot(扳机目标玩家);
 }
 
-FVector PredictPosition(const TargetSnapshot& target, FVector Pos, FVector Location, float BulletSpeed) {
-    // 与 Character::GetVelocity 保持一致，但使用无锁快照，避免访问 Character 的动态成员。
-    if (!std::isfinite(BulletSpeed) || BulletSpeed <= 1.0f) return Pos;
+FVector PredictPosition(const TargetSnapshot& target, FVector Pos, FVector Location, float BulletSpeed, float LeadScale, float ExtraTimeMs) {
+    // 使用无锁快照，避免访问 Character 的动态成员。
+    // 线性外推：目标未来位置 = 当前位置 + 速度 * 总提前时间
+    // 总提前时间 = 子弹飞行时间 * 倍率 + 额外时间(ms)，重力下坠仍按真实飞行时间计算。
+    constexpr float kFallbackBulletSpeed = 80000.0f; // cm/s，仅速度链读取失败时兜底
+    if (!std::isfinite(BulletSpeed) || BulletSpeed <= 1.0f) BulletSpeed = kFallbackBulletSpeed;
+    if (!std::isfinite(LeadScale)) LeadScale = 1.0f;
+    LeadScale = std::clamp(LeadScale, 0.0f, 5.0f);
+    if (!std::isfinite(ExtraTimeMs)) ExtraTimeMs = 0.0f;
+    ExtraTimeMs = std::clamp(ExtraTimeMs, 0.0f, 300.0f);
     const float Distance = Pos.Distance(Location);
     const float FlyTime = Distance / BulletSpeed;
     if (!std::isfinite(FlyTime) || FlyTime < 0.0f || FlyTime > 5.0f) return Pos;
+    const float LeadTime = FlyTime * LeadScale + ExtraTimeMs * 0.001f;
+    if (!std::isfinite(LeadTime) || LeadTime < 0.0f) return Pos;
     FVector Vel = {
-        Pos.X + target.Velocity.X * FlyTime,
-        Pos.Y + target.Velocity.Y * FlyTime,
-        Pos.Z + (target.Velocity.Z * FlyTime) + (230.f * FlyTime * FlyTime)
+        Pos.X + target.Velocity.X * LeadTime,
+        Pos.Y + target.Velocity.Y * LeadTime,
+        Pos.Z + (target.Velocity.Z * LeadTime) + (230.f * FlyTime * FlyTime)
     };
     if (!std::isfinite(Vel.X) || !std::isfinite(Vel.Y) || !std::isfinite(Vel.Z)) return Pos;
     return Vel;
@@ -651,7 +660,7 @@ void AimThread() {
                     const FVector aimBasePos = aimTarget.BonePos[bone];
                     FVector aimPos = aimBasePos;
                     if (cfg.启用预判) {
-                        aimPos = PredictPosition(aimTarget, aimPos, SnapshotCamera().Location, LastBulletSpeedSnapshot());
+                        aimPos = PredictPosition(aimTarget, aimPos, SnapshotCamera().Location, LastBulletSpeedSnapshot(), cfg.预判强度, cfg.额外预判时间);
                     }
                     logAimHasPoint = true;
                     logAimBone = bone;
@@ -697,7 +706,7 @@ void AimThread() {
                 if (bone >= 0) {
                     FVector triggerPos = triggerTarget.BonePos[bone];
                     if (cfg.扳机启用预判) {
-                        triggerPos = PredictPosition(triggerTarget, triggerPos, SnapshotCamera().Location, LastBulletSpeedSnapshot());
+                        triggerPos = PredictPosition(triggerTarget, triggerPos, SnapshotCamera().Location, LastBulletSpeedSnapshot(), cfg.预判强度, cfg.额外预判时间);
                     }
                     const float toleranceDivisor = TriggerToleranceDivisor(bone);
                     const bool triggerKeyHeld = key.IsKeyDown(cfg.扳机按键1) || key.IsKeyDown(cfg.扳机按键2);
@@ -810,6 +819,8 @@ void AimThread() {
             static auto debugLast = std::chrono::steady_clock::now() - std::chrono::seconds(1);
             static bool debugPrimed = false;
             static bool prevAimPre = false;
+            static float prevAimPredScale = 1.15f;
+            static float prevExtraLeadMs = 0.0f;
             static bool prevAimRecoil = false;
             static bool prevTriggerPre = false;
             static bool prevTriggerRecoil = false;
@@ -818,6 +829,8 @@ void AimThread() {
             const auto debugNow = std::chrono::steady_clock::now();
             const bool togglesChanged = !debugPrimed ||
                 prevAimPre != cfg.启用预判 ||
+                std::fabs(prevAimPredScale - cfg.预判强度) > 0.001f ||
+                std::fabs(prevExtraLeadMs - cfg.额外预判时间) > 0.5f ||
                 prevAimRecoil != cfg.算法压枪 ||
                 prevTriggerPre != cfg.扳机启用预判 ||
                 prevTriggerRecoil != cfg.扳机算法压枪 ||
@@ -827,6 +840,8 @@ void AimThread() {
                 debugLast = debugNow;
                 debugPrimed = true;
                 prevAimPre = cfg.启用预判;
+                prevAimPredScale = cfg.预判强度;
+                prevExtraLeadMs = cfg.额外预判时间;
                 prevAimRecoil = cfg.算法压枪;
                 prevTriggerPre = cfg.扳机启用预判;
                 prevTriggerRecoil = cfg.扳机算法压枪;
@@ -837,9 +852,9 @@ void AimThread() {
                 const uint64_t weaponId = LastWeaponIDSnapshot();
                 const int weaponType = getWeaponType(weaponId);
 
-                LOG_DEBUG("AIM-STAT", "aim=%d trg=%d mag=%d | pred=%d algoRec=%d(%.2f) | trgPred=%d trgRec=%d(%.2f) | simRec=%d | smooth=%.0f/%.0f strength=%.1f | firing=%d mode=%.1f | target=%llu wtype=%d | cam(P=%.3f,Y=%.3f,F=%.1f) recoil(P=%.4f,Y=%.4f)",
+                LOG_DEBUG("AIM-STAT", "aim=%d trg=%d mag=%d | pred=%d(%.2fx+%.0fms) algoRec=%d(%.2f) | trgPred=%d trgRec=%d(%.2f) | simRec=%d | smooth=%.0f/%.0f strength=%.1f | firing=%d mode=%.1f | target=%llu wtype=%d | cam(P=%.3f,Y=%.3f,F=%.1f) recoil(P=%.4f,Y=%.4f)",
                     static_cast<int>(cfg.启用自瞄), static_cast<int>(cfg.启用扳机), static_cast<int>(cfg.磁性扳机),
-                    static_cast<int>(cfg.启用预判), static_cast<int>(cfg.算法压枪), cfg.算法压枪强度,
+                    static_cast<int>(cfg.启用预判), cfg.预判强度, cfg.额外预判时间, static_cast<int>(cfg.算法压枪), cfg.算法压枪强度,
                     static_cast<int>(cfg.扳机启用预判), static_cast<int>(cfg.扳机算法压枪), cfg.扳机算法压枪强度,
                     static_cast<int>(开关.模拟压枪),
                     cfg.自瞄平滑X, cfg.自瞄平滑Y, cfg.自瞄强度,

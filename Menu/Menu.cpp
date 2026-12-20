@@ -39,6 +39,10 @@ void SanitizeWeaponConfig(武器配置& cfg) {
     };
     clampRange(cfg.自瞄范围, 50.0f);
     clampRange(cfg.扳机范围, 50.0f);
+    if (!std::isfinite(cfg.预判强度)) cfg.预判强度 = 1.15f;
+    cfg.预判强度 = std::clamp(cfg.预判强度, 0.0f, 3.0f);
+    if (!std::isfinite(cfg.额外预判时间)) cfg.额外预判时间 = 0.0f;
+    cfg.额外预判时间 = std::clamp(cfg.额外预判时间, 0.0f, 300.0f);
 }
 
 namespace {

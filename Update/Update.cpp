@@ -226,7 +226,7 @@ namespace GData
     GameData Game;
     uint64_t LastWeaponGUID;
     uint64_t LastWeaponID;
-    float LastBulletSpeed = 5000;
+    float LastBulletSpeed = 80000;
     std::atomic<uint64_t> FCameraCacheEntry{ 0 };
     FMinimalViewInfo ACamera;
     std::atomic<uint64_t> MatrixPrt{ 0 };
@@ -1149,14 +1149,15 @@ bool Character::Bone_Prepare(VMMDLL_SCATTER_HANDLE Handle) {
 FVector Character::GetVelocity(FVector Pos, FVector Location, FLOAT BulletSpeed) {
     // 子弹速度读取失败/非法时不能做飞行时间预判，否则 FlyTime 变成 inf/NaN，
     // 会把瞄准坐标污染成 NaN，AimBotAPI3 会直接丢弃输入导致自瞄完全不动。
-    if (!std::isfinite(BulletSpeed) || BulletSpeed <= 1.0f) return Pos;
+    if (!std::isfinite(BulletSpeed) || BulletSpeed <= 1.0f) BulletSpeed = 80000.0f;
     const FLOAT Distance = Pos.Distance(Location);
     const FLOAT FlyTime = Distance / BulletSpeed;
     if (!std::isfinite(FlyTime) || FlyTime < 0.0f || FlyTime > 5.0f) return Pos;
+    constexpr float kLeadScale = 1.15f;
     FVector Vel = {
-        Pos.X + Velocity.X * FlyTime,
-        Pos.Y + Velocity.Y * FlyTime,
-        Pos.Z + (Velocity.Z * FlyTime) + (230.f * FlyTime * FlyTime)
+        Pos.X + Velocity.X * FlyTime * kLeadScale,
+        Pos.Y + Velocity.Y * FlyTime * kLeadScale,
+        Pos.Z + (Velocity.Z * FlyTime * kLeadScale) + (230.f * FlyTime * FlyTime)
     };
     if (!std::isfinite(Vel.X) || !std::isfinite(Vel.Y) || !std::isfinite(Vel.Z)) return Pos;
     return Vel;
@@ -1316,6 +1317,14 @@ void Character::Scatter_Read(VMMDLL_SCATTER_HANDLE Handle, bool haveCachedSpatia
             }
         }
         if (!BisMyTeam) {
+            // LOD SkipDecode (AI / budget-skipped players) still needs fresh velocity for aim prediction.
+            FVector velocityRead{};
+            DWORD velocityBytes = 0;
+            mem::scatterRead(Handle, CharacterMovement + Off.Velocity, sizeof(FVector), (PBYTE)&velocityRead, &velocityBytes);
+            if (velocityBytes == sizeof(FVector) &&
+                std::isfinite(velocityRead.X) && std::isfinite(velocityRead.Y) && std::isfinite(velocityRead.Z)) {
+                Velocity = velocityRead;
+            }
             mem::scatterRead(Handle, USkeletalMeshComponent + Off.BoneArray, sizeof(uintptr_t), (PBYTE)&BoneArray, &bytesRead);
             mem::scatterRead(Handle, USkeletalMeshComponent + Off.BoneArray + 0x10, sizeof(uintptr_t), (PBYTE)&BoneArrayB, &bytesRead);
             BoneArray = BoneArray != 0 ? BoneArray : BoneArrayB;

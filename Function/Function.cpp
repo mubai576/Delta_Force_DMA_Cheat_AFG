@@ -1040,7 +1040,7 @@ void UpOff() {
         Off.CurrentModularWeaponDesc = 0xAA0; // WeaponBase -> CurrentModularWeaponDesc
         Off.ModularWeaponDescPoorItemId = 0x158; // GPModularWeaponDesc -> ModularWeaponInfo.PoorItemId
         Off.WeaponGUID = 0x9D8; // WeaponBase -> ServerActorName (换枪变化检测)
-        Off.UWeaponDataComponentFiring = 0x440; // ? WeaponBase -> GPWeaponDataComponentFiring (SDK未导出)
+        Off.UWeaponDataComponentFiring = 0x438; // live-verified 2026-12-20: WeaponBase -> GPWeaponDataComponentFiring (DCFiring)
         Off.UGPWeaponFireRecoilBase = 0x580; // GPWeaponDataComponentFiring -> FireRecoilMethod
         Off.UGPWeaponFuncComponentFiring = 0x38; // GPWeaponFireRecoilBase -> FCFiring
         Off.UGPWeaponFireModeBase = 0x1E0; // GPWeaponFuncComponentFiring -> CurrentFireMode
@@ -1725,6 +1725,18 @@ void LoadWeaponConfig(std::array<武器配置, 9>& 武器, const std::string& filename
         if (key == "自瞄动态范围") config.自瞄动态范围 = std::stoi(valueStr);
         if (key == "自瞄射线") config.自瞄射线 = std::stoi(valueStr);
         if (key == "启用预判") config.启用预判 = std::stoi(valueStr);
+        if (key == "预判强度") {
+            std::istringstream iss(valueStr);
+            iss.imbue(std::locale("C"));
+            float floatValue = config.预判强度;
+            if (iss >> floatValue) config.预判强度 = floatValue;
+        }
+        if (key == "额外预判时间") {
+            std::istringstream iss(valueStr);
+            iss.imbue(std::locale("C"));
+            float floatValue = config.额外预判时间;
+            if (iss >> floatValue) config.额外预判时间 = floatValue;
+        }
         if (key == "忽略障碍") config.忽略障碍 = std::stoi(valueStr);
         if (key == "忽略人机") config.忽略人机 = std::stoi(valueStr);
         if (key == "忽略倒地") config.忽略倒地 = std::stoi(valueStr);
@@ -1814,6 +1826,8 @@ void SaveWeaponConfig(const std::array<武器配置, 9>& 武器, const std::string& fi
         file << "自瞄动态范围=" << config.自瞄动态范围 << "\n";
         file << "自瞄射线=" << config.自瞄射线 << "\n";
         file << "启用预判=" << config.启用预判 << "\n";
+        file << "预判强度=" << config.预判强度 << "\n";
+        file << "额外预判时间=" << config.额外预判时间 << "\n";
         file << "忽略障碍=" << config.忽略障碍 << "\n";
         file << "忽略人机=" << config.忽略人机 << "\n";
         file << "忽略倒地=" << config.忽略倒地 << "\n";

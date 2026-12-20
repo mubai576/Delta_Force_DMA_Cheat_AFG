@@ -841,6 +841,14 @@ void ScatterData() {
     static std::unordered_map<std::uint64_t, SpatialCacheEntry> g_spatialCache;
     static std::unordered_map<std::uint64_t, std::array<FVector, 19>> g_boneCache;
     static std::unordered_map<std::uint64_t, Character> g_lastGood;
+    struct TargetVelEntry {
+        FVector lastPos{};
+        FVector estVel{};
+        std::chrono::steady_clock::time_point lastChange{};
+        bool hasLast = false;
+        bool hasEst = false;
+    };
+    static std::unordered_map<std::uint64_t, TargetVelEntry> g_targetVel;
     static std::uint64_t g_cacheWorld = 0;
     static std::uint64_t g_frameNo = 0;
     static std::uint64_t g_cursor = 0;//分散初始化
@@ -876,7 +884,7 @@ void ScatterData() {
                 uint64_t weaponID = 0, weaponGUID = 0;
                 uint64_t fireRecoil = 0;
                 uint64_t lastOwnerUin = 0;
-                float bulletSpeed = 5000.0f;
+                float bulletSpeed = 80000.0f;
                 DWORD32 teamId = 0, camp = 0;
                 std::chrono::steady_clock::time_point last{};
             } s_chain;
@@ -976,7 +984,12 @@ void ScatterData() {
                     Character fireProbe;
                     fireProbe.CurrentWeapon = s_chain.currentWeapon;
                     fireProbe.FireRecoil = s_chain.fireRecoil;
-                    s_chain.bulletSpeed = fireProbe.GetBulletSpeed();
+                    const float probedSpeed = fireProbe.GetBulletSpeed();
+                    if (std::isfinite(probedSpeed) && probedSpeed > 1.0f && probedSpeed < 1.0e7f) {
+                        s_chain.bulletSpeed = probedSpeed;
+                    } else if (!std::isfinite(s_chain.bulletSpeed) || s_chain.bulletSpeed <= 1.0f) {
+                        s_chain.bulletSpeed = 80000.0f; // 读取失败时保守兜底（cm/s，约 800m/s）
+                    }
                     s_chain.fireRecoil = fireProbe.FireRecoil;
                 }
                 s_chain.pawn = pawn;
@@ -1248,6 +1261,7 @@ void ScatterData() {
                 g_spatialCache.clear();
                 g_boneCache.clear();
                 g_lastGood.clear();
+                g_targetVel.clear();
                 g_cursor = 0;
                 Map::ResetForWorld();
             }
@@ -1346,6 +1360,59 @@ void ScatterData() {
             }
             for (size_t ci = 0; ci < n; ++ci)
                 ACharacter[ci].Scatter_Read(data, !ACharacter[ci].SkipDecode && hasSpatial[ci] != 0);
+
+            // [移动靶速度兜底] 靶场轨道靶/脚本位移目标的 CharacterMovement.Velocity 恒为 0，
+            // 用角色世界位置历史估算速度写回 Velocity；真实玩家引擎速度有效时保留原值。
+            {
+                const auto velNow = std::chrono::steady_clock::now();
+                constexpr float kMinMove = 0.05f;
+                constexpr float kMaxMove = 3000.0f;
+                constexpr float kAlpha = 0.5f;
+                for (auto& c : ACharacter) {
+                    if (!c.Objaddr || !c.PositionValid || c.BisMyTeam) continue;
+                    const FVector p = c.RelativeLocation;
+                    if (!std::isfinite(p.X) || !std::isfinite(p.Y) || !std::isfinite(p.Z)) continue;
+                    auto& e = g_targetVel[c.Objaddr];
+                    if (!e.hasLast) {
+                        e.lastPos = p;
+                        e.lastChange = velNow;
+                        e.hasLast = true;
+                    } else {
+                        const float dx = p.X - e.lastPos.X;
+                        const float dy = p.Y - e.lastPos.Y;
+                        const float dz = p.Z - e.lastPos.Z;
+                        const float distSq = dx * dx + dy * dy + dz * dz;
+                        if (distSq > kMinMove * kMinMove) {
+                            const float dt = std::chrono::duration<float>(velNow - e.lastChange).count();
+                            if (dt >= 0.004f && dt <= 0.25f && distSq < kMaxMove * kMaxMove) {
+                                const FVector inst{ dx / dt, dy / dt, dz / dt };
+                                if (e.hasEst) {
+                                    e.estVel = e.estVel * (1.0f - kAlpha) + inst * kAlpha;
+                                } else {
+                                    e.estVel = inst;
+                                    e.hasEst = true;
+                                }
+                            } else {
+                                e.hasEst = false;
+                                e.estVel = FVector{};
+                            }
+                            e.lastPos = p;
+                            e.lastChange = velNow;
+                        } else {
+                            const float idle = std::chrono::duration<float>(velNow - e.lastChange).count();
+                            if (idle > 0.15f) {
+                                e.hasEst = false;
+                                e.estVel = FVector{};
+                            }
+                        }
+                    }
+                    const float engSq = c.Velocity.X * c.Velocity.X + c.Velocity.Y * c.Velocity.Y + c.Velocity.Z * c.Velocity.Z;
+                    const bool engineUsable = std::isfinite(engSq) && engSq > 1.0f;
+                    if (!engineUsable && e.hasEst) {
+                        c.Velocity = e.estVel;
+                    }
+                }
+            }
 
             // 6) Store complete valid spatial state for decoded characters.
             for (size_t ci = 0; ci < n; ++ci) {
