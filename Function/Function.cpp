@@ -1719,6 +1719,12 @@ void LoadWeaponConfig(std::array<武器配置, 9>& 武器, const std::string& filename
             iss >> floatValue;
             config.算法压枪强度 = floatValue;
         }
+        if (key == "压枪保持时间") {
+            std::istringstream iss(valueStr);
+            iss.imbue(std::locale("C"));
+            float floatValue = config.压枪保持时间;
+            if (iss >> floatValue) config.压枪保持时间 = floatValue;
+        }
 
         if (key == "启用自瞄") config.启用自瞄 = std::stoi(valueStr);
         if (key == "显示范围") config.显示范围 = std::stoi(valueStr);
@@ -1820,6 +1826,7 @@ void SaveWeaponConfig(const std::array<武器配置, 9>& 武器, const std::string& fi
         file << "判断开镜=" << config.判断开镜 << "\n";
         file << "算法压枪=" << config.算法压枪 << "\n";
         file << "算法压枪强度=" << config.算法压枪强度 << "\n";
+        file << "压枪保持时间=" << config.压枪保持时间 << "\n";
 
         file << "启用自瞄=" << config.启用自瞄 << "\n";
         file << "显示范围=" << config.显示范围 << "\n";

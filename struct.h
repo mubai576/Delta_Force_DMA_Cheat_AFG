@@ -244,6 +244,7 @@ struct 武器配置 {
     bool 判断开镜 = false;
     bool 算法压枪 = true;
     float 算法压枪强度 = 1.0f;
+    float 压枪保持时间 = 300.0f; // 目标丢失后继续算法压枪的时长(ms)
 
     bool 启用自瞄 = true;
     bool 显示范围 = true;
