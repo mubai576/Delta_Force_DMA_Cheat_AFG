@@ -783,9 +783,9 @@ void Character::Update()
         uintptr_t GPAttributeSetHealth, EquipedArmorInfoArray, PlayerNamePtr;
         int cotne;
         int EquipedArmorInfoArrayCount;
-        bool bFinishGame;
+        bool bIsPlayerAI;
         DWORD32 TeamId, camp;
-        int HeroID;
+        uint64_t HeroID;
         uint8_t AITags;
     } l1{};
     std::vector<mem::ReadSpec> r1;
@@ -795,10 +795,10 @@ void Character::Update()
     r1.push_back({ CharacterEquip + Off.EquipedArmorInfoArray + 0x8, &l1.EquipedArmorInfoArrayCount, sizeof(int) });
     r1.push_back({ USkeletalMeshComponent + Off.BoneArray + 0x8, &l1.cotne, sizeof(int) });
     if (!bIsAI) {
-        r1.push_back({ APlayerState + Off.bFinishGame, &l1.bFinishGame, sizeof(bool) });
+        if (Off.bIsPlayerAI) r1.push_back({ APlayerState + Off.bIsPlayerAI, &l1.bIsPlayerAI, sizeof(bool) });
         r1.push_back({ APlayerState + Off.TeamId, &l1.TeamId, sizeof(DWORD32) });
         r1.push_back({ APlayerState + Off.camp, &l1.camp, sizeof(DWORD32) });
-        r1.push_back({ APlayerState + Off.HeroID, &l1.HeroID, sizeof(int) });
+        r1.push_back({ APlayerState + Off.HeroID, &l1.HeroID, sizeof(uint64_t) });
         if (APlayerState) r1.push_back({ APlayerState + Off.PlayerNamePrivate, &l1.PlayerNamePtr, sizeof(uintptr_t) });
     } else {
         r1.push_back({ AICharacterTags, &l1.AITags, sizeof(uint8_t) });
@@ -811,8 +811,10 @@ void Character::Update()
     cotne = l1.cotne;
 
     if (!bIsAI) {
-        bFinishGame = l1.bFinishGame;
-        if (bFinishGame) this->Objaddr = 0;
+        bIsPlayerAI = l1.bIsPlayerAI;
+        // 0x4C8 is not GPPlayerState::bFinishGame (it is 1 for every remote
+        // human player in live matches); only drop real bot PlayerStates.
+        if (bIsPlayerAI) this->Objaddr = 0;
         TeamId = l1.TeamId;
         camp = l1.camp;
         if (开关.大战场) {
@@ -938,9 +940,9 @@ void Character::UpdateBatch(std::vector<Character>& list)
         uintptr_t GPAttributeSetHealth, EquipedArmorInfoArray, PlayerNamePtr;
         int cotne;
         int EquipedArmorInfoArrayCount;
-        bool bFinishGame;
+        bool bIsPlayerAI;
         DWORD32 TeamId, camp;
-        int HeroID;
+        uint64_t HeroID;
         uint8_t AITags;
     };
     std::vector<L1Fields> l1(n);
@@ -953,10 +955,10 @@ void Character::UpdateBatch(std::vector<Character>& list)
         specs.push_back({ c.CharacterEquip + Off.EquipedArmorInfoArray + 0x8, &l1[i].EquipedArmorInfoArrayCount, sizeof(int) });
         specs.push_back({ c.USkeletalMeshComponent + Off.BoneArray + 0x8, &l1[i].cotne, sizeof(int) });
         if (!c.bIsAI) {
-            specs.push_back({ c.APlayerState + Off.bFinishGame, &l1[i].bFinishGame, sizeof(bool) });
+            if (Off.bIsPlayerAI) specs.push_back({ c.APlayerState + Off.bIsPlayerAI, &l1[i].bIsPlayerAI, sizeof(bool) });
             specs.push_back({ c.APlayerState + Off.TeamId, &l1[i].TeamId, sizeof(DWORD32) });
             specs.push_back({ c.APlayerState + Off.camp, &l1[i].camp, sizeof(DWORD32) });
-            specs.push_back({ c.APlayerState + Off.HeroID, &l1[i].HeroID, sizeof(int) });
+            specs.push_back({ c.APlayerState + Off.HeroID, &l1[i].HeroID, sizeof(uint64_t) });
             specs.push_back({ c.APlayerState + Off.PlayerNamePrivate, &l1[i].PlayerNamePtr, sizeof(uintptr_t) });
         } else {
             specs.push_back({ c.AICharacterTags, &l1[i].AITags, sizeof(uint8_t) });
@@ -971,8 +973,9 @@ void Character::UpdateBatch(std::vector<Character>& list)
         c.EquipedArmorInfoArray_Count = l1[i].EquipedArmorInfoArrayCount;
         c.cotne = l1[i].cotne;
         if (!c.bIsAI) {
-            c.bFinishGame = l1[i].bFinishGame;
-            if (c.bFinishGame) c.Objaddr = 0;
+            c.bIsPlayerAI = l1[i].bIsPlayerAI;
+            // 0x4C8 is not bFinishGame; it filters every remote human player.
+            if (c.bIsPlayerAI) c.Objaddr = 0;
             c.TeamId = l1[i].TeamId;
             c.camp = l1[i].camp;
             if (开关.大战场) {
@@ -1263,24 +1266,34 @@ void Character::Scatter_Read(VMMDLL_SCATTER_HANDLE Handle, bool haveCachedSpatia
         std::fabs(FActor.Translation.X) < 1.0e6f && std::fabs(FActor.Translation.Y) < 1.0e6f &&
         std::fabs(FActor.Translation.Z) < 5.0e5f;
 
+    // CachedWorldSpaceBounds is only a last-resort live source: off-screen /
+    // occluded characters stop rendering and the bounds freeze at the last
+    // rendered position, while RootComponent and replicated movement keep
+    // updating. Keep it after those two and before the cached snapshot.
+    auto fetchBoundsPos = [&](FVector& out) -> bool {
+        if (!Objaddr || !USkeletalMeshComponent) return false;
+        const float bx = mem::ReadEx<float>(USkeletalMeshComponent + 0x8F8);
+        const float by = mem::ReadEx<float>(USkeletalMeshComponent + 0x8FC);
+        const float bz = mem::ReadEx<float>(USkeletalMeshComponent + 0x900);
+        if (std::isfinite(bx) && std::isfinite(by) && std::isfinite(bz) &&
+            std::fabs(bx) < 1.0e6f && std::fabs(by) < 1.0e6f && std::fabs(bz) < 5.0e5f &&
+            (std::fabs(bx) >= 1.f || std::fabs(by) >= 1.f)) {
+            float ox = 0.f, oy = 0.f;
+            GameCoordinates::WorldOrigin(ox, oy);
+            out = FVector(bx - ox, by - oy, bz);
+            return true;
+        }
+        return false;
+    };
+    // Live fallback used by the SkipDecode path (a skipped character has no
+    // fresh snapshot): replicated movement first, stale bounds last.
     auto fetchFallbackPos = [&](FVector& out) -> bool {
         if (!Objaddr) return false;
-        // CachedWorldSpaceBounds origin (only used on first sight, no cache yet).
-        if (USkeletalMeshComponent) {
-            const float bx = mem::ReadEx<float>(USkeletalMeshComponent + 0x8F8);
-            const float by = mem::ReadEx<float>(USkeletalMeshComponent + 0x8FC);
-            const float bz = mem::ReadEx<float>(USkeletalMeshComponent + 0x900);
-            if (std::isfinite(bx) && std::isfinite(by) && std::isfinite(bz) &&
-                std::fabs(bx) < 1.0e6f && std::fabs(by) < 1.0e6f && std::fabs(bz) < 5.0e5f &&
-                (std::fabs(bx) >= 1.f || std::fabs(by) >= 1.f)) {
-                float ox = 0.f, oy = 0.f;
-                GameCoordinates::WorldOrigin(ox, oy);
-                out = FVector(bx - ox, by - oy, bz);
-                return true;
-            }
+        if (!bIsAI) {
+            FVector repl;
+            if (ReadReplicatedLocation(Objaddr, repl)) { out = repl; return true; }
         }
-        if (!bIsAI) return ReadReplicatedLocation(Objaddr, out);
-        return false;
+        return fetchBoundsPos(out);
     };
     if (SkipDecode) {
         if (bIsAI) {
@@ -1340,6 +1353,7 @@ void Character::Scatter_Read(VMMDLL_SCATTER_HANDLE Handle, bool haveCachedSpatia
             (fabsf(rawXf.Translation.X) > 1.f || fabsf(rawXf.Translation.Y) > 1.f);
         bool meshOk = false;
         bool haveMeshZ = false;
+        bool triedReplicated = false;
         float meshZ = 0.f;
         if (c2wSane) {
             FActor.Translation = rawXf.Translation;
@@ -1363,20 +1377,13 @@ void Character::Scatter_Read(VMMDLL_SCATTER_HANDLE Handle, bool haveCachedSpatia
                 }
             }
         }
-        if (!meshOk && cachedUsable) {
-            // Keep last good mesh-origin transform on a decode hiccup.
-            position = FActor.Translation;
-            if (haveMeshZ) position.Z = meshZ;
-            meshOk = true;
-        }
-        if (!meshOk) {
-            FVector fb;
-            if (fetchFallbackPos(fb)) {
-                position = fb;
-                if (haveMeshZ) position.Z = meshZ;
-                meshOk = true;
-            }
-        }
+        // Fallback priority: every live source runs before the cached
+        // snapshot. RootComponent keeps updating for off-screen/occluded
+        // actors; ReadReplicatedLocation covers remote pawns whose C2W X/Y are
+        // zeroed; CachedWorldSpaceBounds is last because it freezes whenever
+        // the mesh stops rendering; the cached snapshot is only a hold-frame
+        // fallback when all live reads fail (it must never pre-empt them, or
+        // a partially encrypted actor freezes at its first visible position).
         if (!meshOk && RootComponent) {
             FVector rp2;
             if (GameCoordinates::ReadComponent(RootComponent, rp2)) {
@@ -1385,10 +1392,33 @@ void Character::Scatter_Read(VMMDLL_SCATTER_HANDLE Handle, bool haveCachedSpatia
                 meshOk = true;
             }
         }
+        if (!meshOk && Objaddr && !bIsAI) {
+            triedReplicated = true;
+            FVector replicated;
+            if (ReadReplicatedLocation(Objaddr, replicated)) {
+                position = replicated;
+                if (haveMeshZ) position.Z = meshZ;
+                meshOk = true;
+            }
+        }
+        if (!meshOk) {
+            FVector fb;
+            if (fetchBoundsPos(fb)) {
+                position = fb;
+                if (haveMeshZ) position.Z = meshZ;
+                meshOk = true;
+            }
+        }
+        if (!meshOk && cachedUsable) {
+            // Every live source missed this frame: hold the last good snapshot.
+            position = FActor.Translation;
+            if (haveMeshZ) position.Z = meshZ;
+            meshOk = true;
+        }
         if (!meshOk) position = rawXfOk ? rawXf.Translation : FActor.Translation;
         bool posInvalid = !std::isfinite(position.X) || !std::isfinite(position.Y) || !std::isfinite(position.Z) ||
             fabsf(position.X) > 1.0e6f || fabsf(position.Y) > 1.0e6f || (fabsf(position.X) < 1.f && fabsf(position.Y) < 1.f);
-        if (posInvalid && Objaddr) {
+        if (posInvalid && Objaddr && !triedReplicated) {
             FVector replicated;
             if (ReadReplicatedLocation(Objaddr, replicated)) {
                 position = replicated;

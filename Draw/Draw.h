@@ -4,6 +4,9 @@
 extern std::unordered_map<uint64_t, float> playerConditionTimer;
 
 void Draw();
+// Clears BigMapResolvePlayerPos's last-known-position cache on world change so
+// recycled actor addresses cannot show a previous match's ghost marker.
+void BigMapResetPlayerCache();
 inline float ToRadians(float degrees) {
     return degrees * 3.1415926535f / 180.0f;
 }

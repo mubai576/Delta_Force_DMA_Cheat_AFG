@@ -4,6 +4,9 @@
 #include "../RTModel/RTModel.h"
 #include "../AimBot/AimBot.h"
 #include "../Imgui/esp_preview.h"
+#include <filesystem>
+#include <unordered_map>
+#include <mutex>
 std::unordered_map<uint64_t, float> playerConditionTimer; // 假设玩家 ID 是 int 类型
 static float 最近距离 = FLT_MAX;
 static FVector2D 最近头骨骼点;
@@ -13,6 +16,334 @@ bool CompareByPriceDesc(const Pickup& a, const Pickup& b) {
     return a.InitialGuidePrice > b.InitialGuidePrice;
 }
 
+
+
+// ===== 大地图绘制（样式参考 解密1203 网页雷达） =====
+namespace {
+ImColor BigMapTeamColor(int TeamId)
+{
+    // 1203 雷达 TEAM_COLORS 调色板，按 TeamId 循环取色。
+    static const ImColor colors[] = {
+        ImColor(0x45, 0xd6, 0xff), ImColor(0xff, 0x9f, 0x43),
+        ImColor(0xb4, 0x7c, 0xff), ImColor(0x2e, 0xe6, 0xa6),
+        ImColor(0xff, 0x6b, 0x9d), ImColor(0xff, 0xd1, 0x66),
+        ImColor(0x7f, 0x9c, 0xff), ImColor(0xff, 0x7f, 0x6b),
+        ImColor(0x8d, 0xe0, 0x6a), ImColor(0xe8, 0x79, 0xf9),
+    };
+    if (TeamId > 0) {
+        return colors[(TeamId - 1) % (sizeof(colors) / sizeof(colors[0]))];
+    }
+    return ImColor(0x8a, 0xa5, 0xb3);
+}
+
+ImColor BigMapQualityColor(int Quality)
+{
+    // 1203 雷达 qualityColors（0=未知，1~6 对应品质）。
+    static const ImColor colors[] = {
+        ImColor(0x8a, 0x9a, 0xa5), ImColor(0xd9, 0xed, 0xf8),
+        ImColor(0x66, 0xd1, 0x7a), ImColor(0x4d, 0xb7, 0xff),
+        ImColor(0xbd, 0x7d, 0xff), ImColor(0xff, 0xd1, 0x5c),
+        ImColor(0xff, 0x5d, 0x73),
+    };
+    if (Quality >= 0 && Quality <= 6) return colors[Quality];
+    return colors[0];
+}
+
+// UTF-8 取前 MaxChars 个字符（超出加省略号），对应 1203 雷达 shortName。
+std::string BigMapShortName(const std::string& Name, size_t MaxChars = 10)
+{
+    size_t count = 0;
+    for (size_t i = 0; i < Name.size(); ++i) {
+        if ((static_cast<unsigned char>(Name[i]) & 0xC0) != 0x80) {
+            if (count == MaxChars) return Name.substr(0, i) + u8"…";
+            ++count;
+        }
+    }
+    return Name;
+}
+
+std::string BigMapFirstChar(const std::string& Name)
+{
+    if (Name.empty()) return "?";
+    const unsigned char lead = static_cast<unsigned char>(Name[0]);
+    size_t len = 1;
+    if ((lead & 0xE0) == 0xC0) len = 2;
+    else if ((lead & 0xF0) == 0xE0) len = 3;
+    else if ((lead & 0xF8) == 0xF0) len = 4;
+    if (len > Name.size()) return "?";
+    return Name.substr(0, len);
+}
+
+bool BigMapOnScreen(const FVector2D& s)
+{
+    if (!std::isfinite(s.X) || !std::isfinite(s.Y)) return false;
+    const float w = GameCamera.ScreenSize.X, h = GameCamera.ScreenSize.Y;
+    return s.X >= -20.f && s.Y >= -20.f && s.X <= w + 20.f && s.Y <= h + 20.f &&
+           !(s.X == 0.f && s.Y == 0.f);
+}
+
+// 与 1203 网页雷达 coordLimit=100000 一致：坐标绝对值越界视为迷雾玩家。
+// 游戏对超出网络相关性的远端玩家会把 Root Z 写成 -200000（mesh 约 -200086）
+// 并停止更新该 Actor 的 Transform，客户端内存里不再有其实时位置。
+bool BigMapIsFog(const FVector& Pos)
+{
+    constexpr float kCoordLimit = 100000.f;
+    return !std::isfinite(Pos.X) || !std::isfinite(Pos.Y) || !std::isfinite(Pos.Z) ||
+           std::fabs(Pos.X) > kCoordLimit || std::fabs(Pos.Y) > kCoordLimit ||
+           std::fabs(Pos.Z) > kCoordLimit;
+}
+
+struct BigMapResolveEntry { FVector pos; std::chrono::steady_clock::time_point seen; };
+struct BigMapResolveState {
+    std::mutex mtx;
+    std::unordered_map<uint64_t, BigMapResolveEntry> cache;
+    std::chrono::steady_clock::time_point lastSweep = std::chrono::steady_clock::now();
+};
+BigMapResolveState& GetBigMapResolveState()
+{
+    static BigMapResolveState s;
+    return s;
+}
+
+// 与 1203 网页 rawPoints() 一致：越界(迷雾)坐标不按原始哨兵值绘制。
+// 有效坐标写入该玩家最后有效位置；越界时仅在开启迷雾开关且存在历史有效
+// 坐标时，用最后有效位置画带 ? 的标记；从未拿到有效坐标的玩家直接隐藏，
+// 避免把 Z=-200000 的冻结位置当成实时坐标显示。
+bool BigMapResolvePlayerPos(uint64_t Key, const FVector& Raw, bool ShowFog,
+                            FVector& Out, bool& Fog)
+{
+    auto& st = GetBigMapResolveState();
+    std::lock_guard<std::mutex> lk(st.mtx);
+    auto& cache = st.cache;
+    auto& lastSweep = st.lastSweep;
+    const auto now = std::chrono::steady_clock::now();
+    if (now - lastSweep >= std::chrono::seconds(5)) {
+        lastSweep = now;
+        for (auto it = cache.begin(); it != cache.end();) {
+            if (now - it->second.seen > std::chrono::seconds(60)) it = cache.erase(it);
+            else ++it;
+        }
+    }
+    if (!std::isfinite(Raw.X) || !std::isfinite(Raw.Y) || !std::isfinite(Raw.Z)) return false;
+    if (!BigMapIsFog(Raw) && !(Raw.X == 0.f && Raw.Y == 0.f)) {
+        cache[Key] = BigMapResolveEntry{Raw, now};
+        Out = Raw;
+        Fog = false;
+        return true;
+    }
+    const auto it = cache.find(Key);
+    if (it == cache.end()) return false;
+    it->second.seen = now;
+    if (!ShowFog) return false;
+    Out = it->second.pos;
+    Fog = true;
+    return true;
+}
+
+// 1203 风格干员头像：<程序目录>/avatars/<HeroID>.png，按需加载并缓存。
+struct BigMapAvatarTexture
+{
+    ID3D11ShaderResourceView* srv = nullptr;
+    int width = 0;
+    int height = 0;
+};
+
+const BigMapAvatarTexture* BigMapGetAvatar(uint64_t HeroId)
+{
+    if (HeroId == 0) return nullptr;
+    static std::unordered_map<uint64_t, BigMapAvatarTexture> cache;
+    auto it = cache.find(HeroId);
+    if (it != cache.end())
+        return it->second.srv ? &it->second : nullptr;
+
+    BigMapAvatarTexture entry;
+    std::error_code ec;
+    const auto file = std::filesystem::current_path(ec) / "avatars" /
+                      (std::to_string(HeroId) + ".png");
+    if (!ec && std::filesystem::exists(file, ec) && !ec) {
+        int w = 0, h = 0;
+        if (LoadTextureFromFile(file.string().c_str(), &entry.srv, &w, &h)) {
+            entry.width = w;
+            entry.height = h;
+        }
+    }
+    auto inserted = cache.emplace(HeroId, entry);
+    return inserted.first->second.srv ? &inserted.first->second : nullptr;
+}
+
+// 绘制 1203 风格玩家标记：干员头像/深色圆底 + 队伍色描边/朝向箭头 + 血量外环 + 名称描边。
+void DrawBigMapPlayerMarker(ImDrawList* Draw, const FVector2D& s, const FVector2D& a,
+                            const ImColor& color, bool downed, bool hasVitals,
+                            float healthFrac, bool isLocal, uint64_t heroId,
+                            const std::string& rawName, bool fog = false)
+{
+    // 原默认圆点大小=10 时半径都只有 10px，头像偏小；按 1.8 倍放大（默认 18px）。
+    const float radius = (std::max)(10.0f, (std::min)(32.0f, 开关.大地图雷达圆点大小 * 1.8f));
+    const float lw = (std::max)(2.5f, radius * 0.25f);
+    const ImVec2 center(s.X, s.Y);
+    const ImColor markerColor = fog
+        ? ImColor(color.Value.x, color.Value.y, color.Value.z, color.Value.w * 0.45f)
+        : color;
+    const ImColor ringBase = fog ? ImColor(0x8a, 0x96, 0x9e, 110)
+        : (hasVitals ? ImColor(0x8a, 0x96, 0x9e) : color);
+    const ImColor ringFill = markerColor;
+
+    if (!downed) {
+        const float dx = a.X - s.X, dy = a.Y - s.Y;
+        const float len = std::sqrt(dx * dx + dy * dy);
+        if (len > 0.001f) {
+            const float nx = dx / len, ny = dy / len;
+            const float tipDist = radius + (std::max)(6.0f, radius * 0.6f);
+            const float baseDist = radius + (std::max)(3.0f, radius * 0.25f);
+            const float half = (std::max)(3.0f, radius * 0.25f);
+            const ImVec2 tip(s.X + nx * tipDist, s.Y + ny * tipDist);
+            const ImVec2 base(s.X + nx * baseDist, s.Y + ny * baseDist);
+            const ImVec2 perp(-ny * half, nx * half);
+            Draw->AddTriangleFilled(tip, ImVec2(base.x + perp.x, base.y + perp.y),
+                                    ImVec2(base.x - perp.x, base.y - perp.y), markerColor);
+        }
+    }
+
+    Draw->AddCircleFilled(center, radius, ImColor(0x0b, 0x17, 0x20), 32);
+
+    const std::string shortName = BigMapShortName(rawName);
+    const BigMapAvatarTexture* avatar = BigMapGetAvatar(heroId);
+    if (avatar && avatar->srv && avatar->width > 0 && avatar->height > 0) {
+        // 1203 做法：取头像居中正方形并按圆形裁剪（128x169 立绘裁中间的头像区域）。
+        const float inner = (std::max)(2.0f, radius - 1.0f);
+        const float iw = static_cast<float>(avatar->width);
+        const float ih = static_cast<float>(avatar->height);
+        const float side = (std::min)(iw, ih);
+        const float sx = (iw - side) * 0.5f;
+        const float sy = (ih - side) * 0.5f;
+        const ImVec2 uv0(sx / iw, sy / ih);
+        const ImVec2 uv1((sx + side) / iw, (sy + side) / ih);
+        const ImU32 tint = fog ? IM_COL32(168, 178, 188, 150)
+            : (downed ? IM_COL32(156, 166, 174, 255) : IM_COL32(255, 255, 255, 255));
+        Draw->AddImageRounded(avatar->srv, ImVec2(s.X - inner, s.Y - inner),
+                              ImVec2(s.X + inner, s.Y + inner), uv0, uv1, tint,
+                              inner, ImDrawFlags_RoundCornersAll);
+        if (downed)
+            Draw->AddCircleFilled(center, inner, ImColor(123, 135, 144, 118), 32);
+    } else {
+        const std::string mark = BigMapFirstChar(shortName);
+        const float markSize = (std::max)(8.0f, radius * 0.9f);
+        const ImVec2 markTextSize = ImGui::CountTextSize(font::calibri_bold_hint, mark.c_str(), markSize);
+        Draw->AddCircleFilled(center, (std::max)(1.0f, radius - 1.0f),
+                              ImColor(markerColor.Value.x, markerColor.Value.y, markerColor.Value.z, 0.72f), 32);
+        Draw->AddText(font::calibri_bold_hint, markSize,
+                      ImVec2(s.X - markTextSize.x * 0.5f, s.Y - markTextSize.y * 0.5f),
+                      IM_COL32(255, 255, 255, 255), mark.c_str());
+    }
+
+    if (fog) {
+        // 1203 迷雾标记：头像上叠加半透明白色 "?"，提示该坐标为最后已知位置。
+        const char* qmark = "?";
+        const float qSize = (std::max)(10.0f, radius * 1.35f);
+        const ImVec2 qsz = ImGui::CountTextSize(font::calibri_bold_hint, qmark, qSize);
+        Draw->AddText(font::calibri_bold_hint, qSize,
+                      ImVec2(s.X - qsz.x * 0.5f + 1.5f, s.Y - qsz.y * 0.5f + 1.5f),
+                      IM_COL32(4, 14, 22, 140), qmark);
+        Draw->AddText(font::calibri_bold_hint, qSize,
+                      ImVec2(s.X - qsz.x * 0.5f, s.Y - qsz.y * 0.5f),
+                      IM_COL32(255, 255, 255, 205), qmark);
+    }
+
+    if (hasVitals) {
+        Draw->AddCircle(center, radius, ringBase, 32, lw);
+        if (healthFrac > 0.001f) {
+            const float a0 = -3.14159265f * 0.5f;
+            Draw->PathArcTo(center, radius, a0, a0 + 6.2831853f * (std::min)(1.0f, healthFrac), 32);
+            Draw->PathStroke(ringFill, 0, lw);
+        }
+    } else {
+        Draw->AddCircle(center, radius, ringBase, 32, lw);
+    }
+
+    if (isLocal) {
+        Draw->AddCircle(center, radius + lw, ImColor(255, 255, 255, 166), 32, 1.0f);
+    }
+
+    if (!downed) {
+        const float fontSize = 开关.大地图雷达字体大小;
+        if (fontSize > 0.0f) {
+            const std::string label = shortName;
+            const ImVec2 labelSize = ImGui::CountTextSize(font::calibri_bold_hint, label.c_str(), fontSize);
+            const float labelY = s.Y - radius - (std::max)(6.0f, radius * 0.6f) - labelSize.y;
+            绘制字体描边(fontSize, s.X - labelSize.x * 0.5f, labelY, ImColor(255, 255, 255, 255), label.c_str());
+        }
+    }
+}
+
+// 大地图高价值物资：1203 雷达风格菱形标记，按品质色 + 名称/价值标签。
+void DrawBigMapHighValueLoot(ImDrawList* Draw, const std::vector<Pickup>& pickups)
+{
+    if (!开关.绘制大地图雷达 || 开关.大战场 || 开关.靶场 || !Map::DrawMap) return;
+    const int limit = 开关.高价值物资表数量过滤;
+    if (limit <= 0) return;
+    const float minPrice = 开关.高价值物资表价格过滤;
+
+    struct Entry { const Pickup* item; float priceW; };
+    std::vector<Entry> entries;
+    entries.reserve(pickups.size());
+    for (const auto& item : pickups) {
+        if (item.Objaddr == 0 || item.Name.empty()) continue;
+        const FVector& pos = item.RelativeLocation;
+        if (!std::isfinite(pos.X) || !std::isfinite(pos.Y)) continue;
+        if (pos.X == 0.f && pos.Y == 0.f) continue;
+        const float priceW = std::floor((static_cast<float>(item.InitialGuidePrice) / 10000.0f) * 100.0f) / 100.0f;
+        if (priceW <= 开关.物品价格过滤 || priceW <= minPrice) continue;
+        if (item.Quality == 1 && !开关.一级物品) continue;
+        if (item.Quality == 2 && !开关.二级物品) continue;
+        if (item.Quality == 3 && !开关.三级物品) continue;
+        if (item.Quality == 4 && !开关.四级物品) continue;
+        if (item.Quality == 5 && !开关.五级物品) continue;
+        if (item.Quality == 6 && !开关.六级物品) continue;
+        entries.push_back({ &item, priceW });
+    }
+    if (entries.empty()) return;
+    std::sort(entries.begin(), entries.end(), [](const Entry& a, const Entry& b) {
+        if (a.priceW != b.priceW) return a.priceW > b.priceW;
+        return a.item->InitialGuidePrice > b.item->InitialGuidePrice;
+    });
+    if (static_cast<int>(entries.size()) > limit) entries.resize(static_cast<size_t>(limit));
+
+    const float r = (std::max)(4.0f, (std::min)(10.0f, 开关.大地图雷达圆点大小 * 0.6f));
+    const float fontSize = 开关.大地图雷达字体大小 > 0.0f ? (std::max)(9.0f, 开关.大地图雷达字体大小 - 2.0f) : 0.0f;
+    for (const auto& e : entries) {
+        FVector2D s, a;
+        Map::GetMapScreenPos(e.item->RelativeLocation, 0.0f, s, a);
+        if (!BigMapOnScreen(s)) continue;
+        const ImColor color = BigMapQualityColor(e.item->Quality);
+        const ImVec2 top(s.X, s.Y - r), right(s.X + r, s.Y), bottom(s.X, s.Y + r), left(s.X - r, s.Y);
+        Draw->AddQuadFilled(top, right, bottom, left, color);
+        const ImVec2 outline[4] = { top, right, bottom, left };
+        Draw->AddPolyline(outline, 4, IM_COL32(0x06, 0x10, 0x19, 255), ImDrawFlags_Closed, 2.0f);
+
+        if (fontSize > 0.0f) {
+            std::ostringstream oss;
+            oss << std::fixed << std::setprecision(2) << e.priceW;
+            std::string price = oss.str();
+            while (price.size() > 1 && price.back() == '0') price.pop_back();
+            if (!price.empty() && price.back() == '.') price.pop_back();
+            const std::string label = e.item->Name + " " + price + u8"万";
+            const ImVec2 labelSize = ImGui::CountTextSize(font::calibri_bold_hint, label.c_str(), fontSize);
+            const float labelY = s.Y - r - 9.0f - labelSize.y;
+            绘制字体描边(fontSize, s.X - labelSize.x * 0.5f, labelY, color, label.c_str());
+        }
+    }
+}
+} // namespace
+
+// Clears the last-known-position cache on world change so recycled actor
+// addresses cannot show a previous match's ghost marker.
+void BigMapResetPlayerCache()
+{
+    auto& st = GetBigMapResolveState();
+    std::lock_guard<std::mutex> lk(st.mtx);
+    st.cache.clear();
+    st.lastSweep = std::chrono::steady_clock::now();
+}
 
 void Draw()
 {
@@ -29,6 +360,8 @@ void Draw()
     float drawAmmoCount = 0.0f;
     bool drawZooming = false;
     uint64_t drawLastOwnerUin = 0;
+    uint32_t drawSelfTeamId = 0;
+    uint64_t drawSelfHeroId = 0;
     {
         extern std::shared_mutex PlayerLock;
         std::shared_lock<std::shared_mutex> _pl(PlayerLock);
@@ -38,6 +371,8 @@ void Draw()
         drawAmmoCount = GData::LPlayere.WeaponAmmoCount;
         drawZooming = GData::LPlayere.bIsZooming;
         drawLastOwnerUin = GData::LPlayere.LastOwnerUin;
+        drawSelfTeamId = GData::LPlayere.TeamId;
+        drawSelfHeroId = static_cast<uint64_t>(GData::LPlayere.HeroID);
     }
     std::vector<Character> ACharacter;
     std::vector<Pickup> APickup;
@@ -228,14 +563,21 @@ void Draw()
     if (std::fabs(selfMapPos.X) < 1.f && std::fabs(selfMapPos.Y) < 1.f)
         selfMapPos = DrawCam.Location;
 
+    if (开关.绘制大地图雷达 && Map::DrawMap)
+        DrawBigMapHighValueLoot(Draw, APickup);
+
     if (开关.绘制大地图雷达 && 开关.显示自己 && Map::DrawMap)
     {
         FVector2D s;
         FVector2D a;
         Map::GetMapScreenPos(selfMapPos, DrawCam.Rotation.Yaw, s, a);
-        Draw->AddLine({ s.X, s.Y }, { a.X, a.Y }, ImColor(165, 255, 0, 255), 3);
-        Draw->AddCircleFilled({ s.X,s.Y }, 10, ImColor(165, 255, 0, 255));
-        绘制字体描边(10, s.X - 10, s.Y - 5, ImColor(255, 255, 255, 255), u8"本人");
+        if (BigMapOnScreen(s))
+        {
+            const ImColor selfColor = drawSelfTeamId > 0
+                ? BigMapTeamColor(static_cast<int>(drawSelfTeamId))
+                : ImColor(0x45, 0xd6, 0xff);
+            DrawBigMapPlayerMarker(Draw, s, a, selfColor, false, false, 0.0f, true, drawSelfHeroId, u8"本人");
+        }
     }
 
     if ((!开关.靶场 && !开关.大战场) && !Map::DrawMap)
@@ -306,35 +648,31 @@ void Draw()
 
         }
 
-        if (开关.绘制大地图雷达 && Map::DrawMap) {
-
-            if (Player.BisMyTeam)
-            {
-                FVector2D s;
-                FVector2D a;
-                Map::GetMapScreenPos(Player.FActor.Translation, Player.RotationYaw, s, a);
-                Draw->AddLine({ s.X, s.Y }, { a.X, a.Y }, ImColor(165, 255, 0, 255), 3);
-                Draw->AddCircleFilled({ s.X,s.Y }, 10, ImColor(165, 255, 0, 255));
-                绘制字体描边(10, s.X - 10, s.Y - 5, ImColor(255, 255, 255, 255), u8"队友");
-            }
-            else
+        if (开关.绘制大地图雷达 && Map::DrawMap && !Player.bIsAI) {
+            // 大地图只绘制真人玩家（含队友/敌人），不绘制任何人机或 Boss。
+            FVector ppos;
+            bool fog = false;
+            if (BigMapResolvePlayerPos(static_cast<uint64_t>(Player.Objaddr),
+                                       Player.FActor.Translation,
+                                       开关.大地图显示迷雾玩家, ppos, fog))
             {
                 FVector2D s, a;
-                ImColor selectedColor = GetTeamColor(Player.TeamId); // 默认颜色
-                Map::GetMapScreenPos(Player.FActor.Translation, Player.RotationYaw, s, a);
-                // 计算文本大小
-                auto Size = ImGui::CountTextSize(font::calibri_bold_hint, std::to_string(Player.TeamId).c_str(), 开关.大地图雷达字体大小);
-                // 绘制逻辑（AI 和非 AI 共用，避免重复）
-                auto DrawPlayerOnMap = [&](bool isAI) {
-                    ImColor color = isAI ? ImColor(255, 255, 255, 255) : selectedColor; // AI 使用白色，非 AI 使用队伍颜色
-                    Draw->AddLine({ s.X, s.Y }, { a.X, a.Y }, color, 3);
-                    Draw->AddCircleFilled({ s.X, s.Y }, 开关.大地图雷达圆点大小, color);
-                    绘制字体描边(开关.大地图雷达字体大小, s.X - 开关.大地图雷达圆点大小 + Size.x / 2, s.Y - 开关.大地图雷达圆点大小, ImColor(255, 255, 255, 255), std::to_string(Player.TeamId).c_str());
-                    };
-
-                // 根据是否是 AI 调用绘制逻辑
-                if ((开关.绘制大地图人机雷达 && Player.bIsAI) || !Player.bIsAI) {
-                    DrawPlayerOnMap(Player.bIsAI);
+                Map::GetMapScreenPos(ppos, Player.RotationYaw, s, a);
+                if (BigMapOnScreen(s))
+                {
+                    const bool downed = (Player.IsAlive == 3);
+                    const bool hasVitals = std::isfinite(Player.MaxHealth) && Player.MaxHealth > 0.01f &&
+                                           std::isfinite(Player.CurHealth) && Player.CurHealth >= 0.0f;
+                    const float healthFrac = hasVitals
+                        ? (std::max)(0.0f, (std::min)(1.0f, Player.CurHealth / Player.MaxHealth))
+                        : 0.0f;
+                    const ImColor color = downed
+                        ? ImColor(0x8a, 0x96, 0x9e)
+                        : (Player.TeamId > 0 ? BigMapTeamColor(static_cast<int>(Player.TeamId))
+                                             : ImColor(0xe5, 0xed, 0xf2));
+                    std::string label = Player.PlayerNamePrivate;
+                    if (label.empty()) label = Player.BisMyTeam ? u8"队友" : u8"敌人";
+                    DrawBigMapPlayerMarker(Draw, s, a, color, downed, hasVitals, healthFrac, false, static_cast<uint64_t>(Player.HeroID), label, fog);
                 }
             }
         }

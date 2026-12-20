@@ -392,6 +392,11 @@ void SetWorldOrigin(float x, float y) {
     world_origin_y.store(y,std::memory_order_relaxed);
     world_origin_valid.store(true,std::memory_order_relaxed);
 }
+void ResetWorldOrigin() {
+    world_origin_x.store(0.f, std::memory_order_relaxed);
+    world_origin_y.store(0.f, std::memory_order_relaxed);
+    world_origin_valid.store(false, std::memory_order_relaxed);
+}
 bool WorldOrigin(float& x, float& y) {
     if (!world_origin_valid.load(std::memory_order_relaxed)) return false;
     x=world_origin_x.load(std::memory_order_relaxed);

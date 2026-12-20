@@ -8,6 +8,7 @@ void SetWorld(std::uint64_t world);
 // RepMovement.Location 是绝对世界坐标；AFG 的相机/旧字段使用
 // Mapinfo.MapX/MapY 为原点的相对坐标。读取到 Mapinfo 后写入这里。
 void SetWorldOrigin(float x, float y);
+void ResetWorldOrigin();
 bool WorldOrigin(float& x, float& y);
 std::uint64_t RootComponent(std::uint64_t actor);
 std::uint64_t ResolveRootComponent(std::uint64_t actor, std::uint64_t raw);

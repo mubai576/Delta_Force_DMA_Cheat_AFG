@@ -571,10 +571,11 @@ struct 菜单开关 {
     float 雷达顶边 = 800;
 
     bool 绘制大地图雷达 = true;
-    bool 绘制大地图人机雷达;
+    bool 绘制大地图人机雷达; // 保留配置兼容；大地图固定不绘制人机
     bool 绘制大地图老大雷达 = true;
     bool 大地图雷达屏蔽绘制 = true;
     bool 显示自己 = true;
+    bool 大地图显示迷雾玩家 = true; // 超距/无实时坐标的玩家保留最后已知位置并叠加 "?"；关闭则隐藏
     float 大地图雷达字体大小 = 16;
     float 大地图雷达圆点大小 = 10;
 
@@ -735,6 +736,7 @@ struct Offset {
     uint64_t ArmorLevel = 0;//int32_t ArmorLevel;
     uint64_t APlayerState = 0;//struct APlayerState* PlayerState;
     uint64_t bFinishGame = 0;
+    uint64_t bIsPlayerAI = 0; // GPPlayerState -> bIsPlayerAI (0x520); 0 = not available
     uint64_t camp = 0;
     uint64_t TeamId = 0;
     uint64_t PlayerNamePrivate = 0;
