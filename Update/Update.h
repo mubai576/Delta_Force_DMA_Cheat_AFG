@@ -3,6 +3,7 @@
 #include "../Imguibase/imguibase.h"
 #include "../Function/Function.h"
 #include"../struct.h"
+#include <atomic>
 #include <mutex>
 #include <unordered_set>
 #include <shared_mutex>
@@ -15,6 +16,10 @@ extern std::shared_mutex DrawA;
 extern std::shared_mutex DrawB;
 extern std::shared_mutex DrawC;
 extern std::shared_mutex CamLock;
+extern std::shared_mutex GameLock;   // protects GData::Game
+extern std::shared_mutex PlayerLock; // protects GData::LPlayere / LastWeapon* / LastBulletSpeed
+extern std::shared_mutex MapLock;    // protects Map:: map geometry (non-atomic fields)
+extern std::atomic<bool> g_exitRequested; // worker-thread shutdown signal
 
 
 bool CheckClassName(
@@ -37,7 +42,7 @@ public:
     uint64_t ULevels = 0;
     int ULevelsCount = 0;
     GameData();
-    void GameData::UpdateData(uint64_t Base);
+    void UpdateData(uint64_t Base);
 };
 
 class GActor
@@ -62,7 +67,7 @@ public:
         }
     }
 
-    bool  GActor::IsMan() {
+    bool IsMan() {
 
         if (
             ClassName == "CharacterEquip"
@@ -87,17 +92,17 @@ public:
         return false;
     }
 
-    bool GActor::IsPickup() {
+    bool IsPickup() {
         if (ClassName.find("BP_InventoryPickup_C") != ClassName.npos) return true;
         return false;
     }
 
-    bool GActor::IsPackBox() {
+    bool IsPackBox() {
         if (CheckClassName(ClassName, { 'B', '_', 'n', 'e', 'a', 't' })) return true;
         return false;
     }
 
-    bool GActor::IsCodedLock() {
+    bool IsCodedLock() {
         if (ClassName.find("BP_Interactor_CodedLock") != ClassName.npos) return true;
         if (ClassName.find("BP_Interact_PC_") != ClassName.npos) return true;
         if (ClassName.find("BP_Interact_Computer") != ClassName.npos) return true;
@@ -105,13 +110,21 @@ public:
         return false;
     }
 
-    bool GActor::IsExit() {
-        if (ClassName.find("BP_PlayerExit") != ClassName.npos) return true;
+    bool IsExit() {
+        if (ClassName.find("PlayerExit") != ClassName.npos) return true;
         if (ClassName.find("ExitTrigger") != ClassName.npos) return true;
+        if (ClassName.find("EvacArea") != ClassName.npos) return true;
         return false;
     }
 
-    bool GActor::IsAActor() {
+    bool IsDeadBox() {
+        if (ClassName.find("DeadBody") != ClassName.npos) return true;
+        if (ClassName.find("DeadBox") != ClassName.npos) return true;
+        if (ClassName.find("Corpse") != ClassName.npos) return true;
+        return false;
+    }
+
+    bool IsAActor() {
         if (Objaddr == 0)  return false;
         Type = 0;
         if (IsMan()) Type = 1;
@@ -126,6 +139,13 @@ public:
         if (开关.拉闸点显示 || 开关.撤离点显示)
         {
             if (IsExit())Type = 7;
+        }
+
+        // ?????InventoryPickup_DeadBody????????????
+        // ????????? IsPackBox ?????????? Type=4?
+        if (Type == 0 && IsDeadBox())
+        {
+            Type = 5;
         }
 
         if (Type == 0 && IsPackBox())
@@ -191,8 +211,8 @@ public:
     // 导致的整副骨骼旋转晃动=闪烁。平移(Translation)保持真实不做平滑。
     float SmoothQuat[4] = {0.f,0.f,0.f,1.f};
     bool HasSmoothQuat = false;
-    float RotationYaw;
-    bool bisMy;
+    float RotationYaw = 0.f;
+    bool bisMy = false;
     uint64_t APlayerState;
     bool bIsAI = false;
     bool bFinishGame;
@@ -256,7 +276,7 @@ public:
 
     float GetBulletSpeed();
     void Scatter_Prepare(VMMDLL_SCATTER_HANDLE Handle);
-    void Scatter_Read(VMMDLL_SCATTER_HANDLE Handle);
+    void Scatter_Read(VMMDLL_SCATTER_HANDLE Handle, bool haveCachedSpatial = false);
     bool Bone_Prepare(VMMDLL_SCATTER_HANDLE Handle);
     void Bone_Read(VMMDLL_SCATTER_HANDLE Handle);
     Character() : HeroID(0) {}
@@ -329,6 +349,7 @@ public:
         }
     }
     uint32_t PwdSum;
+    uint32_t Digits = 0;   // Interactor_CodedLock::PwdDigitsNum，用于补零显示
 
 };
 
@@ -363,10 +384,10 @@ namespace GData
     extern uint64_t LastWeaponGUID;
     extern FLOAT LastBulletSpeed;
     extern uint64_t PlayerController;
-    extern uint64_t APawn;
+    extern std::atomic<uint64_t> APawn;
     extern Character LPlayere;
-    extern uint64_t FCameraCacheEntry;
+    extern std::atomic<uint64_t> FCameraCacheEntry;
     extern FMinimalViewInfo ACamera;
-    extern uint64_t MatrixPrt;
+    extern std::atomic<uint64_t> MatrixPrt;
     extern FMatrix AMatrix;
 }

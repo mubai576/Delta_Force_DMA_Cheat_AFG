@@ -22,6 +22,23 @@ void Draw()
     // -> 所有投影(框/骨/血)逐帧抖动=闪。持 shared 锁拷快照后本帧一致, 消除撕裂。
     FMinimalViewInfo DrawCam; FMatrix DrawMat;
     { extern std::shared_mutex CamLock; std::shared_lock<std::shared_mutex> _cl(CamLock); DrawCam = GData::ACamera; DrawMat = GData::AMatrix; }
+    // [玩家快照] ScatterBoxData 写 LPlayere 时持 PlayerLock 独占锁；绘制线程一次拷贝所需字段。
+    int drawWeaponType = 0;
+    FRotator drawRecoil{};
+    FVector drawSelfPos{};
+    float drawAmmoCount = 0.0f;
+    bool drawZooming = false;
+    uint64_t drawLastOwnerUin = 0;
+    {
+        extern std::shared_mutex PlayerLock;
+        std::shared_lock<std::shared_mutex> _pl(PlayerLock);
+        drawWeaponType = GData::LPlayere.WeaponType;
+        drawRecoil = GData::LPlayere.Recoil;
+        drawSelfPos = GData::LPlayere.RelativeLocation;
+        drawAmmoCount = GData::LPlayere.WeaponAmmoCount;
+        drawZooming = GData::LPlayere.bIsZooming;
+        drawLastOwnerUin = GData::LPlayere.LastOwnerUin;
+    }
     std::vector<Character> ACharacter;
     std::vector<Pickup> APickup;
     std::vector<Pickup> ADbug;
@@ -72,7 +89,7 @@ void Draw()
         扳机范围 = (开关.武器.扳机范围 * 10) * (FOVRatio * 0.01);
     }
 
-    if (GData::LPlayere.WeaponType == 8)
+    if (drawWeaponType == 8)
     {
         自瞄范围 = 0;
         扳机范围 = 0;
@@ -95,7 +112,7 @@ void Draw()
     {
         // 假设你有以下变量的定义
         FVector 摄像机位置 = DrawCam.Location;       // 自行填充摄像机坐标
-        FRotator 摄像机旋转 = DrawCam.Rotation + GData::LPlayere.Recoil;      // 自行获取旋转角度（度数）
+        FRotator 摄像机旋转 = DrawCam.Rotation + drawRecoil;      // 自行获取旋转角度（度数）
         摄像机旋转.Clamp();
 
         // ======================== 以下是关键修正 ========================
@@ -207,21 +224,25 @@ void Draw()
     }
 
 
+    FVector selfMapPos = drawSelfPos;
+    if (std::fabs(selfMapPos.X) < 1.f && std::fabs(selfMapPos.Y) < 1.f)
+        selfMapPos = DrawCam.Location;
+
     if (开关.绘制大地图雷达 && 开关.显示自己 && Map::DrawMap)
     {
         FVector2D s;
         FVector2D a;
-        Map::GetMapScreenPos(DrawCam.Location, DrawCam.Rotation.Yaw, s, a);
+        Map::GetMapScreenPos(selfMapPos, DrawCam.Rotation.Yaw, s, a);
         Draw->AddLine({ s.X, s.Y }, { a.X, a.Y }, ImColor(165, 255, 0, 255), 3);
         Draw->AddCircleFilled({ s.X,s.Y }, 10, ImColor(165, 255, 0, 255));
         绘制字体描边(10, s.X - 10, s.Y - 5, ImColor(255, 255, 255, 255), u8"本人");
     }
 
-    if ((!开关.靶场 || !开关.大战场) && !Map::DrawMap)
+    if ((!开关.靶场 && !开关.大战场) && !Map::DrawMap)
     {
         FVector2D s;
         FVector2D a;
-        Map::GetMiniMapScreenPos(DrawCam.Location, DrawCam.Rotation.Yaw, s, a);
+        Map::GetMiniMapScreenPos(selfMapPos, DrawCam.Rotation.Yaw, s, a);
         if (s.X != 0 && s.Y != 0)
         {
             Draw->AddLine({ s.X, s.Y }, { a.X, a.Y }, ImColor(255, 0, 0, 255), 3);
@@ -245,7 +266,7 @@ void Draw()
         if (开关.绘制雷达 && (开关.场景 == 3 || 开关.当前地图 != u8"大厅") && !Player.BisMyTeam)
         {
 
-            FVector2D  Radar = DrawRadar({ DrawCam.Location.X ,DrawCam.Location.Y }, { Player.FActor.Translation.X ,Player.FActor.Translation.Y }, DrawCam.Rotation.Yaw, 开关.雷达左边, 开关.雷达顶边);
+            FVector2D  Radar = DrawRadar({ selfMapPos.X ,selfMapPos.Y }, { Player.FActor.Translation.X ,Player.FActor.Translation.Y }, DrawCam.Rotation.Yaw, 开关.雷达左边, 开关.雷达顶边);
 
             // 雷达中心点位置
             float centerX = 开关.雷达左边;
@@ -1320,7 +1341,7 @@ void Draw()
                 if (开关.武器.忽略障碍)
                     Player.bIsVisual = true;//强行定义可视，
 
-                if (Player.bIsVisual && GData::LPlayere.WeaponType != 7)
+                if (Player.bIsVisual && drawWeaponType != 7)
                 {
                     bool shouldSkip = false;
                     // 自瞄过滤条件
@@ -1338,7 +1359,7 @@ void Draw()
 
                     if (开关.武器.判断子弹)
                     {
-                        if (GData::LPlayere.WeaponAmmoCount <= 0)
+                        if (drawAmmoCount <= 0)
                         {
                             shouldSkip = true;
                         }
@@ -1346,7 +1367,7 @@ void Draw()
 
                     if (开关.武器.判断开镜)
                     {
-                        if (!GData::LPlayere.bIsZooming)
+                        if (!drawZooming)
                         {
                             shouldSkip = true;
                         }
@@ -1380,7 +1401,7 @@ void Draw()
 
             if (开关.武器.启用扳机)
             {
-                if (Player.bIsVisual && GData::LPlayere.WeaponType != 7)
+                if (Player.bIsVisual && drawWeaponType != 7)
                 {
                     bool shouldSkip = false;
                     // 扳机过滤条件
@@ -1398,7 +1419,7 @@ void Draw()
 
                     if (开关.武器.扳机判断子弹)
                     {
-                        if (GData::LPlayere.WeaponAmmoCount <= 0)
+                        if (drawAmmoCount <= 0)
                         {
                             shouldSkip = true;
                         }
@@ -1406,7 +1427,7 @@ void Draw()
 
                     if (开关.武器.扳机判断开镜)
                     {
-                        if (!GData::LPlayere.bIsZooming)
+                        if (!drawZooming)
                         {
                             shouldSkip = true;
                         }
@@ -1640,7 +1661,7 @@ void Draw()
 
             if (开关.盒内物品 && 开关.盒内列表式呈现)
             {
-                if (Item.CurrentLootingPlayers == GData::LPlayere.LastOwnerUin) {
+                if (Item.CurrentLootingPlayers == drawLastOwnerUin) {
                     for (int c = 0; c < Item.Items.size(); c++)
                     {
                         std::string a = "";
@@ -1750,7 +1771,7 @@ void Draw()
 
             if (开关.容器内物品 && 开关.容器内列表式呈现)
             {
-                if (Item.CurrentLootingPlayers == GData::LPlayere.LastOwnerUin) {
+                if (Item.CurrentLootingPlayers == drawLastOwnerUin) {
                     for (int c = 0; c < Item.Items.size(); c++)
                     {
                         std::string a = "";
@@ -1813,7 +1834,10 @@ void Draw()
                 {
                     std::string a = "";
                     a += u8"密码: ";
-                    a += std::to_string(Item.PwdSum);
+                    std::string _pwd = std::to_string(Item.PwdSum);
+                    if (Item.Digits >= 1 && Item.Digits <= 12)
+                        while ((int)_pwd.size() < (int)Item.Digits) _pwd = "0" + _pwd;
+                    a += _pwd;
                     auto Size = ImGui::CountTextSize(font::calibri_bold_hint, a.c_str(), 12);
                     绘制字体描边(12, Dr.X - (Size.x / 2), Dr.Y, To_ImColor(开关.密码锁颜色), a.c_str());
                 }
@@ -1897,3 +1921,5 @@ void Draw()
     }
 
 }
+
+

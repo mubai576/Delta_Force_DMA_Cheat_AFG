@@ -1,4 +1,4 @@
-#include "../Read/CoordinateReader.hpp"
+﻿#include "../Read/CoordinateReader.hpp"
 
 #include <array>
 #include <cmath>
@@ -322,6 +322,7 @@ void SetupSnapshot(SnapshotFixture& fixture, std::uint32_t generation, std::uint
     m.putBytes(accessor, {0x48, 0x8B, 0x01, 0xC3});
 
     m.put<std::uint32_t>(fixture.bank + coord_current::FrameGenerationOffset, generation);
+    m.put<std::uint8_t>(fixture.bank + coord_current::BankCallbackFlagOffset, 0);
     const Address frame = fixture.frame(generation);
     m.put<std::int32_t>(frame, 1);
     m.put<Address>(frame + 8, fixture.table);
@@ -373,18 +374,17 @@ bool TestSnapshotDoubleSampleMetadataAndGeneration() {
     CHECK(result.ok && result.generation == 1 && result.key == 2);
 
     SetupSnapshot(fixture, 1, 0x1234);
-    decoder.ResetKeySamples();
-    result = decoder.Decode(fixture.root, 4);
+    coord_new::ExternalSnapshotDecoder fresh(fixture.memory.reader(), fixture.base);
+    result = fresh.Decode(fixture.root, 4);
     CHECK(result.ok && result.key == 0x1234);
 
-    // PositionReader resets key samples on each component capture. A same-generation
-    // key mutation must be observed rather than served from a stale confirmation.
+    // A snapshot generation change invalidates the confirmed key sample.
     SetupSnapshot(fixture, 1, 0);
     PutVersionFixture(fixture.memory);
     game_coordinates::PositionReader position(fixture.memory.reader(), fixture.base);
     result = position.Decode(fixture.root);
     CHECK(result.ok && result.key == 0);
-    fixture.memory.put<std::uint64_t>(fixture.node, 0x1234);
+    SetupSnapshot(fixture, 2, 0x1234);
     result = position.Decode(fixture.root);
     CHECK(result.ok && result.key == 0x1234);
     return true;

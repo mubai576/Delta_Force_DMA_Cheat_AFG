@@ -1,4 +1,4 @@
-# SJZSDK1206 偏移更新记录
+﻿# SJZSDK1206 偏移更新记录
 
 更新日期：2026-12-06
 数据来源：`SJZ_SDK_DLL\SJZSDK\{Class,Struct,Enum,Function,Object}.cpp`（2026-12-06 02:05 dump）
@@ -84,7 +84,7 @@ WeaponBase.ModularReplicateInfo.WeaponPartNodes   // Struct.cpp: ReplicateModula
 | `FFDFMCommonItemRow` | `0x538` | 新版 `InventoryItemInfo` 无 `ItemRow` 字段 |
 | `FiringMode` / `WeaponAmmoCount` | `0x120+0xC` / `0x50` | `GPWeaponAttributeSetFireMode` / `GPWeaponAttributeSetWeaponAmmo` 在 1206 SDK 中为空类体，属性未导出 |
 | `MapConfig` | `0x660` | `GPGameState` / `DFMGameState` 未导出 MapConfig 字段 |
-| `bHasOpened` / `boxId` / `PwdSum` / `Password` | `0x1C54` / `0x1C48` / `0xDA0` / `0xD44` | BP 类字段，C++ SDK 不含 |
+| `bHasOpened` / `boxId` | `0x1C54` / `0x1C48` | BP 类字段，C++ SDK 不含；`PwdSum`/`Password` 已改用 SDK1206 原生字段（0x1200 / 0x12EC），详见 `OFFSET_UPDATE_SJZSDK1206_FEATURES.md` |
 | `FActor` / `LastRenderTimeOnScreen` / `LastSubmitTime` | `0x210` / `0x2E8` / `0x2EC` | 原生字段，SDK 未导出 |
 
 ## 四、编译验证

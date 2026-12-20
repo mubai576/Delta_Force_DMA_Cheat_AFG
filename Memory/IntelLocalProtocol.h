@@ -25,6 +25,7 @@
 #define VT_HOOK_NT_DEVICE_NAME       L"\\Device\\KtCtlBroker"
 #define VT_HOOK_DOS_DEVICE_NAME      L"\\DosDevices\\KtCtlBroker"
 
+#define VT_HOOK_DEVICE_TYPE          0x22Eu
 #define VT_HOOK_IOCTL_REQUEST        0x22E000u
 
 #define VT_HOOK_OP_READ              0xDDE6CA85u

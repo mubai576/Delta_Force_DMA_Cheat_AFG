@@ -13,7 +13,7 @@
 #include "../Radar/Radar.h"
 #include "../Read/Coordinates.h"
 
-const char* top_tabs_char[] = { u8"透视視覺", u8"自動瞄准",u8"辅助配置" };
+const char* top_tabs_char[] = { u8"透视视觉", u8"自动瞄准",u8"辅助配置" };
 const char* top_tabs_icon_char[] = { "c", "o", "f" };
 
 const char* top_label = top_tabs_char[0];
@@ -281,8 +281,11 @@ Radar::QRCodeImage 雷达二维码;
 //菜单绘制
 void Menu() {
 
-    GData::LPlayere.WeaponType = getWeaponType(GData::LPlayere.WeaponID);
-    开关.武器 = 武器[GData::LPlayere.WeaponType];
+    uint64_t menuWeaponId = 0;
+    { std::shared_lock<std::shared_mutex> _pl(PlayerLock); menuWeaponId = GData::LPlayere.WeaponID; }
+    const int menuWeaponType = getWeaponType(menuWeaponId);
+    { std::unique_lock<std::shared_mutex> _pl(PlayerLock); GData::LPlayere.WeaponType = menuWeaponType; }
+    开关.武器 = 武器[menuWeaponType];
 
     监控热键(开关);
 
@@ -331,11 +334,11 @@ void Menu() {
             if (ping(开关.IP)) {
                 int result = kmNet_init(开关.IP, 开关.Port, 开关.UUID);
                 if (result != 0) {
-                    ImGui::InsertNotification({ ImGuiToastType_Error, 5500, u8"KmBox-NET連接失敗!" });
+                    ImGui::InsertNotification({ ImGuiToastType_Error, 5500, u8"KmBox-NET连接失败!" });
                     KmBoxNet状态 = false;
                 }
                 else {
-                    ImGui::InsertNotification({ ImGuiToastType_Error, 5500, u8"KmBox-NET連接成功!" });
+                    ImGui::InsertNotification({ ImGuiToastType_Error, 5500, u8"KmBox-NET连接成功!" });
                     KmBoxNet状态 = true;
                 }
             }
@@ -358,11 +361,11 @@ void Menu() {
                 int deviceNumber = std::stoi(numberPart);
 
                 if (!KmBox::Init(deviceNumber, atoi(开关.波特率))) {
-                    ImGui::InsertNotification({ ImGuiToastType_Error, 5500, u8"KmBox-Bpro連接失敗!" });
+                    ImGui::InsertNotification({ ImGuiToastType_Error, 5500, u8"KmBox-Bpro连接失败!" });
                     KmBoxBPro状态 = false;
                 }
                 else {
-                    ImGui::InsertNotification({ ImGuiToastType_Error, 5500, u8"KmBox-Bpro連接成功!" });
+                    ImGui::InsertNotification({ ImGuiToastType_Error, 5500, u8"KmBox-Bpro连接成功!" });
                     KmBoxBPro状态 = true;
                 }
             }
@@ -543,11 +546,11 @@ void Menu() {
                                 ImGui::CustomBeginChild(u8"显示", ImVec2(305, 0));
                                 {
                                     ImGui::Pickerbox(u8"显示方框", &开关.玩家方框, 开关.玩家方框颜色, picker_flags);
-                                    ImGui::Pickerbox(u8"显示射線", &开关.玩家射线, 开关.玩家射线颜色, picker_flags);
+                                    ImGui::Pickerbox(u8"显示射线", &开关.玩家射线, 开关.玩家射线颜色, picker_flags);
                                     ImGui::Pickerbox(u8"显示骨骼", &开关.玩家骨骼, 开关.玩家骨骼颜色, picker_flags);
-                                    ImGui::Pickerbox(u8"显示頭部", &开关.玩家头部, 开关.玩家头部颜色, picker_flags);
-                                    ImGui::Pickerbox(u8"显示視線", &开关.玩家视线, 开关.玩家骨骼颜色, picker_flags);
-                                    ImGui::Pickerbox(u8"显示距離", &开关.玩家距离, 开关.玩家距离颜色, picker_flags);
+                                    ImGui::Pickerbox(u8"显示头部", &开关.玩家头部, 开关.玩家头部颜色, picker_flags);
+                                    ImGui::Pickerbox(u8"显示视线", &开关.玩家视线, 开关.玩家骨骼颜色, picker_flags);
+                                    ImGui::Pickerbox(u8"显示距离", &开关.玩家距离, 开关.玩家距离颜色, picker_flags);
                                     ImGui::Pickerbox(u8"显示名稱", &开关.玩家名称, 开关.玩家名称颜色, picker_flags);
                                     ImGui::Pickerbox(u8"显示團隊", &开关.玩家团队, 开关.玩家名称颜色, picker_flags);
                                     ImGui::Pickerbox(u8"显示英雄", &开关.玩家英雄, 开关.玩家名称颜色, picker_flags);
@@ -578,7 +581,7 @@ void Menu() {
                             {
                                 ImGui::CustomBeginChild(u8"细节", ImVec2(305, 0));
                                 {
-                                    ImGui::SliderFloat(u8"透视距離", &开关.玩家显示距离, 0, 1000, "%.0f");
+                                    ImGui::SliderFloat(u8"透视距离", &开关.玩家显示距离, 0, 1000, "%.0f");
                                     ImGui::SliderFloat(u8"文本大小", &开关.玩家文本大小, 0, 20, "%.0f");
 
                                     ImGui::SliderFloat(u8"方框粗細", &开关.玩家方框粗细, 0, 10, "%.1f");
@@ -586,14 +589,14 @@ void Menu() {
                                 }
                                 ImGui::CustomEndChild();
 
-                                ImGui::CustomBeginChild(u8"調整", ImVec2(305, 0));
+                                ImGui::CustomBeginChild(u8"调整", ImVec2(305, 0));
                                 {
 
-                                    if (ImGui::ColorEdit4(u8"可視颜色", (float*)开关.玩家可视颜色, ImGuiColorEditFlags_NoSidePreview | ImGuiColorEditFlags_AlphaBar | ImGuiColorEditFlags_NoInputs | ImGuiColorEditFlags_AlphaPreview));
+                                    if (ImGui::ColorEdit4(u8"可视颜色", (float*)开关.玩家可视颜色, ImGuiColorEditFlags_NoSidePreview | ImGuiColorEditFlags_AlphaBar | ImGuiColorEditFlags_NoInputs | ImGuiColorEditFlags_AlphaPreview));
                                     const char* boxtype[] = { u8"常規",u8"四角" };
-                                    ImGui::Combo(u8"方框類型", &开关.玩家方框类型, boxtype, IM_ARRAYSIZE(boxtype));
+                                    ImGui::Combo(u8"方框类型", &开关.玩家方框类型, boxtype, IM_ARRAYSIZE(boxtype));
                                     const char* bartype[] = { u8"漸變填充",u8"全色填充" };
-                                    ImGui::Combo(u8"健康類型", &开关.玩家健康类型, bartype, IM_ARRAYSIZE(bartype));
+                                    ImGui::Combo(u8"健康类型", &开关.玩家健康类型, bartype, IM_ARRAYSIZE(bartype));
 
                                 }
                                 ImGui::CustomEndChild();
@@ -859,10 +862,10 @@ void Menu() {
                                 ImGui::CustomBeginChild(u8"显示", ImVec2(305, 0));
                                 {
                                     ImGui::Pickerbox(u8"显示方框", &开关.老大方框, 开关.老大方框颜色, picker_flags);
-                                    ImGui::Pickerbox(u8"显示射線", &开关.老大射线, 开关.老大射线颜色, picker_flags);
+                                    ImGui::Pickerbox(u8"显示射线", &开关.老大射线, 开关.老大射线颜色, picker_flags);
                                     ImGui::Pickerbox(u8"显示骨骼", &开关.老大骨骼, 开关.老大骨骼颜色, picker_flags);
-                                    ImGui::Pickerbox(u8"显示頭部", &开关.老大头部, 开关.老大头部颜色, picker_flags);
-                                    ImGui::Pickerbox(u8"显示距離", &开关.老大距离, 开关.老大距离颜色, picker_flags);
+                                    ImGui::Pickerbox(u8"显示头部", &开关.老大头部, 开关.老大头部颜色, picker_flags);
+                                    ImGui::Pickerbox(u8"显示距离", &开关.老大距离, 开关.老大距离颜色, picker_flags);
                                     ImGui::Pickerbox(u8"显示名稱", &开关.老大名称, 开关.老大名称颜色, picker_flags);
                                     ImGui::Pickerbox(u8"显示健康", &开关.老大健康, 开关.老大健康颜色, picker_flags);
                                     ImGui::Pickerbox(u8"显示头甲", &开关.老大头甲, 开关.老大名称颜色, picker_flags);
@@ -875,9 +878,9 @@ void Menu() {
 
                             ImGui::BeginGroup();
                             {
-                                ImGui::CustomBeginChild(u8"數值", ImVec2(305, 0));
+                                ImGui::CustomBeginChild(u8"数值", ImVec2(305, 0));
                                 {
-                                    ImGui::SliderFloat(u8"透视距離", &开关.老大显示距离, 0, 800, "%.0f");
+                                    ImGui::SliderFloat(u8"透视距离", &开关.老大显示距离, 0, 800, "%.0f");
                                     ImGui::SliderFloat(u8"文本大小", &开关.老大文本大小, 0, 20, "%.0f");
                                 }
                                 ImGui::CustomEndChild();
@@ -891,10 +894,10 @@ void Menu() {
                                 ImGui::CustomBeginChild(u8"显示", ImVec2(305, 0));
                                 {
                                     ImGui::Pickerbox(u8"显示方框", &开关.人机方框, 开关.人机方框颜色, picker_flags);
-                                    ImGui::Pickerbox(u8"显示射線", &开关.人机射线, 开关.人机射线颜色, picker_flags);
+                                    ImGui::Pickerbox(u8"显示射线", &开关.人机射线, 开关.人机射线颜色, picker_flags);
                                     ImGui::Pickerbox(u8"显示骨骼", &开关.人机骨骼, 开关.人机骨骼颜色, picker_flags);
-                                    ImGui::Pickerbox(u8"显示頭部", &开关.人机头部, 开关.人机头部颜色, picker_flags);
-                                    ImGui::Pickerbox(u8"显示距離", &开关.人机距离, 开关.人机距离颜色, picker_flags);
+                                    ImGui::Pickerbox(u8"显示头部", &开关.人机头部, 开关.人机头部颜色, picker_flags);
+                                    ImGui::Pickerbox(u8"显示距离", &开关.人机距离, 开关.人机距离颜色, picker_flags);
                                     ImGui::Pickerbox(u8"显示名稱", &开关.人机名称, 开关.人机名称颜色, picker_flags);
                                     ImGui::Pickerbox(u8"显示健康", &开关.人机健康, 开关.人机健康颜色, picker_flags);
                                     ImGui::Pickerbox(u8"显示头甲", &开关.人机头甲, 开关.人机名称颜色, picker_flags);
@@ -907,9 +910,9 @@ void Menu() {
 
                             ImGui::BeginGroup();
                             {
-                                ImGui::CustomBeginChild(u8"數值", ImVec2(305, 0));
+                                ImGui::CustomBeginChild(u8"数值", ImVec2(305, 0));
                                 {
-                                    ImGui::SliderFloat(u8"透视距離", &开关.人机显示距离, 0, 800, "%.0f");
+                                    ImGui::SliderFloat(u8"透视距离", &开关.人机显示距离, 0, 800, "%.0f");
                                     ImGui::SliderFloat(u8"文本大小", &开关.人机文本大小, 0, 20, "%.0f");
                                     ImGui::Checkbox(u8"智能过滤", &开关.人机智能过滤);
                                     悬浮提示(u8"该选项为人机智能过滤,不会显示能与你发生交互的人机");
@@ -942,7 +945,7 @@ void Menu() {
                                     {
                                         ImGui::Checkbox(u8"物品名稱", &开关.物品名称);
                                         ImGui::Checkbox(u8"物品图片", &开关.物品图片);
-                                        ImGui::Checkbox(u8"物品距離", &开关.物品距离);
+                                        ImGui::Checkbox(u8"物品距离", &开关.物品距离);
                                         ImGui::Checkbox(u8"物品价值", &开关.物品价值);
                                         ImGui::Pickerbox(u8"一级物品", &开关.一级物品, 开关.一级物品颜色, picker_flags);
                                         ImGui::Pickerbox(u8"二级物品", &开关.二级物品, 开关.二级物品颜色, picker_flags);
@@ -952,7 +955,7 @@ void Menu() {
                                         ImGui::Pickerbox(u8"六级物品", &开关.六级物品, 开关.六级物品颜色, picker_flags);
 
                                         ImGui::SliderFloat(u8"价格过滤(单位:w)", &开关.物品价格过滤, 0, 50, "%.0f");
-                                        ImGui::SliderFloat(u8"透视距離", &开关.物品显示距离, 0, 300, "%.0f");
+                                        ImGui::SliderFloat(u8"透视距离", &开关.物品显示距离, 0, 300, "%.0f");
                                         ImGui::SliderFloat(u8"文本大小", &开关.物品文本大小, 0, 20, "%.0f");
                                         ImGui::SliderFloat(u8"图片大小", &开关.图片大小比例, 0, 10, "%.3f");
 
@@ -993,9 +996,9 @@ void Menu() {
                                         ImGui::Pickerbox(u8"BOSS尸体", &开关.老大尸体, 开关.老大尸体颜色, picker_flags);
 
                                         ImGui::Checkbox(u8"尸体名称", &开关.尸体名称);
-                                        ImGui::Checkbox(u8"尸体距離", &开关.尸体距离);
+                                        ImGui::Checkbox(u8"尸体距离", &开关.尸体距离);
 
-                                        ImGui::SliderFloat(u8"透视距離", &开关.尸体显示距离, 0, 300, "%.0f");
+                                        ImGui::SliderFloat(u8"透视距离", &开关.尸体显示距离, 0, 300, "%.0f");
                                         ImGui::SliderFloat(u8"文本大小", &开关.尸体文本大小, 0, 20, "%.0f");
                                     }
                                     ImGui::CustomEndChild();
@@ -1131,10 +1134,10 @@ void Menu() {
                                     {
                                         ImGui::Checkbox(u8"容器图片", &开关.容器图片);
                                         ImGui::Checkbox(u8"容器名稱", &开关.容器名称);
-                                        ImGui::Checkbox(u8"容器距離", &开关.容器距离);
+                                        ImGui::Checkbox(u8"容器距离", &开关.容器距离);
                                         ImGui::Checkbox(u8"忽略开启", &开关.容器忽略开启);
                                         if (ImGui::ColorEdit4(u8"已开容器颜色", (float*)开关.已开容器颜色, ImGuiColorEditFlags_NoSidePreview | ImGuiColorEditFlags_AlphaBar | ImGuiColorEditFlags_NoInputs | ImGuiColorEditFlags_AlphaPreview));
-                                        ImGui::SliderFloat(u8"透视距離", &开关.容器显示距离, 0, 200, "%.0f");
+                                        ImGui::SliderFloat(u8"透视距离", &开关.容器显示距离, 0, 200, "%.0f");
                                         ImGui::SliderFloat(u8"文本大小", &开关.容器文本大小, 0, 20, "%.0f");
 
                                     }
@@ -1155,7 +1158,7 @@ void Menu() {
                                         悬浮提示(u8"会以绘制形式显示在容器上");
 
                                         ImGui::SliderFloat(u8"价格过滤(单位:w)", &开关.容器内价格过滤, 0, 50, "%.0f");
-                                        ImGui::SliderFloat(u8"容器内距離", &开关.容器内显示距离, 0, 300, "%.0f");
+                                        ImGui::SliderFloat(u8"容器内距离", &开关.容器内显示距离, 0, 300, "%.0f");
 
                                         if (开关.容器内列表式呈现)
                                         {
@@ -1284,7 +1287,7 @@ void Menu() {
                                         }
                                     }
                                     else {
-                                        if (ImGui::Button_icon("d", u8"連接雷达服务器", ImVec2(ImGui::GetContentRegionMax().x - style->WindowPadding.x, 35))) {
+                                        if (ImGui::Button_icon("d", u8"连接雷达服务器", ImVec2(ImGui::GetContentRegionMax().x - style->WindowPadding.x, 35))) {
 
                                             if (Radar::Connect(开关.网页雷达IP, atoi(开关.网页雷达端口)) == 0) {
                                                 开关.网页雷达 = true;
@@ -1387,45 +1390,45 @@ void Menu() {
 
                                     if (subtab == 0)
                                     {
-                                        ImGui::InputTextEx("##IP/", u8"在此處輸入您的IP", 开关.IP, 64, ImVec2(ImGui::GetContentRegionMax().x - style->WindowPadding.x, 30), ImGuiInputTextFlags_NoLabel);
-                                        ImGui::InputTextEx("##Port/", u8"在此處輸入您的PORT", 开关.Port, 64, ImVec2(ImGui::GetContentRegionMax().x - style->WindowPadding.x, 30), ImGuiInputTextFlags_NoLabel);
-                                        ImGui::InputTextEx("##UUID/", u8"在此處輸入您的UUID", 开关.UUID, 64, ImVec2(ImGui::GetContentRegionMax().x - style->WindowPadding.x, 30), ImGuiInputTextFlags_NoLabel);
+                                        ImGui::InputTextEx("##IP/", u8"在此处输入您的IP", 开关.IP, 64, ImVec2(ImGui::GetContentRegionMax().x - style->WindowPadding.x, 30), ImGuiInputTextFlags_NoLabel);
+                                        ImGui::InputTextEx("##Port/", u8"在此处输入您的PORT", 开关.Port, 64, ImVec2(ImGui::GetContentRegionMax().x - style->WindowPadding.x, 30), ImGuiInputTextFlags_NoLabel);
+                                        ImGui::InputTextEx("##UUID/", u8"在此处输入您的UUID", 开关.UUID, 64, ImVec2(ImGui::GetContentRegionMax().x - style->WindowPadding.x, 30), ImGuiInputTextFlags_NoLabel);
                                         if (KmBoxNet状态)
                                         {
                                             ImGui::BeginDisabled();
-                                            ImGui::Button_icon("d", u8"已連接", ImVec2(ImGui::GetContentRegionMax().x - style->WindowPadding.x, 35));
+                                            ImGui::Button_icon("d", u8"已连接", ImVec2(ImGui::GetContentRegionMax().x - style->WindowPadding.x, 35));
                                             ImGui::EndDisabled();
 
-                                            if (ImGui::Button_icon("d", u8"移動測試", ImVec2(ImGui::GetContentRegionMax().x - style->WindowPadding.x, 35)))
+                                            if (ImGui::Button_icon("d", u8"移动测试", ImVec2(ImGui::GetContentRegionMax().x - style->WindowPadding.x, 35)))
                                             {
                                                 Move(100, 100);
-                                                ImGui::InsertNotification({ ImGuiToastType_Error, 3500, u8"已執行移動測試,請觀察主機鼠標是否移動" });
+                                                ImGui::InsertNotification({ ImGuiToastType_Error, 3500, u8"已执行移动测试,请观察主机鼠标是否移动" });
                                             }
 
                                             ImGui::Checkbox(u8"自动连接NET盒子", &开关.自动连接Net);
                                         }
                                         else {
 
-                                            if (ImGui::Button_icon("d", u8"連接", ImVec2(ImGui::GetContentRegionMax().x - style->WindowPadding.x, 35)))
+                                            if (ImGui::Button_icon("d", u8"连接", ImVec2(ImGui::GetContentRegionMax().x - style->WindowPadding.x, 35)))
                                             {
                                                 if (ping(开关.IP)) {
                                                     int result = kmNet_init(开关.IP, 开关.Port, 开关.UUID);
                                                     if (result != 0) {
-                                                        ImGui::InsertNotification({ ImGuiToastType_Error, 5500, u8"KmBox-NET連接失敗!" });
+                                                        ImGui::InsertNotification({ ImGuiToastType_Error, 5500, u8"KmBox-NET连接失败!" });
                                                         KmBoxNet状态 = false;
                                                     }
                                                     else {
-                                                        ImGui::InsertNotification({ ImGuiToastType_Error, 5500, u8"KmBox-NET連接成功!" });
+                                                        ImGui::InsertNotification({ ImGuiToastType_Error, 5500, u8"KmBox-NET连接成功!" });
                                                         KmBoxNet状态 = true;
                                                     }
                                                 }
                                                 else {
 
-                                                    ImGui::InsertNotification({ ImGuiToastType_Error, 5500, u8"KmBox-NET連接失敗!! 请检查副机是否能与盒子通信 或者参数是否填写正确" });
+                                                    ImGui::InsertNotification({ ImGuiToastType_Error, 5500, u8"KmBox-NET连接失败!! 请检查副机是否能与盒子通信 或者参数是否填写正确" });
                                                     KmBoxNet状态 = false;
                                                 }
                                             }
-                                            ImGui::TextColored(c::text::text, u8"測試移动/請連接之後再嘗試");
+                                            ImGui::TextColored(c::text::text, u8"测试移动/请连接之后再尝试");
                                         }
                                     }
 
@@ -1438,13 +1441,13 @@ void Menu() {
 
 
                                             ImGui::BeginDisabled();
-                                            ImGui::Button_icon("d", u8"已連接", ImVec2(ImGui::GetContentRegionMax().x - style->WindowPadding.x, 35));
+                                            ImGui::Button_icon("d", u8"已连接", ImVec2(ImGui::GetContentRegionMax().x - style->WindowPadding.x, 35));
                                             ImGui::EndDisabled();
 
-                                            if (ImGui::Button_icon("d", u8"移動測試", ImVec2(ImGui::GetContentRegionMax().x - style->WindowPadding.x, 35)))
+                                            if (ImGui::Button_icon("d", u8"移动测试", ImVec2(ImGui::GetContentRegionMax().x - style->WindowPadding.x, 35)))
                                             {
                                                 Move(100, 100);
-                                                ImGui::InsertNotification({ ImGuiToastType_Error, 3500, u8"已執行移動測試,請觀察主機鼠標是否移動" });
+                                                ImGui::InsertNotification({ ImGuiToastType_Error, 3500, u8"已执行移动测试,请观察主机鼠标是否移动" });
                                             }
 
                                             ImGui::Checkbox(u8"自动连接B+盒子", &开关.自动连接bpro);
@@ -1452,7 +1455,7 @@ void Menu() {
                                         else
                                         {
                                             ImGui::InputTextEx("##波特/", u8"在此输入波特率", 开关.波特率, 64, ImVec2(ImGui::GetContentRegionMax().x - style->WindowPadding.x, 30), ImGuiInputTextFlags_NoLabel);
-                                            if (ImGui::Button_icon("d", u8"連接", ImVec2(ImGui::GetContentRegionMax().x - style->WindowPadding.x, 35)))
+                                            if (ImGui::Button_icon("d", u8"连接", ImVec2(ImGui::GetContentRegionMax().x - style->WindowPadding.x, 35)))
                                             {
                                                 std::string deviceStr = scan_devices("-SERIAL");  // 将 const char* 转换为 std::string
                                                 if (deviceStr != "")
@@ -1461,11 +1464,11 @@ void Menu() {
                                                     int deviceNumber = std::stoi(numberPart);
 
                                                     if (!KmBox::Init(deviceNumber, atoi(开关.波特率))) {
-                                                        ImGui::InsertNotification({ ImGuiToastType_Error, 5500, u8"KmBox-Bpro連接失敗!" });
+                                                        ImGui::InsertNotification({ ImGuiToastType_Error, 5500, u8"KmBox-Bpro连接失败!" });
                                                         KmBoxBPro状态 = false;
                                                     }
                                                     else {
-                                                        ImGui::InsertNotification({ ImGuiToastType_Error, 5500, u8"KmBox-Bpro連接成功!" });
+                                                        ImGui::InsertNotification({ ImGuiToastType_Error, 5500, u8"KmBox-Bpro连接成功!" });
                                                         KmBoxBPro状态 = true;
                                                     }
                                                 }
@@ -1476,7 +1479,7 @@ void Menu() {
 
                                             }
 
-                                            ImGui::TextColored(c::text::text, u8"測試移动/請連接之後再嘗試");
+                                            ImGui::TextColored(c::text::text, u8"测试移动/请连接之后再尝试");
                                         }
 
                                         
@@ -1488,13 +1491,13 @@ void Menu() {
                                         if (KmBoxBPro状态)
                                         {
                                             ImGui::BeginDisabled();
-                                            ImGui::Button_icon("d", u8"已連接", ImVec2(ImGui::GetContentRegionMax().x - style->WindowPadding.x, 35));
+                                            ImGui::Button_icon("d", u8"已连接", ImVec2(ImGui::GetContentRegionMax().x - style->WindowPadding.x, 35));
                                             ImGui::EndDisabled();
 
-                                            if (ImGui::Button_icon("d", u8"移動測試", ImVec2(ImGui::GetContentRegionMax().x - style->WindowPadding.x, 35)))
+                                            if (ImGui::Button_icon("d", u8"移动测试", ImVec2(ImGui::GetContentRegionMax().x - style->WindowPadding.x, 35)))
                                             {
                                                 Move(100, 100);
-                                                ImGui::InsertNotification({ ImGuiToastType_Error, 3500, u8"已執行移動測試,請觀察主機鼠標是否移動" });
+                                                ImGui::InsertNotification({ ImGuiToastType_Error, 3500, u8"已执行移动测试,请观察主机鼠标是否移动" });
                                             }
 
                                             //ImGui::Checkbox(u8"自动连接B+盒子", &开关.自动连接bpro);
@@ -1519,7 +1522,7 @@ void Menu() {
                                                 }
 
                                                 std::string selectedPort = comPorts[开关.COM];
-                                                if (ImGui::Button_icon("d", u8"連接", ImVec2(ImGui::GetContentRegionMax().x - style->WindowPadding.x, 35)))
+                                                if (ImGui::Button_icon("d", u8"连接", ImVec2(ImGui::GetContentRegionMax().x - style->WindowPadding.x, 35)))
                                                 {
                                                     if (selectedPort != "")
                                                     {
@@ -1527,11 +1530,11 @@ void Menu() {
                                                         int deviceNumber = std::stoi(numberPart);
 
                                                         if (!KmBox::Init(deviceNumber, atoi(开关.波特率))) {
-                                                            ImGui::InsertNotification({ ImGuiToastType_Error, 5500, u8"KmBox-Bpro連接失敗!" });
+                                                            ImGui::InsertNotification({ ImGuiToastType_Error, 5500, u8"KmBox-Bpro连接失败!" });
                                                             KmBoxBPro状态 = false;
                                                         }
                                                         else {
-                                                            ImGui::InsertNotification({ ImGuiToastType_Error, 5500, u8"KmBox-Bpro連接成功!" });
+                                                            ImGui::InsertNotification({ ImGuiToastType_Error, 5500, u8"KmBox-Bpro连接成功!" });
                                                             KmBoxBPro状态 = true;
                                                         }
                                                     }
@@ -1542,7 +1545,7 @@ void Menu() {
 
                                                 }
 
-                                                ImGui::TextColored(c::text::text, u8"測試移动/請連接之後再嘗試");
+                                                ImGui::TextColored(c::text::text, u8"测试移动/请连接之后再尝试");
                                             }
                                         }
                                     }
@@ -1696,11 +1699,11 @@ void Menu() {
 
                             ImGui::BeginGroup();
                             {
-                                ImGui::CustomBeginChild(u8"按鍵", ImVec2(230, 0));
+                                ImGui::CustomBeginChild(u8"按键", ImVec2(230, 0));
                                 {
-                                    ImGui::Keybind(u8"自瞄按鍵1", &配置.自瞄按键1);
-                                    ImGui::Keybind(u8"自瞄按鍵2", &配置.自瞄按键2);
-                                    ImGui::Keybind(u8"切换部位按鍵", &配置.切换部位按键);
+                                    ImGui::Keybind(u8"自瞄按键1", &配置.自瞄按键1);
+                                    ImGui::Keybind(u8"自瞄按键2", &配置.自瞄按键2);
+                                    ImGui::Keybind(u8"切换部位按键", &配置.切换部位按键);
                                     悬浮提示(u8"按下后会切换当前自瞄的优先部位");
                                     ImGui::Keybind(u8"锁头按键", &配置.锁头按键);
                                     悬浮提示(u8"按下后会强制锁定头部");
@@ -1748,7 +1751,7 @@ void Menu() {
 
                             ImGui::SameLine();
                             ImGui::BeginGroup();
-                            ImGui::CustomBeginChild(u8"調整", ImVec2(225, 0));
+                            ImGui::CustomBeginChild(u8"调整", ImVec2(225, 0));
                             {
                                 ImGui::SliderFloat(u8"切换目标延迟", &配置.切换目标延迟, 0.0, 5000, "%.0f");
                                 悬浮提示(u8"目标丢失后停顿多少毫秒后再去寻找新目标");
@@ -1787,7 +1790,7 @@ void Menu() {
                                 if (配置.命中框逻辑 == 2)
                                 {
                                     配置.开启优先部位 = true;
-                                    const char* aimtype2[] = { u8"頭",u8"胸",u8"裆",u8"膝盖" };
+                                    const char* aimtype2[] = { u8"头",u8"胸",u8"裆",u8"膝盖" };
                                     ImGui::Combo(u8"自瞄优先部位", &配置.自瞄部位, aimtype2, IM_ARRAYSIZE(aimtype2));
                                     悬浮提示(u8"如果敌人露头会优先锁定头部，否则是锁定离准星最近部位");
                                 }
@@ -1934,11 +1937,11 @@ void Menu() {
 
                             ImGui::BeginGroup();
                             {
-                                ImGui::CustomBeginChild(u8"按鍵", ImVec2(230, 0));
+                                ImGui::CustomBeginChild(u8"按键", ImVec2(230, 0));
                                 {
-                                    ImGui::Keybind(u8"扳机按鍵1", &配置.扳机按键1);
-                                    ImGui::Keybind(u8"扳机按鍵2", &配置.扳机按键2);
-                                    ImGui::Keybind(u8"切换部位按鍵", &配置.扳机切换部位按键);
+                                    ImGui::Keybind(u8"扳机按键1", &配置.扳机按键1);
+                                    ImGui::Keybind(u8"扳机按键2", &配置.扳机按键2);
+                                    ImGui::Keybind(u8"切换部位按键", &配置.扳机切换部位按键);
                                     悬浮提示(u8"按下后会切换当前扳机的优先部位");
                                     ImGui::Keybind(u8"锁头按键", &配置.扳机锁头按键);
                                     悬浮提示(u8"按下后会强制锁定头部");
@@ -1985,7 +1988,7 @@ void Menu() {
 
                             ImGui::SameLine();
                             ImGui::BeginGroup();
-                            ImGui::CustomBeginChild(u8"調整", ImVec2(225, 0));
+                            ImGui::CustomBeginChild(u8"调整", ImVec2(225, 0));
                             {
                                 ImGui::SliderFloat(u8"切换目标延迟", &配置.扳机切换目标延迟, 0.0, 5000, "%.0f");
                                 悬浮提示(u8"目标丢失后停顿多少毫秒后再去寻找新目标");
@@ -2021,7 +2024,7 @@ void Menu() {
                                 if (配置.扳机命中框逻辑 == 2)
                                 {
                                     配置.扳机开启优先部位 = true;
-                                    const char* aimtype2[] = { u8"頭",u8"胸",u8"裆",u8"膝盖" };
+                                    const char* aimtype2[] = { u8"头",u8"胸",u8"裆",u8"膝盖" };
                                     ImGui::Combo(u8"扳机优先部位", &配置.扳机部位, aimtype2, IM_ARRAYSIZE(aimtype2));
                                     悬浮提示(u8"如果敌人露头会优先锁定头部，否则是锁定离准星最近部位");
                                 }
@@ -2166,12 +2169,15 @@ void Menu() {
                             ImGui::SameLine();
                             ImGui::BeginGroup();
 
-                            ImGui::CustomBeginChild(u8"調整", ImVec2(335, 0));
+                            ImGui::CustomBeginChild(u8"调整", ImVec2(335, 0));
                             {
+                                uint64_t menuWeaponID = 0; float menuFov = 0.0f;
+                                { std::shared_lock<std::shared_mutex> _pl(PlayerLock); menuWeaponID = GData::LPlayere.WeaponID; }
+                                { std::shared_lock<std::shared_mutex> _cl(CamLock); menuFov = GData::ACamera.FOV; }
                                 std::string wep = u8"当前枪械为:";
-                                wep += GetWeaponName(GData::LPlayere.WeaponID);
+                                wep += GetWeaponName(menuWeaponID);
                                 wep += u8" 倍镜的FOV为:";
-                                wep += std::to_string(int(GData::ACamera.FOV));
+                                wep += std::to_string(int(menuFov));
                                 ImGui::Text(wep.c_str());
                                 ImGui::SliderFloat(u8"压枪X軸力度", &开关.压枪X軸力度, 0.0, 100, "%.0f");
                                 ImGui::SliderFloat(u8"压枪Y軸力度", &开关.压枪Y軸力度, 0.0, 100, "%.0f");
@@ -2181,8 +2187,8 @@ void Menu() {
                                 if (ImGui::Button_icon("b", u8"保存当前武器设置", ImVec2(GetContentRegionMax().x - spacing.x, 35)))
                                 {
                                     WeaponConfig currentConfig{};
-                                    currentConfig.WeaponID = GData::LPlayere.WeaponID;
-                                    currentConfig.FOV = int(GData::ACamera.FOV);
+                                    { std::shared_lock<std::shared_mutex> _pl(PlayerLock); currentConfig.WeaponID = GData::LPlayere.WeaponID; }
+                                    { std::shared_lock<std::shared_mutex> _cl(CamLock); currentConfig.FOV = int(GData::ACamera.FOV); }
                                     currentConfig.XAxisStrength = 开关.压枪X軸力度;
                                     currentConfig.YAxisStrength = 开关.压枪Y軸力度;
                                     currentConfig.SecondStageDelay = 开关.第二阶段延迟;
@@ -2205,11 +2211,11 @@ void Menu() {
                     ImGui::SetCursorPos(ImVec2(40, 180 - (anim * 120)));
 
                     ImGui::BeginGroup();
-                    ImGui::CustomBeginChild(u8"按鍵", ImVec2(225, 0));
+                    ImGui::CustomBeginChild(u8"按键", ImVec2(225, 0));
                     {
-                        ImGui::Keybind(u8"菜單按鍵", &开关.菜单按键);
-                        ImGui::Keybind(u8"战斗按鍵", &开关.战斗按鍵);
-                        ImGui::Keybind(u8"退出按鍵", &开关.退出按键);
+                        ImGui::Keybind(u8"菜单按键", &开关.菜单按键);
+                        ImGui::Keybind(u8"战斗按键", &开关.战斗按鍵);
+                        ImGui::Keybind(u8"退出按键", &开关.退出按键);
                     }
                     ImGui::CustomEndChild();
                     ImGui::EndGroup();
@@ -2218,7 +2224,7 @@ void Menu() {
 
                     ImGui::BeginGroup();
                     {
-                        ImGui::CustomBeginChild(u8"設置", ImVec2(225, 0));
+                        ImGui::CustomBeginChild(u8"设置", ImVec2(225, 0));
                         {
                             ImGui::Checkbox(u8"国际服", &开关.国际服);
 
@@ -2228,7 +2234,7 @@ void Menu() {
                             ImGui::Checkbox(u8"融合器", &开关.融合器模式);
                             ImGui::Checkbox(u8"垂直同步", &开关.垂直同步);
 
-                            ImGui::SliderFloat(u8"信息左边", &开关.信息显示左边, 0, GameCamera.ScreenSize.X, "%.0f");
+                            ImGui::SliderFloat(u8"信息左边", &开关.信息显示左边, -1, GameCamera.ScreenSize.X, "%.0f");
                             ImGui::SliderFloat(u8"信息顶边", &开关.信息显示顶边, 0, GameCamera.ScreenSize.Y, "%.0f");
                             ImGui::SliderFloat(u8"信息字体大小", &开关.信息字体大小, 0, 100, "%.0f");
 
@@ -2274,7 +2280,7 @@ void Menu() {
                     ImGui::EndGroup();
 
                     ImGui::SetCursorPos(ImVec2(40 + 430 + 100, 500));
-                    if (ImGui::Button_icon("a", u8"存儲配置", ImVec2(120, 35)))
+                    if (ImGui::Button_icon("a", u8"存储配置", ImVec2(120, 35)))
                     {
                         开关.顶部启用合并 = esp->merge_top_enabled;
                         开关.底部启用合并 = esp->merge_bottom_enabled;
@@ -2283,7 +2289,7 @@ void Menu() {
                         esp->Sava("Draw.json");
                         SaveConfig(开关, "Config.ini");
                         SaveWeaponConfig(武器, "WeaponConfig.ini");
-                        ImGui::InsertNotification({ ImGuiToastType_Error, 5500, u8"存儲配置成功!" });
+                        ImGui::InsertNotification({ ImGuiToastType_Error, 5500, u8"存储配置成功!" });
                     }
                 }
             }
@@ -2295,24 +2301,19 @@ void Menu() {
     }
 
     std::string FPS;
-    FPS += u8"當前每秒FPS值:";
+    FPS += u8"当前每秒FPS值:";
     FPS += std::to_string(int(ImGui::GetIO().Framerate));
-
-    ImGui::GetForegroundDrawList()->AddText(font::calibri_bold_hint, 开关.信息字体大小, { 开关.信息显示左边,开关.信息显示顶边 }, ImColor{ 255,255,255 }, FPS.c_str());
 
     std::string 显示隐藏;
     显示隐藏 += keys2[开关.菜单按键];
-    显示隐藏 += u8" 显示/隱藏  ";
+    显示隐藏 += u8" 显示/隐藏  ";
 
     显示隐藏 += keys2[开关.退出按键];
     显示隐藏 += u8" 退出辅助";
 
-    ImGui::GetForegroundDrawList()->AddText(font::calibri_bold_hint, 开关.信息字体大小, { 开关.信息显示左边,开关.信息显示顶边 + (开关.信息字体大小 + 3) }, ImColor{ 255,255,255 }, 显示隐藏.c_str());
-
     std::string 当前对局 = "";
     当前对局 += u8"当前游玩地图: ";
-    当前对局 += 开关.当前地图;
-    ImGui::GetForegroundDrawList()->AddText(font::calibri_bold_hint, 开关.信息字体大小, { 开关.信息显示左边,开关.信息显示顶边 + (开关.信息字体大小 + 3) + (开关.信息字体大小 + 3)  }, ImColor{ 255,255,255 }, 当前对局.c_str());
+    当前对局 += 开关.当前地图.get();
 
     std::string 加密状态;
     加密状态 += u8"账号加密状态: ";
@@ -2322,17 +2323,22 @@ void Menu() {
         const bool _enc = (_es == 2) || (_es == 0 && 开关.已加密);
         加密状态 += _enc ? u8"已加密 " : u8"未加密 ";
     }
-    ImGui::GetForegroundDrawList()->AddText(font::calibri_bold_hint, 开关.信息字体大小, { 开关.信息显示左边,开关.信息显示顶边 + (开关.信息字体大小 + 3) + (开关.信息字体大小 + 3) + (开关.信息字体大小 + 3) }, ImColor{ 255,255,255 }, 加密状态.c_str());
+
+    std::vector<std::string> 信息行;
+    信息行.push_back(FPS);
+    信息行.push_back(显示隐藏);
+    信息行.push_back(当前对局);
+    信息行.push_back(加密状态);
 
     if (开关.武器.命中框逻辑 == 2)
     {
         std::string 自瞄部位 = "";
         自瞄部位 += keys2[开关.武器.切换部位按键];
-        自瞄部位 += u8" 切換优先部位 ：";
+        自瞄部位 += u8" 切换优先部位 ：";
 
         if (开关.武器.自瞄部位 == 0)
         {
-            自瞄部位 += u8"頭";
+            自瞄部位 += u8"头";
         }
         if (开关.武器.自瞄部位 == 1)
         {
@@ -2346,18 +2352,17 @@ void Menu() {
         {
             自瞄部位 += u8"膝盖";
         }
-
-        ImGui::GetForegroundDrawList()->AddText(font::calibri_bold_hint, 开关.信息字体大小, { 开关.信息显示左边,开关.信息显示顶边 + (开关.信息字体大小 + 3) + (开关.信息字体大小 + 3) + (开关.信息字体大小 + 3) + (开关.信息字体大小 + 3) }, ImColor{ 255,255,255 }, 自瞄部位.c_str());
+        信息行.push_back(自瞄部位);
     }
     if (开关.武器.扳机命中框逻辑 == 2)
     {
         std::string 扳机部位 = "";
         扳机部位 += keys2[开关.武器.扳机切换部位按键];
-        扳机部位 += u8" 切換扳机部位 ：";
+        扳机部位 += u8" 切换扳机部位 ：";
 
         if (开关.武器.扳机部位 == 0)
         {
-            扳机部位 += u8"頭";
+            扳机部位 += u8"头";
         }
         if (开关.武器.扳机部位 == 1)
         {
@@ -2371,10 +2376,34 @@ void Menu() {
         {
             扳机部位 += u8"膝盖";
         }
-        ImGui::GetForegroundDrawList()->AddText(font::calibri_bold_hint, 开关.信息字体大小, { 开关.信息显示左边,开关.信息显示顶边 + (开关.信息字体大小 + 3) + (开关.信息字体大小 + 3) + (开关.信息字体大小 + 3) + (开关.信息字体大小 + 3) + (开关.信息字体大小 + 3)}, ImColor{ 255,255,255 }, 扳机部位.c_str());
-
+        信息行.push_back(扳机部位);
     }
 
+    const float 信息字体大小 = 开关.信息字体大小;
+    const float 信息顶边 = 开关.信息显示顶边;
+    float 信息左边 = 开关.信息显示左边;
+    if (信息左边 < 0.0f)
+    {
+        // Default: align the whole info block to the top-right corner.
+        float 最宽行 = 0.0f;
+        for (const auto& 行 : 信息行)
+        {
+            const float 宽 = font::calibri_bold_hint
+                ? font::calibri_bold_hint->CalcTextSizeA(信息字体大小, 100000.0f, 0.0f, 行.c_str()).x
+                : ImGui::CalcTextSize(行.c_str()).x;
+            if (宽 > 最宽行) 最宽行 = 宽;
+        }
+        const float 右边距 = 10.0f;
+        信息左边 = GameCamera.ScreenSize.X - 最宽行 - 右边距;
+        if (信息左边 < 0.0f) 信息左边 = 0.0f;
+    }
+    auto* 信息绘制列表 = ImGui::GetForegroundDrawList();
+    for (std::size_t i = 0; i < 信息行.size(); ++i)
+    {
+        信息绘制列表->AddText(font::calibri_bold_hint, 信息字体大小,
+            { 信息左边, 信息顶边 + (信息字体大小 + 3.0f) * static_cast<float>(i) },
+            ImColor{ 255,255,255 }, 信息行[i].c_str());
+    }
 
     if (!开关.战斗模式)
     {

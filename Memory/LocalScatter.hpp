@@ -16,6 +16,7 @@ struct Request {
 };
 class Batch {
     struct Entry { std::vector<unsigned char> bytes; bool ok=false; };
+    mutable std::vector<Request> requests_;
     std::map<std::uint64_t,Entry> entries_;
     std::size_t allocated_=0;
     std::uint64_t identity_=0;
@@ -37,21 +38,21 @@ public:
     template<class Reader,class Identity>
     void Execute(std::uint64_t identity,Reader&& reader,Identity&& current) {
         identity_=identity;
-        std::vector<Request> requests;
-        requests.reserve(entries_.size());
+        requests_.clear();
+        requests_.reserve(entries_.size());
         for (auto& item:entries_) {
             item.second.ok=false;
-            std::fill(item.second.bytes.begin(),item.second.bytes.end(),0);
-            requests.push_back({item.first,item.second.bytes.data(),item.second.bytes.size(),0,false});
+            std::fill(item.second.bytes.begin(),item.second.bytes.end(),static_cast<unsigned char>(0));
+            requests_.push_back({item.first,item.second.bytes.data(),item.second.bytes.size(),0,false});
         }
         if (!identity) return;
-        reader(requests);
+        reader(requests_);
         const bool stable=current()==identity;
         std::size_t index=0;
         for (auto& item:entries_) {
-            const auto& result=requests[index++];
+            const auto& result=requests_[index++];
             item.second.ok=stable && result.ok && result.bytesRead==item.second.bytes.size();
-            if (!item.second.ok) std::fill(item.second.bytes.begin(),item.second.bytes.end(),0);
+            if (!item.second.ok) std::fill(item.second.bytes.begin(),item.second.bytes.end(),static_cast<unsigned char>(0));
         }
         if (!stable) identity_=0;
     }

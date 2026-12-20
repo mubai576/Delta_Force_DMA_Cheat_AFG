@@ -87,9 +87,9 @@ public:
 public:
 	// Getters
 
-	NOTIFY_INLINE auto get_title() -> char* { return this->title; };
+	NOTIFY_INLINE auto get_title() -> const char* { return this->title; };
 
-	NOTIFY_INLINE auto get_default_title() -> char*
+	NOTIFY_INLINE auto get_default_title() -> const char*
 	{
 		if (!strlen(this->title))
 		{

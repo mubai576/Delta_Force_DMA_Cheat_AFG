@@ -22,6 +22,7 @@ namespace RTModel
     bool DeBugIsVisible(FVector Start, FVector End);
     bool GetBoneVis(uint64_t objaddr, int idx);
     void StartRayThread();
+    void StopRayThread();
     void addmodels();
     void bachang();
     void linghaodaba();

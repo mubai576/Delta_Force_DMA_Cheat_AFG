@@ -5,9 +5,36 @@ struct FVector;
 namespace GameCoordinates {
 bool CurrentBuild();
 void SetWorld(std::uint64_t world);
+// RepMovement.Location 是绝对世界坐标；AFG 的相机/旧字段使用
+// Mapinfo.MapX/MapY 为原点的相对坐标。读取到 Mapinfo 后写入这里。
+void SetWorldOrigin(float x, float y);
+bool WorldOrigin(float& x, float& y);
 std::uint64_t RootComponent(std::uint64_t actor);
+std::uint64_t ResolveRootComponent(std::uint64_t actor, std::uint64_t raw);
+// 当前对局动态派生的 40 位保护指针 XOR 密钥；GameState/角色组件指针共用。
+std::uint64_t ProtectedPointerKey();
+void InvalidateProtectedPointerKey();
+
+template <typename Validator>
+inline std::uint64_t ResolveProtectedPointer(std::uint64_t raw, Validator&& valid) {
+    constexpr std::uint64_t kMask = 0xFFFFFFFFFFULL;
+    const auto ptr_ok = [](std::uint64_t c) {
+        return c >= 0x10000ULL && c <= 0x7FFFFFFFFFFFULL && (c & 7) == 0;
+    };
+    const auto low = raw & kMask;
+    if (low && ptr_ok(low) && valid(low)) return low;
+    const auto key = ProtectedPointerKey();
+    const auto decoded = (low ^ key) & kMask;
+    if (decoded != low && ptr_ok(decoded) && valid(decoded)) return decoded;
+    return 0;
+}
 bool ReadComponent(std::uint64_t component, FVector& position);
+// Mesh ComponentToWorld variant: also accepts a decoded Z when TenProtect
+// zeroes X/Y (returns position with X/Y == 0 and valid Z).
+bool ReadMeshComponent(std::uint64_t component, FVector& position);
+bool ReadRepMovementLocation(std::uint64_t actor, FVector& position);
 bool ReadActor(std::uint64_t actor, FVector& position, int legacy_delta=0);
 // 实际解密状态：0=未知 1=明文(未加密) 2=加密
 int CoordEncryptionState();
 }
+

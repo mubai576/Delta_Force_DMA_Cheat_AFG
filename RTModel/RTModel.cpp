@@ -252,6 +252,7 @@ bool IsVisible(const physx::PxVec3& start, const physx::PxVec3& end) {
 namespace {
     std::mutex g_boneVisMtx;
     std::unordered_map<uint64_t, std::array<unsigned char, 20>> g_boneVis;
+    std::thread g_rayThread;
 }
 
 bool RTModel::GetBoneVis(uint64_t objaddr, int idx)
@@ -265,14 +266,15 @@ bool RTModel::GetBoneVis(uint64_t objaddr, int idx)
 
 static void RayVisLoop()
 {
-    while (true)
+    while (!g_exitRequested.load(std::memory_order_relaxed))
     {
         std::vector<Character> snap;
         {
             std::shared_lock<std::shared_mutex> lk(DrawB);
             snap = GData::DrawACharacter;
         }
-        FVector cam = GData::ACamera.Location;
+        FVector cam;
+        { std::shared_lock<std::shared_mutex> cl(CamLock); cam = GData::ACamera.Location; }
         std::unordered_map<uint64_t, std::array<unsigned char, 20>> local;
         bool sceneReady = false;
         {
@@ -325,7 +327,13 @@ static void RayVisLoop()
 
 void RTModel::StartRayThread()
 {
-    std::thread(RayVisLoop).detach();
+    if (g_rayThread.joinable()) return;
+    g_rayThread = std::thread(RayVisLoop);
+}
+
+void RTModel::StopRayThread()
+{
+    if (g_rayThread.joinable()) g_rayThread.join();
 }
 
 // 模型管理器

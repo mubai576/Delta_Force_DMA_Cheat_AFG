@@ -1,6 +1,9 @@
-#pragma once
+﻿#pragma once
 #include "Coord1203/coord_decoder.hpp"
+#include "Coord1203/coord_shadow.hpp"
 #include <cstdio>
+#include <cstring>
+#include <cmath>
 #include <chrono>
 
 namespace game_coordinates {
@@ -17,6 +20,7 @@ class PositionReader {
     dfcoord::Reader read_;
     dfcoord::Address base_;
     coord_new::ExternalSnapshotDecoder snapshot_;
+    const coord_shadow::ShadowContext* shadow_ = nullptr;
     bool version_verified_ = false;
 
     template<class T> bool Read(dfcoord::Address a, T& value) const {
@@ -43,11 +47,14 @@ class PositionReader {
         return version_verified_;
     }
 public:
-    PositionReader(dfcoord::Reader read, dfcoord::Address base)
-        : read_(std::move(read)), base_(base), snapshot_(read_,base) {}
+    PositionReader(dfcoord::Reader read, dfcoord::Address base,
+                   const coord_shadow::ShadowContext* shadow = nullptr)
+        : read_(std::move(read)), base_(base), snapshot_(read_, base, shadow),
+          shadow_(shadow) {}
 
     coord_new::Result Decode(dfcoord::Address component) {
         coord_new::Result result;
+        if (read_.invalidate) read_.invalidate();
         if (!coord_new::Ptr(component) || (component&7) ||
             component>0x7FFFFFFFFFFFULL-HandlerOffset-4) {
             result.reason="invalid component"; return result;
@@ -59,12 +66,16 @@ public:
         const unsigned tag=before[0]|(unsigned(before[1])<<8);
         if (before[2] && tag!=0xFFFF) {
             if (!VerifyVersion()) { result.reason="version_mismatch"; return result; }
-            // Reuse one decoder across all roots (keep key cache, no reset), 4096 attempts by default.
-            result=snapshot_.DecodeSnapshot(component, 4096u);
+            // Match 解密1203: snapshot route first, then current-value/shadow
+            // route. 4 attempts was too low once each retry really re-reads
+            // live memory (frame replacement + key double-sampling can need
+            // more than 4 passes under snapshot churn).
+            result=snapshot_.Decode(component, 64u);
             const char* snap_reason=result.reason; const unsigned snap_att=result.sample_attempts;
             const int snap_ok=result.ok; const unsigned snap_ks=result.key_step; const unsigned long long snap_ea=(unsigned long long)result.error_address;
             if (!result.ok) {
-                result=coord_new::DecodeCurrentValue(read_,base_,component);
+                if (read_.invalidate) read_.invalidate();
+                result=coord_new::DecodeCurrentValue(read_,base_,component,shadow_);
                 static thread_local auto last_dbg=std::chrono::steady_clock::now()-std::chrono::seconds(9);
                 const auto nowd=std::chrono::steady_clock::now();
                 if (nowd-last_dbg>=std::chrono::seconds(2)) {
@@ -80,6 +91,7 @@ public:
             }
             result.ok=true; result.reason="plaintext";
         }
+        if (read_.invalidate) read_.invalidate();
         if (!read_(component+HandlerOffset,after.data(),after.size()) || before!=after) {
             result.ok=false; result.reason="handler changed during read"; return result;
         }
@@ -87,6 +99,8 @@ public:
         if (!std::isfinite(xyz[0]) || !std::isfinite(xyz[1]) || !std::isfinite(xyz[2])) {
             result.ok=false; result.reason="non-finite position";
         } else if (xyz[0]==0 && xyz[1]==0 && xyz[2]==0) {
+            // TenProtect on the current build may zero X/Y while leaving Z;
+            // Coordinates.cpp also applies the near-zero XY filter.
             result.ok=false; result.reason="zero position";
         }
         return result;

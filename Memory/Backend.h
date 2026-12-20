@@ -23,6 +23,9 @@ unsigned long LocalError();
 int LocalProcessId(const char* name);
 std::uint64_t LocalModule(int pid,const char* name);
 bool LocalReadForPid(int pid,std::uint64_t address,void* buffer,std::size_t size);
+// SJZCoordLab THREAD_SNAPSHOT (XState YMM15_hi key probing for ACE shadow).
+bool SupportsThreadSnapshot();
+bool QueryThreadSnapshot(std::uint32_t tid,void* threadHandle,void* snapshot,std::size_t size,unsigned long* win32Err);
 bool ReconnectProcess(const char* name);
 // Preserve the caller's original DMA flags; dispatch to complete virtual reads
 // on the local backend. This is used for legacy direct VMMDLL read call sites.

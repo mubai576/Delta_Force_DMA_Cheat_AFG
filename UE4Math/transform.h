@@ -23,7 +23,7 @@ public:		struct FVector                             Scale3D;                    
 	static void ConstructTransformFromMatrixWithDesiredScale(const FMatrix& AMatrix, const FMatrix& BMatrix, const FVector& DesiredScale, FTransform& OutTransform);
 
 	FMatrix ToMatrixWithScale() const;
-	FVector FTransform::MarixToVector(FMatrix matrix);
+	FVector MarixToVector(FMatrix matrix);
 	FTransform operator*(const FTransform& A);
 
 	static FVector GetSafeScaleReciprocal(const FVector& InScale, float Tolerance = SMALL_NUMBER);
