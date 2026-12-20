@@ -697,6 +697,10 @@ void RenderAimPage(int subtab, float availWidth) {
         MenuUI::Toggle(u8"算法压枪", &cfg.算法压枪);
 
         MenuUI::SectionLabel(u8"参数调节");
+        MenuUI::SliderFloat(u8"预判强度", &cfg.预判强度, 0.0f, 3.0f, "%.2f", " x",
+                            u8"目标移动提前量倍率，越大拉枪越靠前；1.0 为原始弹道预判");
+        MenuUI::SliderFloat(u8"额外预判时间", &cfg.额外预判时间, 0.0f, 200.0f, "%.0f", " ms",
+                            u8"在子弹飞行时间之外，额外预测目标未来多少毫秒的位置");
         MenuUI::SliderFloat(u8"自瞄范围", &cfg.自瞄范围, 32.0f, 640.0f, "%.0f", " px");
         MenuUI::SliderFloat(u8"X 轴平滑", &cfg.自瞄平滑X, 32.0f, 640.0f, "%.0f");
         MenuUI::SliderFloat(u8"Y 轴平滑", &cfg.自瞄平滑Y, 32.0f, 640.0f, "%.0f");
