@@ -76,6 +76,9 @@ public:
     // must keep them alive and nonoverlapping throughout the operation.
     bool Read(std::uint64_t address, void* buffer, std::size_t size);
     void ReadBatch(std::vector<ReadRequest>& requests);
+    // Same as Read but fails if pid is not the process currently bound to this
+    // client (avoids a separate ProcessId() liveness query on every read).
+    bool ReadForPid(std::uint32_t pid, std::uint64_t address, void* buffer, std::size_t size);
 
     // Resolve a module base via the driver's GET_MODULE_BASE command.
     // Returns 0 on failure. name is a UTF-16 module name (e.g. L"game.exe").

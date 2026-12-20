@@ -25,6 +25,7 @@ Driver/IntelLocal/build/
 
 # Runtime/local state
 imgui.ini
+.openidea/
 
 # Large vendored/local dependency payloads
 Radar/boost/
@@ -35,3 +36,10 @@ Imgui/IMGUI/texture.h
 Imgui/image.rar
 Imgui/libs/freetype/win64/
 apex.ttf
+
+# Local scratch / backup / generated artifacts
+_scratch/
+*.bak
+*.bak-*
+*.bak_*
+tools/__pycache__/

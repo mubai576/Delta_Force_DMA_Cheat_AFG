@@ -22,8 +22,12 @@ if ($null -ne $cl) {
         'C:\Program Files\Microsoft Visual Studio\2022\BuildTools\VC\Auxiliary\Build\vcvars64.bat',
         'C:\Program Files (x86)\Microsoft Visual Studio\2022\BuildTools\VC\Auxiliary\Build\vcvars64.bat',
         'C:\Program Files (x86)\Microsoft Visual Studio\2019\Community\VC\Auxiliary\Build\vcvars64.bat',
-        'C:\Program Files (x86)\Microsoft Visual Studio\2019\BuildTools\VC\Auxiliary\Build\vcvars64.bat'
+        'C:\Program Files (x86)\Microsoft Visual Studio\2019\BuildTools\VC\Auxiliary\Build\vcvars64.bat',
+        'C:\BuildTools\VC\Auxiliary\Build\vcvars64.bat'
     )
+    if ($env:VSINSTALLDIR) {
+        $vcvarsCandidates += (Join-Path $env:VSINSTALLDIR 'VC\Auxiliary\Build\vcvars64.bat')
+    }
     $vcvars = $vcvarsCandidates | Where-Object { Test-Path $_ } | Select-Object -First 1
     if (-not $vcvars) {
         throw 'cl.exe is not in PATH and no standard vcvars64.bat was found.'

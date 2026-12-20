@@ -228,7 +228,7 @@ void ImGUI_Init(int X, int Y)
 
     ImVec4 clear_color = ImVec4(0.00f, 0.00f, 0.00f, 0.00f);
 
-    D3DX11_IMAGE_LOAD_INFO info; ID3DX11ThreadPump* pump{ nullptr };
+    D3DX11_IMAGE_LOAD_INFO info{}; ID3DX11ThreadPump* pump{ nullptr };
     if (texture::left_background == nullptr) D3DX11CreateShaderResourceViewFromMemory(g_pd3dDevice, left_background, sizeof(left_background), &info, pump, &texture::left_background, 0);
     if (texture::modelbackground == nullptr) D3DX11CreateShaderResourceViewFromMemory(g_pd3dDevice, modelbackground, sizeof(modelbackground), &info, pump, &texture::modelbackground, 0);
     if (texture::logo == nullptr) D3DX11CreateShaderResourceViewFromMemory(g_pd3dDevice, logo, sizeof(logo), &info, pump, &texture::logo, 0);
@@ -356,6 +356,7 @@ void ImGUI_Init(int X, int Y)
         }
     }
 
+    ::timeEndPeriod(1);
     ImGui_ImplDX11_Shutdown();
     ImGui_ImplWin32_Shutdown();
     ImGui::DestroyContext();

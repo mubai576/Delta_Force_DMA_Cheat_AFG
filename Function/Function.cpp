@@ -317,9 +317,10 @@ bool ReadWeaponConfig2(const std::string& filename, int weaponID, float fov, ²Ëµ
 }
 
 void CheckAndUpdateWeaponConfig() {
-    // »ñÈ¡µ±Ç°WeaponIDºÍFOV
-    int currentWeaponID = GData::LPlayere.WeaponID;
-    float currentFOV = GData::ACamera.FOV;
+    // »ñÈ¡µ±Ç°WeaponIDºÍFOV£¨¿çÏß³Ì¿ìÕÕ£©
+    int currentWeaponID = 0; float currentFOV = 0.0f;
+    { std::shared_lock<std::shared_mutex> _pl(PlayerLock); currentWeaponID = (int)GData::LPlayere.WeaponID; }
+    { std::shared_lock<std::shared_mutex> _cl(CamLock); currentFOV = GData::ACamera.FOV; }
 
     // ÅÐ¶ÏWeaponIDºÍFOVÊÇ·ñ±ä¶¯
     if (currentWeaponID != LastWeaponID || currentFOV != LastFOV) {
@@ -1059,11 +1060,30 @@ void UpOff() {
         Off.CurrentLootingPlayers = 0x2308; // InventoryPickup_Container -> CurrentLootingPlayers
         Off.bHasOpened = 0x1C54; // ? InventoryPickup_OpenBox -> bHasOpened (BP×Ö¶Î)
         Off.boxId = 0x1C48; // ? InventoryPickup_OpenBox -> boxId (BP×Ö¶Î)
-        Off.PwdSum = 0xDA0; // ? Interactor_CodedLock -> PwdSum (BP×Ö¶Î)
-        Off.Password = 0xD44; // ? Interactor_HackPC -> Password (BP×Ö¶Î)
+        Off.PwdSum = 0x1200; // Interactor_CodedLock -> PwdSum (SDK1206)
+        Off.Password = 0x12EC; // Interactor_Oscilloscope -> Password (SDK1206£¬µçÄÔÃÜÂë)
+        Off.PwdDigitsNum = 0x11C0; // Interactor_CodedLock -> PwdDigitsNum (SDK1206)
+        Off.PassWordCorrectType = 0x1450; // Interactor_CodedLock -> PassWordCorrectType (SDK1206)
+        Off.bIsEmpty = 0x2628; // InventoryPickup_Container -> bIsEmpty (SDK1206)
+        Off.bLooted = 0x2A28; // InventoryPickup_DeadBody -> bLooted (SDK1206)
+        Off.PlayerExitId = 0x978; // PlayerExitBase -> PlayerExitId (SDK1206)
+        Off.bIsTriggerActive = 0xBA8; // PlayerExitBase -> bIsTriggerActive (SDK1206)
+        Off.bExitActive = 0xC88; // PlayerExitBase -> bExitActive (SDK1206)
+        Off.ExitTriggerType = 0x10A0; // Interactor_ExitTrigger -> TriggerType (SDK1206)
+        Off.ExitCountDownState = 0x12D8; // Interactor_ExitTrigger -> CountDownState (SDK1206)
+        Off.EvacAreaSceneRoot = 0x3C8; // EvacAreaBase -> SceneRoot (SDK1206)
+        Off.MorseCodePassword = 0x178; // InteractorOptHackPCMorseCodeExecuteComponent -> Password (SDK1206£¬°´ClassSizeÍÆ¶Ï)
+        Off.GeneratePasswordVerify = 0x108; // InteractorGeneratePasswordComponent -> VerifyPassword (SDK1206)
+        Off.DustbinBoxID = 0x1238; // Interactor_SingleItemContainer -> DustbinBoxID (SDK1206£¬ÈÝÆ÷ boxId ¶µµ×)
+        Off.SafeBoxId = 0x127C; // Interactor_SingleItemContainer -> SafeBoxId (SDK1206)
+        Off.CachedOpenBox = 0x1268; // Interactor_SingleItemContainer -> CachedOpenBox (SDK1206)
+        Off.bFinished = 0x1298; // Interactor_SingleItemContainer -> bFinished (SDK1206£¬ÒÑ¿ªÈÝÆ÷¶µµ×)
         Off.FInventoryItemInfo = 0x898; // InventoryItemInfo ½á¹¹´óÐ¡ (Êý×éstride)
         Off.FFDFMCommonItemRow = 0x538; // ? InventoryItemInfo -> ItemRow (SDKÎ´µ¼³ö)
         Off.DeadBodyBoxInfo = 0x2B30; // InventoryPickup_DeadBody -> DeadBodyBoxInfo
+        Off.DeadBodyPlayerName = 0x28C8; // InventoryPickup_DeadBody -> PlayerName_Buffer (FString)
+        Off.DeadBodyIsAI = 0x2A12; // InventoryPickup_DeadBody -> bIsAI
+        Off.DeadBodyOwner = 0x2A18; // InventoryPickup_DeadBody -> LootingCharacterOwner
         Off.MyHUD = 0x400; // PlayerController -> MyHUD
         Off.HUDarray = 0x490; // BaseHUD -> HUDComponents
         Off.ChildControllers = 0xB0; // BatchUIController -> ChildControllers
@@ -2580,15 +2600,17 @@ void ¼à¿ØÈÈ¼ü(²Ëµ¥¿ª¹Ø& ¿ª¹Ø) {
         }
     }
 
-    if (ÎäÆ÷[GData::LPlayere.WeaponType].ÃüÖÐ¿òÂß¼­ == 2 && GData::LPlayere.WeaponType != 8)
+    int hotkeyWeaponType = 0;
+    { std::shared_lock<std::shared_mutex> _pl(PlayerLock); hotkeyWeaponType = GData::LPlayere.WeaponType; }
+    if (ÎäÆ÷[hotkeyWeaponType].ÃüÖÐ¿òÂß¼­ == 2 && hotkeyWeaponType != 8)
     {
-        if (key.IsKeyDown(ÎäÆ÷[GData::LPlayere.WeaponType].ÇÐ»»²¿Î»°´¼ü)) {
+        if (key.IsKeyDown(ÎäÆ÷[hotkeyWeaponType].ÇÐ»»²¿Î»°´¼ü)) {
             if (!ÇÐ»») {  // Èç¹ûÖ®Ç°Î´±»°´ÏÂ
                 ÇÐ»» = true;  // ±ê¼ÇÎªÒÑ°´ÏÂ
-                ÎäÆ÷[GData::LPlayere.WeaponType].×ÔÃé²¿Î» += 1;  // ÇÐ»»²Ëµ¥ÏÔÊ¾×´Ì¬
-                if (ÎäÆ÷[GData::LPlayere.WeaponType].×ÔÃé²¿Î» > 3)
+                ÎäÆ÷[hotkeyWeaponType].×ÔÃé²¿Î» += 1;  // ÇÐ»»²Ëµ¥ÏÔÊ¾×´Ì¬
+                if (ÎäÆ÷[hotkeyWeaponType].×ÔÃé²¿Î» > 3)
                 {
-                    ÎäÆ÷[GData::LPlayere.WeaponType].×ÔÃé²¿Î» = 0;
+                    ÎäÆ÷[hotkeyWeaponType].×ÔÃé²¿Î» = 0;
                 }
             }
         }
@@ -2599,15 +2621,15 @@ void ¼à¿ØÈÈ¼ü(²Ëµ¥¿ª¹Ø& ¿ª¹Ø) {
         }
     }
 
-    if (ÎäÆ÷[GData::LPlayere.WeaponType].°â»úÃüÖÐ¿òÂß¼­ == 2 && GData::LPlayere.WeaponType != 8)
+    if (ÎäÆ÷[hotkeyWeaponType].°â»úÃüÖÐ¿òÂß¼­ == 2 && hotkeyWeaponType != 8)
     {
-        if (key.IsKeyDown(ÎäÆ÷[GData::LPlayere.WeaponType].°â»úÇÐ»»²¿Î»°´¼ü)) {
+        if (key.IsKeyDown(ÎäÆ÷[hotkeyWeaponType].°â»úÇÐ»»²¿Î»°´¼ü)) {
             if (!°â»úÇÐ»») {  // Èç¹ûÖ®Ç°Î´±»°´ÏÂ
                 °â»úÇÐ»» = true;  // ±ê¼ÇÎªÒÑ°´ÏÂ
-                ÎäÆ÷[GData::LPlayere.WeaponType].°â»ú²¿Î» += 1;  // ÇÐ»»²Ëµ¥ÏÔÊ¾×´Ì¬
-                if (ÎäÆ÷[GData::LPlayere.WeaponType].°â»ú²¿Î» > 3)
+                ÎäÆ÷[hotkeyWeaponType].°â»ú²¿Î» += 1;  // ÇÐ»»²Ëµ¥ÏÔÊ¾×´Ì¬
+                if (ÎäÆ÷[hotkeyWeaponType].°â»ú²¿Î» > 3)
                 {
-                    ÎäÆ÷[GData::LPlayere.WeaponType].°â»ú²¿Î» = 0;
+                    ÎäÆ÷[hotkeyWeaponType].°â»ú²¿Î» = 0;
                 }
             }
         }

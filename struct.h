@@ -6,6 +6,8 @@
 #include "UE4Math/ue4math.h"
 #include "UE4Math/vector.h"
 #include <string>
+#include <mutex>
+#include <shared_mutex>
 #include "ImguiBase/imguibase.h"
 #include <fstream>
 
@@ -304,6 +306,52 @@ struct 武器配置 {
     int 扳机部位 = 0;
 };
 
+// Thread-safe string for fields written by the reader thread and read by the
+// render/menu/aim threads (notably 当前地图). Copies are made under the lock so
+// no caller ever holds a reference into a reassigned std::string buffer.
+class SafeString {
+public:
+    SafeString() = default;
+    SafeString(const char* s) : value_(s ? s : "") {}
+    SafeString(const std::string& s) : value_(s) {}
+    SafeString(const SafeString& other) : value_(other.get()) {}
+    SafeString& operator=(const SafeString& other) {
+        if (this != &other) {
+            const std::string copy = other.get();
+            std::unique_lock<std::shared_mutex> lk(mtx_);
+            value_ = copy;
+        }
+        return *this;
+    }
+    SafeString& operator=(const char* s) {
+        std::unique_lock<std::shared_mutex> lk(mtx_);
+        value_ = s ? s : "";
+        return *this;
+    }
+    SafeString& operator=(const std::string& s) {
+        std::unique_lock<std::shared_mutex> lk(mtx_);
+        value_ = s;
+        return *this;
+    }
+    std::string get() const {
+        std::shared_lock<std::shared_mutex> lk(mtx_);
+        return value_;
+    }
+    bool operator==(const char* s) const {
+        std::shared_lock<std::shared_mutex> lk(mtx_);
+        return value_ == (s ? s : "");
+    }
+    bool operator!=(const char* s) const { return !(*this == s); }
+    bool operator==(const std::string& s) const {
+        std::shared_lock<std::shared_mutex> lk(mtx_);
+        return value_ == s;
+    }
+    bool operator!=(const std::string& s) const { return !(*this == s); }
+private:
+    mutable std::shared_mutex mtx_;
+    std::string value_;
+};
+
 struct 菜单开关 {
 
     bool 玩家方框 = true;
@@ -584,8 +632,8 @@ struct 菜单开关 {
     bool 融合器模式;
     bool 垂直同步 = true;
 
-    float 信息显示左边 = 1690;
-    float 信息显示顶边 = 45;
+    float 信息显示左边 = -1; // 小于0：自动贴右上角
+    float 信息显示顶边 = 60;
     float 信息字体大小 = 14;
 
     float 字体描边粗细 = 1;
@@ -608,7 +656,7 @@ struct 菜单开关 {
     bool 战斗模式 = true;
     bool 是否对局 = false;
     int 场景 = 0; // 0未知 1大厅 2靶场 3对局 (依本地 Pawn 类名)
-    std::string 当前地图 = "";
+    SafeString 当前地图;
     std::string 当前模型 = "";
 
     int 剩余真人 = 0;
@@ -724,12 +772,33 @@ struct Offset {
     uint64_t CurrentLootingPlayers = 0;// TArray<uint64_t>                         CurrentLootingPlayers; 
     uint64_t boxId = 0;//uint32_t boxId;
 
-    uint64_t PwdSum = 0;
-    uint64_t Password = 0;
+    uint64_t PwdSum = 0;             // Interactor_CodedLock -> PwdSum (SDK1206: 0x1200)
+    uint64_t Password = 0;           // Interactor_Oscilloscope -> Password (SDK1206: 0x12EC，电脑密码)
+
+    // --- SDK1206 容器/盒子/撤离点/密码门/电脑密码 扩展偏移 ---
+    uint64_t PwdDigitsNum = 0;       // Interactor_CodedLock -> PwdDigitsNum (0x11C0)
+    uint64_t PassWordCorrectType = 0;// Interactor_CodedLock -> PassWordCorrectType (0x1450)
+    uint64_t bIsEmpty = 0;           // InventoryPickup_Container -> bIsEmpty (0x2628)
+    uint64_t bLooted = 0;            // InventoryPickup_DeadBody -> bLooted (0x2A28)
+    uint64_t PlayerExitId = 0;       // PlayerExitBase -> PlayerExitId (0x978)
+    uint64_t bIsTriggerActive = 0;   // PlayerExitBase -> bIsTriggerActive (0xBA8)
+    uint64_t bExitActive = 0;        // PlayerExitBase -> bExitActive (0xC88)
+    uint64_t ExitTriggerType = 0;    // Interactor_ExitTrigger -> TriggerType (0x10A0)
+    uint64_t ExitCountDownState = 0; // Interactor_ExitTrigger -> CountDownState (0x12D8)
+    uint64_t EvacAreaSceneRoot = 0;  // EvacAreaBase -> SceneRoot (0x3C8)
+    uint64_t MorseCodePassword = 0;  // InteractorOptHackPCMorseCodeExecuteComponent -> Password (0x178，SDK未导出，按ClassSize推断)
+    uint64_t GeneratePasswordVerify = 0; // InteractorGeneratePasswordComponent -> VerifyPassword (0x108)
+    uint64_t DustbinBoxID = 0;       // Interactor_SingleItemContainer -> DustbinBoxID (0x1238)
+    uint64_t SafeBoxId = 0;          // Interactor_SingleItemContainer -> SafeBoxId (0x127C)
+    uint64_t CachedOpenBox = 0;      // Interactor_SingleItemContainer -> CachedOpenBox (0x1268)
+    uint64_t bFinished = 0;          // Interactor_SingleItemContainer -> bFinished (0x1298)
 
     uint64_t FInventoryItemInfo = 0;
     uint64_t FFDFMCommonItemRow = 0;
     uint64_t DeadBodyBoxInfo = 0;//struct FDeadBodyBoxInfo DeadBodyBoxInfo;
+    uint64_t DeadBodyPlayerName = 0;//InventoryPickup_DeadBody -> PlayerName_Buffer (FString, 0x28C8)
+    uint64_t DeadBodyIsAI = 0;      //InventoryPickup_DeadBody -> bIsAI (0x2A12)
+    uint64_t DeadBodyOwner = 0;     //InventoryPickup_DeadBody -> LootingCharacterOwner (0x2A18)
 
 
     uintptr_t MyHUD = 0;
@@ -743,4 +812,20 @@ struct Offset {
 
     uintptr_t FiringAnimOff = 0;
     uintptr_t FireRecoil = 0;
+
+    // Previously hard-coded in Read.cpp / Update.cpp; centralized here so a
+    // game update only needs to touch the offset table.
+    uintptr_t HudManager = 0x4A8;             // BaseHUD -> HudManager
+    uintptr_t HudEntity = 0x130;              // HudManager -> HudEntity
+    uintptr_t HudEntityData = 0x28;           // HudEntity -> TMap data
+    uintptr_t HudEntityCount = 0x30;          // HudEntity -> TMap count
+    uintptr_t HudView = 0x228;                // HudController -> View
+    uintptr_t MapWorldCenter = 0x524;         // DFMapBaseHUDView -> WorldCenter
+    uintptr_t MapWorldExtent = 0x530;         // DFMapBaseHUDView -> WorldExtent
+    uintptr_t MapBigScale = 0x5B0;            // DFBigMapHUDView -> CurrentScale
+    uintptr_t MapPlayerUV = 0x5B4;            // DFMapBaseHUDView -> self UV
+    uintptr_t OptExecuteComponents = 0x1128;  // InteractorBaseProxy -> OptExecuteComponents
+    uintptr_t BlueprintCreatedComponents = 0x280; // Actor -> BlueprintCreatedComponents
+    uintptr_t CharacterMovementLastUpdate = 0x2A0; // CharacterMovement -> EncTransform/LastUpdateLocation
+    uintptr_t CharacterMovementLocation = 0x1D0;   // CharacterMovement -> LastUpdateLocation
 };

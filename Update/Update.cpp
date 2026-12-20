@@ -29,6 +29,141 @@ static void ResolveArmorSlot(uint8_t& type, uint64_t& id, float& hp, uint8_t& le
 static std::unordered_map<uint64_t, float> g_healthCache;
 static std::unordered_map<uint64_t, float> g_aliveCache;
 static std::unordered_map<uint64_t, float> g_deathCache;
+static std::mutex g_charCacheMutex;
+static constexpr size_t kCharCacheMaxEntries = 8192;
+
+// Called on world/match change from the reader thread; guarded because the
+// scatter thread reads/writes the same caches.
+static void ClearCharacterCaches() {
+    std::lock_guard<std::mutex> lk(g_charCacheMutex);
+    g_healthCache.clear();
+    g_aliveCache.clear();
+    g_deathCache.clear();
+}
+
+// 2026-12-19 对局：角色组件指针（HealthComp/BlackBoard/CharacterEquip/
+// SkeletalMesh/CharacterMovement/HealthSet/CurrentWeapon）统一使用 40 位
+// XOR 保护，密钥按对局动态派生（GameState 明/密文样本），需用 outer==Pawn
+// 或结构校验选出生效的明文/解码候选。
+static uint64_t ResolveOwnedComponent(uint64_t owner, uint64_t raw) {
+    return GameCoordinates::ResolveProtectedPointer(raw, [owner](uint64_t c) {
+        if (!mem::IsValidPointer(c) || (c & 7)) return false;
+        uint64_t outer = 0;
+        if (!mem::Read(c + 0x10, &outer, sizeof(outer))) return false;
+        return (outer & 0xFFFFFFFFFFULL) == (owner & 0xFFFFFFFFFFULL);
+    });
+}
+
+static uint64_t ResolveHealthSetPointer(uint64_t raw) {
+    return GameCoordinates::ResolveProtectedPointer(raw, [](uint64_t c) {
+        if (!mem::IsValidPointer(c) || (c & 7)) return false;
+        float h = 0.f, mh = 0.f;
+        if (!mem::Read(c + Off.Health, &h, sizeof(h)) ||
+            !mem::Read(c + Off.MaxHealth, &mh, sizeof(mh))) return false;
+        return std::isfinite(h) && std::isfinite(mh) && h >= 0.f && h <= 100000.f &&
+               mh > 0.f && mh <= 100000.f;
+    });
+}
+
+static uint64_t ResolveWeaponPointer(uint64_t raw) {
+    return GameCoordinates::ResolveProtectedPointer(raw, [](uint64_t c) {
+        if (!mem::IsValidPointer(c) || (c & 7)) return false;
+        uint64_t nodes = 0; uint32_t count = 0;
+        if (!mem::Read(c + Off.WeaponPartNodes, &nodes, sizeof(nodes)) ||
+            !mem::Read(c + Off.WeaponPartNodes + 8, &count, sizeof(count))) return false;
+        if (count > 16u) return false;
+        if (count == 0) return true;
+        if (!mem::IsValidPointer(nodes) || (nodes & 7)) return false;
+        uint64_t id = 0;
+        if (!mem::Read(nodes, &id, sizeof(id))) return false;
+        return id >= 10000000000ULL && id <= 99999999999ULL;
+    });
+}
+
+// 2026-12-06 当前版本：TenProtect 会把模拟代理/部分 Mesh 的
+// ComponentToWorld 平移 (X,Y) 清零；服务端复制位置在
+// AActor::ReplicatedMovement(actor+0x9C).Location(actor+0xB4, EncVector)。
+// actor+0x1CD4 只是 LastCrouchLocation，仅作旧字段兜底。
+static bool ReadRepMovementLocation(uint64_t actor, FVector& out) {
+    if (actor < 0x10000 || actor > 0x7FFFFFFFFFFFULL - 0xC8) return false;
+    // AActor::ReplicatedMovement = actor + 0x9C; RepMovement.Location =
+    // +0x18 -> actor + 0xB4. EncVector = {X,Y,Z, EncHandler}.
+    std::array<uint8_t,16> raw{};
+    if (!mem::Read(actor + 0xB4, raw.data(), raw.size())) return false;
+    const uint16_t index = uint16_t(raw[12] | (raw[13] << 8));
+    const int8_t encrypted = int8_t(raw[14]);
+    const bool plain = (index == 0xFFFF) || encrypted == 0;
+    std::array<uint8_t,16> decoded{};
+    if (plain) {
+        decoded = raw;
+    } else {
+        // 保留旧 backend 的直接 index 路线；如果当前 key 不是 index，
+        // 下面的范围校验会拒绝，再走 LastCrouchLocation 兜底。
+        coord_20261105::Block in{};
+        std::memcpy(in.data(), raw.data(), 16);
+        const auto out_block = coord_20261105::DecodeBackend3187660(in, index, index);
+        std::memcpy(decoded.data(), out_block.data(), 16);
+    }
+    float x,y,z;
+    std::memcpy(&x, decoded.data()+0, 4);
+    std::memcpy(&y, decoded.data()+4, 4);
+    std::memcpy(&z, decoded.data()+8, 4);
+    if (fabsf(x) < 1.f && fabsf(y) < 1.f) return false;
+    float ox,oy;
+    if (!GameCoordinates::WorldOrigin(ox,oy)) return false;
+    x-=ox; y-=oy;
+    if (!std::isfinite(x) || !std::isfinite(y) || !std::isfinite(z)) return false;
+    if (fabsf(x) > 2000000.f || fabsf(y) > 2000000.f || fabsf(z) > 200000.f) return false;
+    if (fabsf(x) < 1.f && fabsf(y) < 1.f) return false;
+    out = FVector(x, y, z);
+    return true;
+}
+
+static bool ReadReplicatedLocation(uint64_t actor, FVector& out, int* source = nullptr) {
+    // 参考布局：RootComponent(+0x180)；EncTransform 在 +0x210，
+    // translation 在 +0x220，EncHandler 在 +0x240。
+    // 远端 Pawn 的 X/Y 实测会被清零，因此先取 CharacterMovement 的
+    // LastUpdateLocation / 缓存位置，再回退 RepMovement。
+    uint64_t cm = mem::ReadEx<uint64_t>(actor + Off.CharacterMovement) & 0xFFFFFFFFFFULL;
+    if (cm) {
+        std::array<uint8_t, 16> raw{};
+        if (mem::Read(cm + Off.CharacterMovementLastUpdate, raw.data(), raw.size())) {
+            const uint16_t index = uint16_t(raw[12] | (raw[13] << 8));
+            const int8_t encrypted = int8_t(raw[14]);
+            std::array<uint8_t, 16> decoded{};
+            if (index == 0xFFFF || encrypted == 0) decoded = raw;
+            else {
+                coord_20261105::Block in{};
+                std::memcpy(in.data(), raw.data(), 16);
+                const auto d = coord_20261105::DecodeBackend3187660(in, index, index);
+                std::memcpy(decoded.data(), d.data(), 16);
+            }
+            float x, y, z;
+            std::memcpy(&x, decoded.data() + 0, 4);
+            std::memcpy(&y, decoded.data() + 4, 4);
+            std::memcpy(&z, decoded.data() + 8, 4);
+            if (std::isfinite(x) && std::isfinite(y) && std::isfinite(z) &&
+                std::fabs(x) < 1.0e6f && std::fabs(y) < 1.0e6f && std::fabs(z) < 5.0e5f &&
+                (std::fabs(x) >= 1.f || std::fabs(y) >= 1.f)) {
+                out = FVector(x, y, z);
+                if (source) *source = 5;
+                return true;
+            }
+        }
+        const float x = mem::ReadEx<float>(cm + Off.CharacterMovementLocation);
+        const float y = mem::ReadEx<float>(cm + Off.CharacterMovementLocation + 4);
+        const float z = mem::ReadEx<float>(cm + Off.CharacterMovementLocation + 8);
+        if (std::isfinite(x) && std::isfinite(y) && std::isfinite(z) &&
+            std::fabs(x) < 1.0e6f && std::fabs(y) < 1.0e6f && std::fabs(z) < 5.0e5f &&
+            (std::fabs(x) >= 1.f || std::fabs(y) >= 1.f)) {
+            out = FVector(x, y, z);
+            if (source) *source = 4;
+            return true;
+        }
+    }
+    if (ReadRepMovementLocation(actor, out)) { if (source) *source = 2; return true; }
+    return false;
+}
 
 #include <wininet.h>      // WinINet 库的核心头文件
 #pragma comment(lib, "wininet.lib")
@@ -42,6 +177,10 @@ std::shared_mutex DrawA;
 std::shared_mutex DrawB;
 std::shared_mutex DrawC;
 std::shared_mutex CamLock;   // 保护 GData::ACamera / GData::AMatrix 的发布与读取(相机双缓冲)
+std::shared_mutex GameLock;
+std::shared_mutex PlayerLock;
+std::shared_mutex MapLock;
+std::atomic<bool> g_exitRequested{ false };
 
 std::vector<GActor> AFPrt;
 std::vector < uint64_t> PackBoxlevel;
@@ -81,15 +220,15 @@ namespace GData
     std::vector<Box> DrawABox;
     std::vector<Box> DrawADBox;
     uint64_t PlayerController;
-    uint64_t APawn;
+    std::atomic<uint64_t> APawn{ 0 };
     Character LPlayere;
     GameData Game;
     uint64_t LastWeaponGUID;
     uint64_t LastWeaponID;
     float LastBulletSpeed = 5000;
-    uint64_t FCameraCacheEntry;
+    std::atomic<uint64_t> FCameraCacheEntry{ 0 };
     FMinimalViewInfo ACamera;
-    uint64_t MatrixPrt;
+    std::atomic<uint64_t> MatrixPrt{ 0 };
     FMatrix AMatrix;
 }
 
@@ -104,31 +243,36 @@ uint64_t GetNewPrt(uint64_t Base , uint64_t Prt) {
     int func_index = mem::ReadEx<int>(Base + (开关.国际服 ? 0x13119D00 : 0x12F4C3C0));
     long open_enc = mem::ReadEx<int>(Base + (开关.国际服 ? 0x13119D04 : 0x12F4C3C4));
     int enc_param = mem::ReadEx<int>(Base + (开关.国际服 ? 0x13119D08 : 0x12F4C3C8));
-    if (EncLevel < 0x20 && _bittest(&open_enc, EncLevel))
+    if (EncLevel >= 0 && EncLevel < 0x20 && _bittest(&open_enc, EncLevel))
     {
         func_index += EncLevel;
-        func_index = (func_index > 0xC9) ? 200 : func_index;
+        if (func_index < 0 || func_index > 0xC9) func_index = 200;
 
         // 计算函数指针地址
         uint64_t func_addr = Base + (开关.国际服 ? 0x12809790 : 0x1264AEB0) + func_index * 8;
         uint64_t func_ptr = mem::ReadEx<uint64_t>(func_addr);
+        if (!mem::IsValidPointer(func_ptr)) return AULevel;
 
-        // 申请可执行内存
-        PVOID shellcode = VirtualAlloc(nullptr, 64, MEM_COMMIT, PAGE_EXECUTE_READWRITE);
-        if (!shellcode) {
-            // 处理分配失败
+        // 申请可写但不可执行内存，写入后再改为只读可执行，避免 RWX。
+        PVOID shellcode = VirtualAlloc(nullptr, 64, MEM_COMMIT | MEM_RESERVE, PAGE_READWRITE);
+        if (!shellcode) return AULevel;
+
+        if (!mem::Read(func_ptr, shellcode, 64)) {
+            VirtualFree(shellcode, 0, MEM_RELEASE);
             return AULevel;
         }
-
-        // 复制函数代码到可执行内存
-        mem::Read(func_ptr, shellcode, 64);
+        DWORD oldProtect = 0;
+        if (!VirtualProtect(shellcode, 64, PAGE_EXECUTE_READ, &oldProtect)) {
+            VirtualFree(shellcode, 0, MEM_RELEASE);
+            return AULevel;
+        }
+        FlushInstructionCache(GetCurrentProcess(), shellcode, 64);
 
         // 定义并调用函数
         using DecryptFunc = uint64_t(__fastcall*)(int);
         DecryptFunc pDecrypt = reinterpret_cast<DecryptFunc>(shellcode);
         uint64_t decryptionKey = pDecrypt(enc_param);
 
-        // 清理内存
         VirtualFree(shellcode, 0, MEM_RELEASE);
 
         // 应用解密结果
@@ -144,6 +288,7 @@ void GameData::UpdateData(uintptr_t Base)
     //开关.调试模式 = true;
     const bool current = GameCoordinates::CurrentBuild();
     uintptr_t _prefetchGameInstance = 0;
+    static uint64_t s_cacheWorld = 0;
     if (current) {
         if (!mem::Read(Base + Off.Uworld, &Uworld, sizeof(Uworld))) Uworld = 0;
         GameCoordinates::SetWorld(Uworld);
@@ -162,11 +307,53 @@ void GameData::UpdateData(uintptr_t Base)
         };
         mem::ReadBatch(_s, 5);   // 5 读 -> 1 IOCTL
         NetDriver = _net & 0xFFFFFFFFFFULL;
-        ADFMGameState = _gs & 0xFFFFFFFFFFULL;
-        _prefetchGameInstance = _gi & 0xFFFFFFFFFFULL;
+        {
+            const auto resolve_gs = [](std::uint64_t raw) -> std::uint64_t {
+                const auto low = raw & 0xFFFFFFFFFFULL;
+                const auto valid = [](std::uint64_t c) -> bool {
+                    if (!mem::IsValidPointer(c) || (c & 7)) return false;
+                    std::uint64_t arr = 0; std::uint32_t cnt = 0;
+                    if (!mem::Read(c + 0x388, &arr, sizeof(arr)) ||
+                        !mem::Read(c + 0x390, &cnt, sizeof(cnt))) return false;
+                    if (cnt > 4096u) return false;
+                    if (cnt && (!mem::IsValidPointer(arr) || (arr & 7))) return false;
+                    return true;
+                };
+                if (valid(low)) return low;
+                auto key = GameCoordinates::ProtectedPointerKey();
+                auto decoded = (low ^ key) & 0xFFFFFFFFFFULL;
+                if (decoded != low && valid(decoded)) return decoded;
+                GameCoordinates::InvalidateProtectedPointerKey();
+                const auto key2 = GameCoordinates::ProtectedPointerKey();
+                if (key2 != key) {
+                    decoded = (low ^ key2) & 0xFFFFFFFFFFULL;
+                    if (decoded != low && valid(decoded)) return decoded;
+                }
+                return low;
+            };
+            ADFMGameState = resolve_gs(_gs);
+        }
+        {
+            const auto gi_valid = [](std::uint64_t c) -> bool {
+                if (!mem::IsValidPointer(c) || (c & 7)) return false;
+                uint64_t lp = 0; uint32_t cnt = 0;
+                if (!mem::Read(c + Off.LocalPlayers, &lp, sizeof(lp)) ||
+                    !mem::Read(c + Off.LocalPlayers + 8, &cnt, sizeof(cnt))) return false;
+                return mem::IsValidPointer(lp) && (lp & 7) == 0 && cnt > 0 && cnt <= 16;
+            };
+            auto gi = GameCoordinates::ResolveProtectedPointer(_gi, gi_valid);
+            if (!gi) gi = _gi & 0xFFFFFFFFFFULL;
+            _prefetchGameInstance = gi;
+        }
         ULevels = _lv; ULevelsCount = _lvc;
     } else {
         Uworld = mem::ReadEx<uintptr_t>(Base + Off.Uworld);
+    }
+    if (Uworld != s_cacheWorld) {
+        // Actor addresses are recycled across matches; never reuse last match's
+        // health/alive/death values for a new world.
+        s_cacheWorld = Uworld;
+        ClearCharacterCaches();
     }
     if (!current) NetDriver = mem::ReadEx<uintptr_t>(Uworld + Off.NetDriver) & 0xFFFFFFFFFFULL;
 
@@ -269,17 +456,86 @@ void GameData::UpdateData(uintptr_t Base)
     GData::MatrixPrt = current ? 0 : mem::ReadEx<uintptr_t>(MatrixTemp + 0x20) + 0x280;
 
     uintptr_t GameInstance = current ? _prefetchGameInstance : (mem::ReadEx<uintptr_t>(Uworld + Off.GameInstance) & 0xFFFFFFFFFFULL);
-    uintptr_t LocalPlayers = mem::ReadEx<uintptr_t>(GameInstance + Off.LocalPlayers) & 0xFFFFFFFFFFULL;
-    uintptr_t UPlayer = mem::ReadEx<uintptr_t>(LocalPlayers + Off.UPlayer) & 0xFFFFFFFFFFULL;
-
-    GData::PlayerController = mem::ReadEx<uintptr_t>(UPlayer + Off.PlayerController) & 0xFFFFFFFFFFULL;
-    if (!mem::IsValidPointer(GData::PlayerController) || (!current && 开关.已加密))
-    {
-        auto ServerConnection = mem::ReadEx<uintptr_t>(NetDriver + Off.ServerConnection) & 0xFFFFFFFFFFULL;
-        GData::PlayerController = mem::ReadEx<uintptr_t>(ServerConnection + Off.PlayerController) & 0xFFFFFFFFFFULL;
+    uintptr_t LocalPlayers = 0;
+    uintptr_t UPlayer = 0;
+    uintptr_t resolvedPC = 0, resolvedPawn = 0;
+    if (current && mem::IsValidPointer(GameInstance)) {
+        LocalPlayers = mem::ReadEx<uintptr_t>(GameInstance + Off.LocalPlayers) & 0xFFFFFFFFFFULL;
+        if (!mem::IsValidPointer(LocalPlayers)) {
+            LocalPlayers = GameCoordinates::ResolveProtectedPointer(
+                mem::ReadEx<uintptr_t>(GameInstance + Off.LocalPlayers),
+                [](std::uint64_t c) { return mem::IsValidPointer(c) && (c & 7) == 0; });
+        }
+        uint64_t ps_array = 0; uint32_t ps_count = 0;
+        if (mem::IsValidPointer(ADFMGameState)) {
+            mem::Read(ADFMGameState + 0x388, &ps_array, sizeof(ps_array));
+            mem::Read(ADFMGameState + 0x390, &ps_count, sizeof(ps_count));
+        }
+        auto in_player_array = [&](uint64_t ps) -> bool {
+            if (!mem::IsValidPointer(ps) || (ps & 7)) return false;
+            if (mem::IsValidPointer(ps_array) && ps_count > 0 && ps_count <= 4096) {
+                const uint32_t scan = ps_count < 64 ? ps_count : 64;
+                for (uint32_t i = 0; i < scan; ++i) {
+                    uint64_t e = 0;
+                    if (!mem::Read(ps_array + static_cast<uint64_t>(i) * 8ULL, &e, sizeof(e))) break;
+                    if ((e & 0xFFFFFFFFFFULL) == ps) return true;
+                }
+                return false;
+            }
+            uint32_t name_id = 0;
+            return mem::Read(ps + 0x1C, &name_id, sizeof(name_id));
+        };
+        if (mem::IsValidPointer(LocalPlayers)) {
+            const auto key = GameCoordinates::ProtectedPointerKey();
+            const uint64_t up_raw = mem::ReadEx<uintptr_t>(LocalPlayers + Off.UPlayer);
+            const uint64_t up_cands[2] = {up_raw & 0xFFFFFFFFFFULL,
+                ((up_raw & 0xFFFFFFFFFFULL) ^ key) & 0xFFFFFFFFFFULL};
+            for (uint64_t up : up_cands) {
+                if (!mem::IsValidPointer(up) || (up & 7)) continue;
+                const uint64_t pc_raw = mem::ReadEx<uintptr_t>(up + Off.PlayerController);
+                const uint64_t pc_cands[2] = {pc_raw & 0xFFFFFFFFFFULL,
+                    ((pc_raw & 0xFFFFFFFFFFULL) ^ key) & 0xFFFFFFFFFFULL};
+                for (uint64_t pc : pc_cands) {
+                    if (!mem::IsValidPointer(pc) || (pc & 7)) continue;
+                    const uint64_t pawn_raw = mem::ReadEx<uintptr_t>(pc + Off.APawn);
+                    const uint64_t pawn_cands[2] = {pawn_raw & 0xFFFFFFFFFFULL,
+                        ((pawn_raw & 0xFFFFFFFFFFULL) ^ key) & 0xFFFFFFFFFFULL};
+                    for (uint64_t pawn : pawn_cands) {
+                        if (!mem::IsValidPointer(pawn) || (pawn & 7)) continue;
+                        uint64_t back = 0;
+                        if (!mem::Read(pawn + 0x390, &back, sizeof(back))) continue;
+                        if (!in_player_array(back & 0xFFFFFFFFFFULL)) continue;
+                        resolvedPC = pc; resolvedPawn = pawn;
+                        break;
+                    }
+                    if (resolvedPawn) break;
+                }
+                if (resolvedPawn) break;
+            }
+        }
+        if (resolvedPC) {
+            GData::PlayerController = resolvedPC;
+            GData::APawn = resolvedPawn;
+        } else {
+            UPlayer = mem::ReadEx<uintptr_t>(LocalPlayers + Off.UPlayer) & 0xFFFFFFFFFFULL;
+            GData::PlayerController = mem::ReadEx<uintptr_t>(UPlayer + Off.PlayerController) & 0xFFFFFFFFFFULL;
+            GData::APawn = mem::ReadEx<uintptr_t>(GData::PlayerController + Off.APawn) & 0xFFFFFFFFFFULL;
+        }
+        if (!mem::IsValidPointer(GData::PlayerController)) {
+            auto ServerConnection = mem::ReadEx<uintptr_t>(NetDriver + Off.ServerConnection) & 0xFFFFFFFFFFULL;
+            GData::PlayerController = mem::ReadEx<uintptr_t>(ServerConnection + Off.PlayerController) & 0xFFFFFFFFFFULL;
+        }
+    } else {
+        LocalPlayers = mem::ReadEx<uintptr_t>(GameInstance + Off.LocalPlayers) & 0xFFFFFFFFFFULL;
+        UPlayer = mem::ReadEx<uintptr_t>(LocalPlayers + Off.UPlayer) & 0xFFFFFFFFFFULL;
+        GData::PlayerController = mem::ReadEx<uintptr_t>(UPlayer + Off.PlayerController) & 0xFFFFFFFFFFULL;
+        if (!mem::IsValidPointer(GData::PlayerController) || 开关.已加密)
+        {
+            auto ServerConnection = mem::ReadEx<uintptr_t>(NetDriver + Off.ServerConnection) & 0xFFFFFFFFFFULL;
+            GData::PlayerController = mem::ReadEx<uintptr_t>(ServerConnection + Off.PlayerController) & 0xFFFFFFFFFFULL;
+        }
+        GData::APawn = mem::ReadEx<uintptr_t>(GData::PlayerController + Off.APawn) & 0xFFFFFFFFFFULL;
     }
-
-    GData::APawn = mem::ReadEx<uintptr_t>(GData::PlayerController + Off.APawn) & 0xFFFFFFFFFFULL;
     if (mem::ReadEx<int>(GData::APawn + Off.FName) == 0 && !开关.台服 && !current)
     {
         GData::APawn = GetNewPrt(Base, GData::PlayerController + Off.APawn);
@@ -310,7 +566,7 @@ void GameData::UpdateData(uintptr_t Base)
             printf("[SCENE] 场景=%d pawn=%s PC=0x%llX APawn=0x%llX 靶场=%d 地图=%s\n",
                 scene, pawnCls.c_str(),
                 (unsigned long long)GData::PlayerController, (unsigned long long)GData::APawn,
-                (int)开关.靶场, 开关.当前地图.c_str());
+                (int)开关.靶场, 开关.当前地图.get().c_str());
             fflush(stdout); lastDbg = nowDbg;
         }
     }
@@ -512,13 +768,14 @@ void Character::Update()
     };
     mem::ReadBatch(r0, sizeof(r0) / sizeof(r0[0]));
 
-    HealthComp = l0.HealthComp & 0xFFFFFFFFFFULL;
+    const bool objValid = mem::IsValidPointer(obj);
+    HealthComp = objValid ? ResolveOwnedComponent(obj, l0.HealthComp) : 0;
     APlayerState = l0.APlayerState & 0xFFFFFFFFFFULL;
-    BlackBoard = l0.BlackBoard & 0xFFFFFFFFFFULL;
-    USkeletalMeshComponent = l0.USkeletalMeshComponent & 0xFFFFFFFFFFULL;
-    CharacterEquip = l0.CharacterEquip & 0xFFFFFFFFFFULL;
-    CharacterMovement = l0.CharacterMovement & 0xFFFFFFFFFFULL;
-    RootComponent = GameCoordinates::CurrentBuild() ? (l0.Root & 0xFFFFFFFFFFULL) : l0.Root;
+    BlackBoard = objValid ? ResolveOwnedComponent(obj, l0.BlackBoard) : 0;
+    USkeletalMeshComponent = objValid ? ResolveOwnedComponent(obj, l0.USkeletalMeshComponent) : 0;
+    CharacterEquip = objValid ? ResolveOwnedComponent(obj, l0.CharacterEquip) : 0;
+    CharacterMovement = objValid ? ResolveOwnedComponent(obj, l0.CharacterMovement) : 0;
+    RootComponent = GameCoordinates::ResolveRootComponent(obj, l0.Root);
     AICharacterTags = l0.AICharacterTags & 0xFFFFFFFFFFULL;
     bIsAI = !mem::IsValidPointer(APlayerState);
 
@@ -548,7 +805,7 @@ void Character::Update()
     }
     mem::ReadBatch(r1.data(), r1.size());
 
-    GPAttributeSetHealth = l1.GPAttributeSetHealth & 0xFFFFFFFFFFULL;
+    GPAttributeSetHealth = ResolveHealthSetPointer(l1.GPAttributeSetHealth);
     EquipedArmorInfoArray = l1.EquipedArmorInfoArray & 0xFFFFFFFFFFULL;
     EquipedArmorInfoArray_Count = l1.EquipedArmorInfoArrayCount;
     cotne = l1.cotne;
@@ -665,13 +922,14 @@ void Character::UpdateBatch(std::vector<Character>& list)
 
     for (size_t i = 0; i < n; ++i) {
         auto& c = list[i];
-        c.HealthComp = l0[i].HealthComp & 0xFFFFFFFFFFULL;
+        const bool objValid = mem::IsValidPointer(c.Objaddr);
+        c.HealthComp = objValid ? ResolveOwnedComponent(c.Objaddr, l0[i].HealthComp) : 0;
         c.APlayerState = l0[i].APlayerState & 0xFFFFFFFFFFULL;
-        c.BlackBoard = l0[i].BlackBoard & 0xFFFFFFFFFFULL;
-        c.USkeletalMeshComponent = l0[i].USkeletalMeshComponent & 0xFFFFFFFFFFULL;
-        c.CharacterEquip = l0[i].CharacterEquip & 0xFFFFFFFFFFULL;
-        c.CharacterMovement = l0[i].CharacterMovement & 0xFFFFFFFFFFULL;
-        c.RootComponent = GameCoordinates::CurrentBuild() ? (l0[i].Root & 0xFFFFFFFFFFULL) : l0[i].Root;
+        c.BlackBoard = objValid ? ResolveOwnedComponent(c.Objaddr, l0[i].BlackBoard) : 0;
+        c.USkeletalMeshComponent = objValid ? ResolveOwnedComponent(c.Objaddr, l0[i].USkeletalMeshComponent) : 0;
+        c.CharacterEquip = objValid ? ResolveOwnedComponent(c.Objaddr, l0[i].CharacterEquip) : 0;
+        c.CharacterMovement = objValid ? ResolveOwnedComponent(c.Objaddr, l0[i].CharacterMovement) : 0;
+        c.RootComponent = GameCoordinates::ResolveRootComponent(c.Objaddr, l0[i].Root);
         c.AICharacterTags = l0[i].AICharacterTags & 0xFFFFFFFFFFULL;
         c.bIsAI = !mem::IsValidPointer(c.APlayerState);
     }
@@ -708,7 +966,7 @@ void Character::UpdateBatch(std::vector<Character>& list)
 
     for (size_t i = 0; i < n; ++i) {
         auto& c = list[i];
-        c.GPAttributeSetHealth = l1[i].GPAttributeSetHealth & 0xFFFFFFFFFFULL;
+        c.GPAttributeSetHealth = ResolveHealthSetPointer(l1[i].GPAttributeSetHealth);
         c.EquipedArmorInfoArray = l1[i].EquipedArmorInfoArray & 0xFFFFFFFFFFULL;
         c.EquipedArmorInfoArray_Count = l1[i].EquipedArmorInfoArrayCount;
         c.cotne = l1[i].cotne;
@@ -990,13 +1248,42 @@ void Box::UpBoxData() {
     GameCoordinates::ReadActor(Objaddr, RelativeLocation);
 }
 
-void Character::Scatter_Read(VMMDLL_SCATTER_HANDLE Handle)
+void Character::Scatter_Read(VMMDLL_SCATTER_HANDLE Handle, bool haveCachedSpatial)
 {
     DWORD bytesRead = 0;
+    // Caller (Read.cpp LOD cache) restores the last good spatial snapshot into
+    // FActor / RotationYaw before this call. Keep it as the fallback when this
+    // frame's scatter read or mesh decode misses: switching to root/bounds
+    // mid-stream moves the entity vertically by ~86 cm and flickers.
+    const bool cachedUsable = haveCachedSpatial &&
+        std::isfinite(FActor.Translation.X) && std::isfinite(FActor.Translation.Y) &&
+        std::isfinite(FActor.Translation.Z) &&
+        (std::fabs(FActor.Translation.X) >= 1.f || std::fabs(FActor.Translation.Y) >= 1.f ||
+         std::fabs(FActor.Translation.Z) >= 1.f) &&
+        std::fabs(FActor.Translation.X) < 1.0e6f && std::fabs(FActor.Translation.Y) < 1.0e6f &&
+        std::fabs(FActor.Translation.Z) < 5.0e5f;
+
+    auto fetchFallbackPos = [&](FVector& out) -> bool {
+        if (!Objaddr) return false;
+        // CachedWorldSpaceBounds origin (only used on first sight, no cache yet).
+        if (USkeletalMeshComponent) {
+            const float bx = mem::ReadEx<float>(USkeletalMeshComponent + 0x8F8);
+            const float by = mem::ReadEx<float>(USkeletalMeshComponent + 0x8FC);
+            const float bz = mem::ReadEx<float>(USkeletalMeshComponent + 0x900);
+            if (std::isfinite(bx) && std::isfinite(by) && std::isfinite(bz) &&
+                std::fabs(bx) < 1.0e6f && std::fabs(by) < 1.0e6f && std::fabs(bz) < 5.0e5f &&
+                (std::fabs(bx) >= 1.f || std::fabs(by) >= 1.f)) {
+                float ox = 0.f, oy = 0.f;
+                GameCoordinates::WorldOrigin(ox, oy);
+                out = FVector(bx - ox, by - oy, bz);
+                return true;
+            }
+        }
+        if (!bIsAI) return ReadReplicatedLocation(Objaddr, out);
+        return false;
+    };
     if (SkipDecode) {
-        // LOD: 沿用 Read.cpp 预置的缓存坐标，跳过加密解码（省大量单地址 IOCTL）
         if (bIsAI) {
-            // [只解玩家] AI 坐标是明文 C2W：从已打包的数据批里直接取（零额外 IOCTL）
             mem::scatterRead(Handle, USkeletalMeshComponent + Off.FActor, sizeof(FTransform), (PBYTE)&FActor, &bytesRead);
             mem::scatterRead(Handle, GPAttributeSetHealth + Off.Health, sizeof(FLOAT), (PBYTE)&CurHealth, &bytesRead);
             if (!BisMyTeam) {
@@ -1005,9 +1292,6 @@ void Character::Scatter_Read(VMMDLL_SCATTER_HANDLE Handle)
             }
         }
         if (!BisMyTeam) {
-            // [骨骼修复] LOD/AI 分支之前直接 return，BoneArray 保持 Character 构造时的未初始化值，
-            // 导致对局里 AI/未解码玩家的 Bone_Prepare 用垃圾指针 → 骨骼坐标异常。
-            // 这里从 Scatter_Prepare 已打包的数据批里取指针（零额外 IOCTL）。
             mem::scatterRead(Handle, USkeletalMeshComponent + Off.BoneArray, sizeof(uintptr_t), (PBYTE)&BoneArray, &bytesRead);
             mem::scatterRead(Handle, USkeletalMeshComponent + Off.BoneArray + 0x10, sizeof(uintptr_t), (PBYTE)&BoneArrayB, &bytesRead);
             BoneArray = BoneArray != 0 ? BoneArray : BoneArrayB;
@@ -1015,33 +1299,106 @@ void Character::Scatter_Read(VMMDLL_SCATTER_HANDLE Handle)
         }
         PositionValid = std::isfinite(FActor.Translation.X) && std::isfinite(FActor.Translation.Y) && std::isfinite(FActor.Translation.Z) &&
             (FActor.Translation.X != 0 || FActor.Translation.Y != 0 || FActor.Translation.Z != 0);
-        if (PositionValid) RelativeLocation = FActor.Translation;
-        // [血量抗闪] LOD 帧不读血量，从持久缓存恢复，避免血条空闪
+        if (PositionValid) {
+            RelativeLocation = FActor.Translation;
+        } else {
+            FVector fb;
+            if (fetchFallbackPos(fb)) {
+                FActor.Translation = fb;
+                RelativeLocation = fb;
+                PositionValid = true;
+            }
+        }
         if (Objaddr) {
+            std::lock_guard<std::mutex> lk(g_charCacheMutex);
             auto _ih=g_healthCache.find(Objaddr); if(_ih!=g_healthCache.end()) CurHealth=_ih->second;
             auto _ia=g_aliveCache.find(Objaddr);  if(_ia!=g_aliveCache.end()) IsAlive=_ia->second;
             auto _id=g_deathCache.find(Objaddr);  if(_id!=g_deathCache.end()) DeathHealth=_id->second;
         }
         return;
     }
-    mem::scatterRead(Handle, USkeletalMeshComponent + Off.FActor, sizeof(FTransform), (PBYTE)&FActor, &bytesRead);
-    PositionValid = bytesRead == sizeof(FTransform);
+
+    // Read the raw transform into a temporary: a failed/short scatter read must
+    // not wipe the cached transform already restored into FActor.
+    FTransform rawXf{};
+    mem::scatterRead(Handle, USkeletalMeshComponent + Off.FActor, sizeof(FTransform), (PBYTE)&rawXf, &bytesRead);
+    const bool rawXfOk = bytesRead == sizeof(FTransform) &&
+        std::isfinite(rawXf.Rotation.X) && std::isfinite(rawXf.Rotation.Y) &&
+        std::isfinite(rawXf.Rotation.Z) && std::isfinite(rawXf.Rotation.W) &&
+        std::isfinite(rawXf.Translation.X) && std::isfinite(rawXf.Translation.Y) && std::isfinite(rawXf.Translation.Z) &&
+        std::isfinite(rawXf.Scale3D.X) && std::isfinite(rawXf.Scale3D.Y) && std::isfinite(rawXf.Scale3D.Z);
+    if (rawXfOk) {
+        FActor.Rotation = rawXf.Rotation;
+        FActor.Scale3D = rawXf.Scale3D;
+    }
+    PositionValid = rawXfOk;
     if (GameCoordinates::CurrentBuild()) {
-        // Decode the mesh's own world translation. Substituting the capsule
-        // root position here would shift the complete skeleton vertically.
         FVector position;
-        // Remote players are simulated proxies: TenProtect zeroes the visible
-        // RelativeLocation (X,Y only). The server-replicated world position
-        // lives at actor+0x1CD4 (ReplicatedMovement.Location). Fall back to
-        // it whenever the decoded/plain transform comes back as (0,0).
-        constexpr uintptr_t kRemoteLoc = 0x1CD4ULL;
-        // [跳过解密] C2W 平移本身有限且非零时直接使用（与 LOD 帧同一判据）；只有被 TenProtect 清零的远端玩家才走解密
-        bool c2wSane = std::isfinite(FActor.Translation.X) && std::isfinite(FActor.Translation.Y) && std::isfinite(FActor.Translation.Z) &&
-            fabsf(FActor.Translation.X) < 1.0e6f && fabsf(FActor.Translation.Y) < 1.0e6f && fabsf(FActor.Translation.Z) < 5.0e5f &&
-            (fabsf(FActor.Translation.X) > 1.f || fabsf(FActor.Translation.Y) > 1.f);
+        const bool c2wSane = rawXfOk &&
+            std::isfinite(rawXf.Translation.X) && std::isfinite(rawXf.Translation.Y) && std::isfinite(rawXf.Translation.Z) &&
+            fabsf(rawXf.Translation.X) < 1.0e6f && fabsf(rawXf.Translation.Y) < 1.0e6f && fabsf(rawXf.Translation.Z) < 5.0e5f &&
+            (fabsf(rawXf.Translation.X) > 1.f || fabsf(rawXf.Translation.Y) > 1.f);
         bool meshOk = false;
-        if (c2wSane) { position = FActor.Translation; meshOk = true; }
-        else meshOk = PositionValid && GameCoordinates::ReadComponent(USkeletalMeshComponent, position); if (!meshOk && RootComponent) { FVector rp2; if (GameCoordinates::ReadComponent(RootComponent, rp2)) { position = rp2; meshOk = true; } } if (!meshOk) { position = FActor.Translation; } bool posInvalid = !std::isfinite(position.X) || !std::isfinite(position.Y) || !std::isfinite(position.Z) || fabsf(position.X) > 1.0e6f || fabsf(position.Y) > 1.0e6f || (fabsf(position.X) < 1.f && fabsf(position.Y) < 1.f); if (posInvalid && Objaddr) { uintptr_t rpA = Objaddr + kRemoteLoc; float rx = mem::ReadEx<float>(rpA), ry = mem::ReadEx<float>(rpA + 4), rz = mem::ReadEx<float>(rpA + 8); if (std::isfinite(rx) && std::isfinite(ry) && std::isfinite(rz) && (fabsf(rx) > 1.f || fabsf(ry) > 1.f) && fabsf(rx) < 200000.f && fabsf(ry) < 200000.f && fabsf(rz) < 50000.f) { position = FVector(rx, ry, rz); meshOk = true; } } PositionValid = meshOk || (std::isfinite(position.X) && std::isfinite(position.Y) && std::isfinite(position.Z) && fabsf(position.X) < 1.0e6f && fabsf(position.Y) < 1.0e6f && (position.X != 0.f || position.Y != 0.f || position.Z != 0.f));
+        bool haveMeshZ = false;
+        float meshZ = 0.f;
+        if (c2wSane) {
+            FActor.Translation = rawXf.Translation;
+            position = rawXf.Translation;
+            meshOk = true;
+        } else {
+            // Decode directly from the component: unlike the old code this is
+            // not gated on the scatter read, so an isolated scatter miss cannot
+            // drop the entity onto the root/bounds origin for one frame.
+            FVector dec;
+            if (GameCoordinates::ReadMeshComponent(USkeletalMeshComponent, dec)) {
+                if (std::isfinite(dec.X) && std::isfinite(dec.Y) && std::isfinite(dec.Z) &&
+                    fabsf(dec.X) < 1.0e6f && fabsf(dec.Y) < 1.0e6f && fabsf(dec.Z) < 5.0e5f) {
+                    if (fabsf(dec.X) >= 1.f || fabsf(dec.Y) >= 1.f) {
+                        position = dec;
+                        meshOk = true;
+                    } else if (!haveMeshZ) {
+                        haveMeshZ = true;
+                        meshZ = dec.Z;
+                    }
+                }
+            }
+        }
+        if (!meshOk && cachedUsable) {
+            // Keep last good mesh-origin transform on a decode hiccup.
+            position = FActor.Translation;
+            if (haveMeshZ) position.Z = meshZ;
+            meshOk = true;
+        }
+        if (!meshOk) {
+            FVector fb;
+            if (fetchFallbackPos(fb)) {
+                position = fb;
+                if (haveMeshZ) position.Z = meshZ;
+                meshOk = true;
+            }
+        }
+        if (!meshOk && RootComponent) {
+            FVector rp2;
+            if (GameCoordinates::ReadComponent(RootComponent, rp2)) {
+                position = rp2;
+                if (haveMeshZ) position.Z = meshZ;
+                meshOk = true;
+            }
+        }
+        if (!meshOk) position = rawXfOk ? rawXf.Translation : FActor.Translation;
+        bool posInvalid = !std::isfinite(position.X) || !std::isfinite(position.Y) || !std::isfinite(position.Z) ||
+            fabsf(position.X) > 1.0e6f || fabsf(position.Y) > 1.0e6f || (fabsf(position.X) < 1.f && fabsf(position.Y) < 1.f);
+        if (posInvalid && Objaddr) {
+            FVector replicated;
+            if (ReadReplicatedLocation(Objaddr, replicated)) {
+                position = replicated;
+                if (haveMeshZ) position.Z = meshZ;
+                meshOk = true;
+            }
+        }
+        PositionValid = meshOk || (std::isfinite(position.X) && std::isfinite(position.Y) && std::isfinite(position.Z) &&
+            fabsf(position.X) < 1.0e6f && fabsf(position.Y) < 1.0e6f &&
+            (position.X != 0.f || position.Y != 0.f || position.Z != 0.f));
         if (PositionValid) FActor.Translation = position;
     }
     PositionValid = PositionValid && std::isfinite(FActor.Translation.X) &&
@@ -1050,7 +1407,13 @@ void Character::Scatter_Read(VMMDLL_SCATTER_HANDLE Handle)
     if (PositionValid) RelativeLocation = FActor.Translation;
 
     if (!bIsAI) {
-        mem::scatterRead(Handle, RootComponent + Off.RelativeRotation + 0x4, sizeof(float), (PBYTE)&RotationYaw, &bytesRead);
+        // Assignment only on a complete finite read; scatterRead zeroes the
+        // destination on failure, which would otherwise flip the yaw to 0.
+        float yawTmp = 0.f;
+        DWORD yawRead = 0;
+        mem::scatterRead(Handle, RootComponent + Off.RelativeRotation + 0x4, sizeof(float), (PBYTE)&yawTmp, &yawRead);
+        if (yawRead == sizeof(float) && std::isfinite(yawTmp)) RotationYaw = yawTmp;
+        else if (!std::isfinite(RotationYaw)) RotationYaw = 0.f;
     }
     mem::scatterRead(Handle, GPAttributeSetHealth + Off.Health, sizeof(FLOAT), (PBYTE)&CurHealth, &bytesRead);
 
@@ -1067,7 +1430,7 @@ void Character::Scatter_Read(VMMDLL_SCATTER_HANDLE Handle)
         if (!bIsAI)
         {
             mem::scatterRead(Handle, BlackBoard + Off.CurrentWeapon, sizeof(uintptr_t), (PBYTE)&CurrentWeapon, &bytesRead);
-            CurrentWeapon &= 0xFFFFFFFFFFULL;
+            CurrentWeapon = ResolveWeaponPointer(CurrentWeapon);
         }
         BoneArray = BoneArray != 0 ? BoneArray : BoneArrayB;
         BoneArray &= 0xFFFFFFFFFFULL;
@@ -1085,7 +1448,11 @@ void Character::Scatter_Read(VMMDLL_SCATTER_HANDLE Handle)
         // [血量抗闪] 合法则写入持久缓存；非法(非有限/负/0但未死)则回退上次有效值。
         {
             bool _hpBad = !std::isfinite(CurHealth) || CurHealth < 0.f || (CurHealth == 0.f && IsAlive != 2.f);
+            std::lock_guard<std::mutex> lk(g_charCacheMutex);
             if (!_hpBad) {
+                if (g_healthCache.size() > kCharCacheMaxEntries) g_healthCache.clear();
+                if (g_aliveCache.size() > kCharCacheMaxEntries) g_aliveCache.clear();
+                if (g_deathCache.size() > kCharCacheMaxEntries) g_deathCache.clear();
                 if (Objaddr) g_healthCache[Objaddr] = CurHealth;
                 if (Objaddr) g_aliveCache[Objaddr] = IsAlive;
                 if (Objaddr && std::isfinite(DeathHealth)) g_deathCache[Objaddr] = DeathHealth;
@@ -1174,3 +1541,14 @@ void Character::Bone_Read(VMMDLL_SCATTER_HANDLE Handle) {
             if (Objaddr) { g_boneHist[Objaddr]=_cur; g_boneHistOk[Objaddr]=_curOk; }
     }
 }
+
+
+
+
+
+
+
+
+
+
+

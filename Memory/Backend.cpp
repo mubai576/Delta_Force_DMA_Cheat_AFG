@@ -7,13 +7,14 @@
 #include <cstdio>
 #include <memory>
 #include <mutex>
+#include <shared_mutex>
 #include <unordered_set>
 
 namespace {
 std::atomic<mem::ReaderBackend> selected{mem::ReaderBackend::Dma};
 intel_local::Client localClient;
 sjz_coord::Client coordClient;
-std::mutex scatterMutex;
+std::shared_mutex scatterMutex;
 std::unordered_set<local_scatter::Batch*> batches;
 std::mutex bindMutex;
 
@@ -55,7 +56,8 @@ bool DriverRead(std::uint64_t address, void* buffer, std::size_t size) {
 }
 void DriverReadBatch(std::vector<intel_local::ReadRequest>& reads) {
     if (mem::UseSjzCoord()) {
-        std::vector<sjz_coord::ReadRequest> sreads;
+        static thread_local std::vector<sjz_coord::ReadRequest> sreads;
+        sreads.clear();
         sreads.reserve(reads.size());
         for (auto& r : reads) sreads.push_back({r.address, r.buffer, r.size, 0, false});
         coordClient.ReadBatch(sreads);
@@ -265,15 +267,17 @@ std::uint64_t LocalModule(int pid,const char* name) {
         identity==DriverIdentity() ? base : 0;
 }
 bool LocalReadForPid(int pid,std::uint64_t address,void* buffer,std::size_t size) {
-    if (pid<=0 || DriverProcessId()!=static_cast<std::uint32_t>(pid)) {
+    if (pid<=0) {
         if (buffer && size && size<=64u*1024u*1024u) std::memset(buffer,0,size);
         return false;
     }
-    const auto identity=DriverIdentity();
-    if (DriverRead(address,buffer,size) && identity==DriverIdentity() &&
-        DriverProcessId()==static_cast<std::uint32_t>(pid)) return true;
-    if (buffer && size && size<=64u*1024u*1024u) std::memset(buffer,0,size);
-    return false;
+    // vt_hook: ReadForPid checks the bound PID and cached liveness inside the
+    // client, so a hot read no longer pays 3 extra mutex/QueryProcess rounds.
+    const bool ok = mem::UseSjzCoord()
+        ? coordClient.ReadForPid(static_cast<std::uint32_t>(pid),address,buffer,size)
+        : localClient.ReadForPid(static_cast<std::uint32_t>(pid),address,buffer,size);
+    if (!ok && buffer && size && size<=64u*1024u*1024u) std::memset(buffer,0,size);
+    return ok;
 }
 bool ReconnectProcess(const char* name) {
     if (IsLocal()) {
@@ -293,32 +297,36 @@ bool ReadCompat(std::uint64_t address,void* buffer,std::size_t size,std::uint64_
 }
 VMMDLL_SCATTER_HANDLE LocalScatterInit() {
     auto batch=std::make_unique<local_scatter::Batch>();
-    std::lock_guard<std::mutex> lock(scatterMutex);
+    std::unique_lock<std::shared_mutex> lock(scatterMutex);
     batches.insert(batch.get());
     return reinterpret_cast<VMMDLL_SCATTER_HANDLE>(batch.release());
 }
 void LocalScatterClear(VMMDLL_SCATTER_HANDLE handle) {
-    std::lock_guard<std::mutex> lock(scatterMutex);
+    std::shared_lock<std::shared_mutex> lock(scatterMutex);
     auto* batch=reinterpret_cast<local_scatter::Batch*>(handle);
     if (batches.count(batch)) batch->Clear();
 }
 void LocalScatterDestroy(VMMDLL_SCATTER_HANDLE handle) {
-    std::lock_guard<std::mutex> lock(scatterMutex);
+    std::unique_lock<std::shared_mutex> lock(scatterMutex);
     auto* batch=reinterpret_cast<local_scatter::Batch*>(handle);
     if (batches.erase(batch)) delete batch;
 }
 void LocalScatterPrepare(VMMDLL_SCATTER_HANDLE handle,std::uint64_t address,int size) {
-    std::lock_guard<std::mutex> lock(scatterMutex);
+    std::shared_lock<std::shared_mutex> lock(scatterMutex);
     auto* batch=reinterpret_cast<local_scatter::Batch*>(handle);
     if (size>0 && batches.count(batch)) batch->Prepare(address,static_cast<std::size_t>(size));
 }
 void LocalScatterExecute(VMMDLL_SCATTER_HANDLE handle) {
-    std::lock_guard<std::mutex> lock(scatterMutex);
+    // Keep the registry shared lock for the whole execution: Destroy waits for
+    // exclusive ownership before deleting the Batch, so it cannot free this
+    // object mid-read. Different handles still execute concurrently.
+    std::shared_lock<std::shared_mutex> lock(scatterMutex);
     auto* batch=reinterpret_cast<local_scatter::Batch*>(handle);
     if (!batches.count(batch)) return;
     const auto identity=ReaderIdentity();
     batch->Execute(identity,[](std::vector<local_scatter::Request>& requests) {
-        std::vector<intel_local::ReadRequest> reads;
+        static thread_local std::vector<intel_local::ReadRequest> reads;
+        reads.clear();
         reads.reserve(requests.size());
         for (auto& request:requests) reads.push_back({request.address,request.buffer,request.size,0,false});
         DriverReadBatch(reads);
@@ -330,7 +338,7 @@ void LocalScatterExecute(VMMDLL_SCATTER_HANDLE handle) {
 void LocalScatterRead(VMMDLL_SCATTER_HANDLE handle,std::uint64_t address,unsigned long size,
                       unsigned char* buffer,unsigned long* bytesRead) {
     if (bytesRead) *bytesRead=0;
-    std::lock_guard<std::mutex> lock(scatterMutex);
+    std::shared_lock<std::shared_mutex> lock(scatterMutex);
     auto* batch=reinterpret_cast<local_scatter::Batch*>(handle);
     std::size_t got=0;
     if (batches.count(batch)) {
@@ -342,5 +350,17 @@ void LocalScatterRead(VMMDLL_SCATTER_HANDLE handle,std::uint64_t address,unsigne
         }
     } else if (buffer && size<=256u*1024u*1024u) std::memset(buffer,0,size);
     if (bytesRead) *bytesRead=static_cast<unsigned long>(got);
+}
+bool SupportsThreadSnapshot() {
+    return mem::UseSjzCoord() && coordClient.SupportsThreadSnapshot();
+}
+bool QueryThreadSnapshot(std::uint32_t tid, void* threadHandle, void* snapshot, std::size_t size, unsigned long* win32Err) {
+    if (win32Err) *win32Err = 0;
+    if (!mem::UseSjzCoord() || !snapshot || size != sizeof(CL_THREAD_SNAPSHOT)) {
+        if (win32Err) *win32Err = ERROR_NOT_SUPPORTED;
+        return false;
+    }
+    if (threadHandle) return coordClient.QueryThreadSnapshotHandle(tid, static_cast<HANDLE>(threadHandle), *static_cast<CL_THREAD_SNAPSHOT*>(snapshot), win32Err);
+    return coordClient.QueryThreadSnapshot(tid, *static_cast<CL_THREAD_SNAPSHOT*>(snapshot), win32Err);
 }
 }

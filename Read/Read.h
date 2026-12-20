@@ -1,6 +1,7 @@
 ﻿#pragma once
 #include "../Update/Update.h"
 #include <vector>
+#include <atomic>
 #include "../struct.h"
 
 void GetData();
@@ -12,12 +13,11 @@ void 雷达线程();
 void CR3线程();
 void ScatterCamera();
 namespace Map {
-    extern uintptr_t MapObj;
-    extern uintptr_t MiniMapObj;
-    extern char DrawMap;
+    extern std::atomic<uintptr_t> MapObj;
+    extern std::atomic<uintptr_t> MiniMapObj;
+    extern std::atomic<char> DrawMap;
     extern Mapinfo Map;
     extern float CurrentScale;
-    extern FVector MiniMapinfo;
 
     bool GetMapObject(uintptr_t PlayerController);
     void GetMapScreenPos(FVector Pos, float Pitch, FVector2D& ScreenPos, FVector2D& Direction);

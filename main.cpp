@@ -51,7 +51,7 @@ static bool EnableDebugPrivilege() {
 
 namespace {
 void PrintUsage() {
-    std::cout << "Usage: AFG-Cheat-SJZ.exe [--backend dma|local|sjz] [--probe]\n"
+    std::cout << "Usage: AFG-Cheat-SJZ.exe [--backend sjz|local|dma] (default: sjz) [--probe]\n"
                  "       AFG-Cheat-SJZ.exe --help\n";
 }
 int ReadChoice(const char* prompt,int fallback) {
@@ -72,7 +72,7 @@ int main(int argc,char** argv)
 {
     ElevateToHigh();
     setvbuf(stdout, nullptr, _IONBF, 0);
-    auto backend=mem::ReaderBackend::Dma;
+    auto backend=mem::ReaderBackend::SjzCoord;
     bool explicitBackend=false,probe=false;
     for (int i=1;i<argc;++i) {
         if (strcmp(argv[i],"--help")==0 || strcmp(argv[i],"-h")==0) { PrintUsage();return 0; }
@@ -88,7 +88,7 @@ int main(int argc,char** argv)
         PrintUsage();return 2;
     }
     if (!explicitBackend) {
-        const int choice=ReadChoice("请选择读取方式:\n 1. DMA（默认）\n 2. 本地 Intel 驱动\n 3. 本地 SJZCoord 驱动（解密1203）\n> ",1);
+        const int choice=ReadChoice("请选择读取方式:\n 1. DMA\n 2. 本地 Intel vt_hook 驱动\n 3. 本地 SJZCoord 驱动（解密1203，默认）\n> ",3);
         backend = choice==2 ? mem::ReaderBackend::IntelLocal :
                    choice==3 ? mem::ReaderBackend::SjzCoord : mem::ReaderBackend::Dma;
     }
@@ -101,7 +101,7 @@ int main(int argc,char** argv)
                       << "。请检查本地读取驱动已安装并启动、当前进程具有设备访问权限。\n";
             return 1;
         }
-        std::cout << (mem::UseSjzCoord() ? "[SjzCoord] 本地 SJZCoordMemory 设备及协议检查通过。\n"
+        std::cout << (mem::UseSjzCoord() ? "[SjzCoord] 本地 SJZCoordLab/Memory 设备及协议检查通过。\n"
                                          : "[IntelLocal] 本地读取设备及协议检查通过。\n");
         if (probe) {mem::CloseLocal();return 0;}
     } else {
@@ -160,6 +160,7 @@ int main(int argc,char** argv)
     zdyfonts=listFontFiles(currentDir);
     RTModel::Init();
     RTModel::StartRayThread(); // [DIAG] temporarily disabled to measure read starvation
+    g_exitRequested.store(false, std::memory_order_relaxed);
     std::thread A(GetData);
     std::thread B(ScatterData);
     std::thread C(ScatterCamera);
@@ -169,4 +170,19 @@ int main(int argc,char** argv)
     std::thread G(雷达线程);
     std::thread H(CR3线程);
     ImGUI_Init(GameCamera.ScreenSize.X,GameCamera.ScreenSize.Y);
+
+    // ImGUI_Init returned (window closed or D3D init failed): stop and join all
+    // workers so no joinable std::thread is destroyed (which would terminate()).
+    g_exitRequested.store(true, std::memory_order_relaxed);
+    auto joinWorker = [](std::thread& t) { if (t.joinable()) t.join(); };
+    joinWorker(A);
+    joinWorker(B);
+    joinWorker(C);
+    joinWorker(D);
+    joinWorker(E);
+    joinWorker(F);
+    joinWorker(G);
+    joinWorker(H);
+    RTModel::StopRayThread();
+    return 0;
 }

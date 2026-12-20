@@ -4,6 +4,34 @@
 #include <cstdio>
 #include <cmath>
 #include <windows.h>
+namespace {
+FMinimalViewInfo SnapshotCamera() {
+    std::shared_lock<std::shared_mutex> lk(CamLock);
+    return GData::ACamera;
+}
+void SnapshotCameraMatrix(FMinimalViewInfo& cam, FMatrix& mat) {
+    std::shared_lock<std::shared_mutex> lk(CamLock);
+    cam = GData::ACamera;
+    mat = GData::AMatrix;
+}
+bool PlayerIsFiring() {
+    std::shared_lock<std::shared_mutex> lk(PlayerLock);
+    return GData::LPlayere.bIsFiring;
+}
+float PlayerFiringMode() {
+    std::shared_lock<std::shared_mutex> lk(PlayerLock);
+    return GData::LPlayere.FiringMode;
+}
+float LastBulletSpeedSnapshot() {
+    std::shared_lock<std::shared_mutex> lk(PlayerLock);
+    return GData::LastBulletSpeed;
+}
+FRotator PlayerRecoilSnapshot() {
+    std::shared_lock<std::shared_mutex> lk(PlayerLock);
+    return GData::LPlayere.Recoil;
+}
+} // namespace
+
 float RemainMouseX = 0.0f;
 float RemainMouseY = 0.0f;
 bool 锁定 = false;
@@ -49,8 +77,10 @@ void AimBotAPI(FVector2D MoveXY)
         float moveX = (MoveXY.X - px);
         float moveY = (MoveXY.Y - py);
 
-        float smoothingFactorX = (std::abs(moveX) < 10);// ? (float)开关.武器.自瞄平滑X;
-        float smoothingFactorY = (std::abs(moveY) < 10);// ? (float)开关.武器.自瞄平滑Y;
+        float smoothingFactorX = (std::abs(moveX) < 10.0f) ? 1.0f : (float)开关.武器.自瞄平滑X;
+        float smoothingFactorY = (std::abs(moveY) < 10.0f) ? 1.0f : (float)开关.武器.自瞄平滑Y;
+        if (!(smoothingFactorX > 0.0f) || !std::isfinite(smoothingFactorX)) smoothingFactorX = 1.0f;
+        if (!(smoothingFactorY > 0.0f) || !std::isfinite(smoothingFactorY)) smoothingFactorY = 1.0f;
 
         float AmoveX = moveX / smoothingFactorX;
         float AmoveY = moveY / smoothingFactorY;
@@ -104,8 +134,10 @@ void AimBotAPI3(FVector2D MoveXY, float 平滑X, float 平滑Y)
 float 计算距离到准星(FVector 部位坐标, int px, int py) {
     // 将 3D 世界坐标转换为 2D 屏幕坐标
     FVector2D 屏幕坐标;
+    FMinimalViewInfo camSnap; FMatrix matSnap;
+    SnapshotCameraMatrix(camSnap, matSnap);
 
-    if (WorldToScreen2D(部位坐标, 屏幕坐标, GData::AMatrix, GData::ACamera))
+    if (WorldToScreen2D(部位坐标, 屏幕坐标, matSnap, camSnap))
     {
         // 计算屏幕坐标与准星的距离
         float dx = 屏幕坐标.X - px;
@@ -117,26 +149,37 @@ float 计算距离到准星(FVector 部位坐标, int px, int py) {
 }
 
 FVector2D GetMoveXY(FVector 自瞄对象坐标, bool 是否压枪, float 压枪强度,float 自瞄强度) {
-    // 获取相机的位置和旋转
-    FVector 相机位置 = GData::ACamera.Location;
-    FRotator 相机旋转 = GData::ACamera.Rotation;
+    if (!std::isfinite(自瞄强度) || 自瞄强度 <= 0.0001f) return FVector2D{ 0.0f, 0.0f };
+    if (!std::isfinite(压枪强度)) 压枪强度 = 0.0f;
+    const float screenX = (float)GameCamera.ScreenSize.X;
+    if (!(screenX > 0.0f)) return FVector2D{ 0.0f, 0.0f };
+
+    // 获取相机的位置和旋转（持锁快照，避免与 ScatterCamera 发布撕裂）
+    const FMinimalViewInfo camSnap = SnapshotCamera();
+    FVector 相机位置 = camSnap.Location;
+    FRotator 相机旋转 = camSnap.Rotation;
+    if (!std::isfinite(camSnap.FOV) || camSnap.FOV <= 0.001f) return FVector2D{ 0.0f, 0.0f };
 
     // 如果需要压枪，调整旋转
     if (是否压枪) {
-        相机旋转.Yaw += GData::LPlayere.Recoil.Yaw;
-        相机旋转.Pitch += GData::LPlayere.Recoil.Pitch * 压枪强度;
+        const FRotator recoil = PlayerRecoilSnapshot();
+        相机旋转.Yaw += recoil.Yaw;
+        相机旋转.Pitch += recoil.Pitch * 压枪强度;
     }
 
     // 计算自瞄方向与当前相机方向的角度差
     FRotator RotationInput = (自瞄对象坐标 - 相机位置).GetDirectionRotator() - 相机旋转;
     RotationInput.Clamp();
 
+    const float strength = 自瞄强度 * 0.1f;
+    if (!(strength > 0.0001f)) return FVector2D{ 0.0f, 0.0f };
+
     // 将角度差转换为鼠标移动量
     auto GetMouseXY = [&](FRotator RotationInput) {
         RotationInput.Clamp();
         return FVector2D{
-            float(RotationInput.Yaw / (自瞄强度*0.1) * (GameCamera.ScreenSize.X / GData::ACamera.FOV)),
-            float(-RotationInput.Pitch / (自瞄强度 * 0.1) * (GameCamera.ScreenSize.X / GData::ACamera.FOV))
+            float(RotationInput.Yaw / strength * (screenX / camSnap.FOV)),
+            float(-RotationInput.Pitch / strength * (screenX / camSnap.FOV))
         };
     };
 
@@ -211,7 +254,7 @@ void AimThread() {
     auto startTime2 = std::chrono::steady_clock::now();; // 用于记录开始时间
     auto LastTime = std::chrono::system_clock::now();
 
-    while (true) {
+    while (!g_exitRequested.load(std::memory_order_relaxed)) {
 
         //解决扳机卡左键
         static auto 上次按住时间 = std::chrono::steady_clock::now();
@@ -267,7 +310,7 @@ void AimThread() {
 
             if (开关.武器.命中框逻辑 == 1)
             {
-                if (!GData::LPlayere.bIsFiring) {
+                if (!PlayerIsFiring()) {
                     float 最小距离 = FLT_MAX; // 初始化为最大浮点值
 
                     for (int d = 0; d < 目标玩家.BoneID.size(); d++)
@@ -359,7 +402,7 @@ void AimThread() {
                     }
                     else
                     {
-                        if (!GData::LPlayere.bIsFiring) {
+                        if (!PlayerIsFiring()) {
                             float 最小距离 = FLT_MAX; // 初始化为最大浮点值
 
                             for (int d = 0; d < 目标玩家.BoneID.size(); d++)
@@ -415,7 +458,7 @@ void AimThread() {
 
             if (开关.武器.启用预判 && CanAim)
             {
-                自瞄对象坐标 = 目标玩家.GetVelocity(自瞄对象坐标, GData::ACamera.Location, GData::LastBulletSpeed);
+                自瞄对象坐标 = 目标玩家.GetVelocity(自瞄对象坐标, SnapshotCamera().Location, LastBulletSpeedSnapshot());
             }
 
             if (CanAim)
@@ -477,7 +520,7 @@ void AimThread() {
 
                 if (开关.武器.扳机命中框逻辑 == 1)
                 {
-                    if (!GData::LPlayere.bIsFiring && !扳机锁定) {
+                    if (!PlayerIsFiring() && !扳机锁定) {
                         float 最小距离 = FLT_MAX; // 初始化为最大浮点值
 
                         for (int d = 0; d < 扳机目标玩家.BoneID.size(); d++)
@@ -603,7 +646,7 @@ void AimThread() {
                         }
                         else
                         {
-                            if (!GData::LPlayere.bIsFiring) {
+                            if (!PlayerIsFiring()) {
                                 float 最小距离 = FLT_MAX; // 初始化为最大浮点值
 
                                 for (int d = 0; d < 扳机目标玩家.BoneID.size(); d++)
@@ -683,7 +726,7 @@ void AimThread() {
 
                 if (开关.武器.扳机启用预判 && CanAim)
                 {
-                    扳机对象坐标 = 扳机目标玩家.GetVelocity(扳机对象坐标, GData::ACamera.Location, GData::LastBulletSpeed);
+                    扳机对象坐标 = 扳机目标玩家.GetVelocity(扳机对象坐标, SnapshotCamera().Location, LastBulletSpeedSnapshot());
                 }
 
                 if (CanAim)
@@ -693,13 +736,15 @@ void AimThread() {
                     bool shouldPerformAction = false;
 
                     FQuat Box;
-                    if (WorldToScreen4D(扳机对象坐标, Box, GData::AMatrix, GData::ACamera))
+                    FMinimalViewInfo camSnap; FMatrix matSnap;
+                    SnapshotCameraMatrix(camSnap, matSnap);
+                    if (WorldToScreen4D(扳机对象坐标, Box, matSnap, camSnap))
                     {
                         FVector2D 扳机对象屏幕点;
                         float 扳机容错 = Box.W / 容错倍数;
-                        if (GData::LPlayere.FiringMode == 0) 扳机容错 *= 2.0f;
+                        if (PlayerFiringMode() == 0) 扳机容错 *= 2.0f;
 
-                        if (WorldToScreen2D(扳机对象坐标, 扳机对象屏幕点, GData::AMatrix, GData::ACamera))
+                        if (WorldToScreen2D(扳机对象坐标, 扳机对象屏幕点, matSnap, camSnap))
                         {
                             if (扳机对象屏幕点.X >= 开关.准星x - 扳机容错 && 扳机对象屏幕点.X <= 开关.准星x + 扳机容错 &&
                                 扳机对象屏幕点.Y >= 开关.准星y - 扳机容错 && 扳机对象屏幕点.Y <= 开关.准星y + 扳机容错) {
@@ -744,7 +789,7 @@ void AimThread() {
         if (开关.模拟压枪 && getWeaponType(GData::LastWeaponID)!= 8 )
         {
             // 处理计时逻辑
-            if (!GData::LPlayere.bIsFiring) {
+            if (!PlayerIsFiring()) {
                 // 如果 bIsFiring 从 false 变为 true，开始计时
                 startTime2 = std::chrono::steady_clock::now();
             }
@@ -752,7 +797,7 @@ void AimThread() {
             if (开关.模拟压枪)
             {
                 auto Curtime = std::chrono::system_clock::now();
-                if (Curtime - LastTime > std::chrono::milliseconds(50) && GData::LPlayere.bIsFiring) {
+                if (Curtime - LastTime > std::chrono::milliseconds(50) && PlayerIsFiring()) {
                     LastTime = Curtime;
                     auto endTime = std::chrono::steady_clock::now();
                     auto duration = std::chrono::duration_cast<std::chrono::milliseconds>(endTime - startTime2).count();
@@ -771,7 +816,7 @@ void AimThread() {
 
             if (开关.调试计时)
             {
-                if (GData::LPlayere.bIsFiring) {
+                if (PlayerIsFiring()) {
                     // 如果 bIsFiring 从 true 变为 false，停止计时并输出结果
                     auto endTime = std::chrono::steady_clock::now();
                     auto duration = std::chrono::duration_cast<std::chrono::milliseconds>(endTime - startTime2).count();

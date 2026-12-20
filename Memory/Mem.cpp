@@ -29,7 +29,9 @@ bool mem::SetFPGA()
 {
     if (IsLocal()) return false;
     ULONG64 qwID = 0, qwVersionMajor = 0, qwVersionMinor = 0;
-    if (!VMMDLL_ConfigGet(DmaData::vHandle, LC_OPT_FPGA_FPGA_ID, &qwID) && VMMDLL_ConfigGet(DmaData::vHandle, LC_OPT_FPGA_VERSION_MAJOR, &qwVersionMajor) && VMMDLL_ConfigGet(DmaData::vHandle, LC_OPT_FPGA_VERSION_MINOR, &qwVersionMinor))
+    if (!VMMDLL_ConfigGet(DmaData::vHandle, LC_OPT_FPGA_FPGA_ID, &qwID) ||
+        !VMMDLL_ConfigGet(DmaData::vHandle, LC_OPT_FPGA_VERSION_MAJOR, &qwVersionMajor) ||
+        !VMMDLL_ConfigGet(DmaData::vHandle, LC_OPT_FPGA_VERSION_MINOR, &qwVersionMinor))
     {
         return false;
     }
@@ -76,8 +78,10 @@ bool mem::DMA_Init() {
     {
         LOG("[!] Could not set FPGA!\n");
         VMMDLL_Close(DmaData::vHandle);
+        DmaData::vHandle = nullptr;
         return false;
     }
+    return true;
 }
 
 //DMA获取进程ID
@@ -173,6 +177,7 @@ bool mem::FixCr32()
     PVMMDLL_MAP_PFN pfnMap;
     DWORD progress = 0;             // 进度
     BOOL resultA = VMMDLL_Map_GetPfnEx(DmaData::vHandle, &pfnMap, true, &progress);
+    bool found = false;
     if (resultA)
     {
         for (int i = 0; i < pfnMap->cMap; i++)
@@ -187,15 +192,17 @@ bool mem::FixCr32()
                     MemIO::Clear();
                     MemIO::SetProcessId(DmaData::PID, dtb_full);
                     printf("DTB %p\n", dtb_full);
-                    return true;
+                    found = true;
+                    break;
                 }
             }
 
         }
+        VMMDLL_MemFree(pfnMap);
     }
 
 
-    return false;
+    return found;
 }
 
 bool mem::FixCr3()
@@ -259,7 +266,9 @@ bool mem::FixCr3()
         return false;
     //printf("跑4\n");
     std::vector<uint64_t> possible_dtbs = { };
-    std::string lines(reinterpret_cast<char*>(bytes.get()));
+    const size_t readLen = (j < buffer_size) ? static_cast<size_t>(j) : (buffer_size - 1);
+    bytes[readLen] = '\0';
+    std::string lines(reinterpret_cast<char*>(bytes.get()), readLen);
     std::istringstream iss(lines);
     std::string line = "";
 

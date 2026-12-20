@@ -124,7 +124,7 @@ public:
 };
 
 // Issue one vt_hook IOCTL. request is both input and output (METHOD_BUFFERED).
-bool IssueVtHook(HANDLE device, std::uint32_t op, std::uint64_t pid, std::uint64_t address,
+bool IssueVtHook(Transport& transport, HANDLE device, std::uint32_t op, std::uint64_t pid, std::uint64_t address,
     std::uint32_t length, VT_HOOK_DEVICE_REQUEST& req, DWORD& error) {
     if (op == VT_HOOK_OP_READ || op == VT_HOOK_OP_READ_BATCH) {
         g_localReadIoctls.fetch_add(1, std::memory_order_relaxed);
@@ -164,11 +164,11 @@ bool IssueVtHook(HANDLE device, std::uint32_t op, std::uint64_t pid, std::uint64
     }
     DWORD returned = 0;
     error = ERROR_SUCCESS;
-    const BOOL ok = ::DeviceIoControl(device, VT_HOOK_IOCTL_REQUEST,
+    const BOOL ok = transport.Ioctl(device, VT_HOOK_IOCTL_REQUEST,
         &req, static_cast<DWORD>(sizeof(req)),
         &req, static_cast<DWORD>(sizeof(req)),
-        &returned, nullptr);
-    if (!ok) { error = ::GetLastError(); return false; }
+        returned, error) ? TRUE : FALSE;
+    if (!ok) { return false; }
     if (returned != sizeof(req)) { error = ERROR_INVALID_DATA; return false; }
     if (req.operationStatus != VT_HOOK_STATUS_SUCCESS) {
         // Non-zero NTSTATUS (real value shown for diagnosis)
@@ -189,8 +189,10 @@ struct Client::State {
     HANDLE device = INVALID_HANDLE_VALUE;
     HANDLE process = nullptr;
     std::uint32_t pid = 0;
+    std::atomic<std::uint32_t> boundPid{0};
     std::uint64_t creationTime = 0;
-    std::uint64_t generation = 1;
+    std::atomic<std::uint64_t> generation{1};
+    ULONGLONG lastValidated = 0;
     std::uint32_t maxRequests = 0;
     std::uint32_t maxTransfer = 0;
     std::uint32_t platform = 0;
@@ -198,8 +200,8 @@ struct Client::State {
     DWORD error = ERROR_SUCCESS;
 
     void AdvanceGeneration() {
-        if (++generation == 0) {
-            ++generation;
+        if (generation.fetch_add(1, std::memory_order_acq_rel) == UINT64_MAX) {
+            generation.fetch_add(1, std::memory_order_acq_rel);
         }
     }
 
@@ -209,7 +211,9 @@ struct Client::State {
         }
         process = nullptr;
         pid = 0;
+        boundPid.store(0, std::memory_order_release);
         creationTime = 0;
+        lastValidated = 0;
         error = reason;
         AdvanceGeneration();
     }
@@ -225,10 +229,18 @@ struct Client::State {
         ClearProcess(reason);
     }
 
-    bool ValidateBound() {
+    // QueryProcess costs two user-mode syscalls (GetExitCodeProcess +
+    // GetProcessTimes). Reads arrive thousands of times per second, so reuse
+    // the last successful check for 500 ms; force=true after an IOCTL failure
+    // or on explicit lifecycle queries.
+    bool ValidateBound(bool force = false) {
         if (!ValidHandle(device) || !ValidHandle(process)) {
             error = ERROR_NOT_READY;
             return false;
+        }
+        const ULONGLONG now = ::GetTickCount64();
+        if (!force && lastValidated != 0 && now - lastValidated < 500ULL) {
+            return true;
         }
         ProcessState observed{};
         DWORD queryError = ERROR_SUCCESS;
@@ -240,6 +252,7 @@ struct Client::State {
             ClearProcess(ERROR_PROCESS_ABORTED);
             return false;
         }
+        lastValidated = now;
         return true;
     }
 
@@ -305,7 +318,7 @@ struct Client::State {
                 VT_HOOK_DEVICE_REQUEST singleReq{};
                 DWORD singleError = ERROR_SUCCESS;
                 g_localReadBytes.fetch_add(chunk.bytes, std::memory_order_relaxed); if (tl_ioSlot >= 0) g_ioThreadSlots[tl_ioSlot].bytes.fetch_add(chunk.bytes, std::memory_order_relaxed);
-                if (!IssueVtHook(device, VT_HOOK_OP_READ, pid, chunk.addr, chunk.bytes, singleReq, singleError) ||
+                if (!IssueVtHook(*transport, device, VT_HOOK_OP_READ, pid, chunk.addr, chunk.bytes, singleReq, singleError) ||
                     singleReq.bytesTransferred != chunk.bytes) {
                     if (batchUnsupported(singleError, singleReq)) { batchState = 2; g_batchState.store(2, std::memory_order_relaxed); }
                     return false;
@@ -350,10 +363,24 @@ struct Client::State {
 
             DWORD ioctlError = ERROR_SUCCESS;
             g_localReadBytes.fetch_add(batchBytes, std::memory_order_relaxed); if (tl_ioSlot >= 0) g_ioThreadSlots[tl_ioSlot].bytes.fetch_add(batchBytes, std::memory_order_relaxed);
-            if (!IssueVtHook(device, VT_HOOK_OP_READ_BATCH, pid, 0, 0, req, ioctlError)) {
+            if (!IssueVtHook(*transport, device, VT_HOOK_OP_READ_BATCH, pid, 0, 0, req, ioctlError)) {
                 // Not supported by this driver build -> remember and fall back.
                 if (batchUnsupported(ioctlError, req)) { batchState = 2; g_batchState.store(2, std::memory_order_relaxed); }
-                return false;
+                else {
+                    // One retry: a transient failure must not demote a whole
+                    // scatter set to per-address READ IOCTLs.
+                    DWORD retryError = ERROR_SUCCESS;
+                    if (IssueVtHook(*transport, device, VT_HOOK_OP_READ_BATCH, pid, 0, 0, req, retryError)) {
+                        ioctlError = ERROR_SUCCESS;
+                    } else {
+                        ValidateBound(true);
+                        return false;
+                    }
+                }
+                if (ioctlError != ERROR_SUCCESS) {
+                    ValidateBound(true);
+                    return false;
+                }
             }
             batchState = 1; g_batchState.store(1, std::memory_order_relaxed);
             // Scatter this batch straight into the destination buffers: req is
@@ -411,6 +438,32 @@ struct Client::State {
             return;
         }
 
+        // Single-request fast path: one native READ IOCTL, no batch descriptor
+        // packing and no heap allocation. Scatter/batch callers (count > 1)
+        // still go through READ_BATCH below.
+        if (count == 1 && ValidOutput(requests[0]) &&
+            ValidRange(requests[0].address, requests[0].size) &&
+            requests[0].size <= VT_HOOK_MAX_SINGLE_READ) {
+            auto& request = requests[0];
+            VT_HOOK_DEVICE_REQUEST wire{};
+            DWORD ioctlError = ERROR_SUCCESS;
+            g_localReadBytes.fetch_add(static_cast<long long>(request.size), std::memory_order_relaxed);
+            if (tl_ioSlot >= 0) g_ioThreadSlots[tl_ioSlot].bytes.fetch_add(static_cast<long long>(request.size), std::memory_order_relaxed);
+            const bool ok = IssueVtHook(*transport, device, VT_HOOK_OP_READ, pid, request.address,
+                static_cast<std::uint32_t>(request.size), wire, ioctlError);
+            if (ok && wire.bytesTransferred == request.size) {
+                std::memcpy(request.buffer, wire.data, request.size);
+                request.bytesRead = request.size;
+                request.ok = true;
+                error = ERROR_SUCCESS;
+                return;
+            }
+            ClearOutput(request);
+            error = ok ? ERROR_PARTIAL_COPY : FailureCode(ioctlError);
+            if (!ok) ValidateBound(true);
+            return;
+        }
+
         // ---- Fast path: pack the scatter set into READ_BATCH IOCTLs ----
         // The single-address path pays a full IOCTL round-trip (attach + MDL)
         // per chunk, which is the read-FPS ceiling. The batch opcode attaches
@@ -437,13 +490,14 @@ struct Client::State {
                 VT_HOOK_DEVICE_REQUEST req{};
                 DWORD ioctlError = ERROR_SUCCESS;
                 g_localReadBytes.fetch_add((long long)bytes, std::memory_order_relaxed); if (tl_ioSlot >= 0) g_ioThreadSlots[tl_ioSlot].bytes.fetch_add((long long)bytes, std::memory_order_relaxed);
-                if (!IssueVtHook(device, VT_HOOK_OP_READ, pid, curAddr,
+                if (!IssueVtHook(*transport, device, VT_HOOK_OP_READ, pid, curAddr,
                         static_cast<std::uint32_t>(bytes), req, ioctlError)) {
                     // A single target read failing (invalid/unmapped/guarded
                     // address, ACE-protected page) is NOT a device session
                     // failure. Do NOT reset the device here; only this request
                     // fails. A genuinely dead device keeps failing on the next
                     // IOCTL and is handled by the caller's reconnect path.
+                    ValidateBound(true);
                     itemOk = false;
                     if (operationError == ERROR_SUCCESS) {
                         operationError = FailureCode(ioctlError);
@@ -501,7 +555,7 @@ bool Client::Open() {
 
     // Handshake: TEST_STATUS confirms driver online
     VT_HOOK_DEVICE_REQUEST req{};
-    if (!IssueVtHook(state_->device, VT_HOOK_OP_TEST_STATUS, 0, 0, 0, req, error)) {
+    if (!IssueVtHook(*state_->transport, state_->device, VT_HOOK_OP_TEST_STATUS, 0, 0, 0, req, error)) {
         state_->Reset(FailureCode(error));
         return false;
     }
@@ -511,7 +565,7 @@ bool Client::Open() {
     }
     // Platform (recorded; Intel/AMD both accepted)
     VT_HOOK_DEVICE_REQUEST preq{};
-    if (IssueVtHook(state_->device, VT_HOOK_OP_QUERY_PLATFORM, 0, 0, 0, preq, error)) {
+    if (IssueVtHook(*state_->transport, state_->device, VT_HOOK_OP_QUERY_PLATFORM, 0, 0, 0, preq, error)) {
         state_->platform = static_cast<std::uint32_t>(preq.result);
     }
     // vt_hook READ_BATCH batches many small reads; maxTransfer is the
@@ -534,7 +588,7 @@ void Client::Close() {
 
 bool Client::BindProcess(std::uint32_t pid) {
     std::lock_guard<std::mutex> lock(state_->mutex);
-    if (pid != 0 && pid == state_->pid && state_->ValidateBound()) {
+    if (pid != 0 && pid == state_->pid && state_->ValidateBound(true)) {
         state_->error = ERROR_SUCCESS;
         return true;
     }
@@ -563,7 +617,9 @@ bool Client::BindProcess(std::uint32_t pid) {
     // vt_hook needs no BIND IOCTL: PID accompanies each request. Keep handle for liveness.
     state_->process = process;
     state_->pid = pid;
+    state_->boundPid.store(pid, std::memory_order_release);
     state_->creationTime = observed.creationTime;
+    state_->lastValidated = ::GetTickCount64();
     state_->AdvanceGeneration();
     if (!state_->ValidateBound()) {
         return false;
@@ -583,16 +639,13 @@ bool Client::Bound() const {
 }
 
 std::uint64_t Client::Identity() const {
-    std::lock_guard<std::mutex> lock(state_->mutex);
-    if (ValidHandle(state_->process)) {
-        state_->ValidateBound();
-    }
-    return state_->generation;
+    // Lock-free: Coordinates.cpp compares this on every session-guarded read.
+    // ClearProcess/BindProcess/Open bump the generation atomically.
+    return state_->generation.load(std::memory_order_acquire);
 }
 
 std::uint32_t Client::ProcessId() const {
-    std::lock_guard<std::mutex> lock(state_->mutex);
-    return state_->ValidateBound() ? state_->pid : 0;
+    return state_->boundPid.load(std::memory_order_acquire);
 }
 
 DWORD Client::LastError() const {
@@ -610,6 +663,18 @@ bool Client::Read(std::uint64_t address, void* buffer, std::size_t size) {
 void Client::ReadBatch(std::vector<ReadRequest>& requests) {
     std::lock_guard<std::mutex> lock(state_->mutex);
     state_->ReadRequests(requests.data(), requests.size());
+}
+
+bool Client::ReadForPid(std::uint32_t pid, std::uint64_t address, void* buffer, std::size_t size) {
+    ReadRequest request{ address, buffer, size, 0, false };
+    std::lock_guard<std::mutex> lock(state_->mutex);
+    if (pid == 0 || state_->pid != pid) {
+        ClearOutput(request);
+        state_->error = ERROR_INVALID_PARAMETER;
+        return false;
+    }
+    state_->ReadRequests(&request, 1);
+    return request.ok;
 }
 
 std::uint64_t Client::ModuleBase(const wchar_t* name) {
@@ -632,12 +697,13 @@ std::uint64_t Client::ModuleBase(const wchar_t* name) {
         req.moduleName[i] = 0;
     }
     DWORD returned = 0;
-    const BOOL ok = ::DeviceIoControl(state_->device, VT_HOOK_IOCTL_REQUEST,
+    DWORD ioctlError = ERROR_SUCCESS;
+    const bool ok = state_->transport->Ioctl(state_->device, VT_HOOK_IOCTL_REQUEST,
         &req, static_cast<DWORD>(sizeof(req)),
-        &req, static_cast<DWORD>(sizeof(req)), &returned, nullptr);
+        &req, static_cast<DWORD>(sizeof(req)), returned, ioctlError);
     if (!ok || returned != sizeof(req) ||
         req.operationStatus != VT_HOOK_STATUS_SUCCESS) {
-        state_->error = ok ? ERROR_NOT_FOUND : ::GetLastError();
+        state_->error = ok ? ERROR_NOT_FOUND : ioctlError;
         return 0;
     }
     state_->error = ERROR_SUCCESS;

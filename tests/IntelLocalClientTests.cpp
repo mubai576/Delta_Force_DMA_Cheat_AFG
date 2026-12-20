@@ -4,18 +4,13 @@
 #include <algorithm>
 #include <array>
 #include <atomic>
-#include <chrono>
-#include <condition_variable>
 #include <cstring>
-#include <functional>
-#include <future>
 #include <iostream>
-#include <limits>
 #include <map>
+#include <memory>
 #include <mutex>
 #include <stdexcept>
 #include <string>
-#include <thread>
 #include <vector>
 
 namespace {
@@ -26,75 +21,71 @@ void Require(bool value, const char* message) {
     }
 }
 
-template<class T>
-T Load(const unsigned char* data) {
-    T result{};
-    std::memcpy(&result, data, sizeof(result));
-    return result;
-}
-
-template<class T>
-void Store(unsigned char* data, const T& value) {
-    std::memcpy(data, &value, sizeof(value));
-}
-
 unsigned char ExpectedByte(std::uint64_t address) {
     return static_cast<unsigned char>((address ^ (address >> 8) ^ 0xA7u) & 0xFFu);
 }
 
-bool AllZero(const std::vector<unsigned char>& data) {
-    return std::all_of(data.begin(), data.end(), [](unsigned char value) { return value == 0; });
+void FillExpected(std::uint64_t address, unsigned char* out, std::size_t size) {
+    for (std::size_t i = 0; i < size; ++i) {
+        out[i] = ExpectedByte(address + i);
+    }
 }
 
-void CheckData(const std::vector<unsigned char>& data, std::uint64_t address) {
-    for (std::size_t index = 0; index < data.size(); ++index) {
-        Require(data[index] == ExpectedByte(address + index), "data assembled at wrong offset/address");
+void CheckExpected(const std::vector<unsigned char>& data, std::uint64_t address) {
+    for (std::size_t i = 0; i < data.size(); ++i) {
+        Require(data[i] == ExpectedByte(address + i), "payload bytes mismatch");
     }
 }
 
 class MockTransport final : public intel_local::Transport {
 public:
-    struct Process {
-        std::uint32_t pid;
-        intel_local::ProcessState state;
-    };
-    struct Packet {
-        std::vector<INTEL_LOCAL_READ_REQUEST> requests;
-        DWORD inputBytes;
-        DWORD outputBytes;
+    struct ProcessRecord {
+        std::uint32_t pid = 0;
+        std::uint64_t creationTime = 0;
+        bool alive = true;
     };
 
-    INTEL_LOCAL_QUERY_REPLY query{ INTEL_LOCAL_PROTOCOL_VERSION,
-        sizeof(INTEL_LOCAL_QUERY_REPLY), INTEL_LOCAL_CAP_READ_BATCH,
-        INTEL_LOCAL_MAX_REQUESTS, INTEL_LOCAL_MAX_TRANSFER, 0 };
-    DWORD queryBytes = sizeof(INTEL_LOCAL_QUERY_REPLY);
-    INTEL_LOCAL_BACKEND_REPLY backendReply{ INTEL_LOCAL_PROTOCOL_VERSION,
-        sizeof(INTEL_LOCAL_BACKEND_REPLY), INTEL_LOCAL_BACKEND_ACTIVE, 0, INTEL_LOCAL_BACKEND_INTEL_VMX, 8 };
-    DWORD backendReplyBytes = sizeof(INTEL_LOCAL_BACKEND_REPLY);
+    HANDLE device = reinterpret_cast<HANDLE>(static_cast<std::uintptr_t>(0x1111));
+    HANDLE nextProcess = reinterpret_cast<HANDLE>(static_cast<std::uintptr_t>(0x2000));
+
     bool deviceFails = false;
-    bool queryFails = false;
-    bool backendQueryFails = false;
+    bool testStatusFails = false;
+    bool testStatusBadMarker = false;
+    bool queryPlatformFails = false;
     bool processOpenFails = false;
     bool processQueryFails = false;
-    bool bindFails = false;
+    bool processAlive = true;
     bool readFails = false;
-    DWORD bindBytes = 0;
+    bool shortRead = false;
+    bool batchUnsupported = false;
+    std::uint64_t failAddress = 0;
+    std::uint64_t shortReadAddress = 0; // 0 = every read
+    std::map<std::wstring, std::uint64_t> modules;
+
     std::size_t openCalls = 0;
+    std::size_t closeCalls = 0;
     std::size_t processOpenCalls = 0;
-    std::size_t backendQueryCalls = 0;
-    std::size_t backendWaitCalls = 0;
-    DWORD backendWaitMilliseconds = 0;
-    std::size_t bindCalls = 0;
-    std::size_t deviceCloseCalls = 0;
-    std::size_t processCloseCalls = 0;
-    HANDLE device = reinterpret_cast<HANDLE>(std::uintptr_t(0x1111));
-    HANDLE boundProcess = nullptr;
-    std::uint64_t epoch = 0x12345678ULL;
-    std::uintptr_t nextProcessHandle = 0x2222;
-    std::map<HANDLE, Process> processes;
-    std::vector<Packet> packets;
-    std::function<void(std::size_t, const Packet&, unsigned char*, DWORD&)> mutateBatch;
-    std::function<void(std::size_t, MockTransport&)> afterBackendWait;
+    std::size_t queryProcessCalls = 0;
+    std::size_t testStatusCalls = 0;
+    std::size_t platformCalls = 0;
+    std::size_t readCalls = 0;
+    std::size_t batchCalls = 0;
+    std::size_t moduleCalls = 0;
+    std::size_t batchEntriesSeen = 0;
+    std::uint64_t creationCounter = 0x100;
+    std::map<HANDLE, ProcessRecord> processes;
+    std::wstring lastModuleName;
+    HANDLE lastProcess = nullptr;
+
+    void ResetCounters() {
+        closeCalls = 0;
+        processOpenCalls = 0;
+        queryProcessCalls = 0;
+        readCalls = 0;
+        batchCalls = 0;
+        moduleCalls = 0;
+        batchEntriesSeen = 0;
+    }
 
     HANDLE OpenDevice(DWORD& error) override {
         ++openCalls;
@@ -108,634 +99,478 @@ public:
         if (processOpenFails) {
             return nullptr;
         }
-        HANDLE handle = reinterpret_cast<HANDLE>(nextProcessHandle++);
-        processes.emplace(handle, Process{ pid, { epoch++, true } });
+        const HANDLE handle = nextProcess;
+        nextProcess = reinterpret_cast<HANDLE>(reinterpret_cast<std::uintptr_t>(nextProcess) + 1);
+        processes[handle] = ProcessRecord{ pid, creationCounter += 7, processAlive };
+        lastProcess = handle;
         return handle;
     }
 
     bool QueryProcess(HANDLE process, intel_local::ProcessState& state, DWORD& error) override {
-        const auto entry = processes.find(process);
-        if (processQueryFails || entry == processes.end()) {
+        ++queryProcessCalls;
+        const auto it = processes.find(process);
+        if (processQueryFails || it == processes.end()) {
             state = {};
             error = ERROR_INVALID_HANDLE;
             return false;
         }
-        state = entry->second.state;
+        state.creationTime = it->second.creationTime;
+        state.alive = it->second.alive;
         error = ERROR_SUCCESS;
         return true;
     }
 
-    bool Ioctl(HANDLE actualDevice, DWORD code, const void* input, DWORD inputBytes,
-        void* output, DWORD outputBytes, DWORD& returnedBytes, DWORD& error) override {
-        Require(actualDevice == device, "unexpected device handle");
-        error = ERROR_SUCCESS;
+    bool Ioctl(HANDLE target, DWORD code, const void* input, DWORD inputBytes,
+               void* output, DWORD outputBytes, DWORD& returnedBytes, DWORD& error) override {
         returnedBytes = 0;
-        if (code == INTEL_LOCAL_IOCTL_QUERY) {
-            Require(input == nullptr && inputBytes == 0 && outputBytes == sizeof(query), "QUERY layout");
-            if (queryFails) {
-                error = ERROR_ACCESS_DENIED;
-                return false;
-            }
-            std::memcpy(output, &query, sizeof(query));
-            returnedBytes = queryBytes;
-            return true;
-        }
-        if (code == INTEL_LOCAL_IOCTL_QUERY_BACKEND) {
-            ++backendQueryCalls;
-            Require(input == nullptr && inputBytes == 0 &&
-                outputBytes == sizeof(INTEL_LOCAL_BACKEND_REPLY), "QUERY_BACKEND layout");
-            if (backendQueryFails) {
-                error = ERROR_DEVICE_NOT_CONNECTED;
-                return false;
-            }
-            std::memcpy(output, &backendReply, sizeof(backendReply));
-            returnedBytes = backendReplyBytes;
-            return true;
-        }
-        if (code == INTEL_LOCAL_IOCTL_BIND) {
-            ++bindCalls;
-            Require(inputBytes == sizeof(INTEL_LOCAL_BIND_REQUEST) &&
-                output == nullptr && outputBytes == 0, "BIND layout");
-            INTEL_LOCAL_BIND_REQUEST request{};
-            std::memcpy(&request, input, sizeof(request));
-            Require(request.Version == INTEL_LOCAL_PROTOCOL_VERSION &&
-                request.Reserved == 0, "BIND version/reserved");
-            HANDLE candidate = reinterpret_cast<HANDLE>(static_cast<std::uintptr_t>(request.ProcessHandle));
-            Require(processes.count(candidate) == 1, "BIND did not send caller-owned process handle");
-            if (bindFails) {
-                error = ERROR_ACCESS_DENIED;
-                return false;
-            }
-            boundProcess = candidate;
-            returnedBytes = bindBytes;
-            return true;
-        }
-        Require(code == INTEL_LOCAL_IOCTL_READ_BATCH, "unknown IOCTL");
-        Require(boundProcess != nullptr && processes.count(boundProcess) == 1,
-            "READ_BATCH without live caller handle");
-        const auto* source = static_cast<const unsigned char*>(input);
-        const auto header = Load<INTEL_LOCAL_BATCH_HEADER>(source);
-        Require(header.Version == INTEL_LOCAL_PROTOCOL_VERSION && header.Count != 0 &&
-            header.Count <= query.MaxRequests, "READ_BATCH header/limit");
-        Require(inputBytes == sizeof(header) + header.Count * sizeof(INTEL_LOCAL_READ_REQUEST),
-            "READ_BATCH input byte count");
-        Packet packet{ {}, inputBytes, outputBytes };
-        std::size_t dataBytes = 0;
-        for (std::uint32_t index = 0; index < header.Count; ++index) {
-            const auto request = Load<INTEL_LOCAL_READ_REQUEST>(source + sizeof(header) +
-                index * sizeof(INTEL_LOCAL_READ_REQUEST));
-            Require(request.Size != 0 && request.Reserved == 0, "READ_BATCH request/reserved");
-            packet.requests.push_back(request);
-            dataBytes += request.Size;
-        }
-        Require(outputBytes == sizeof(header) + header.Count * sizeof(INTEL_LOCAL_READ_RESULT) +
-            dataBytes && outputBytes <= query.MaxTransfer, "READ_BATCH packed output bound");
-        packets.push_back(packet);
-        if (readFails) {
-            error = ERROR_DEVICE_NOT_CONNECTED;
+        error = ERROR_SUCCESS;
+        if (target != device) {
+            error = ERROR_INVALID_HANDLE;
             return false;
         }
-        auto* destination = static_cast<unsigned char*>(output);
-        Store(destination, header);
-        std::size_t dataOffset = sizeof(header) + header.Count * sizeof(INTEL_LOCAL_READ_RESULT);
-        for (std::uint32_t index = 0; index < header.Count; ++index) {
-            const auto& request = packet.requests[index];
-            const INTEL_LOCAL_READ_RESULT result{ 0, request.Size };
-            Store(destination + sizeof(header) + index * sizeof(result), result);
-            for (std::uint32_t byte = 0; byte < request.Size; ++byte) {
-                destination[dataOffset + byte] = ExpectedByte(request.Address + byte);
-            }
-            dataOffset += request.Size;
+        if (code != VT_HOOK_IOCTL_REQUEST) {
+            error = ERROR_INVALID_FUNCTION;
+            return false;
         }
-        returnedBytes = outputBytes;
-        if (mutateBatch) {
-            mutateBatch(packets.size(), packet, destination, returnedBytes);
+        if (!input || !output || inputBytes != VT_HOOK_REQUEST_SIZE ||
+            outputBytes != VT_HOOK_REQUEST_SIZE) {
+            error = ERROR_INVALID_PARAMETER;
+            return false;
         }
-        return true;
-    }
+        VT_HOOK_DEVICE_REQUEST req{};
+        std::memcpy(&req, input, sizeof(req));
+        const auto finish = [&](std::uint32_t status) {
+            req.operationStatus = status;
+            std::memcpy(output, &req, sizeof(req));
+            returnedBytes = VT_HOOK_REQUEST_SIZE;
+        };
 
-    void WaitForBackend(DWORD milliseconds) override {
-        ++backendWaitCalls;
-        backendWaitMilliseconds += milliseconds;
-        if (afterBackendWait) {
-            afterBackendWait(backendWaitCalls, *this);
+        switch (req.operation) {
+        case VT_HOOK_OP_TEST_STATUS:
+            ++testStatusCalls;
+            if (testStatusFails) {
+                error = ERROR_ACCESS_DENIED;
+                return false;
+            }
+            req.result = testStatusBadMarker ? 0x1234ULL : VT_HOOK_STATUS_MARKER;
+            finish(VT_HOOK_STATUS_SUCCESS);
+            return true;
+        case VT_HOOK_OP_QUERY_PLATFORM:
+            ++platformCalls;
+            if (queryPlatformFails) {
+                req.result = 0;
+                finish(VT_HOOK_STATUS_NOT_SUPPORTED);
+                return true;
+            }
+            req.result = VT_HOOK_PLATFORM_INTEL;
+            finish(VT_HOOK_STATUS_SUCCESS);
+            return true;
+        case VT_HOOK_OP_READ:
+            ++readCalls;
+            HandleRead(req, finish);
+            return true;
+        case VT_HOOK_OP_READ_BATCH:
+            ++batchCalls;
+            if (batchUnsupported) {
+                finish(VT_HOOK_STATUS_NOT_SUPPORTED);
+                return true;
+            }
+            HandleBatch(req, finish);
+            return true;
+        case VT_HOOK_OP_GET_MODULE_BASE: {
+            ++moduleCalls;
+            std::wstring name;
+            for (int i = 0; i < VT_HOOK_MAX_MODULE_CHARS && req.moduleName[i]; ++i) {
+                name.push_back(static_cast<wchar_t>(req.moduleName[i]));
+            }
+            lastModuleName = name;
+            const auto it = modules.find(name);
+            if (it == modules.end()) {
+                req.result = 0;
+                finish(0xC0000034u /* STATUS_OBJECT_NAME_NOT_FOUND */);
+            } else {
+                req.result = it->second;
+                finish(VT_HOOK_STATUS_SUCCESS);
+            }
+            return true;
+        }
+        default:
+            finish(0xC0000010u /* STATUS_INVALID_DEVICE_REQUEST */);
+            return true;
         }
     }
 
     void Close(HANDLE handle) override {
+        ++closeCalls;
         if (handle == device) {
-            ++deviceCloseCalls;
-        } else {
-            Require(processes.erase(handle) == 1, "process handle closed twice or not retained");
-            ++processCloseCalls;
+            return;
         }
+        processes.erase(handle);
+    }
+
+private:
+    template<class Finish>
+    void HandleRead(VT_HOOK_DEVICE_REQUEST& req, Finish finish) {
+        const bool addressValid = req.address >= 0x10000ULL &&
+            req.length > 0 && req.length <= VT_HOOK_MAX_SINGLE_READ;
+        if (!addressValid || readFails || req.processId == 0) {
+            req.bytesTransferred = 0;
+            finish(0xC000000Du /* STATUS_INVALID_PARAMETER */);
+            return;
+        }
+        FillExpected(req.address, req.data, req.length);
+        const bool makeShort = shortRead &&
+            (shortReadAddress == 0 || shortReadAddress == req.address);
+        if (makeShort) {
+            req.bytesTransferred = req.length > 1 ? req.length - 1 : 0;
+            finish(VT_HOOK_STATUS_SUCCESS);
+            return;
+        }
+        req.bytesTransferred = req.length;
+        finish(VT_HOOK_STATUS_SUCCESS);
+    }
+
+    template<class Finish>
+    void HandleBatch(VT_HOOK_DEVICE_REQUEST& req, Finish finish) {
+        std::uint32_t count = 0;
+        std::memcpy(&count, req.data, sizeof(count));
+        if (count == 0 || count > VT_HOOK_BATCH_MAX_ENTRIES) {
+            finish(0xC000000Du /* STATUS_INVALID_PARAMETER */);
+            return;
+        }
+        std::uint32_t okCount = 0;
+        std::size_t maxUsed = VT_HOOK_BATCH_HDR + count * sizeof(VT_HOOK_BATCH_ENTRY);
+        auto* entries = reinterpret_cast<VT_HOOK_BATCH_ENTRY*>(req.data + VT_HOOK_BATCH_HDR);
+        for (std::uint32_t i = 0; i < count; ++i) {
+            auto& e = entries[i];
+            e.ok = 0;
+            e.reserved = 0;
+            const bool inBounds =
+                e.outOffset >= VT_HOOK_BATCH_HDR + count * sizeof(VT_HOOK_BATCH_ENTRY) &&
+                e.length > 0 &&
+                static_cast<std::size_t>(e.outOffset) + e.length <= VT_HOOK_MAX_DATA;
+            if (!inBounds || readFails || e.address == failAddress) {
+                continue;
+            }
+            FillExpected(e.address, req.data + e.outOffset, e.length);
+            e.ok = 1;
+            ++okCount;
+            maxUsed = (std::max)(maxUsed, static_cast<std::size_t>(e.outOffset) + e.length);
+        }
+        ++batchEntriesSeen;
+        (void)batchEntriesSeen;
+        std::memcpy(req.data + 4, &okCount, sizeof(okCount));
+        req.bytesTransferred = static_cast<std::uint32_t>(maxUsed);
+        finish(VT_HOOK_STATUS_SUCCESS);
     }
 };
 
 struct Fixture {
     std::shared_ptr<MockTransport> transport = std::make_shared<MockTransport>();
-    intel_local::Client client{ transport };
+    std::unique_ptr<intel_local::Client> client;
 
-    void Bind(std::uint32_t pid = 42) {
-        Require(client.Open(), "fixture Open");
-        Require(client.BindProcess(pid), "fixture BindProcess");
+    Fixture() {
+        client = std::make_unique<intel_local::Client>(transport);
+    }
+
+    void OpenAndBind(std::uint32_t pid = 4242) {
+        Require(client->Open(), "Open should succeed");
+        Require(client->BindProcess(pid), "BindProcess should succeed");
+        transport->ResetCounters();
     }
 };
 
-void TestQueryValidation() {
-    const std::vector<std::function<void(MockTransport&)>> mutations{
-        [](MockTransport& value) { value.query.Version++; },
-        [](MockTransport& value) { value.query.StructBytes++; },
-        [](MockTransport& value) { value.query.Capabilities = 0; },
-        [](MockTransport& value) { value.query.Capabilities = INTEL_LOCAL_CAP_READ_BATCH | 4u; },
-        [](MockTransport& value) { value.query.MaxRequests = 0; },
-        [](MockTransport& value) { value.query.MaxRequests = INTEL_LOCAL_MAX_REQUESTS + 1; },
-        [](MockTransport& value) { value.query.MaxTransfer = 16; },
-        [](MockTransport& value) { value.query.MaxTransfer = INTEL_LOCAL_MAX_TRANSFER + 1; },
-        [](MockTransport& value) { value.query.Reserved = 1; },
-        [](MockTransport& value) { value.queryBytes--; },
-        [](MockTransport& value) { value.queryBytes++; }
-    };
-    for (const auto& mutate : mutations) {
-        Fixture fixture;
-        const auto identity = fixture.client.Identity();
-        mutate(*fixture.transport);
-        Require(!fixture.client.Open() && !fixture.client.Ready(), "invalid QUERY accepted");
-        Require(fixture.client.LastError() == ERROR_INVALID_DATA, "QUERY error lost");
-        Require(fixture.client.Identity() > identity && fixture.transport->deviceCloseCalls == 1,
-            "failed QUERY retained identity/device");
-        Require(fixture.transport->processOpenCalls == 0, "QUERY unexpectedly opened process");
+void TestOpenHandshake() {
+    Fixture f;
+    Require(f.client->Open(), "open with good marker");
+    Require(f.client->Ready(), "ready after open");
+    Require(f.client->ProcessId() == 0, "no pid before bind");
+    Require(f.transport->testStatusCalls == 1, "TEST_STATUS handshake once");
+    Require(f.transport->platformCalls == 1, "QUERY_PLATFORM probed");
+    const std::uint64_t identity = f.client->Identity();
+    Require(identity != 0, "identity assigned");
+    Require(f.client->Open(), "second Open is idempotent");
+    Require(f.transport->openCalls == 1, "device opened only once");
+
+    f.client->Close();
+    Require(!f.client->Ready(), "closed client not ready");
+    Require(!f.client->Bound(), "closed client not bound");
+    Require(f.client->Identity() != identity, "close advances identity");
+    Require(f.transport->closeCalls == 1, "device closed once");
+}
+
+void TestOpenFailures() {
+    {
+        Fixture f;
+        f.transport->deviceFails = true;
+        Require(!f.client->Open(), "device open failure rejected");
+        Require(f.client->LastError() == ERROR_FILE_NOT_FOUND, "device error preserved");
     }
-    Fixture failure;
-    failure.transport->deviceFails = true;
-    Require(!failure.client.Open() && failure.client.LastError() == ERROR_FILE_NOT_FOUND,
-        "device open error lost");
-    failure.transport->deviceFails = false;
-    failure.transport->queryFails = true;
-    Require(!failure.client.Open() && failure.client.LastError() == ERROR_ACCESS_DENIED,
-        "QUERY IOCTL failure lost");
-    Fixture minimum;
-    minimum.transport->query.MaxTransfer = 17;
-    minimum.transport->query.MaxRequests = 1;
-    minimum.Bind();
-    std::array<unsigned char, 3> data{};
-    Require(minimum.client.Read(0x10000, data.data(), data.size()), "minimum valid limits rejected");
-    Require(minimum.transport->packets.size() == 3, "minimum packet not split");
-}
-
-void TestBackendStatusNegotiation() {
-    Fixture active;
-    active.transport->query.Capabilities |= INTEL_LOCAL_CAP_BACKEND_STATUS;
-    Require(active.client.Open(), "active backend status rejected");
-    Require(active.client.Ready() && active.client.LastError() == ERROR_SUCCESS &&
-        active.transport->backendQueryCalls == 1 && active.transport->backendWaitCalls == 0,
-        "active backend status did not complete immediately");
-
-    Fixture delayed;
-    delayed.transport->query.Capabilities |= INTEL_LOCAL_CAP_BACKEND_STATUS;
-    delayed.transport->backendReply.State = INTEL_LOCAL_BACKEND_STARTING;
-    delayed.transport->backendReply.Status = static_cast<std::int32_t>(0x00000103u);
-    delayed.transport->backendReply.CpuCount = 0;
-    delayed.transport->afterBackendWait = [](std::size_t waits, MockTransport& transport) {
-        if (waits == 2) {
-            transport.backendReply.State = INTEL_LOCAL_BACKEND_ACTIVE;
-            transport.backendReply.Status = 0;
-            transport.backendReply.CpuCount = 12;
-        }
-    };
-    Require(delayed.client.Open() && delayed.transport->backendQueryCalls == 3 &&
-        delayed.transport->backendWaitCalls == 2 &&
-        delayed.transport->backendWaitMilliseconds == 200,
-        "delayed backend readiness was not polled with bounded intervals");
-
-    Fixture failed;
-    failed.transport->query.Capabilities |= INTEL_LOCAL_CAP_BACKEND_STATUS;
-    failed.transport->backendReply.State = INTEL_LOCAL_BACKEND_FAILED;
-    failed.transport->backendReply.Status = -1;
-    failed.transport->backendReply.CpuCount = 0;
-    Require(!failed.client.Open() && failed.client.LastError() == ERROR_GEN_FAILURE &&
-        !failed.client.Ready(), "backend startup failure was not propagated");
-
-    Fixture timeout;
-    timeout.transport->query.Capabilities |= INTEL_LOCAL_CAP_BACKEND_STATUS;
-    timeout.transport->backendReply.State = INTEL_LOCAL_BACKEND_STARTING;
-    timeout.transport->backendReply.Status = static_cast<std::int32_t>(0x00000103u);
-    timeout.transport->backendReply.CpuCount = 0;
-    Require(!timeout.client.Open() && timeout.client.LastError() == ERROR_TIMEOUT &&
-        timeout.transport->backendWaitCalls == 100 &&
-        timeout.transport->backendWaitMilliseconds == 10000 &&
-        timeout.transport->backendQueryCalls == 101,
-        "timeout did not perform final status query after the 100th wait");
-
-    const std::vector<std::function<void(MockTransport&)>> malformed{
-        [](MockTransport& value) { value.backendReply.Version++; },
-        [](MockTransport& value) { value.backendReply.StructBytes++; },
-        [](MockTransport& value) { value.backendReply.Backend++; },
-        [](MockTransport& value) { value.backendReply.State = 99; },
-        [](MockTransport& value) { value.backendReply.State = INTEL_LOCAL_BACKEND_STARTING; },
-        [](MockTransport& value) { value.backendReply.State = INTEL_LOCAL_BACKEND_STARTING;
-            value.backendReply.Status = 0; },
-        [](MockTransport& value) { value.backendReply.State = INTEL_LOCAL_BACKEND_STARTING;
-            value.backendReply.Status = static_cast<std::int32_t>(0x00000103u);
-            value.backendReply.CpuCount = 1; },
-        [](MockTransport& value) { value.backendReply.State = INTEL_LOCAL_BACKEND_ACTIVE;
-            value.backendReply.CpuCount = 0; },
-        [](MockTransport& value) { value.backendReply.State = INTEL_LOCAL_BACKEND_ACTIVE;
-            value.backendReply.CpuCount = 65; },
-        [](MockTransport& value) { value.backendReply.State = INTEL_LOCAL_BACKEND_ACTIVE;
-            value.backendReply.Status = 1; },
-        [](MockTransport& value) { value.backendReply.State = INTEL_LOCAL_BACKEND_FAILED;
-            value.backendReply.Status = 0; value.backendReply.CpuCount = 0; },
-        [](MockTransport& value) { value.backendReply.State = INTEL_LOCAL_BACKEND_FAILED;
-            value.backendReply.Status = -1; value.backendReply.CpuCount = 1; },
-        [](MockTransport& value) { value.backendReply.State = INTEL_LOCAL_BACKEND_IDLE;
-            value.backendReply.Status = 1; value.backendReply.CpuCount = 0; }
-    };
-    for (const auto& mutate : malformed) {
-        Fixture fixture;
-        fixture.transport->query.Capabilities |= INTEL_LOCAL_CAP_BACKEND_STATUS;
-        mutate(*fixture.transport);
-        Require(!fixture.client.Open() && fixture.client.LastError() == ERROR_INVALID_DATA &&
-            !fixture.client.Ready(), "malformed backend status accepted");
+    {
+        Fixture f;
+        f.transport->testStatusBadMarker = true;
+        Require(!f.client->Open(), "bad status marker rejected");
+        Require(f.client->LastError() == ERROR_NOT_READY, "bad marker maps to NOT_READY");
+        Require(f.transport->closeCalls == 1, "device closed after handshake failure");
     }
-    Fixture shortReply;
-    shortReply.transport->query.Capabilities |= INTEL_LOCAL_CAP_BACKEND_STATUS;
-    shortReply.transport->backendReplyBytes--;
-    Require(!shortReply.client.Open() && shortReply.client.LastError() == ERROR_INVALID_DATA,
-        "short backend reply accepted");
-
-    Fixture idle;
-    idle.transport->query.Capabilities |= INTEL_LOCAL_CAP_BACKEND_STATUS;
-    idle.transport->backendReply.State = INTEL_LOCAL_BACKEND_IDLE;
-    idle.transport->backendReply.Status = static_cast<std::int32_t>(0xC00000A3u);
-    idle.transport->backendReply.CpuCount = 0;
-    Require(!idle.client.Open() && idle.client.LastError() == ERROR_NOT_READY,
-        "idle backend was not reported as not ready");
-
-    Fixture transportFailure;
-    transportFailure.transport->query.Capabilities |= INTEL_LOCAL_CAP_BACKEND_STATUS;
-    transportFailure.transport->backendQueryFails = true;
-    Require(!transportFailure.client.Open() &&
-        transportFailure.client.LastError() == ERROR_DEVICE_NOT_CONNECTED &&
-        transportFailure.transport->deviceCloseCalls == 1,
-        "QUERY_BACKEND Win32 failure was lost");
-
-    Fixture legacy;
-    legacy.transport->backendQueryFails = true;
-    Require(legacy.client.Open() && legacy.transport->backendQueryCalls == 0,
-        "legacy READ_BATCH-only backend unexpectedly queried status");
+    {
+        Fixture f;
+        f.transport->testStatusFails = true;
+        Require(!f.client->Open(), "status ioctl failure rejected");
+        Require(f.client->LastError() == ERROR_ACCESS_DENIED, "ioctl error propagated");
+    }
+    {
+        Fixture f;
+        f.transport->queryPlatformFails = true;
+        Require(f.client->Open(), "optional platform probe failure tolerated");
+    }
 }
 
-void TestHandleLifetimeAndIdentity() {
-    Fixture fixture;
-    auto identity = fixture.client.Identity();
-    Require(fixture.client.Open() && fixture.client.Identity() > identity, "Open identity not advanced");
-    identity = fixture.client.Identity();
-    Require(fixture.client.Open() && fixture.client.Identity() == identity &&
-        fixture.transport->openCalls == 1, "idempotent Open reset live session");
-    Require(fixture.client.BindProcess(7), "initial bind");
-    Require(fixture.client.Identity() > identity && fixture.client.ProcessId() == 7 &&
-        fixture.client.Bound(), "bind identity/state");
-    identity = fixture.client.Identity();
-    HANDLE oldHandle = fixture.transport->boundProcess;
-    Require(fixture.transport->processes.count(oldHandle) == 1, "process handle released after BIND");
-    Require(fixture.client.BindProcess(7) && fixture.client.Identity() == identity &&
-        fixture.transport->bindCalls == 1, "same live PID unnecessarily rebound");
-    fixture.transport->processes.at(oldHandle).state.alive = false;
-    Require(!fixture.client.Bound() && fixture.client.Identity() > identity &&
-        fixture.client.ProcessId() == 0, "exited PID retained identity");
-    identity = fixture.client.Identity();
-    Require(fixture.client.BindProcess(7) && fixture.client.Identity() > identity,
-        "reused PID did not establish new identity");
-    Require(fixture.transport->boundProcess != oldHandle && fixture.transport->bindCalls == 2,
-        "reused PID retained old process handle");
-    identity = fixture.client.Identity();
-    fixture.client.Close();
-    Require(!fixture.client.Ready() && !fixture.client.Bound() && fixture.client.Identity() > identity,
-        "Close retained session");
-    Require(fixture.transport->processCloseCalls == 2 && fixture.transport->deviceCloseCalls == 1,
-        "Close leaked handles");
-    identity = fixture.client.Identity();
-    fixture.Bind();
-    Require(fixture.client.Identity() > identity, "reconnect recycled identity");
+void TestBindLifecycle() {
+    Fixture f;
+    Require(f.client->Open(), "open");
+    Require(!f.client->BindProcess(0), "pid 0 rejected");
+    Require(f.client->LastError() == ERROR_INVALID_PARAMETER, "pid 0 error");
+    Require(!f.client->Bound(), "not bound after pid 0");
+
+    f.transport->processOpenFails = true;
+    Require(!f.client->BindProcess(77), "process open failure rejected");
+    Require(f.client->LastError() == ERROR_ACCESS_DENIED, "open process error preserved");
+
+    f.transport->processOpenFails = false;
+    f.transport->processAlive = false;
+    Require(!f.client->BindProcess(77), "dead process rejected");
+    Require(f.client->LastError() == ERROR_PROCESS_ABORTED, "dead process error");
+    Require(f.transport->processes.empty(), "dead process handle closed");
+
+    f.transport->processAlive = true;
+    f.transport->processQueryFails = true;
+    Require(!f.client->BindProcess(77), "query process failure rejected");
+    Require(f.transport->processes.empty(), "failed query handle closed");
+
+    f.transport->processQueryFails = false;
+    Require(f.client->BindProcess(77), "bind valid process");
+    Require(f.client->Bound(), "bound after bind");
+    Require(f.client->Ready(), "ready after bind");
+    Require(f.client->ProcessId() == 77, "pid recorded");
+    const HANDLE firstHandle = f.transport->lastProcess;
+
+    // PID reuse: same pid, different creation time must drop the old handle.
+    const auto it = f.transport->processes.find(firstHandle);
+    Require(it != f.transport->processes.end(), "first handle tracked");
+    it->second.creationTime += 1;
+    f.transport->ResetCounters();
+    Require(f.client->BindProcess(77), "rebind after process reuse");
+    Require(f.client->ProcessId() == 77, "pid remains");
+    Require(f.transport->processOpenCalls == 1, "reused pid re-opened process");
+    Require(f.transport->lastProcess != firstHandle, "new process handle acquired");
+    Require(f.transport->processes.count(firstHandle) == 0, "stale handle closed");
+    Require(f.client->Identity() != 0, "identity valid");
 }
 
-void TestBindFailureClearsOldProcess() {
-    Fixture fixture;
-    fixture.Bind();
-    auto identity = fixture.client.Identity();
-    fixture.transport->processOpenFails = true;
-    Require(!fixture.client.BindProcess(43), "OpenProcess denial accepted");
-    Require(fixture.client.LastError() == ERROR_ACCESS_DENIED &&
-        fixture.client.Identity() > identity, "bind failure lost error/identity");
-    Require(!fixture.client.Bound() && fixture.transport->processes.empty(), "failed rebind kept old process");
-    std::vector<unsigned char> data(8, 0xCC);
-    Require(!fixture.client.Read(0x10000, data.data(), data.size()) && AllZero(data),
-        "read used old kernel bind after failed rebind");
-    Require(fixture.transport->packets.empty(), "unbound read reached driver");
-    fixture.transport->processOpenFails = false;
-    fixture.transport->bindFails = true;
-    Require(!fixture.client.BindProcess(44) && !fixture.client.Ready(), "failed BIND kept device session");
-    Require(fixture.transport->processes.empty(), "failed BIND leaked caller handle");
-    fixture.transport->bindFails = false;
-    Require(fixture.client.Open(), "Open after failed BIND");
-    fixture.transport->bindBytes = 1;
-    Require(!fixture.client.BindProcess(45) && fixture.client.LastError() == ERROR_INVALID_DATA &&
-        !fixture.client.Ready(), "BIND unexpected response accepted");
-    fixture.transport->bindBytes = 0;
-    Require(fixture.client.Open(), "Open after malformed BIND");
-    fixture.transport->processQueryFails = true;
-    Require(!fixture.client.BindProcess(46) && fixture.client.LastError() == ERROR_INVALID_HANDLE,
-        "process identity query failure accepted/lost");
-    Require(fixture.transport->processes.empty(), "identity query failure leaked process handle");
+void TestSingleRead() {
+    Fixture f;
+    f.OpenAndBind();
+    std::vector<unsigned char> buffer(64, 0xAA);
+    const std::uint64_t address = 0x140001000ULL;
+    Require(f.client->Read(address, buffer.data(), buffer.size()), "single read succeeds");
+    CheckExpected(buffer, address);
+    Require(f.transport->readCalls == 1, "single read uses one READ IOCTL");
+    Require(f.transport->batchCalls == 0, "small read does not use batch");
+
+    // Wrong PID is rejected and zeroed.
+    std::fill(buffer.begin(), buffer.end(), static_cast<unsigned char>(0xCC));
+    Require(!f.client->ReadForPid(99, address, buffer.data(), buffer.size()),
+            "ReadForPid rejects mismatched pid");
+    Require(std::all_of(buffer.begin(), buffer.end(), [](unsigned char v) { return v == 0; }),
+            "rejected ReadForPid zeroes buffer");
+
+    // Correct PID works.
+    Require(f.client->ReadForPid(4242, address, buffer.data(), buffer.size()),
+            "ReadForPid accepts bound pid");
+    CheckExpected(buffer, address);
+
+    // Invalid address zeroes the validated output range.
+    std::fill(buffer.begin(), buffer.end(), static_cast<unsigned char>(0x5A));
+    Require(!f.client->Read(0, buffer.data(), 16), "null address rejected");
+    Require(buffer[0] == 0, "invalid address zeroes validated output");
+    // Null buffer / zero size cannot be cleared and are rejected without touching caller memory.
+    std::fill(buffer.begin(), buffer.end(), static_cast<unsigned char>(0x5A));
+    Require(!f.client->Read(address, nullptr, 16), "null buffer rejected");
+    Require(!f.client->Read(address, buffer.data(), 0), "zero size rejected");
+    Require(buffer[0] == 0x5A, "invalid buffer descriptor leaves caller buffer untouched");
+    Require(f.client->LastError() == ERROR_INVALID_PARAMETER, "invalid read error");
 }
 
-void TestCountAndTransferSplitting() {
-    Fixture fixture;
-    fixture.transport->query.MaxRequests = 2;
-    fixture.transport->query.MaxTransfer = 52;
-    fixture.Bind();
-    std::vector<std::vector<unsigned char>> buffers(5, std::vector<unsigned char>(10, 0xCC));
+void TestLargeReadSplitsAt64K() {
+    Fixture f;
+    f.OpenAndBind();
+    const std::size_t size = 70000;
+    std::vector<unsigned char> buffer(size, 0);
+    const std::uint64_t address = 0x2000000ULL;
+    Require(f.client->Read(address, buffer.data(), buffer.size()), "70K read succeeds");
+    CheckExpected(buffer, address);
+    // 64 KiB chunk cannot fit in a batch request (header+entry+data > 64 KiB),
+    // so it is served by READ; the remaining 4464 bytes go through READ_BATCH.
+    Require(f.transport->readCalls == 1, "oversized chunk served by single READ");
+    Require(f.transport->batchCalls == 1, "remainder served by READ_BATCH");
+}
+
+void TestReadBatchPacking() {
+    Fixture f;
+    f.OpenAndBind();
+    std::vector<unsigned char> a(8), b(16), c(32);
+    std::vector<intel_local::ReadRequest> requests = {
+        { 0x100000ULL, a.data(), a.size(), 0, false },
+        { 0x200000ULL, b.data(), b.size(), 0, false },
+        { 0x300000ULL, c.data(), c.size(), 0, false },
+    };
+    f.client->ReadBatch(requests);
+    for (const auto& r : requests) {
+        Require(r.ok && r.bytesRead == r.size, "every batch request succeeds");
+    }
+    CheckExpected(a, 0x100000ULL);
+    CheckExpected(b, 0x200000ULL);
+    CheckExpected(c, 0x300000ULL);
+    Require(f.transport->batchCalls == 1, "small scatter set packs into one READ_BATCH");
+    Require(f.transport->readCalls == 0, "packed set uses no single READ");
+}
+
+void TestReadBatchPartialFailure() {
+    Fixture f;
+    f.OpenAndBind();
+    f.transport->failAddress = 0x200000ULL;
+    std::vector<unsigned char> a(16), b(16);
+    std::fill(a.begin(), a.end(), static_cast<unsigned char>(0x11));
+    std::fill(b.begin(), b.end(), static_cast<unsigned char>(0x22));
+    std::vector<intel_local::ReadRequest> requests = {
+        { 0x100000ULL, a.data(), a.size(), 0, false },
+        { 0x200000ULL, b.data(), b.size(), 0, false },
+    };
+    f.client->ReadBatch(requests);
+    Require(requests[0].ok && requests[0].bytesRead == 16, "good entry succeeds");
+    CheckExpected(a, 0x100000ULL);
+    Require(!requests[1].ok && requests[1].bytesRead == 0, "failed entry isolated");
+    Require(std::all_of(b.begin(), b.end(), [](unsigned char v) { return v == 0; }),
+            "failed entry buffer zeroed");
+    Require(f.transport->batchCalls == 1, "partial failure stays on batch path");
+}
+
+void TestReadBatchFallbackWhenUnsupported() {
+    Fixture f;
+    f.OpenAndBind();
+    f.transport->batchUnsupported = true;
+    std::vector<unsigned char> a(8), b(8), c(8);
+    std::vector<intel_local::ReadRequest> first = {
+        { 0x100000ULL, a.data(), a.size(), 0, false },
+        { 0x200000ULL, b.data(), b.size(), 0, false },
+        { 0x300000ULL, c.data(), c.size(), 0, false },
+    };
+    f.client->ReadBatch(first);
+    for (const auto& r : first) {
+        Require(r.ok && r.bytesRead == 8, "fallback single reads succeed");
+    }
+    CheckExpected(a, 0x100000ULL);
+    CheckExpected(b, 0x200000ULL);
+    CheckExpected(c, 0x300000ULL);
+    Require(f.transport->batchCalls == 1, "batch probe issued once");
+    Require(f.transport->readCalls == 3, "fallback issues one READ per request");
+
+    std::vector<intel_local::ReadRequest> second = {
+        { 0x400000ULL, a.data(), a.size(), 0, false },
+    };
+    f.client->ReadBatch(second);
+    Require(second[0].ok, "later batch still succeeds via fallback");
+    Require(f.transport->batchCalls == 1, "unsupported batch opcode not retried");
+    Require(f.transport->readCalls == 4, "later request served by READ");
+}
+
+void TestReadShortAndFailureZeroBuffers() {
+    {
+        Fixture f;
+        f.OpenAndBind();
+        f.transport->shortRead = true;
+        std::vector<unsigned char> buffer(32, 0xEE);
+        Require(!f.client->Read(0x100000ULL, buffer.data(), buffer.size()),
+                "short read rejected");
+        Require(std::all_of(buffer.begin(), buffer.end(), [](unsigned char v) { return v == 0; }),
+                "short read zeroes buffer");
+        Require(f.client->LastError() == ERROR_PARTIAL_COPY, "short read error");
+    }
+    {
+        Fixture f;
+        f.OpenAndBind();
+        f.transport->readFails = true;
+        std::vector<unsigned char> buffer(32, 0xEE);
+        Require(!f.client->Read(0x100000ULL, buffer.data(), buffer.size()),
+                "failed read rejected");
+        Require(std::all_of(buffer.begin(), buffer.end(), [](unsigned char v) { return v == 0; }),
+                "failed read zeroes buffer");
+        Require(f.client->LastError() != ERROR_SUCCESS, "failed read carries error");
+    }
+}
+
+void TestBatchEntryLimit() {
+    Fixture f;
+    f.OpenAndBind();
+    constexpr std::size_t kRequests = VT_HOOK_BATCH_MAX_ENTRIES + 76;
+    std::vector<unsigned char> buffers(kRequests);
     std::vector<intel_local::ReadRequest> requests;
-    for (std::size_t index = 0; index < buffers.size(); ++index) {
-        requests.push_back({ 0x10000 + index * 0x100, buffers[index].data(), buffers[index].size() });
+    requests.reserve(kRequests);
+    for (std::size_t i = 0; i < kRequests; ++i) {
+        requests.push_back({ 0x100000ULL + i * 0x10ULL, &buffers[i], 1, 0, false });
     }
-    fixture.client.ReadBatch(requests);
-    Require(fixture.transport->packets.size() == 3, "MaxRequests did not split 5 items as 2/2/1");
-    Require(fixture.transport->packets[0].requests.size() == 2 &&
-        fixture.transport->packets[1].requests.size() == 2 &&
-        fixture.transport->packets[2].requests.size() == 1, "incorrect request count split");
-    for (std::size_t index = 0; index < requests.size(); ++index) {
-        Require(requests[index].ok && requests[index].bytesRead == 10, "count-split request failed");
-        CheckData(buffers[index], requests[index].address);
+    f.client->ReadBatch(requests);
+    for (std::size_t i = 0; i < kRequests; ++i) {
+        Require(requests[i].ok && requests[i].bytesRead == 1, "entry succeeds");
+        Require(buffers[i] == ExpectedByte(0x100000ULL + i * 0x10ULL), "entry byte");
     }
-
-    Fixture limited;
-    limited.transport->query.MaxTransfer = 64;
-    limited.Bind();
-    std::vector<unsigned char> first(40, 0xCC), second(40, 0xCC), third(40, 0xCC);
-    std::vector<intel_local::ReadRequest> limitedRequests{
-        {0x10000, first.data(), first.size()}, {0x20000, second.data(), second.size()},
-        {0x30000, third.data(), third.size()}
-    };
-    limited.client.ReadBatch(limitedRequests);
-    Require(limited.transport->packets.size() >= 3, "MaxTransfer ignored packed metadata overhead");
-    for (const auto& request : limitedRequests) {
-        Require(request.ok && request.bytesRead == request.size, "transfer-split request failed");
-    }
-    CheckData(first, 0x10000);
-    CheckData(second, 0x20000);
-    CheckData(third, 0x30000);
+    Require(f.transport->batchCalls == 2, "set larger than 1024 entries uses two batches");
+    Require(f.transport->readCalls == 0, "no single reads needed");
 }
 
-void TestLargeRead() {
-    Fixture fixture;
-    fixture.Bind();
-    const std::size_t payload = INTEL_LOCAL_MAX_TRANSFER - sizeof(INTEL_LOCAL_BATCH_HEADER) -
-        sizeof(INTEL_LOCAL_READ_RESULT);
-    std::vector<unsigned char> data(payload * 2 + 33, 0xCC);
-    Require(fixture.client.Read(0x400000, data.data(), data.size()), "multi-MiB Read failed");
-    Require(fixture.transport->packets.size() == 3, "large item not split into expected packets");
-    Require(fixture.transport->packets[0].requests[0].Size == payload &&
-        fixture.transport->packets[1].requests[0].Address == 0x400000 + payload &&
-        fixture.transport->packets[2].requests[0].Size == 33, "large item chunk address/size");
-    CheckData(data, 0x400000);
-    fixture.transport->packets.clear();
-    fixture.transport->mutateBatch = [](std::size_t call, const MockTransport::Packet&,
-        unsigned char* bytes, DWORD&) {
-        if (call == 2) {
-            auto result = Load<INTEL_LOCAL_READ_RESULT>(bytes + sizeof(INTEL_LOCAL_BATCH_HEADER));
-            result.BytesRead--;
-            Store(bytes + sizeof(INTEL_LOCAL_BATCH_HEADER), result);
-        }
-    };
-    std::fill(data.begin(), data.end(), 0xCC);
-    Require(!fixture.client.Read(0x400000, data.data(), data.size()) && AllZero(data),
-        "later chunk short read leaked prefix/stale data");
-    Require(fixture.transport->packets.size() == 2 && fixture.client.Bound(),
-        "short item continued or discarded good session");
+void TestModuleBase() {
+    Fixture f;
+    f.OpenAndBind();
+    f.transport->modules[L"game.exe"] = 0x7FF600000000ULL;
+    Require(f.client->ModuleBase(L"game.exe") == 0x7FF600000000ULL, "module base resolved");
+    Require(f.transport->lastModuleName == L"game.exe", "module name encoded as UTF-16");
+    Require(f.transport->moduleCalls == 1, "one GET_MODULE_BASE ioctl");
+    Require(f.client->ModuleBase(L"missing.dll") == 0, "unknown module returns 0");
+    Require(f.client->LastError() == ERROR_NOT_FOUND, "unknown module error");
 }
 
-void TestPartialItemsAndReservedSlots() {
-    for (int mode = 0; mode != 3; ++mode) {
-        Fixture fixture;
-        fixture.Bind();
-        fixture.transport->mutateBatch = [mode](std::size_t, const MockTransport::Packet&,
-            unsigned char* bytes, DWORD&) {
-            const std::size_t resultOffset = sizeof(INTEL_LOCAL_BATCH_HEADER) +
-                sizeof(INTEL_LOCAL_READ_RESULT);
-            INTEL_LOCAL_READ_RESULT result{ mode == 0 ? 0 : -1, mode == 1 ? 4u : 2u };
-            Store(bytes + resultOffset, result);
-        };
-        std::vector<unsigned char> first(4, 0xCC), middle(4, 0xCC), last(4, 0xCC);
-        std::vector<intel_local::ReadRequest> requests{
-            {0x10000, first.data(), first.size()}, {0x20000, middle.data(), middle.size()},
-            {0x30000, last.data(), last.size()}
-        };
-        fixture.client.ReadBatch(requests);
-        Require(requests[0].ok && requests[0].bytesRead == 4 && requests[2].ok &&
-            requests[2].bytesRead == 4, "failed item erased independent successes");
-        Require(!requests[1].ok && requests[1].bytesRead == 0 && AllZero(middle),
-            "short/status failure exposed partial item");
-        CheckData(first, 0x10000);
-        CheckData(last, 0x30000);
-        Require(fixture.client.LastError() == ERROR_PARTIAL_COPY && fixture.client.Ready(),
-            "item failure did not report partial copy");
-    }
-}
-
-void TestMalformedPackets() {
-    using Mutation = std::function<void(unsigned char*, DWORD&)>;
-    const std::vector<Mutation> mutations{
-        [](unsigned char*, DWORD& returned) { returned = 0; },
-        [](unsigned char*, DWORD& returned) { returned--; },
-        [](unsigned char*, DWORD& returned) { returned++; },
-        [](unsigned char* bytes, DWORD&) {
-            auto header = Load<INTEL_LOCAL_BATCH_HEADER>(bytes);
-            header.Version++;
-            Store(bytes, header);
-        },
-        [](unsigned char* bytes, DWORD&) {
-            auto header = Load<INTEL_LOCAL_BATCH_HEADER>(bytes);
-            header.Count++;
-            Store(bytes, header);
-        },
-        [](unsigned char* bytes, DWORD&) {
-            auto result = Load<INTEL_LOCAL_READ_RESULT>(bytes + sizeof(INTEL_LOCAL_BATCH_HEADER));
-            result.BytesRead++;
-            Store(bytes + sizeof(INTEL_LOCAL_BATCH_HEADER), result);
-        }
-    };
-    for (const auto& mutate : mutations) {
-        Fixture fixture;
-        fixture.transport->query.MaxRequests = 1;
-        fixture.Bind();
-        const auto identity = fixture.client.Identity();
-        fixture.transport->mutateBatch = [&mutate](std::size_t call, const MockTransport::Packet&,
-            unsigned char* bytes, DWORD& returned) {
-            if (call == 2) {
-                mutate(bytes, returned);
-            }
-        };
-        std::vector<unsigned char> first(8, 0xCC), second(8, 0xCC);
-        std::vector<intel_local::ReadRequest> requests{
-            {0x10000, first.data(), first.size()}, {0x20000, second.data(), second.size()}
-        };
-        fixture.client.ReadBatch(requests);
-        Require(!requests[0].ok && !requests[1].ok && AllZero(first) && AllZero(second),
-            "malformed later packet leaked earlier session data");
-        Require(fixture.client.LastError() == ERROR_INVALID_DATA &&
-            fixture.client.Identity() > identity && !fixture.client.Ready(),
-            "malformed packet kept session/error/identity");
-    }
-}
-
-void TestProcessChangesAndIoctlFailure() {
-    for (int mode = 0; mode != 3; ++mode) {
-        Fixture fixture;
-        fixture.transport->query.MaxRequests = 1;
-        fixture.Bind();
-        const auto identity = fixture.client.Identity();
-        fixture.transport->mutateBatch = [&fixture, mode](std::size_t call,
-            const MockTransport::Packet&, unsigned char*, DWORD&) {
-            if (call == 2) {
-                if (mode == 0) {
-                    fixture.transport->processes.at(fixture.transport->boundProcess).state.alive = false;
-                } else if (mode == 1) {
-                    fixture.transport->processes.at(fixture.transport->boundProcess).state.creationTime++;
-                } else {
-                    fixture.transport->processQueryFails = true;
-                }
-            }
-        };
-        std::vector<unsigned char> first(8, 0xCC), second(8, 0xCC);
-        std::vector<intel_local::ReadRequest> requests{
-            {0x10000, first.data(), first.size()}, {0x20000, second.data(), second.size()}
-        };
-        fixture.client.ReadBatch(requests);
-        Require(!requests[0].ok && !requests[1].ok && AllZero(first) && AllZero(second),
-            "identity change during batch exposed mixed session data");
-        Require(fixture.client.Identity() > identity && !fixture.client.Bound(),
-            "identity change kept bound process");
-    }
-    Fixture failure;
-    failure.Bind();
-    auto identity = failure.client.Identity();
-    failure.transport->readFails = true;
-    std::vector<unsigned char> data(16, 0xCC);
-    Require(!failure.client.Read(0x10000, data.data(), data.size()) && AllZero(data),
-        "failed IOCTL exposed output");
-    Require(failure.client.LastError() == ERROR_DEVICE_NOT_CONNECTED &&
-        failure.client.Identity() > identity && !failure.client.Ready(),
-        "failed IOCTL kept session/error");
-}
-
-void TestInvalidInput() {
-    Fixture fixture;
-    fixture.Bind();
-    std::vector<unsigned char> data(16, 0xCC);
-    for (const std::uint64_t address : { 0ULL, 0xFFFFULL, 0x800000000000ULL, ~0ULL,
-        0x7FFFFFFFFFF8ULL }) {
-        std::fill(data.begin(), data.end(), 0xCC);
-        Require(!fixture.client.Read(address, data.data(), data.size()) && AllZero(data),
-            "invalid source range reached transport or retained output");
-    }
-    Require(!fixture.client.Read(0x10000, nullptr, 16), "null buffer accepted");
-    Require(!fixture.client.Read(0x10000, data.data(), 0), "zero-size read accepted");
-    Require(!fixture.client.Read(0x10000, data.data(), intel_local::Client::MaxReadBytes + 1),
-        "oversized read accepted or tried allocation");
-    Require(!fixture.client.Read(0x10000,
-        reinterpret_cast<void*>(std::uintptr_t(0x7FFFFFFFFFFFULL)), 16),
-        "overflowing destination accepted");
-    Require(!fixture.client.Read(0x10000, data.data(), (std::numeric_limits<std::size_t>::max)()),
-        "size_t overflow accepted");
-    Require(fixture.transport->packets.empty(), "invalid input reached driver");
-    std::vector<intel_local::ReadRequest> empty;
-    fixture.client.ReadBatch(empty);
-    Require(fixture.transport->packets.empty(), "empty batch reached driver");
-    std::vector<unsigned char> valid(16, 0xCC);
-    std::vector<intel_local::ReadRequest> mixed{
-        {0, data.data(), data.size()}, {0x10000, valid.data(), valid.size()}
-    };
-    fixture.client.ReadBatch(mixed);
-    Require(!mixed[0].ok && mixed[1].ok && AllZero(data), "invalid item blocked independent valid item");
-    CheckData(valid, 0x10000);
-}
-
-void TestConcurrentRebindIsSerialized() {
-    Fixture fixture;
-    fixture.transport->query.MaxTransfer = 64;
-    fixture.Bind();
-    const auto before = fixture.client.Identity();
-    std::mutex mutex;
-    std::condition_variable changed;
-    bool reading = false;
-    bool release = false;
-    fixture.transport->mutateBatch = [&](std::size_t call, const MockTransport::Packet&,
-        unsigned char*, DWORD&) {
-        if (call == 1) {
-            std::unique_lock<std::mutex> lock(mutex);
-            reading = true;
-            changed.notify_all();
-            changed.wait(lock, [&] { return release; });
-        }
-    };
-    std::vector<unsigned char> data(200, 0xCC);
-    auto reader = std::async(std::launch::async, [&] {
-        return fixture.client.Read(0x50000, data.data(), data.size());
-    });
-    {
-        std::unique_lock<std::mutex> lock(mutex);
-        Require(changed.wait_for(lock, std::chrono::seconds(5), [&] { return reading; }),
-            "reader did not enter transport");
-    }
-    std::promise<void> rebindStarted;
-    auto started = rebindStarted.get_future();
-    auto binder = std::async(std::launch::async, [&] {
-        rebindStarted.set_value();
-        return fixture.client.BindProcess(99);
-    });
-    started.wait();
-    const bool blocked = binder.wait_for(std::chrono::milliseconds(50)) == std::future_status::timeout;
-    {
-        std::lock_guard<std::mutex> lock(mutex);
-        release = true;
-    }
-    changed.notify_all();
-    const bool readOk = reader.get();
-    const bool bindOk = binder.get();
-    Require(blocked, "rebind interleaved inside multi-packet read");
-    Require(readOk && bindOk, "serialized read/rebind failed");
-    Require(fixture.transport->packets.size() > 1 && fixture.client.ProcessId() == 99 &&
-        fixture.client.Identity() > before, "serialized rebind identity/state");
-    CheckData(data, 0x50000);
+void TestUnboundReadRejected() {
+    Fixture f;
+    Require(f.client->Open(), "open");
+    std::vector<unsigned char> buffer(16, 0x77);
+    Require(!f.client->Read(0x100000ULL, buffer.data(), buffer.size()),
+            "unbound read rejected");
+    Require(std::all_of(buffer.begin(), buffer.end(), [](unsigned char v) { return v == 0; }),
+            "unbound read zeroes buffer");
+    Require(f.client->LastError() == ERROR_NOT_READY, "unbound read error");
 }
 
 } // namespace
 
 int main() {
-    const std::vector<std::pair<const char*, std::function<void()>>> tests{
-        {"QUERY ABI/capability/limit rejection", TestQueryValidation},
-        {"backend readiness status, bounded polling and legacy capability", TestBackendStatusNegotiation},
-        {"handle lifetime, PID reuse and monotonic identity", TestHandleLifetimeAndIdentity},
-        {"failed rebind clears caller and kernel session access", TestBindFailureClearsOldProcess},
-        {"batch count and packed-transfer splitting", TestCountAndTransferSplitting},
-        {"multi-MiB chunk assembly and later short-read zeroing", TestLargeRead},
-        {"partial items preserve independent successes/data slots", TestPartialItemsAndReservedSlots},
-        {"malformed packet rejection and session cleanup", TestMalformedPackets},
-        {"process exit/identity change and IOCTL failure", TestProcessChangesAndIoctlFailure},
-        {"address/size/output input validation", TestInvalidInput},
-        {"concurrent rebind serialized over entire read", TestConcurrentRebindIsSerialized}
-    };
     try {
-        for (const auto& test : tests) {
-            test.second();
-            std::cout << "PASS: " << test.first << '\n';
-        }
-        std::cout << "PASS: IntelLocalClient " << tests.size() << " test groups; no driver loaded\n";
-    } catch (const std::exception& error) {
-        std::cerr << "FAIL: " << error.what() << '\n';
+        TestOpenHandshake();
+        TestOpenFailures();
+        TestBindLifecycle();
+        TestSingleRead();
+        TestLargeReadSplitsAt64K();
+        TestReadBatchPacking();
+        TestReadBatchPartialFailure();
+        TestReadBatchFallbackWhenUnsupported();
+        TestReadShortAndFailureZeroBuffers();
+        TestBatchEntryLimit();
+        TestModuleBase();
+        TestUnboundReadRejected();
+        std::cout << "PASS IntelLocalClient vt_hook protocol tests\n";
+        return 0;
+    } catch (const std::exception& ex) {
+        std::cerr << "FAIL: " << ex.what() << "\n";
         return 1;
     }
-    return 0;
 }
