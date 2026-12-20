@@ -1771,7 +1771,6 @@ void LoadWeaponConfig(std::array<武器配置, 9>& 武器, const std::string& filename
 
         //以下磁性扳机
         if (key == "扳机按键1") config.扳机按键1 = std::stoi(valueStr);
-        if (key == "扳机按键2") config.扳机按键2 = std::stoi(valueStr);
         if (key == "扳机切换部位按键") config.扳机切换部位按键 = std::stoi(valueStr);
         if (key == "扳机锁头按键") config.扳机锁头按键 = std::stoi(valueStr);
 
@@ -1877,7 +1876,6 @@ void SaveWeaponConfig(const std::array<武器配置, 9>& 武器, const std::string& fi
 
         //以下磁性扳机
         file << "扳机按键1=" << config.扳机按键1 << "\n";
-        file << "扳机按键2=" << config.扳机按键2 << "\n";
         file << "扳机切换部位按键=" << config.扳机切换部位按键 << "\n";
         file << "扳机锁头按键=" << config.扳机锁头按键 << "\n";
 
