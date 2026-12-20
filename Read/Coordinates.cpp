@@ -29,7 +29,7 @@ std::atomic<std::uint64_t> protected_ptr_key{coord_current::ProtectedPointerXorK
 std::atomic<std::uint64_t> protected_ptr_key_world{0};
 std::atomic<ULONGLONG> protected_key_last_discovery{0};
 std::atomic<std::uint64_t> active_world{0};
-std::atomic<float> world_origin_x{0.f}, world_origin_y{0.f};
+std::atomic<float> world_origin_x{0.f}, world_origin_y{0.f}, world_origin_z{0.f};
 std::atomic<bool> world_origin_valid{false};
 std::atomic<int> coord_enc_state{0};   // 0 unknown 1 plaintext 2 encrypted
 struct DecoderState {
@@ -385,23 +385,30 @@ void SetWorld(std::uint64_t world) {
     const auto prev=active_world.exchange(world,std::memory_order_relaxed);
     if (prev!=world) protected_ptr_key_world.store(0,std::memory_order_release);
 }
-void SetWorldOrigin(float x, float y) {
-    if (!std::isfinite(x) || !std::isfinite(y)) return;
-    if (std::fabs(x) < 1.f && std::fabs(y) < 1.f) return;
+void SetWorldOrigin(float x, float y, float z) {
+    if (!std::isfinite(x) || !std::isfinite(y) || !std::isfinite(z)) return;
+    if (std::fabs(x) < 1.f && std::fabs(y) < 1.f && std::fabs(z) < 1.f) return;
     world_origin_x.store(x,std::memory_order_relaxed);
     world_origin_y.store(y,std::memory_order_relaxed);
+    world_origin_z.store(z,std::memory_order_relaxed);
     world_origin_valid.store(true,std::memory_order_relaxed);
 }
 void ResetWorldOrigin() {
     world_origin_x.store(0.f, std::memory_order_relaxed);
     world_origin_y.store(0.f, std::memory_order_relaxed);
+    world_origin_z.store(0.f, std::memory_order_relaxed);
     world_origin_valid.store(false, std::memory_order_relaxed);
 }
-bool WorldOrigin(float& x, float& y) {
+bool WorldOrigin(float& x, float& y, float& z) {
     if (!world_origin_valid.load(std::memory_order_relaxed)) return false;
     x=world_origin_x.load(std::memory_order_relaxed);
     y=world_origin_y.load(std::memory_order_relaxed);
-    return std::isfinite(x) && std::isfinite(y);
+    z=world_origin_z.load(std::memory_order_relaxed);
+    return std::isfinite(x) && std::isfinite(y) && std::isfinite(z);
+}
+bool WorldOrigin(float& x, float& y) {
+    float z=0.f;
+    return WorldOrigin(x,y,z);
 }
 int CoordEncryptionState() { return coord_enc_state.load(std::memory_order_relaxed); }
 
@@ -542,9 +549,9 @@ bool ReadRepMovementLocationImpl(std::uint64_t actor, FVector& position) {
     std::memcpy(&y,decoded+4,4);
     std::memcpy(&z,decoded+8,4);
     if (std::fabs(x) < 1.f && std::fabs(y) < 1.f) return false;
-    float ox,oy;
-    if (!WorldOrigin(ox,oy)) return false;
-    x-=ox; y-=oy;
+    float ox,oy,oz;
+    if (!WorldOrigin(ox,oy,oz)) return false;
+    x-=ox; y-=oy; z-=oz;
     if (!std::isfinite(x) || !std::isfinite(y) || !std::isfinite(z)) return false;
     if (std::fabs(x) > 2000000.f || std::fabs(y) > 2000000.f || std::fabs(z) > 200000.f) return false;
     if (std::fabs(x) < 1.f && std::fabs(y) < 1.f) return false;

@@ -63,6 +63,7 @@ struct Mapinfo
     float H = 0;
     int MapX = 0;
     int MapY = 0;
+    int MapZ = 0;
 };
 
 struct PBox {

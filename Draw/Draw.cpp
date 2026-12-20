@@ -1254,7 +1254,7 @@ void Draw()
                         {
                             if (WorldToScreen2D(结束骨骼XYZ, 结束屏幕骨骼点, DrawMat, DrawCam))
                             {
-                                if (Player.bIsVisual)
+                                if (RTModel::GetBoneVis(Player.Objaddr, 三角骨骼连线表[j][1]))
                                     骨骼点可视 = true;
 
                                 Draw->AddLine({ 起始屏幕骨骼点.X,起始屏幕骨骼点.Y }, { 结束屏幕骨骼点.X,结束屏幕骨骼点.Y }, 骨骼点可视 ? To_ImColor(开关.玩家可视颜色) : To_ImColor(开关.人机骨骼颜色), 开关.玩家骨骼粗细);
@@ -1266,7 +1266,7 @@ void Draw()
                 if (开关.人机头部 && 头骨骼点.X)
                 {
                     bool 骨骼点可视 = false;
-                    if (Player.bIsVisual)
+                    if (RTModel::GetBoneVis(Player.Objaddr, 0))
                         骨骼点可视 = true;
 
                     Draw->AddCircle({ 头骨骼点.X,头骨骼点.Y }, Box.W / 7, 骨骼点可视 ? To_ImColor(开关.玩家可视颜色) : To_ImColor(开关.人机头部颜色), 0, 开关.玩家骨骼粗细);
@@ -1423,7 +1423,7 @@ void Draw()
                 if (开关.老大头部 && 头骨骼点.X)
                 {
                     bool 骨骼点可视 = false;
-                    if (Player.bIsVisual)
+                    if (RTModel::GetBoneVis(Player.Objaddr, 0))
                         骨骼点可视 = true;
 
                     Draw->AddCircle({ 头骨骼点.X,头骨骼点.Y }, Box.W / 7, 骨骼点可视 ? To_ImColor(开关.玩家可视颜色) : To_ImColor(开关.老大头部颜色), 0, 开关.玩家骨骼粗细);
