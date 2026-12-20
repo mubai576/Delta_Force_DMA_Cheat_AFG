@@ -734,7 +734,7 @@ void AimThread() {
                         triggerPos = PredictPosition(triggerTarget, triggerPos, SnapshotCamera().Location, LastBulletSpeedSnapshot(), cfg.预判强度, cfg.额外预判时间);
                     }
                     const float toleranceDivisor = TriggerToleranceDivisor(bone);
-                    const bool triggerKeyHeld = key.IsKeyDown(cfg.扳机按键1) || key.IsKeyDown(cfg.扳机按键2);
+                    const bool triggerKeyHeld = key.IsKeyDown(cfg.扳机按键1);
                     bool inBox = false;
 
                     if (triggerKeyHeld) {

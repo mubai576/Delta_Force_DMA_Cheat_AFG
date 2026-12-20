@@ -734,6 +734,7 @@ void RenderAimPage(int subtab, float availWidth) {
                           MenuUI::Icon::Zap, &MenuTheme::kGold, &MenuTheme::kGoldSoft);
         MenuUI::Toggle(u8"启用扳机", &cfg.启用扳机);
         MenuUI::Keybind(u8"扳机按键", &cfg.扳机按键1, u8"按住该按键时触发自动开火");
+        MenuUI::Keybind(u8"扳机强制锁头", &cfg.扳机锁头按键, u8"按住时扳机强制锁定头部");
 
         MenuUI::SectionLabel(u8"触发部位");
         {
