@@ -1197,9 +1197,9 @@ void Menu() {
                                 ImGui::CustomBeginChild(u8"大地图雷达", ImVec2(265, 0));
                                 {
                                     ImGui::Checkbox(u8"绘制雷达", &开关.绘制大地图雷达);
-                                    ImGui::Checkbox(u8"绘制人机", &开关.绘制大地图人机雷达);
                                     ImGui::Checkbox(u8"屏蔽绘制", &开关.大地图雷达屏蔽绘制);
                                     ImGui::Checkbox(u8"显示自己", &开关.显示自己);
+                                    ImGui::Checkbox(u8"显示迷雾玩家", &开关.大地图显示迷雾玩家);
 
                                     ImGui::SliderFloat(u8"字体大小", &开关.大地图雷达字体大小, 0, 40, "%.0f");
                                     ImGui::SliderFloat(u8"圆点大小", &开关.大地图雷达圆点大小, 0, 40, "%.0f");

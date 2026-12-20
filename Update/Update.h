@@ -215,11 +215,12 @@ public:
     bool bisMy = false;
     uint64_t APlayerState;
     bool bIsAI = false;
-    bool bFinishGame;
+    bool bFinishGame = false;
+    bool bIsPlayerAI = false;   // GPPlayerState::bIsPlayerAI; bot players must be dropped
     DWORD32 camp;
     DWORD32 TeamId = 0;
     bool BisMyTeam = false;
-    int HeroID;
+    uint64_t HeroID;
     std::string PlayerNamePrivate;
     uint64_t CachedAttributeSetFireMode;
     uint64_t CachedAttributeSetWeaponAmmo;

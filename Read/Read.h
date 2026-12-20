@@ -20,6 +20,9 @@ namespace Map {
     extern float CurrentScale;
 
     bool GetMapObject(uintptr_t PlayerController);
+    // Clears all per-match map state (map view pointers, Mapinfo, zoom/UV,
+    // world origin and the big-map fog cache). Call on Uworld change.
+    void ResetForWorld();
     void GetMapScreenPos(FVector Pos, float Pitch, FVector2D& ScreenPos, FVector2D& Direction);
     void GetMiniMapScreenPos(FVector Pos, float Pitch, FVector2D& ScreenPos, FVector2D& Direction);
 }

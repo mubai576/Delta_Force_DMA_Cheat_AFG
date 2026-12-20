@@ -171,6 +171,28 @@ namespace Map {
             }
         }
     }
+
+    // Per-match map state must not survive a Uworld change: actor/view
+    // addresses are recycled, so stale MapObj/MiniMapObj would keep passing
+    // IsValidPointer and block GetMapObject from re-resolving the new match.
+    void ResetForWorld() {
+        MapObj.store(0, std::memory_order_release);
+        MiniMapObj.store(0, std::memory_order_release);
+        DrawMap.store(0, std::memory_order_release);
+        {
+            std::unique_lock<std::shared_mutex> ml(MapLock);
+            Map = Mapinfo{};
+            CurrentScale = 0.f;
+            s_WC = FVector{ 0,0,0 };
+            s_WE = FVector{ 0,0,0 };
+            s_BigScale = 1.0f;
+            s_Zoom = 1.0f;
+            s_MapRectReady = 0;
+            s_PlayerUV = FVector2D{ 0,0 };
+        }
+        GameCoordinates::ResetWorldOrigin();
+        BigMapResetPlayerCache();
+    }
 }
 
 struct NetPrt {
@@ -213,6 +235,11 @@ void GetData() {
                 AFPrt.clear(); ValidArrayAddrs.clear(); ValidArrayCounts.clear();
                 ClearFnameCache();
                 s_fnameCache.clear();
+                Map::ResetForWorld();
+                {
+                    std::unique_lock<std::shared_mutex> pl(PlayerLock);
+                    GData::LPlayere.RelativeLocation = FVector{ 0, 0, 0 };
+                }
                 previousWorld = Game.Uworld;
             }
         }
@@ -785,6 +812,189 @@ void ScatterData() {
         std::vector<Character> ACharacter;
         DWORD bytesRead = 0;
 
+        if (true)
+        {
+            static int s_selfPosMiss = 0;
+            const uint64_t pawn = GData::APawn.load(std::memory_order_acquire);
+            // 本人地图/雷达位置必须用 Pawn 的 RootComponent+0x220，
+            // 不能用摄像机位置（第一人称相机与胶囊体有约 3k 单位偏移）。
+            FVector lpPos{};
+            const bool haveLpPos =
+                GameCoordinates::ReadActor(pawn, lpPos) &&
+                std::isfinite(lpPos.X) && std::isfinite(lpPos.Y) &&
+                (std::fabs(lpPos.X) >= 1.f || std::fabs(lpPos.Y) >= 1.f);
+
+            // [缓存] 玩家指针链只在 Pawn 变化或 500ms 到期时重建；其余每圈只读快变量
+            static struct LPlayerChain {
+                uint64_t pawn = 0;
+                uint64_t controller = 0, camMgr = 0, playerState = 0;
+                uint64_t healthComp = 0, gpaHealth = 0, blackBoard = 0, currentWeapon = 0;
+                uint64_t fireModeSet = 0, ammoSet = 0, currentWeaponDesc = 0;
+                uint64_t weaponID = 0, weaponGUID = 0;
+                uint64_t fireRecoil = 0;
+                uint64_t lastOwnerUin = 0;
+                float bulletSpeed = 5000.0f;
+                DWORD32 teamId = 0, camp = 0;
+                std::chrono::steady_clock::time_point last{};
+            } s_chain;
+            const auto _now = std::chrono::steady_clock::now();
+            const bool _refresh = (s_chain.pawn != pawn) || (s_chain.last.time_since_epoch().count() == 0) ||
+                (_now - s_chain.last >= std::chrono::milliseconds(500));
+            if (_refresh && mem::IsValidPointer(pawn)) {
+                uint64_t controller = 0, playerState = 0, healthComp = 0, blackBoard = 0, lastOwner = 0;
+                mem::ReadSpec _a[5] = {
+                    {pawn + Off.Controller, &controller, sizeof(controller)},
+                    {pawn + Off.APlayerState, &playerState, sizeof(playerState)},
+                    {pawn + Off.HealthComp, &healthComp, sizeof(healthComp)},
+                    {pawn + Off.BlackBoard, &blackBoard, sizeof(blackBoard)},
+                    {pawn + Off.LastOwnerUin, &lastOwner, sizeof(lastOwner)},
+                };
+                mem::ReadBatch(_a, 5);   // [离散读] 第1层 5 读 -> 1 IOCTL
+                auto owned = [pawn](uint64_t c) {
+                    if (!mem::IsValidPointer(c) || (c & 7)) return false;
+                    uint64_t outer = 0;
+                    return mem::Read(c + 0x10, &outer, sizeof(outer)) &&
+                           (outer & 0xFFFFFFFFFFULL) == (pawn & 0xFFFFFFFFFFULL);
+                };
+                s_chain.controller = controller & 0xFFFFFFFFFFULL;
+                if (!mem::IsValidPointer(s_chain.controller)) {
+                    const auto key = GameCoordinates::ProtectedPointerKey();
+                    s_chain.controller = ((controller & 0xFFFFFFFFFFULL) ^ key) & 0xFFFFFFFFFFULL;
+                }
+                s_chain.playerState = playerState & 0xFFFFFFFFFFULL;
+                s_chain.healthComp = GameCoordinates::ResolveProtectedPointer(healthComp, owned);
+                s_chain.blackBoard = GameCoordinates::ResolveProtectedPointer(blackBoard, owned);
+                s_chain.lastOwnerUin = lastOwner;
+
+                uint64_t camMgr = 0, gpaHealth = 0, currentWeapon = 0; DWORD32 teamId = 0, camp = 0;
+                mem::ReadSpec _b[5] = {
+                    {s_chain.controller + Off.APlayerCameraManager, &camMgr, sizeof(camMgr)},
+                    {s_chain.healthComp + Off.GPAttributeSetHealth, &gpaHealth, sizeof(gpaHealth)},
+                    {s_chain.playerState + Off.TeamId, &teamId, sizeof(teamId)},
+                    {s_chain.playerState + Off.camp, &camp, sizeof(camp)},
+                    {s_chain.blackBoard + Off.CurrentWeapon, &currentWeapon, sizeof(currentWeapon)},
+                };
+                mem::ReadBatch(_b, 5);   // [离散读] 第2层 5 读 -> 1 IOCTL
+                auto cam_valid = [](uint64_t c) {
+                    if (!mem::IsValidPointer(c) || (c & 7)) return false;
+                    uint8_t probe[16]{};
+                    return mem::Read(c + Off.ViewTarget + 0x10, probe, sizeof(probe));
+                };
+                auto hs_valid = [](uint64_t c) {
+                    if (!mem::IsValidPointer(c) || (c & 7)) return false;
+                    float h = 0.f, mh = 0.f;
+                    return mem::Read(c + Off.Health, &h, sizeof(h)) &&
+                           mem::Read(c + Off.MaxHealth, &mh, sizeof(mh)) &&
+                           std::isfinite(h) && std::isfinite(mh) &&
+                           h >= 0.f && h <= 100000.f && mh > 0.f && mh <= 100000.f;
+                };
+                auto weapon_valid = [](uint64_t c) {
+                    if (!mem::IsValidPointer(c) || (c & 7)) return false;
+                    uint64_t nodes = 0; uint32_t count = 0;
+                    if (!mem::Read(c + Off.WeaponPartNodes, &nodes, sizeof(nodes)) ||
+                        !mem::Read(c + Off.WeaponPartNodes + 8, &count, sizeof(count))) return false;
+                    if (count > 16u) return false;
+                    if (count == 0) return true;
+                    if (!mem::IsValidPointer(nodes) || (nodes & 7)) return false;
+                    uint64_t id = 0;
+                    return mem::Read(nodes, &id, sizeof(id)) &&
+                           id >= 10000000000ULL && id <= 99999999999ULL;
+                };
+                s_chain.camMgr = GameCoordinates::ResolveProtectedPointer(camMgr, cam_valid);
+                s_chain.gpaHealth = GameCoordinates::ResolveProtectedPointer(gpaHealth, hs_valid);
+                s_chain.currentWeapon = GameCoordinates::ResolveProtectedPointer(currentWeapon, weapon_valid);
+                s_chain.teamId = teamId; s_chain.camp = camp;
+
+                uint64_t weaponID = s_chain.weaponID, weaponGUID = s_chain.weaponGUID;
+                uint64_t fireModeSet = 0, ammoSet = 0, weaponDesc = 0, weaponPartNodes = 0;
+                mem::ReadSpec _c[6] = {
+                    {s_chain.currentWeapon + Off.WeaponID, &weaponID, sizeof(weaponID)},
+                    {s_chain.currentWeapon + Off.WeaponGUID, &weaponGUID, sizeof(weaponGUID)},
+                    {s_chain.currentWeapon + Off.CachedAttributeSetFireMode, &fireModeSet, sizeof(fireModeSet)},
+                    {s_chain.currentWeapon + Off.CachedAttributeSetWeaponAmmo, &ammoSet, sizeof(ammoSet)},
+                    {s_chain.currentWeapon + Off.CurrentModularWeaponDesc, &weaponDesc, sizeof(weaponDesc)},
+                    {s_chain.currentWeapon + Off.WeaponPartNodes, &weaponPartNodes, sizeof(weaponPartNodes)},
+                };
+                mem::ReadBatch(_c, 6);   // [离散读] 第3层 6 读 -> 1 IOCTL
+                s_chain.fireModeSet = fireModeSet & 0xFFFFFFFFFFULL;
+                s_chain.ammoSet = ammoSet & 0xFFFFFFFFFFULL;
+                s_chain.currentWeaponDesc = weaponDesc & 0xFFFFFFFFFFULL;
+                weaponPartNodes &= 0xFFFFFFFFFFULL;
+                if (weaponPartNodes) {
+                    uint64_t nodeWeaponId = mem::ReadEx<uint64_t>(weaponPartNodes);
+                    if (nodeWeaponId) weaponID = nodeWeaponId;
+                }
+                if (!weaponID && s_chain.currentWeaponDesc)
+                    weaponID = mem::ReadEx<uint64_t>(s_chain.currentWeaponDesc + Off.ModularWeaponDescPoorItemId);
+                s_chain.weaponID = weaponID;
+                s_chain.weaponGUID = weaponGUID;
+                {
+                    // GetBulletSpeed 会写 FireRecoil；用局部对象求值，避免在锁内做 IO/写共享状态。
+                    Character fireProbe;
+                    fireProbe.CurrentWeapon = s_chain.currentWeapon;
+                    fireProbe.FireRecoil = s_chain.fireRecoil;
+                    s_chain.bulletSpeed = fireProbe.GetBulletSpeed();
+                    s_chain.fireRecoil = fireProbe.FireRecoil;
+                }
+                s_chain.pawn = pawn;
+                s_chain.last = _now;
+            }
+
+            // [离散读] 快变量每圈 5 读 -> 1 IOCTL（30Hz）
+            float isAlive = 0, ammo = 0, firingMode = 0;
+            char zoom = 0, firing = 0;
+            const bool haveFastVars = mem::IsValidPointer(s_chain.blackBoard);
+            if (haveFastVars) {
+                mem::ReadSpec _d[5] = {
+                    {s_chain.gpaHealth + Off.IsAlive, &isAlive, sizeof(isAlive)},
+                    {s_chain.ammoSet + Off.WeaponAmmoCount, &ammo, sizeof(ammo)},
+                    {s_chain.fireModeSet + Off.FiringMode, &firingMode, sizeof(firingMode)},
+                    {s_chain.blackBoard + Off.bIsZooming, &zoom, sizeof(zoom)},
+                    {s_chain.blackBoard + Off.bIsFiring, &firing, sizeof(firing)},
+                };
+                mem::ReadBatch(_d, 5);       // 1 IOCTL
+            }
+
+            // 所有 IO/解密完成后，只在提交快照时短暂持有 PlayerLock，
+            // 避免阻塞 240Hz 渲染线程与 AimThread 的锁请求。
+            {
+                std::unique_lock<std::shared_mutex> playerLk(PlayerLock);
+                GData::LPlayere.Objaddr = pawn;
+                if (haveLpPos) {
+                    GData::LPlayere.RelativeLocation = lpPos;
+                    s_selfPosMiss = 0;
+                } else if (pawn == 0 || ++s_selfPosMiss >= 30) {
+                    // Self read failed persistently (or pawn gone): drop the stale
+                    // coordinate so Draw falls back to the camera instead of freezing.
+                    GData::LPlayere.RelativeLocation = FVector{ 0, 0, 0 };
+                }
+                GData::LPlayere.LastOwnerUin = s_chain.lastOwnerUin;
+                GData::LPlayere.PlayerController = s_chain.controller;
+                GData::FCameraCacheEntry.store(s_chain.camMgr + Off.ViewTarget + 0x10, std::memory_order_release);
+                GData::LPlayere.APlayerState = s_chain.playerState;
+                GData::LPlayere.TeamId = 开关.大战场 ? s_chain.camp : s_chain.teamId;
+                GData::LPlayere.HealthComp = s_chain.healthComp;
+                GData::LPlayere.GPAttributeSetHealth = s_chain.gpaHealth;
+                GData::LPlayere.BlackBoard = s_chain.blackBoard;
+                GData::LPlayere.CurrentWeapon = s_chain.currentWeapon;
+                GData::LPlayere.CachedAttributeSetFireMode = s_chain.fireModeSet;
+                GData::LPlayere.CachedAttributeSetWeaponAmmo = s_chain.ammoSet;
+                GData::LPlayere.WeaponID = s_chain.weaponID;
+                GData::LPlayere.WeaponGUID = s_chain.weaponGUID;
+                GData::LPlayere.FireRecoil = s_chain.fireRecoil;
+                GData::LastWeaponGUID = s_chain.weaponGUID;
+                GData::LastWeaponID = s_chain.weaponID;
+                GData::LastBulletSpeed = s_chain.bulletSpeed;
+                if (haveFastVars) {
+                    GData::LPlayere.IsAlive = isAlive;
+                    GData::LPlayere.WeaponAmmoCount = ammo;
+                    GData::LPlayere.FiringMode = firingMode;
+                    GData::LPlayere.bIsZooming = zoom;
+                    GData::LPlayere.bIsFiring = firing;
+                }
+            }
+        }
+
         DataA.lock();
         ACharacter = GData::ACharacter;
         DataA.unlock();
@@ -814,6 +1024,7 @@ void ScatterData() {
             mem::scatterPrep(data, mapObj + Off.MapWorldExtent, sizeof(FVector));     // WorldExtent(半幅)
             mem::scatterPrep(data, mapObj + Off.MapBigScale, sizeof(float));          // CurrentScale(大)
             mem::scatterPrep(data, mapObj + Off.MapPlayerUV, sizeof(FVector2D));      // 大地图自身玩家UV
+            mem::scatterPrep(data, mapObj + Off.MapinfoOffset, sizeof(Mapinfo));     // 大地图 Mapinfo(24B)
             anyPrep = true;
         }
 
@@ -839,6 +1050,14 @@ void ScatterData() {
         FVector2D playerUV = { 0,0 };
         FVector2D bigPlayerUV = { 0,0 };
         FRotator Recoil = { 0,0,0 };
+        Mapinfo bigMapInfo{};
+        bool gotMapInfo = false;
+        const auto mapInfoSane = [](const Mapinfo& mi) {
+            return std::isfinite(mi.X) && std::isfinite(mi.Y) &&
+                   std::isfinite(mi.W) && std::isfinite(mi.H) &&
+                   mi.W > 1.0f && mi.H > 1.0f && mi.W < 1.0e6f && mi.H < 1.0e6f &&
+                   std::fabs(mi.X) < 1.0e7f && std::fabs(mi.Y) < 1.0e7f;
+        };
 
         bool gotRecoil = false;
         if (prepRecoil) {
@@ -857,9 +1076,12 @@ void ScatterData() {
             mem::scatterRead(data, mapObj + Off.MapWorldExtent, sizeof(FVector), (PBYTE)&bigWE, &g2);
             mem::scatterRead(data, mapObj + Off.MapBigScale, sizeof(float), (PBYTE)&bigScale, &g3);
             mem::scatterRead(data, mapObj + Off.MapPlayerUV, sizeof(FVector2D), (PBYTE)&bigPlayerUV, &g4);//大地图自身的本人UV
+            DWORD g5 = 0;
+            mem::scatterRead(data, mapObj + Off.MapinfoOffset, sizeof(Mapinfo), (PBYTE)&bigMapInfo, &g5);
             gotDrawMap = (g0 == sizeof(char));
             if (gotDrawMap) DrawMap = drawMapRead != 0;
             gotMap = (g1 == sizeof(FVector) && g2 == sizeof(FVector) && g3 == sizeof(float) && g4 == sizeof(FVector2D));
+            gotMapInfo = (g5 == sizeof(Mapinfo));
         }
 
         bool gotMiniMap = false;
@@ -881,10 +1103,15 @@ void ScatterData() {
                 Map::s_PlayerUV = (playerUV.X > 0.0001f || playerUV.Y > 0.0001f) ? playerUV : FVector2D{ 0, 0 };
             } else {
                 if (gotDrawMap) Map::DrawMap = DrawMap ? 1 : 0;
+                // Only overwrite the map viewport when the scatter read
+                // succeeded and the rectangle is usable; a failed read must
+                // not blank Map for a frame (markers vanish then reappear).
+                if (gotMapInfo && mapInfoSane(bigMapInfo)) Map::Map = bigMapInfo;
                 if (gotMap) {
                     Map::s_WC = bigWC;
                     Map::s_WE = bigWE;
                     Map::s_BigScale = bigScale;
+                    if (bigScale > 0.01f && bigScale < 1000.0f) Map::s_Zoom = bigScale;
                     Map::s_MapRectReady = (bigWE.X > 1.0f && bigWE.Y > 1.0f);
                     // 大地图自身的本人UV优先（大地图正北朝上；小地图会随视角旋转，方向不一致）
                     if (bigPlayerUV.X > 0.0001f || bigPlayerUV.Y > 0.0001f) Map::s_PlayerUV = bigPlayerUV;
@@ -894,6 +1121,8 @@ void ScatterData() {
             if (!prepMiniMap) Map::CurrentScale = CurrentScale;
             else if (gotMiniMap) Map::CurrentScale = CurrentScale;
         }
+        if (prepMap && gotMapInfo && mapInfoSane(bigMapInfo))
+            GameCoordinates::SetWorldOrigin((float)bigMapInfo.MapX, (float)bigMapInfo.MapY);
         if (gotRecoil) {
             std::unique_lock<std::shared_mutex> pl(PlayerLock);
             GData::LPlayere.Recoil = Recoil;
@@ -902,44 +1131,46 @@ void ScatterData() {
             GData::LPlayere.Recoil = FRotator{ 0,0,0 };
         }
 
-        // 读取原版 Mapinfo + 地图锚点：这些字段几乎不变，改成 ~0.25s 一次，避免每帧多条单读 IOCTL。
+        // Mapinfo 已并入主 scatter 批每帧读取（24B 连续结构，见上）；这里只保留
+        // ~0.25s 的直读兜底：scatter 批被数百角色读打爆导致 Mapinfo 读不回时，
+        // 单条直读并校验 W/H 后才允许覆盖，避免偶发失败把整图参数清零。
         {
             static auto lastMapInfo = std::chrono::steady_clock::now() - std::chrono::seconds(9);
             auto nMapInfo = std::chrono::steady_clock::now();
             if (std::chrono::duration_cast<std::chrono::milliseconds>(nMapInfo - lastMapInfo).count() >= 250) {
                 lastMapInfo = nMapInfo;
                 if (mem::IsValidPointer(mapObj)) {
-                    uintptr_t mo = mapObj + Off.MapinfoOffset;
-                    float mx = mem::ReadEx<float>(mo + 0x00);
-                    float my = mem::ReadEx<float>(mo + 0x04);
-                    float mw = mem::ReadEx<float>(mo + 0x08);
-                    float mh = mem::ReadEx<float>(mo + 0x0C);
-                    int mmx = mem::ReadEx<int>(mo + 0x10);
-                    int mmy = mem::ReadEx<int>(mo + 0x14);
-                    {
-                        std::unique_lock<std::shared_mutex> ml(MapLock);
-                        Map::Map.X = mx; Map::Map.Y = my; Map::Map.W = mw; Map::Map.H = mh;
-                        Map::Map.MapX = mmx; Map::Map.MapY = mmy;
+                    if (!(prepMap && gotMapInfo && mapInfoSane(bigMapInfo))) {
+                        Mapinfo fallback{};
+                        if (mem::Read(mapObj + Off.MapinfoOffset, &fallback, sizeof(fallback)) &&
+                            mapInfoSane(fallback)) {
+                            {
+                                std::unique_lock<std::shared_mutex> ml(MapLock);
+                                Map::Map = fallback;
+                            }
+                            GameCoordinates::SetWorldOrigin((float)fallback.MapX, (float)fallback.MapY);
+                        }
                     }
-                    GameCoordinates::SetWorldOrigin((float)mmx, (float)mmy);
-                }
-                // 直读覆盖：scatter 批被数百角色读打爆时地图字段常读不回(返回0)，这里用单条直读兜底
-                if (mem::IsValidPointer(mapObj)) {
+                    // 直读覆盖：scatter 批被数百角色读打爆时地图字段常读不回(返回0)，这里用单条直读兜底
                     float _sc = mem::ReadEx<float>(mapObj + Off.MapBigScale);
                     float _ux = mem::ReadEx<float>(mapObj + Off.MapPlayerUV);
                     float _uy = mem::ReadEx<float>(mapObj + Off.MapPlayerUV + 4);
+                    bool havePlayerUV = std::isfinite(_ux) && std::isfinite(_uy) &&
+                        (_ux > 0.0001f || _ux < -0.0001f || _uy > 0.0001f || _uy < -0.0001f);
                     float _mux = _ux, _muy = _uy;
-                    if (!(_ux > 0.0001f || _ux < -0.0001f || _uy > 0.0001f || _uy < -0.0001f)) {
-                        if (mem::IsValidPointer(miniMapObj)) {
-                            float a = mem::ReadEx<float>(miniMapObj + Off.MapPlayerUV);
-                            float b = mem::ReadEx<float>(miniMapObj + Off.MapPlayerUV + 4);
-                            if (a > 0.0001f || b > 0.0001f) { _mux = a; _muy = b; }
+                    if (!havePlayerUV && mem::IsValidPointer(miniMapObj)) {
+                        float a = mem::ReadEx<float>(miniMapObj + Off.MapPlayerUV);
+                        float b = mem::ReadEx<float>(miniMapObj + Off.MapPlayerUV + 4);
+                        if (std::isfinite(a) && std::isfinite(b) &&
+                            (a > 0.0001f || a < -0.0001f || b > 0.0001f || b < -0.0001f)) {
+                            _mux = a; _muy = b; havePlayerUV = true;
                         }
                     }
                     std::unique_lock<std::shared_mutex> ml(MapLock);
-                    if (_sc > 0.01f && _sc < 1000.0f) Map::s_Zoom = _sc;
-                    // 锚点：大地图自身玩家屏幕UV优先（游戏算好的本人位置）
-                    Map::s_PlayerUV = FVector2D{ _mux, _muy };
+                    if (std::isfinite(_sc) && _sc > 0.01f && _sc < 1000.0f) Map::s_Zoom = _sc;
+                    // 锚点：大地图自身玩家屏幕UV优先（游戏算好的本人位置）；
+                    // 直读失败时保留上一帧有效值，不能清零导致整图标记跳动。
+                    if (havePlayerUV) Map::s_PlayerUV = FVector2D{ _mux, _muy };
                 }
             }
         }
@@ -964,6 +1195,7 @@ void ScatterData() {
                 g_boneCache.clear();
                 g_lastGood.clear();
                 g_cursor = 0;
+                Map::ResetForWorld();
             }
             // Decode budget per 60 Hz cycle. Was 8 with an FVector-only cache;
             // unseen actors now reuse a complete transform snapshot, so the
@@ -973,6 +1205,10 @@ void ScatterData() {
             constexpr size_t kNearPriority = 4;
             const float camX = camSnap.Location.X, camY = camSnap.Location.Y;
             const size_t n = ACharacter.size();
+            const bool bigMapOpen = Map::DrawMap.load(std::memory_order_relaxed) != 0;
+            // Big map markers must reflect live positions for every real player;
+            // bypass the LOD round-robin budget while the map is open.
+            const size_t decodeBudget = bigMapOpen ? n : kDecodeBudget;
             std::vector<char> dec(n, 0);
             std::vector<char> hasSpatial(n, 0);
 
@@ -1028,7 +1264,7 @@ void ScatterData() {
             size_t picked = 0;
             for (size_t ci = 0; ci < n; ++ci) if (dec[ci]) ++picked;
             size_t scanned = 0;
-            while (scanned < n && picked < kDecodeBudget) {
+            while (scanned < n && picked < decodeBudget) {
                 const size_t ci = (g_cursor + scanned) % n;
                 ++scanned;
                 if (ACharacter[ci].bIsAI || dec[ci]) continue;
@@ -1382,180 +1618,6 @@ void ScatterBoxData() {
             CheckAndUpdateWeaponConfig();
         }
 
-        if (true)
-        {
-            const uint64_t pawn = GData::APawn.load(std::memory_order_acquire);
-            // 本人地图/雷达位置必须用 Pawn 的 RootComponent+0x220，
-            // 不能用摄像机位置（第一人称相机与胶囊体有约 3k 单位偏移）。
-            FVector lpPos{};
-            const bool haveLpPos =
-                GameCoordinates::ReadActor(pawn, lpPos) &&
-                std::isfinite(lpPos.X) && std::isfinite(lpPos.Y) &&
-                (std::fabs(lpPos.X) >= 1.f || std::fabs(lpPos.Y) >= 1.f);
-
-            // [缓存] 玩家指针链只在 Pawn 变化或 500ms 到期时重建；其余每圈只读快变量
-            static struct LPlayerChain {
-                uint64_t pawn = 0;
-                uint64_t controller = 0, camMgr = 0, playerState = 0;
-                uint64_t healthComp = 0, gpaHealth = 0, blackBoard = 0, currentWeapon = 0;
-                uint64_t fireModeSet = 0, ammoSet = 0, currentWeaponDesc = 0;
-                uint64_t weaponID = 0, weaponGUID = 0;
-                uint64_t fireRecoil = 0;
-                uint64_t lastOwnerUin = 0;
-                float bulletSpeed = 5000.0f;
-                DWORD32 teamId = 0, camp = 0;
-                std::chrono::steady_clock::time_point last{};
-            } s_chain;
-            const auto _now = std::chrono::steady_clock::now();
-            const bool _refresh = (s_chain.pawn != pawn) || (s_chain.last.time_since_epoch().count() == 0) ||
-                (_now - s_chain.last >= std::chrono::milliseconds(500));
-            if (_refresh && mem::IsValidPointer(pawn)) {
-                uint64_t controller = 0, playerState = 0, healthComp = 0, blackBoard = 0, lastOwner = 0;
-                mem::ReadSpec _a[5] = {
-                    {pawn + Off.Controller, &controller, sizeof(controller)},
-                    {pawn + Off.APlayerState, &playerState, sizeof(playerState)},
-                    {pawn + Off.HealthComp, &healthComp, sizeof(healthComp)},
-                    {pawn + Off.BlackBoard, &blackBoard, sizeof(blackBoard)},
-                    {pawn + Off.LastOwnerUin, &lastOwner, sizeof(lastOwner)},
-                };
-                mem::ReadBatch(_a, 5);   // [离散读] 第1层 5 读 -> 1 IOCTL
-                auto owned = [pawn](uint64_t c) {
-                    if (!mem::IsValidPointer(c) || (c & 7)) return false;
-                    uint64_t outer = 0;
-                    return mem::Read(c + 0x10, &outer, sizeof(outer)) &&
-                           (outer & 0xFFFFFFFFFFULL) == (pawn & 0xFFFFFFFFFFULL);
-                };
-                s_chain.controller = controller & 0xFFFFFFFFFFULL;
-                if (!mem::IsValidPointer(s_chain.controller)) {
-                    const auto key = GameCoordinates::ProtectedPointerKey();
-                    s_chain.controller = ((controller & 0xFFFFFFFFFFULL) ^ key) & 0xFFFFFFFFFFULL;
-                }
-                s_chain.playerState = playerState & 0xFFFFFFFFFFULL;
-                s_chain.healthComp = GameCoordinates::ResolveProtectedPointer(healthComp, owned);
-                s_chain.blackBoard = GameCoordinates::ResolveProtectedPointer(blackBoard, owned);
-                s_chain.lastOwnerUin = lastOwner;
-
-                uint64_t camMgr = 0, gpaHealth = 0, currentWeapon = 0; DWORD32 teamId = 0, camp = 0;
-                mem::ReadSpec _b[5] = {
-                    {s_chain.controller + Off.APlayerCameraManager, &camMgr, sizeof(camMgr)},
-                    {s_chain.healthComp + Off.GPAttributeSetHealth, &gpaHealth, sizeof(gpaHealth)},
-                    {s_chain.playerState + Off.TeamId, &teamId, sizeof(teamId)},
-                    {s_chain.playerState + Off.camp, &camp, sizeof(camp)},
-                    {s_chain.blackBoard + Off.CurrentWeapon, &currentWeapon, sizeof(currentWeapon)},
-                };
-                mem::ReadBatch(_b, 5);   // [离散读] 第2层 5 读 -> 1 IOCTL
-                auto cam_valid = [](uint64_t c) {
-                    if (!mem::IsValidPointer(c) || (c & 7)) return false;
-                    uint8_t probe[16]{};
-                    return mem::Read(c + Off.ViewTarget + 0x10, probe, sizeof(probe));
-                };
-                auto hs_valid = [](uint64_t c) {
-                    if (!mem::IsValidPointer(c) || (c & 7)) return false;
-                    float h = 0.f, mh = 0.f;
-                    return mem::Read(c + Off.Health, &h, sizeof(h)) &&
-                           mem::Read(c + Off.MaxHealth, &mh, sizeof(mh)) &&
-                           std::isfinite(h) && std::isfinite(mh) &&
-                           h >= 0.f && h <= 100000.f && mh > 0.f && mh <= 100000.f;
-                };
-                auto weapon_valid = [](uint64_t c) {
-                    if (!mem::IsValidPointer(c) || (c & 7)) return false;
-                    uint64_t nodes = 0; uint32_t count = 0;
-                    if (!mem::Read(c + Off.WeaponPartNodes, &nodes, sizeof(nodes)) ||
-                        !mem::Read(c + Off.WeaponPartNodes + 8, &count, sizeof(count))) return false;
-                    if (count > 16u) return false;
-                    if (count == 0) return true;
-                    if (!mem::IsValidPointer(nodes) || (nodes & 7)) return false;
-                    uint64_t id = 0;
-                    return mem::Read(nodes, &id, sizeof(id)) &&
-                           id >= 10000000000ULL && id <= 99999999999ULL;
-                };
-                s_chain.camMgr = GameCoordinates::ResolveProtectedPointer(camMgr, cam_valid);
-                s_chain.gpaHealth = GameCoordinates::ResolveProtectedPointer(gpaHealth, hs_valid);
-                s_chain.currentWeapon = GameCoordinates::ResolveProtectedPointer(currentWeapon, weapon_valid);
-                s_chain.teamId = teamId; s_chain.camp = camp;
-
-                uint64_t weaponID = s_chain.weaponID, weaponGUID = s_chain.weaponGUID;
-                uint64_t fireModeSet = 0, ammoSet = 0, weaponDesc = 0, weaponPartNodes = 0;
-                mem::ReadSpec _c[6] = {
-                    {s_chain.currentWeapon + Off.WeaponID, &weaponID, sizeof(weaponID)},
-                    {s_chain.currentWeapon + Off.WeaponGUID, &weaponGUID, sizeof(weaponGUID)},
-                    {s_chain.currentWeapon + Off.CachedAttributeSetFireMode, &fireModeSet, sizeof(fireModeSet)},
-                    {s_chain.currentWeapon + Off.CachedAttributeSetWeaponAmmo, &ammoSet, sizeof(ammoSet)},
-                    {s_chain.currentWeapon + Off.CurrentModularWeaponDesc, &weaponDesc, sizeof(weaponDesc)},
-                    {s_chain.currentWeapon + Off.WeaponPartNodes, &weaponPartNodes, sizeof(weaponPartNodes)},
-                };
-                mem::ReadBatch(_c, 6);   // [离散读] 第3层 6 读 -> 1 IOCTL
-                s_chain.fireModeSet = fireModeSet & 0xFFFFFFFFFFULL;
-                s_chain.ammoSet = ammoSet & 0xFFFFFFFFFFULL;
-                s_chain.currentWeaponDesc = weaponDesc & 0xFFFFFFFFFFULL;
-                weaponPartNodes &= 0xFFFFFFFFFFULL;
-                if (weaponPartNodes) {
-                    uint64_t nodeWeaponId = mem::ReadEx<uint64_t>(weaponPartNodes);
-                    if (nodeWeaponId) weaponID = nodeWeaponId;
-                }
-                if (!weaponID && s_chain.currentWeaponDesc)
-                    weaponID = mem::ReadEx<uint64_t>(s_chain.currentWeaponDesc + Off.ModularWeaponDescPoorItemId);
-                s_chain.weaponID = weaponID;
-                s_chain.weaponGUID = weaponGUID;
-                {
-                    // GetBulletSpeed 会写 FireRecoil；用局部对象求值，避免在锁内做 IO/写共享状态。
-                    Character fireProbe;
-                    fireProbe.CurrentWeapon = s_chain.currentWeapon;
-                    fireProbe.FireRecoil = s_chain.fireRecoil;
-                    s_chain.bulletSpeed = fireProbe.GetBulletSpeed();
-                    s_chain.fireRecoil = fireProbe.FireRecoil;
-                }
-                s_chain.pawn = pawn;
-                s_chain.last = _now;
-            }
-
-            // [离散读] 快变量每圈 5 读 -> 1 IOCTL（30Hz）
-            float isAlive = 0, ammo = 0, firingMode = 0;
-            char zoom = 0, firing = 0;
-            const bool haveFastVars = mem::IsValidPointer(s_chain.blackBoard);
-            if (haveFastVars) {
-                mem::ReadSpec _d[5] = {
-                    {s_chain.gpaHealth + Off.IsAlive, &isAlive, sizeof(isAlive)},
-                    {s_chain.ammoSet + Off.WeaponAmmoCount, &ammo, sizeof(ammo)},
-                    {s_chain.fireModeSet + Off.FiringMode, &firingMode, sizeof(firingMode)},
-                    {s_chain.blackBoard + Off.bIsZooming, &zoom, sizeof(zoom)},
-                    {s_chain.blackBoard + Off.bIsFiring, &firing, sizeof(firing)},
-                };
-                mem::ReadBatch(_d, 5);       // 1 IOCTL
-            }
-
-            // 所有 IO/解密完成后，只在提交快照时短暂持有 PlayerLock，
-            // 避免阻塞 240Hz 渲染线程与 AimThread 的锁请求。
-            {
-                std::unique_lock<std::shared_mutex> playerLk(PlayerLock);
-                GData::LPlayere.Objaddr = pawn;
-                if (haveLpPos) GData::LPlayere.RelativeLocation = lpPos;
-                GData::LPlayere.LastOwnerUin = s_chain.lastOwnerUin;
-                GData::LPlayere.PlayerController = s_chain.controller;
-                GData::FCameraCacheEntry.store(s_chain.camMgr + Off.ViewTarget + 0x10, std::memory_order_release);
-                GData::LPlayere.APlayerState = s_chain.playerState;
-                GData::LPlayere.TeamId = 开关.大战场 ? s_chain.camp : s_chain.teamId;
-                GData::LPlayere.HealthComp = s_chain.healthComp;
-                GData::LPlayere.GPAttributeSetHealth = s_chain.gpaHealth;
-                GData::LPlayere.BlackBoard = s_chain.blackBoard;
-                GData::LPlayere.CurrentWeapon = s_chain.currentWeapon;
-                GData::LPlayere.CachedAttributeSetFireMode = s_chain.fireModeSet;
-                GData::LPlayere.CachedAttributeSetWeaponAmmo = s_chain.ammoSet;
-                GData::LPlayere.WeaponID = s_chain.weaponID;
-                GData::LPlayere.WeaponGUID = s_chain.weaponGUID;
-                GData::LPlayere.FireRecoil = s_chain.fireRecoil;
-                GData::LastWeaponGUID = s_chain.weaponGUID;
-                GData::LastWeaponID = s_chain.weaponID;
-                GData::LastBulletSpeed = s_chain.bulletSpeed;
-                if (haveFastVars) {
-                    GData::LPlayere.IsAlive = isAlive;
-                    GData::LPlayere.WeaponAmmoCount = ammo;
-                    GData::LPlayere.FiringMode = firingMode;
-                    GData::LPlayere.bIsZooming = zoom;
-                    GData::LPlayere.bIsFiring = firing;
-                }
-            }
-        }
         if (!开关.靶场 && !开关.大战场)
         {
             for (size_t i = 0; i < ABox.size(); i++)

@@ -635,7 +635,16 @@ std::map<int, std::string> operatorMap = {
     {2100654116,u8"佐亚" },
     {2100654117,u8"深蓝" },
     {2100654118,u8"无名" },
-    {2100654119,u8"疾风" }
+    {2100654119,u8"疾风" },
+    {2100654120,u8"银翼" },
+    {2100654121,u8"比特" },
+    {2100654122,u8"赤枭" },
+    {2100654123,u8"卫队副官" },
+    {2100654124,u8"卫队副官" },
+    {2100654125,u8"蝶" },
+    {2100654126,u8"回响" },
+    {2100654127,u8"液氮" },
+    {2100654131,u8"旅人" }
 };
 
 std::string GetHeroName(uint64_t operatorCode) {
@@ -1003,7 +1012,8 @@ void UpOff() {
         Off.Controller = 0x120; // Actor -> Owner
         Off.ServerConnection = 0x98; // NetDriver -> ServerConnection
         Off.APlayerState = 0x390; // Pawn -> PlayerState
-        Off.bFinishGame = 0x4C8; // ? GPPlayerState -> bFinishGame (SDK未导出, 按-0x10偏移推断)
+        Off.bFinishGame = 0; // deprecated: 0x4C8 is not bFinishGame (it is 1 for remote humans)
+        Off.bIsPlayerAI = 0x520; // GPPlayerState -> bIsPlayerAI (SDK1206)
         Off.TeamId = 0x668; // GPPlayerState -> TeamID
         Off.camp = 0x66C; // GPPlayerState -> Camp
         Off.HeroID = 0xA90; // DFMPlayerState -> HeroId
@@ -1127,6 +1137,7 @@ void UpOff() {
         Off.ServerConnection = 0x90; // NetDriver -> ServerConnection
         Off.APlayerState = 0x3A0; // Pawn -> PlayerState
         Off.bFinishGame = 0x4D8; // GPPlayerState -> bFinishGame
+        Off.bIsPlayerAI = 0; // GPPlayerState -> bIsPlayerAI (unknown for this build)
         Off.TeamId = 0x67C; // GPPlayerState -> TeamId
         Off.camp = 0x680; // GPPlayerState -> Camp
         Off.HeroID = 0x9B8; // DFMPlayerState -> HeroID
@@ -1231,6 +1242,7 @@ void UpOff() {
         Off.ServerConnection = 0x90; // NetDriver -> ServerConnection
         Off.APlayerState = 0x3A0; // Pawn -> PlayerState
         Off.bFinishGame = 0x4D8; // GPPlayerState -> bFinishGame
+        Off.bIsPlayerAI = 0; // GPPlayerState -> bIsPlayerAI (unknown for this build)
         Off.TeamId = 0x67C; // GPPlayerState -> TeamId
         Off.camp = 0x680; // GPPlayerState -> Camp
         Off.HeroID = 0x9B8; // DFMPlayerState -> HeroID
