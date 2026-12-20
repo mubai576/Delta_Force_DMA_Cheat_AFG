@@ -32,6 +32,7 @@ void esp_preview::fill_buffers()
 
 void esp_preview::initialize_preview(const ImVec2& pos, const ImVec2& size, bool render_text, bool render_bar)
 {
+    player_armor::NormalizePreviewItems(text);
     fill_box(pos, size);
     fill_areas();
     fill_buffers();
@@ -110,6 +111,18 @@ void esp_preview::render_text(item_state& state)
     const float text_spacing = 0.f;
     const ImVec2 text_size = ImGui::CountTextSize(font::calibri_bold_hint, state.name.c_str(), 14);
     const ImVec2 box_pos = box.position - ImGui::GetWindowPos();
+    const auto drawText = [&](const ImVec2& position) {
+        if (player_armor::IsPreviewLabel(state.name)) {
+            const auto label = player_armor::MakeLabel(4, 45.0f, 3, 12.0f, true);
+            player_armor::DrawLabel(font::calibri_bold_hint, 14.0f, position, label,
+                [](const ImVec2& pos, ImU32 color, const char* text) {
+                    ImGui::GetWindowDrawList()->AddText(font::calibri_bold_hint, 14.0f, pos, color, text);
+                });
+        } else {
+            ImGui::GetWindowDrawList()->AddText(font::calibri_bold_hint, 14.0f, position,
+                                               ImGui::GetColorU32(state.color), state.name.c_str());
+        }
+    };
 
    
     bool is_top = (state.position == position_top);
@@ -240,7 +253,7 @@ void esp_preview::render_text(item_state& state)
     if (state.active)
     {
         // 在鼠标位置绘制文本
-        ImGui::GetWindowDrawList()->AddText(0, 14, ImGui::GetMousePos() - ImVec2(text_size.x / 2, text_size.y / 2), ImGui::GetColorU32(state.color), state.name.c_str());
+        drawText(ImGui::GetMousePos() - ImVec2(text_size.x / 2, text_size.y / 2));
 
         // 检查是否与其他文本交换位置
         for (auto& stored : text) {
@@ -274,7 +287,7 @@ void esp_preview::render_text(item_state& state)
 
     // 如果文本不处于激活状态，直接在指定位置绘制文本
     if (!state.active)
-        ImGui::GetWindowDrawList()->AddText(0, 14, rect.Min, ImGui::GetColorU32(state.color), state.name.c_str());
+        drawText(rect.Min);
 
     ImGui::PopFont();  // 恢复之前的字体
 
@@ -555,7 +568,7 @@ namespace esp_utils {
     {
         std::vector<item_state*> result;
         for (const auto& item : all_items) {
-            if (item.position == position) {
+            if (item.position == position && !item.name.empty()) {
                 result.push_back(const_cast<item_state*>(&item));
             }
         }

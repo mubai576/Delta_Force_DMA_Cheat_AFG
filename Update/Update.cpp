@@ -71,7 +71,7 @@ static uint64_t ResolveWeaponPointer(uint64_t raw) {
         uint64_t nodes = 0; uint32_t count = 0;
         if (!mem::Read(c + Off.WeaponPartNodes, &nodes, sizeof(nodes)) ||
             !mem::Read(c + Off.WeaponPartNodes + 8, &count, sizeof(count))) return false;
-        if (count > 16u) return false;
+        if (count > 256u) return false;
         if (count == 0) return true;
         if (!mem::IsValidPointer(nodes) || (nodes & 7)) return false;
         uint64_t id = 0;
@@ -1105,7 +1105,10 @@ float Character::GetBulletSpeed() {
         {
             for (int i = 0; i < tempacon; i++)
             {
-                uint64_t add = mem::ReadEx<uintptr_t>(tempaddr + i * 0x10);
+                // BlueprintCreatedComponents 是 TArray<UActorComponent*>，元素指针步长为 8 字节；
+                // 原实现按 0x10 步长读取会跳过一半组件，导致找不到 FireRecoil 组件。
+                uint64_t add = mem::ReadEx<uintptr_t>(tempaddr + i * 0x8);
+                if (!mem::IsValidPointer(add)) continue;
                 int id = mem::ReadEx<int>(add + Off.FName);
                 if (GetFname(id) == "WeaponFuncComponentFiringAnim")
                 {
@@ -1142,12 +1145,18 @@ bool Character::Bone_Prepare(VMMDLL_SCATTER_HANDLE Handle) {
 
 
 FVector Character::GetVelocity(FVector Pos, FVector Location, FLOAT BulletSpeed) {
-    FLOAT FlyTime = Pos.Distance(Location) / BulletSpeed;
+    // 子弹速度读取失败/非法时不能做飞行时间预判，否则 FlyTime 变成 inf/NaN，
+    // 会把瞄准坐标污染成 NaN，AimBotAPI3 会直接丢弃输入导致自瞄完全不动。
+    if (!std::isfinite(BulletSpeed) || BulletSpeed <= 1.0f) return Pos;
+    const FLOAT Distance = Pos.Distance(Location);
+    const FLOAT FlyTime = Distance / BulletSpeed;
+    if (!std::isfinite(FlyTime) || FlyTime < 0.0f || FlyTime > 5.0f) return Pos;
     FVector Vel = {
         Pos.X + Velocity.X * FlyTime,
         Pos.Y + Velocity.Y * FlyTime,
         Pos.Z + (Velocity.Z * FlyTime) + (230.f * FlyTime * FlyTime)
     };
+    if (!std::isfinite(Vel.X) || !std::isfinite(Vel.Y) || !std::isfinite(Vel.Z)) return Pos;
     return Vel;
 }
 

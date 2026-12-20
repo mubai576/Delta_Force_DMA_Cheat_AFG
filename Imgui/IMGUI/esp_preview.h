@@ -2,6 +2,7 @@
 
 #include "imgui.h"
 #include "imgui_internal.h"
+#include "../../Draw/PlayerArmorDisplay.h"
 
 
 #include <vector>
@@ -70,8 +71,7 @@ public:
 
         { u8"1337M", ImVec4(1.f, 1.f, 1.f, 1.f), position_bottom },
 
-        { u8"头(45)", ImVec4(226,0,255,255), position_left },
-        { u8"甲(12)", ImVec4(0,100,255,255),  position_right},
+        { player_armor::kPreviewLabel, ImVec4(1.f, 1.f, 1.f, 1.f), position_bottom },
         { u8"M4A1", ImVec4(1.f, 1.f, 1.f, 1.f), position_right },
     };
 
@@ -177,6 +177,7 @@ public:
             d.rect.Max.y = item["rect_y2"];
             result.push_back(d);
         }
+        player_armor::NormalizePreviewItems(result);
         return result;
     }
 

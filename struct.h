@@ -114,19 +114,19 @@ inline void readFQuat(std::ifstream& in, FQuat& quat) {
 }
 
 // 函数：将 FVector 数据写入文件（以二进制形式）
-inline void writeFVector(std::ofstream& out,FVector& vector) {
-    out.write(reinterpret_cast<char*>(&vector.X), sizeof(vector.X));
-    out.write(reinterpret_cast<char*>(&vector.Y), sizeof(vector.Y));
-    out.write(reinterpret_cast<char*>(&vector.Z), sizeof(vector.Z));
+inline void writeFVector(std::ofstream& out,const FVector& vector) {
+    out.write(reinterpret_cast<const char*>(&vector.X), sizeof(vector.X));
+    out.write(reinterpret_cast<const char*>(&vector.Y), sizeof(vector.Y));
+    out.write(reinterpret_cast<const char*>(&vector.Z), sizeof(vector.Z));
 }
 
 
 // 函数：将 FQuat 数据写入文件（以二进制形式）
-inline void writeFQuat(std::ofstream& out,FQuat& quat) {
-    out.write(reinterpret_cast<char*>(&quat.X), sizeof(quat.X));
-    out.write(reinterpret_cast<char*>(&quat.Y), sizeof(quat.Y));
-    out.write(reinterpret_cast<char*>(&quat.Z), sizeof(quat.Z));
-    out.write(reinterpret_cast<char*>(&quat.W), sizeof(quat.W));
+inline void writeFQuat(std::ofstream& out,const FQuat& quat) {
+    out.write(reinterpret_cast<const char*>(&quat.X), sizeof(quat.X));
+    out.write(reinterpret_cast<const char*>(&quat.Y), sizeof(quat.Y));
+    out.write(reinterpret_cast<const char*>(&quat.Z), sizeof(quat.Z));
+    out.write(reinterpret_cast<const char*>(&quat.W), sizeof(quat.W));
 }
 
 struct Ver {
@@ -140,7 +140,7 @@ struct Ver {
     int IndicesCount;//模型三角数量
 
     // 将 Ver 数据写入文件（以二进制形式）
-    void write(std::ofstream& out)  {
+    void write(std::ofstream& out) const {
         // 写入 MmodelLocation
         writeFVector(out, MmodelLocation);
 
@@ -152,27 +152,27 @@ struct Ver {
 
         // 写入 Vertices 向量大小
         size_t vecSize = Vertices.size();
-        out.write(reinterpret_cast< char*>(&vecSize), sizeof(vecSize));
+        out.write(reinterpret_cast<const char*>(&vecSize), sizeof(vecSize));
 
         // 写入 Vertices 向量内容
-        for ( auto& vertex : Vertices) {
+        for (const auto& vertex : Vertices) {
             writeFVector(out, vertex);
         }
 
         // 写入 VerticesCount
-        out.write(reinterpret_cast< char*>(&VerticesCount), sizeof(VerticesCount));
+        out.write(reinterpret_cast<const char*>(&VerticesCount), sizeof(VerticesCount));
 
         // 写入 Indices 向量大小
         size_t indicesSize = Indices.size();
-        out.write(reinterpret_cast< char*>(&indicesSize), sizeof(indicesSize));
+        out.write(reinterpret_cast<const char*>(&indicesSize), sizeof(indicesSize));
 
         // 写入 Indices 向量内容
-        for ( auto& index : Indices) {
-            out.write(reinterpret_cast< char*>(&index), sizeof(index));
+        for (const auto& index : Indices) {
+            out.write(reinterpret_cast<const char*>(&index), sizeof(index));
         }
 
         // 写入 IndicesCount
-        out.write(reinterpret_cast< char*>(&IndicesCount), sizeof(IndicesCount));
+        out.write(reinterpret_cast<const char*>(&IndicesCount), sizeof(IndicesCount));
     }
 
     // 从文件中读取 Ver 数据（以二进制形式）

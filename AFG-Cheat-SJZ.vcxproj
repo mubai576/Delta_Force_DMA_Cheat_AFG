@@ -196,6 +196,7 @@
   <ItemGroup>
     <ClInclude Include="AimBot\AimBot.h" />
     <ClInclude Include="Draw\Draw.h" />
+    <ClInclude Include="Draw\PlayerArmorDisplay.h" />
     <ClInclude Include="Function\Function.h" />
     <ClInclude Include="ImguiBase\imguibase.h" />
     <ClInclude Include="Imgui\IMGUI\esp_preview.h" />

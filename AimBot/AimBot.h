@@ -4,25 +4,26 @@
 #include "../KmBox/Bpro/KmBox.h"
 #include "../Function/Function.h"
 #include "../Update/Update.h"
+#include <atomic>
+#include <shared_mutex>
 
 void Move(int x, int y);
-bool IsValidMousePosition(int MouseX, int MouseY);
-void AimBotAPI(FVector2D MoveXY);
 void AimThread();
 void LeftClick2();
 void LeftUP2();
 
+// 目标发布锁：Draw 线程写，AimThread 读快照。目标对象包含 vector/string，必须加锁。
+extern std::shared_mutex TargetLock;
 extern Character 目标玩家;
-extern Character 上次目标玩家;
-
 extern Character 扳机目标玩家;
-extern Character 上次扳机目标玩家;
 
 extern bool 左键已按下;
-extern bool 锁定;
-extern bool 扳机锁定;
+extern std::atomic_bool 锁定;
+extern std::atomic_bool 扳机锁定;
 extern bool 已经有过磁性目标;
-extern clock_t 上次按住时间;
+
+// 由 Draw 线程发布当前实际准星屏幕坐标（相机 + 后坐力偏移）。
+void SetActualCrosshair(float x, float y);
 // 计算子弹飞行时间
 // 参数：距离Distance、子弹初速度bulletSpeed
 // 返回：飞行时间
@@ -107,7 +108,6 @@ inline FVector predictTarget(FVector enemy, FVector self, FVector enemySpeedOffs
     return realCoordinate; // 返回预判后的坐标
 }
 
-float 计算距离到准星(FVector 部位坐标, int px, int py);
+float 计算距离到准星(FVector 部位坐标);
 void AimBotAPI3(FVector2D MoveXY, float 平滑X, float 平滑Y);
-void AimBotAPI(FVector2D MoveXY);
 FVector2D GetMoveXY(FVector 自瞄对象坐标, bool 是否压枪, float 压枪强度, float 自瞄强度);

@@ -1,6 +1,8 @@
 ﻿#pragma once
 #include <PxPhysicsAPI.h>
 #include <vector>
+#include <string>
+#include <cstddef>
 #include "../Memory/Mem.h"
 #include "../ImguiBase/imguibase.h"
 #include <unordered_map>
@@ -17,6 +19,7 @@ namespace RTModel
     bool DelModel();
     bool OfflineUpdate(std::string Name);
     void OfflineUpdate3(uint64_t PxScene);
+    uint64_t ResolvePxScene(uint32_t* outSceneTime = nullptr);
 
     bool IsVisible(FVector Start, FVector End);
     bool DeBugIsVisible(FVector Start, FVector End);
