@@ -179,6 +179,8 @@
     <ClCompile Include="Memory\MemIO.cpp" />
     <ClCompile Include="Memory\pch.cpp" />
     <ClCompile Include="Menu\Menu.cpp" />
+    <ClCompile Include="Menu\MenuWidgets.cpp" />
+    <ClCompile Include="Menu\MenuPages.cpp" />
     <ClCompile Include="Radar\Radar.cpp" />
     <ClCompile Include="Read\Read.cpp" />
     <ClCompile Include="Read\Coordinates.cpp" />
@@ -233,6 +235,9 @@
     <ClInclude Include="Memory\MemIO.h" />
     <ClInclude Include="Memory\pch.h" />
     <ClInclude Include="Menu\Menu.h" />
+    <ClInclude Include="Menu\MenuTheme.h" />
+    <ClInclude Include="Menu\MenuWidgets.h" />
+    <ClInclude Include="Menu\MenuPages.h" />
     <ClInclude Include="Radar\Radar.h" />
     <ClInclude Include="Read\Read.h" />
     <ClInclude Include="Read\Coordinates.h" />
