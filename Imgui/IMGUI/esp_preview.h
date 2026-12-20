@@ -71,8 +71,8 @@ public:
 
         { u8"1337M", ImVec4(1.f, 1.f, 1.f, 1.f), position_bottom },
 
-        { player_armor::kPreviewLabel, ImVec4(1.f, 1.f, 1.f, 1.f), position_bottom },
-        { u8"M4A1", ImVec4(1.f, 1.f, 1.f, 1.f), position_right },
+        { player_armor::kPreviewLabel, ImVec4(1.f, 1.f, 1.f, 1.f), position_top },
+        { player_armor::kWeaponPreviewLabel, ImVec4(1.f, 1.f, 1.f, 1.f), position_top },
     };
 
     std::vector<item_state> bar =
@@ -177,7 +177,7 @@ public:
             d.rect.Max.y = item["rect_y2"];
             result.push_back(d);
         }
-        player_armor::NormalizePreviewItems(result);
+        player_armor::NormalizePreviewItems(result, position_top);
         return result;
     }
 

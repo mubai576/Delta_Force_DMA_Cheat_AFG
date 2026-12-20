@@ -198,6 +198,8 @@
     <ClInclude Include="Draw\Draw.h" />
     <ClInclude Include="Draw\PlayerArmorDisplay.h" />
     <ClInclude Include="Function\Function.h" />
+    <ClInclude Include="Function\Logger.h" />
+    <ClInclude Include="Function\LoggerConfig.h" />
     <ClInclude Include="ImguiBase\imguibase.h" />
     <ClInclude Include="Imgui\IMGUI\esp_preview.h" />
     <ClInclude Include="Imgui\IMGUI\font.h" />
@@ -262,6 +264,7 @@
     <ClInclude Include="UE4Math\ue4math.h" />
     <ClInclude Include="UE4Math\vector.h" />
     <ClInclude Include="Update\Update.h" />
+    <ClInclude Include="Update\DeadBodyType.h" />
   </ItemGroup>
   <Import Project="$(VCTargetsPath)\Microsoft.Cpp.targets" />
   <ImportGroup Label="ExtensionTargets">

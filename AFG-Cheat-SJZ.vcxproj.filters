@@ -271,6 +271,12 @@
     <ClInclude Include="Function\Function.h">
       <Filter>Function</Filter>
     </ClInclude>
+    <ClInclude Include="Function\Logger.h">
+      <Filter>Function</Filter>
+    </ClInclude>
+    <ClInclude Include="Function\LoggerConfig.h">
+      <Filter>Function</Filter>
+    </ClInclude>
     <ClInclude Include="Draw\Draw.h">
       <Filter>Draw</Filter>
     </ClInclude>
@@ -281,6 +287,9 @@
       <Filter>Read</Filter>
     </ClInclude>
     <ClInclude Include="Update\Update.h">
+      <Filter>Update</Filter>
+    </ClInclude>
+    <ClInclude Include="Update\DeadBodyType.h">
       <Filter>Update</Filter>
     </ClInclude>
     <ClInclude Include="AimBot\AimBot.h">

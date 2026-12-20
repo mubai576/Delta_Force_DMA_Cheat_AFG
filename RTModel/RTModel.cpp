@@ -1,7 +1,10 @@
 ﻿#include "RTModel.h"
+#include "../Function/Logger.h"
 #include "../Update/Update.h"
-bool 已有模型加载 = false;
-bool 模型可卸载 = false;
+#include "../Read/Coordinates.h"
+#include <atomic>
+std::atomic<bool> 已有模型加载{ false };
+std::atomic<bool> 模型可卸载{ false };
 #include <future>   // 使用 std::future
 #include <array>
 #include <thread>
@@ -15,6 +18,11 @@ bool 模型可卸载 = false;
 #include <algorithm>
 
 namespace {
+std::mutex g_modelLoadMutex;
+std::atomic<bool> g_offlineLoading{ false };
+std::mutex g_currentModelMutex;
+std::string g_currentModelName;
+
 constexpr size_t kMaxCapturedVertices = 4000000;
 constexpr size_t kMaxCapturedTriangles = 4000000;
 constexpr size_t kMaxLoadedVerVertices = 10000000;
@@ -150,7 +158,7 @@ uint64_t ResolvePxSceneInternal(uint32_t* outTime) {
     if (discovered) {
         const uint64_t pxScene = tryOffset(discovered);
         if (pxScene) {
-            std::cout << "[PhysX] 自动定位 FPhysScene 偏移: 0x" << std::hex << discovered << std::dec << std::endl;
+            LOG_DEBUG("PhysX", "自动定位 FPhysScene 偏移: 0x%llX", static_cast<unsigned long long>(discovered));
             return pxScene;
         }
     }
@@ -379,6 +387,17 @@ struct PxShape : public Buffer<0x100>
     }
 };
 
+// 碰撞模型使用关卡绝对世界坐标；相机/角色坐标以 Mapinfo.MapX/MapY 为原点。
+// 查询碰撞场景前统一加回世界原点，避免不同地图因原点偏移导致射线全部落空。
+physx::PxVec3 ToScenePoint(float x, float y, float z) {
+    float ox = 0.0f, oy = 0.0f;
+    if (GameCoordinates::WorldOrigin(ox, oy)) {
+        x += ox;
+        y += oy;
+    }
+    return physx::PxVec3(x, y, z);
+}
+
 std::mutex gPhysXMutex;
 bool IsVisible(const physx::PxVec3& start, const physx::PxVec3& end) {
     std::lock_guard<std::mutex> lock(gPhysXMutex); // 加锁
@@ -387,14 +406,16 @@ bool IsVisible(const physx::PxVec3& start, const physx::PxVec3& end) {
 
     if (!start.isFinite() || !end.isFinite()) return true;
 
-    physx::PxVec3 direction = end - start;
+    const physx::PxVec3 sceneStart = ToScenePoint(start.x, start.y, start.z);
+    const physx::PxVec3 sceneEnd = ToScenePoint(end.x, end.y, end.z);
+    physx::PxVec3 direction = sceneEnd - sceneStart;
     physx::PxReal distance = direction.magnitude();
     if (distance < 1e-6f) return true; // 避免零长度射线
 
     direction.normalize();
     physx::PxRaycastBuffer hit;
     gScene->lockRead();
-    bool isBlocked = gScene->raycast(start, direction, distance, hit);
+    bool isBlocked = gScene->raycast(sceneStart, direction, distance, hit);
     gScene->unlockRead();
     return !isBlocked || !hit.hasBlock;
 }
@@ -428,12 +449,18 @@ static void RayVisLoop()
         { std::shared_lock<std::shared_mutex> cl(CamLock); cam = GData::ACamera.Location; }
         std::unordered_map<uint64_t, std::array<unsigned char, 20>> local;
         bool sceneReady = false;
+        int diagBlocked = 0, diagTotal = 0;
         {
             std::lock_guard<std::mutex> plock(gPhysXMutex); // 与模型加载/卸载互斥，保证 gScene 生命周期安全
+            float ox = 0.0f, oy = 0.0f;
+            const bool hasOrigin = GameCoordinates::WorldOrigin(ox, oy);
+            const float originX = hasOrigin ? ox : 0.0f;
+            const float originY = hasOrigin ? oy : 0.0f;
+
             if (gScene)
             {
                 sceneReady = true;
-                physx::PxVec3 s(cam.X, cam.Y, cam.Z);
+                const physx::PxVec3 s(cam.X + originX, cam.Y + originY, cam.Z);
                 gScene->lockRead();
                 for (auto& p : snap)
                 {
@@ -445,7 +472,7 @@ static void RayVisLoop()
                         bool v = false;
                         if (s.isFinite() && physx::PxVec3(e.X, e.Y, e.Z).isFinite())
                         {
-                            physx::PxVec3 en(e.X, e.Y, e.Z);
+                            physx::PxVec3 en(e.X + originX, e.Y + originY, e.Z);
                             physx::PxVec3 dir = en - s;
                             physx::PxReal d = dir.magnitude();
                             if (d < 1e-6f) { v = true; }
@@ -453,6 +480,8 @@ static void RayVisLoop()
                                 dir.normalize();
                                 physx::PxRaycastBuffer hit;
                                 bool blocked = gScene->raycast(s, dir, d, hit);
+                                diagTotal++;
+                                if (blocked && hit.hasBlock) diagBlocked++;
                                 v = !(blocked && hit.hasBlock);
                             }
                         }
@@ -462,6 +491,34 @@ static void RayVisLoop()
                     local[p.Objaddr] = vis;
                 }
                 gScene->unlockRead();
+            }
+            static auto lastDiag = std::chrono::steady_clock::now() - std::chrono::seconds(9);
+            auto diagNow = std::chrono::steady_clock::now();
+            if (diagNow - lastDiag >= std::chrono::seconds(2)) {
+                lastDiag = diagNow;
+                std::ofstream df("D:\\Project\\DeltaForce\\Delta_Force_DMA_Cheat_AFG\\_scratch\\rtdiag.txt", std::ios::app);
+                if (df) {
+                    df << "origin=" << hasOrigin << " ox=" << ox << " oy=" << oy
+                       << " actors=" << (gScene ? gScene->getNbActors(physx::PxActorTypeFlag::eRIGID_STATIC) : 0)
+                       << " snap=" << snap.size() << " blocked=" << diagBlocked << "/" << diagTotal
+                       << " cam=(" << cam.X << "," << cam.Y << "," << cam.Z << ")";
+                    if (!snap.empty()) {
+                        const auto& b = snap[0].BonePos[0];
+                        df << " bone0=(" << b.X << "," << b.Y << "," << b.Z << ") abs=("
+                           << b.X + originX << "," << b.Y + originY << "," << b.Z << ")";
+                    }
+                    df << "\n";
+                    for (const auto& p : snap) {
+                        int vc = 0;
+                        auto it = local.find(p.Objaddr);
+                        if (it != local.end()) { for (auto q : it->second) vc += q ? 1 : 0; }
+                        const auto& b = p.BonePos[0];
+                        df << "  ch addr=" << p.Objaddr << " ai=" << (int)p.bIsAI
+                           << " b0abs=(" << b.X + originX << "," << b.Y + originY << "," << b.Z
+                           << ") rig=(" << p.FActor.Translation.X + originX << "," << p.FActor.Translation.Y + originY << "," << p.FActor.Translation.Z
+                           << ") vis=" << vc << "\n";
+                    }
+                }
             }
         }
         // 仅在场景就绪且本次确实产出了可见性数据时才整体替换；
@@ -522,7 +579,7 @@ public:
         }
 
         // 打印调试信息
-        printf("Existing model count before saving: %zu\n", existingModelCount);
+        LOG_DEBUG("RTModel", "Existing model count before saving: %zu", existingModelCount);
 
         // 打开文件进行写入（覆盖模式）
         std::ofstream outFile(filename, std::ios::binary);
@@ -532,7 +589,7 @@ public:
 
         // 计算新的模型数量
         size_t modelCount = models.size() + existingModelCount;
-        printf("Total model count after adding new models: %zu\n", modelCount);
+        LOG_DEBUG("RTModel", "Total model count after adding new models: %zu", modelCount);
 
         // 将总模型数量写入文件
         outFile.write(reinterpret_cast<char*>(&modelCount), sizeof(modelCount));
@@ -554,7 +611,7 @@ public:
         // 打开文件进行读取
         std::ifstream inFile(filename, std::ios::binary);
         if (!inFile) {
-            std::cerr << "无法打开文件进行读取!" << std::endl;
+            LOG_ERROR("RTModel", "无法打开文件进行读取: %s", filename.c_str());
             return;
         }
 
@@ -592,12 +649,12 @@ public:
         inFile.close();
 
         // 打印调试信息
-        std::cout << "删除模型后剩余模型数量: " << modelsToKeep.size() << std::endl;
+        LOG_DEBUG("RTModel", "删除模型后剩余模型数量: %zu", modelsToKeep.size());
 
         // 打开文件进行写入，覆盖原文件
         std::ofstream outFile(filename, std::ios::binary);
         if (!outFile) {
-            std::cerr << "无法打开文件进行写入!" << std::endl;
+            LOG_ERROR("RTModel", "无法打开文件进行写入: %s", filename.c_str());
             return;
         }
 
@@ -618,7 +675,7 @@ public:
         // 打开文件进行读取
         std::ifstream inFile(filename, std::ios::binary);
         if (!inFile) {
-            std::cerr << "无法打开文件进行读取!" << std::endl;
+            LOG_ERROR("RTModel", "无法打开文件进行读取: %s", filename.c_str());
             return;
         }
         // 读取模型数量
@@ -649,12 +706,12 @@ public:
         inFile.close();
 
         // 打印调试信息
-        std::cout << "删除模型后剩余模型数量: " << modelsToKeep.size() << std::endl;
+        LOG_DEBUG("RTModel", "删除模型后剩余模型数量: %zu", modelsToKeep.size());
 
         // 重新打开文件进行写入（覆盖模式）
         std::ofstream outFile(filename, std::ios::binary);
         if (!outFile) {
-            std::cerr << "无法打开文件进行写入!" << std::endl;
+            LOG_ERROR("RTModel", "无法打开文件进行写入: %s", filename.c_str());
             return;
         }
 
@@ -668,14 +725,14 @@ public:
         }
 
         outFile.close();
-        std::cout << "更新后的模型数据已成功保存到文件!" << std::endl;
+        LOG_INFO("RTModel", "更新后的模型数据已保存: %s", filename.c_str());
     }
 
     // 从二进制文件加载所有模型
     bool loadAllFromBinary(const std::string& filename) {
         std::ifstream inFile(filename, std::ios::binary);
         if (!inFile) {
-            printf("地图模型: %s 加载失败，请确保模型文件已存在软件运行目录下\n", filename);
+            LOG_ERROR("RTModel", "地图模型加载失败: %s，请确保模型文件已存在软件运行目录下", filename.c_str());
             return false;
         }
         else
@@ -855,7 +912,7 @@ namespace RTModel
     }
 
 
-    bool DelModel() {
+    bool DelModelUnlocked() {
         {
             std::lock_guard<std::mutex> lock(gPhysXMutex); // 加锁，阻塞IsVisible执行
 
@@ -886,13 +943,39 @@ namespace RTModel
             g_vcccKeys.clear();
         }
         manager.delModel();
-        已有模型加载 = false;
+        模型可卸载.store(false, std::memory_order_release);
+        已有模型加载.store(false, std::memory_order_release);
+        {
+            std::lock_guard<std::mutex> lk(g_currentModelMutex);
+            g_currentModelName.clear();
+            开关.当前模型.clear();
+        }
         return true;
     }
 
+    bool DelModel() {
+        std::lock_guard<std::mutex> opLock(g_modelLoadMutex);
+        return DelModelUnlocked();
+    }
+
+    bool IsOfflineLoading() {
+        return g_offlineLoading.load(std::memory_order_acquire);
+    }
+
+    std::string CurrentModelName() {
+        std::lock_guard<std::mutex> lk(g_currentModelMutex);
+        return g_currentModelName;
+    }
+
     bool OfflineUpdate(std::string Name) {
-        //printf("%s 模型加载中\n", Name.c_str());
+        // 每次加载都从干净的管理器状态开始，避免失败重试或重复加载时叠加模型。
+        manager.delModel();
         if (!manager.loadAllFromBinary(Name)) {
+            manager.delModel();
+            return false;
+        }
+        if (!gPhysics || !gCooking || !gScene) {
+            manager.delModel();
             return false;
         }
 
@@ -978,7 +1061,7 @@ namespace RTModel
         }
         gScene->unlockWrite();
 
-        printf("%s 模型加载成功\n", Name.c_str());
+        LOG_INFO("RTModel", "%s 模型加载成功", Name.c_str());
         return true;
     }
 
@@ -1395,7 +1478,7 @@ namespace RTModel
             Update(tempvccc);
             auto end = std::chrono::high_resolution_clock::now();
             std::chrono::duration<double> duration = end - start;
-            std::cout << "更新模型耗时:" << duration.count() << "s" << std::endl;
+            LOG_DEBUG("RTModel", "更新模型耗时: %.3fs", duration.count());
         }
         s_Time = Time;
     }
@@ -1415,8 +1498,8 @@ namespace RTModel
     bool DeBugIsVisible(FVector Start, FVector End) {
         if (!gScene) return false;
 
-        physx::PxVec3 start1 = physx::PxVec3{ Start.X,Start.Y,Start.Z };
-        physx::PxVec3 end1 = physx::PxVec3{ End.X,End.Y,End.Z };
+        physx::PxVec3 start1 = ToScenePoint(Start.X, Start.Y, Start.Z);
+        physx::PxVec3 end1 = ToScenePoint(End.X, End.Y, End.Z);
 
         if (start1.isFinite() == false) return true;
         if (end1.isFinite() == false) return true;
@@ -1452,53 +1535,60 @@ namespace RTModel
         manager.delModel();
     }
 
-    void bachang() {
-        if (RTModel::OfflineUpdate("LModes/bachang"))
-        {
-            开关.当前模型 = u8"靶场";
-            已有模型加载 = true;
-            模型可卸载 = true;
+    namespace {
+    struct OfflineLoadingScope {
+        bool acquired = false;
+        OfflineLoadingScope() {
+            bool expected = false;
+            acquired = g_offlineLoading.compare_exchange_strong(
+                expected, true, std::memory_order_acq_rel);
         }
+        ~OfflineLoadingScope() {
+            if (acquired) g_offlineLoading.store(false, std::memory_order_release);
+        }
+        OfflineLoadingScope(const OfflineLoadingScope&) = delete;
+        OfflineLoadingScope& operator=(const OfflineLoadingScope&) = delete;
+    };
+
+    bool LoadOfflineMap(const char* path, const char* displayName) {
+        OfflineLoadingScope guard;
+        if (!guard.acquired) return false;
+
+        std::lock_guard<std::mutex> opLock(g_modelLoadMutex);
+        模型可卸载.store(false, std::memory_order_release);
+        if (已有模型加载.load(std::memory_order_acquire)) {
+            DelModelUnlocked();
+        }
+        if (!OfflineUpdate(path)) {
+            return false;
+        }
+        {
+            std::lock_guard<std::mutex> lk(g_currentModelMutex);
+            g_currentModelName = displayName;
+            开关.当前模型 = displayName;
+        }
+        已有模型加载.store(true, std::memory_order_release);
+        模型可卸载.store(true, std::memory_order_release);
+        return true;
+    }
+    } // namespace
+
+    void bachang() {
+        LoadOfflineMap("LModes/bachang", u8"靶场");
     }
     void linghaodaba() {
-        if (RTModel::OfflineUpdate("LModes/linghaodaba"))
-        {
-            开关.当前模型 = u8"零号大坝";
-            已有模型加载 = true;
-            模型可卸载 = true;
-        } 
+        LoadOfflineMap("LModes/linghaodaba", u8"零号大坝");
     }
     void changgongxigu() {
-        if (RTModel::OfflineUpdate("LModes/changgongxigu"))
-        {
-            开关.当前模型 = u8"长弓溪谷";
-            已有模型加载 = true;
-            模型可卸载 = true;
-        }
+        LoadOfflineMap("LModes/changgongxigu", u8"长弓溪谷");
     }
     void bakeshen() {
-        if (RTModel::OfflineUpdate("LModes/bakeshen"))
-        {
-            开关.当前模型 = u8"巴克什";
-            已有模型加载 = true;
-            模型可卸载 = true;
-        }   
+        LoadOfflineMap("LModes/bakeshen", u8"巴克什");
     }
     void hangtianjidi() {
-        if (RTModel::OfflineUpdate("LModes/hangtianjidi"))
-        {
-            开关.当前模型 = u8"航天基地";
-            已有模型加载 = true;
-            模型可卸载 = true;
-        }
+        LoadOfflineMap("LModes/hangtianjidi", u8"航天基地");
     }
-
     void chaoxijianyu() {
-        if (RTModel::OfflineUpdate("LModes/chaoxijianyu"))
-        {
-            开关.当前模型 = u8"潮汐监狱";
-            已有模型加载 = true;
-            模型可卸载 = true;
-        }
+        LoadOfflineMap("LModes/chaoxijianyu", u8"潮汐监狱");
     }
 }

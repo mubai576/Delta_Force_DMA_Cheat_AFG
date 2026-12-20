@@ -2192,7 +2192,7 @@ bool ImGui::ImageButton(const char* str_id, ImTextureID user_texture_id, const I
 
 struct image_state
 {
-    std::vector<std::string> hitbox_page = { u8"開啟",u8"瞄準優先級" };
+    std::vector<std::string> hitbox_page = { u8"开启",u8"瞄准优先级" };
     std::vector<std::string> hitbox_icons = { "a", "r" };
 
     ImVec4 background;
@@ -2237,13 +2237,13 @@ bool ImGui::Image_hitbox_Ex(ImGuiID id, ImTextureID texture_id, const ImVec2& si
 
                     if (i == 0)
                     {
-                        ImGui::Checkbox2(u8"啟用", enable);
+                        ImGui::Checkbox2(u8"启用", enable);
                     }
                     if (i == 1)
                     {
                         const char* combo_item[] = { u8"主要",u8"次要" };
                         ImGui::SetNextItemWidth(150);
-                        ImGui::Combo_popup(u8"優先級", sequence, combo_item, IM_ARRAYSIZE(combo_item));
+                        ImGui::Combo_popup(u8"优先级", sequence, combo_item, IM_ARRAYSIZE(combo_item));
                     }
                     ImGui::EndMenu();
                 }

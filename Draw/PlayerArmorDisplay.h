@@ -10,6 +10,7 @@
 namespace player_armor {
 
 inline constexpr const char* kPreviewLabel = "45|12";
+inline constexpr const char* kWeaponPreviewLabel = "M4A1";
 inline constexpr const char* kLegacyHelmetLabel = u8"\u5934(45)";
 inline constexpr const char* kLegacyArmorLabel = u8"\u7532(12)";
 
@@ -38,10 +39,9 @@ inline ImU32 LevelColor(int level)
     return colors[NormalizeLevel(level)];
 }
 
-inline std::string FormatValue(int level, float durability, bool showDurability)
+inline std::string FormatValue(int level, float durability)
 {
     if (level == 0) return "0";
-    if (!showDurability) return std::to_string(level);
     if (!std::isfinite(durability) || durability <= 0.0f) return "0";
     const double value = (std::min)(static_cast<double>(durability),
                                    static_cast<double>((std::numeric_limits<int>::max)()));
@@ -62,17 +62,43 @@ struct Label
     }
 };
 
-inline Label MakeLabel(int helmetLevel, float helmetHp, int armorLevel, float armorHp,
-                       bool showDurability)
+inline Label MakeLabel(int helmetLevel, float helmetHp, int armorLevel, float armorHp)
 {
     Label label;
     label.helmetLevel = NormalizeLevel(helmetLevel);
     label.armorLevel = NormalizeLevel(armorLevel);
-    label.visible = label.helmetLevel != 0 || label.armorLevel != 0;
-    label.helmet = FormatValue(label.helmetLevel, helmetHp, showDurability);
-    label.armor = FormatValue(label.armorLevel, armorHp, showDurability);
+    // The caller controls visibility with the armor toggle/distance filter.
+    // Keep empty or unavailable slots visible as 0|0, including range dummies.
+    label.visible = true;
+    label.helmet = FormatValue(label.helmetLevel, helmetHp);
+    label.armor = FormatValue(label.armorLevel, armorHp);
     return label;
 }
+
+// Stack centered rows upward from the box, leaving space for a top health bar.
+class TopLabelLayout
+{
+public:
+    TopLabelLayout(float centerX, float boxTop, float fontSize, bool topHealthBar)
+        : centerX_(centerX), cursorY_(boxTop - (topHealthBar ? 12.0f : 4.0f)), fontSize_(fontSize)
+    {
+    }
+
+    ImVec2 Next(float textWidth)
+    {
+        cursorY_ -= fontSize_;
+        const ImVec2 position(centerX_ - textWidth * 0.5f, cursorY_);
+        cursorY_ -= 2.0f;
+        return position;
+    }
+
+    float Top() const { return cursorY_; }
+
+private:
+    float centerX_;
+    float cursorY_;
+    float fontSize_;
+};
 
 // The same three-segment layout is used by the live overlay and its preview.
 template <typename DrawText>
@@ -87,9 +113,9 @@ inline void DrawLabel(ImFont* font, float fontSize, ImVec2 position, const Label
     drawText(position, LevelColor(label.armorLevel), label.armor.c_str());
 }
 
-// Keep the helmet's saved placement when upgrading old, separate armor items.
+// Merge old armor items and move the equipment preview to the shared top area.
 template <typename Item>
-inline void NormalizePreviewItems(std::vector<Item>& items)
+inline void NormalizePreviewItems(std::vector<Item>& items, int topPosition)
 {
     auto anchor = std::find_if(items.begin(), items.end(), [](const Item& item) {
         return item.name == kPreviewLabel;
@@ -104,13 +130,19 @@ inline void NormalizePreviewItems(std::vector<Item>& items)
             return IsPreviewLabel(item.name);
         });
     }
-    if (anchor == items.end()) return;
+    if (anchor != items.end()) {
+        const auto anchorIndex = static_cast<size_t>(anchor - items.begin());
+        anchor->name = kPreviewLabel;
+        for (size_t i = items.size(); i-- > 0;) {
+            if (i != anchorIndex && IsPreviewLabel(items[i].name)) {
+                items.erase(items.begin() + i);
+            }
+        }
+    }
 
-    const auto anchorIndex = static_cast<size_t>(anchor - items.begin());
-    anchor->name = kPreviewLabel;
-    for (size_t i = items.size(); i-- > 0;) {
-        if (i != anchorIndex && IsPreviewLabel(items[i].name)) {
-            items.erase(items.begin() + i);
+    for (auto& item : items) {
+        if (IsPreviewLabel(item.name) || item.name == kWeaponPreviewLabel) {
+            item.position = topPosition;
         }
     }
 }

@@ -43,3 +43,8 @@ _scratch/
 *.bak-*
 *.bak_*
 tools/__pycache__/
+
+# Runtime map models and local diagnostic output
+LModes/
+qc
+query

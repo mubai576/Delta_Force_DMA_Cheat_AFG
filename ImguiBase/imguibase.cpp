@@ -1,4 +1,5 @@
 ﻿#include "imguibase.h"
+#include "../Function/Logger.h"
 #include <timeapi.h>
 #pragma comment(lib, "winmm.lib")
 #include "../Imgui/IMGUI/texture.h"
@@ -321,7 +322,7 @@ void ImGUI_Init(int X, int Y)
             auto _fpsNow = std::chrono::steady_clock::now();
             if (_fpsNow - _fpsLast >= std::chrono::milliseconds(1000)) {
                 _fpsLast = _fpsNow;
-                printf("[DRAW] overlay_fps=%.1f cpu_ms=%.2f present_ms=%.2f\n", ImGui::GetIO().Framerate, _cpuSum/_cnt, _presSum/_cnt);
+                LOG_DEBUG("DRAW", "overlay_fps=%.1f cpu_ms=%.2f present_ms=%.2f", ImGui::GetIO().Framerate, _cpuSum/_cnt, _presSum/_cnt);
                 _cpuSum = _presSum = 0; _cnt = 0;
             }
         }

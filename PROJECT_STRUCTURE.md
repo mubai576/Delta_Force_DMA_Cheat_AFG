@@ -96,6 +96,15 @@ Delta_Force_DMA_Cheat_AFG/
 
 ## 5. 测试
 
+- `tests/LoggerTests.cpp` / `LoggerTestPeer.cpp`：日志级别、跨编译单元共享设置、解析、过滤/路由、长消息和单行格式、OFF、8 线程 800 条并发输出测试，运行 `pwsh -NoProfile -File .\tests\RunLoggerTests.ps1`。
 - `tests/IntelLocalClientTests.cpp`：vt_hook 协议 mock 测试（握手、绑定/PID 复用、单读、>64 KiB 拆分、批量打包、部分失败、回退、短读清零、1024 项上限、模块基址、未绑定拒绝），已用 MSVC `/W4 /WX` 编译运行通过。
 - `tests/LocalScatterTests.cpp`、`NamePoolTests.cpp`、`ExactReaderTests.cpp`、`CoordinateReaderTests.cpp`、`IntelLocalBackendTests.c`（7 个场景）：均已用 MSVC 编译运行通过。
 - 其它测试脚本：`RunLocalScatterTests.ps1`、`RunNamePoolTests.ps1`、`RunExactReaderTests.ps1`、`RunCoordinateTests.ps1`、`RunIntelLocalBackendTests.ps1`（脚本默认 `clang++`）。本机无 `clang++` 时，可用 `vcvars64.bat` + `cl /std:c++17 /EHsc /W4 /WX` 手动编译上述 C++ 测试；C 测试使用 `/std:c11 /W4 /WX /Itests\intel_local_stubs /IMemory`。
+
+## 6. 日志
+
+通用日志入口为 `Function/Logger.h`，默认 `INFO`，可在“设置 → 日志输出 → 日志输出级别”中即时切换，并随“保存全部配置”写入 `Config.ini` 的 `LogLevel` 项。
+启动时显式 `--log-level trace|debug|info|warn|error|fatal|off` 优先，否则沿用保存值；“重新加载配置”可恢复保存的级别。
+周期统计使用 DEBUG，逐对象/逐点详情使用 TRACE，正常生命周期使用 INFO，异常按 WARN / ERROR / FATAL 分类。
+统一输出时间、级别和模块，多线程记录整行输出；CLI 帮助和交互提示不受日志级别影响。
+迁移范围、仍未接入的直接输出及用法见 [LOGGING.md](LOGGING.md)。

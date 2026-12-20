@@ -1,4 +1,5 @@
 ﻿#include"Read.h"
+#include "../Function/Logger.h"
 #include "../Memory/Mem.h"
 #include "../Imguibase/imguibase.h"
 #include "../Function/Function.h"
@@ -42,12 +43,13 @@ namespace Map {
         uintptr_t hudEnt = hudMgr ? mem::ReadEx<uintptr_t>(hudMgr + Off.HudEntity) : 0;
         static auto lastP = std::chrono::steady_clock::now();
         auto np = std::chrono::steady_clock::now();
-        bool pnow = std::chrono::duration_cast<std::chrono::seconds>(np - lastP).count() >= 3;
-        if (pnow) { lastP = np; printf("[MAPOBJ] PC=0x%llX MyHUDoff=0x%llX MyHUD=0x%llX hudMgr=0x%llX hudEnt=0x%llX\n", (unsigned long long)PlayerController, (unsigned long long)Off.MyHUD, (unsigned long long)MyHUD, (unsigned long long)hudMgr, (unsigned long long)hudEnt); fflush(stdout); }
+        bool pnow = app_log::IsEnabled(app_log::Level::Trace) &&
+            std::chrono::duration_cast<std::chrono::seconds>(np - lastP).count() >= 3;
+        if (pnow) { lastP = np; LOG_TRACE("MAPOBJ", "PC=0x%llX MyHUDoff=0x%llX MyHUD=0x%llX hudMgr=0x%llX hudEnt=0x%llX", (unsigned long long)PlayerController, (unsigned long long)Off.MyHUD, (unsigned long long)MyHUD, (unsigned long long)hudMgr, (unsigned long long)hudEnt); }
         if (hudEnt < 0x10000ULL || hudEnt > 0x7FFFFFFFFFFFULL) return false;
         uintptr_t elData = mem::ReadEx<uintptr_t>(hudEnt + Off.HudEntityData);
         int elMax = mem::ReadEx<int>(hudEnt + Off.HudEntityCount);
-        if (pnow) { printf("[MAPOBJ] elData=0x%llX elMax=%d\n", (unsigned long long)elData, elMax); fflush(stdout); }
+        if (pnow) { LOG_TRACE("MAPOBJ", "elData=0x%llX elMax=%d", (unsigned long long)elData, elMax); }
         if (elData < 0x10000ULL || elData > 0x7FFFFFFFFFFFULL || elMax <= 0 || elMax > 5000) return false;
         int dumped = 0;
         for (int i = 0; i < elMax; i++) {
@@ -56,7 +58,7 @@ namespace Map {
             std::string k = GetFname(mem::ReadEx<int>(elem));
             uintptr_t view = (ctrl > 0x10000ULL && ctrl < 0x7FFFFFFFFFFFULL) ? mem::ReadEx<uintptr_t>(ctrl + Off.HudView) : 0;
             if (pnow && dumped < 40 && !k.empty()) {
-                printf("[MAPOBJ]  [%d] key='%s' ctrl=0x%llX view=0x%llX\n", i, k.c_str(), (unsigned long long)ctrl, (unsigned long long)view);
+                LOG_TRACE("MAPOBJ", "[%d] key='%s' ctrl=0x%llX view=0x%llX", i, k.c_str(), (unsigned long long)ctrl, (unsigned long long)view);
                 ++dumped;
             }
             if (ctrl < 0x10000ULL || ctrl > 0x7FFFFFFFFFFFULL) continue;
@@ -67,7 +69,6 @@ namespace Map {
                 if (view > 0x10000ULL && view < 0x7FFFFFFFFFFFULL) MiniMapObj = view;
             }
         }
-        if (pnow) fflush(stdout);
         return (MapObj != 0 || MiniMapObj != 0);
     }
 
@@ -202,7 +203,7 @@ struct NetPrt {
 
 
 void GetData() {
-    printf("[TID] GetData=%lu\n", GetCurrentThreadId());
+    LOG_DEBUG("Thread", "GetData tid=%lu", GetCurrentThreadId());
     // [限速] 世界枚举最高 30Hz
     auto _gdNext = std::chrono::steady_clock::now();
     static VMMDLL_SCATTER_HANDLE Cache = mem::scatterInit();
@@ -298,7 +299,7 @@ void GetData() {
             static auto lastReport = std::chrono::steady_clock::now() - std::chrono::seconds(5);
             const auto now = std::chrono::steady_clock::now();
             if (now - lastReport >= std::chrono::seconds(5)) {
-                printf("[Coord1203] world=0x%llX levels=%d worldActors=%d actors=%zu\n", Game.Uworld, Game.ULevelsCount, Game.WorldArray_Count, count);
+                LOG_DEBUG("Actors", "world=0x%llX levels=%d worldActors=%d actors=%zu", Game.Uworld, Game.ULevelsCount, Game.WorldArray_Count, count);
                 lastReport = now;
             }
         } else {
@@ -603,8 +604,43 @@ void GetData() {
                     if (!GameCoordinates::ReadActor(Actor.Objaddr, AADBox.RelativeLocation)) continue;
                     if (AADBox.RelativeLocation.X == 0 && AADBox.RelativeLocation.Y == 0 && AADBox.RelativeLocation.Z == 0) continue;
 
-                    const bool isAI = Off.DeadBodyIsAI && mem::ReadEx<uint8_t>(Actor.Objaddr + Off.DeadBodyIsAI) != 0;
-                    if (isAI)
+                    const auto readFlag = [](uint64_t address) {
+                        uint8_t value = 0;
+                        const bool success = mem::Read(address, &value, sizeof(value));
+                        return dead_body::ReadFlag(success, value);
+                    };
+                    dead_body::Evidence identity;
+                    if (Off.DeadBodyIsAI)
+                        identity.actorAI = readFlag(Actor.Objaddr + Off.DeadBodyIsAI);
+
+                    std::string playerName;
+                    if (Off.DeadBodyPlayerName)
+                    {
+                        const auto wideName = dead_body::ReadPlayerName(Actor.Objaddr + Off.DeadBodyPlayerName,
+                            [](uint64_t address, void* buffer, size_t size) {
+                                return mem::Read(address, buffer, size);
+                            }, [](uint64_t pointer) { return mem::IsValidPointer(pointer); });
+                        if (!wideName.empty()) playerName = WstringToUTF8(wideName.c_str());
+                    }
+                    identity.hasPlayerName = !playerName.empty();
+
+                    if (dead_body::HasIdentityLayout(Off.DeadBodyPlayerName, Off.DeadBodyIsAI))
+                    {
+                        // Victim identity is independent of the box's replicated bIsAI byte.
+                        dead_body::VictimFlags flags{};
+                        const bool gotFlags = mem::Read(Actor.Objaddr + dead_body::sdk1206::kKillInfo +
+                            dead_body::sdk1206::kTakerFlags, &flags, sizeof(flags));
+                        identity.victim = dead_body::VictimKind(gotFlags, flags);
+
+                        uint64_t ownerState = 0;
+                        if (Off.bIsPlayerAI && mem::Read(Actor.Objaddr + dead_body::sdk1206::kOwnerPlayerState,
+                            &ownerState, sizeof(ownerState)) && mem::IsValidPointer(ownerState))
+                        {
+                            identity.ownerPlayerStateAI = readFlag(ownerState + Off.bIsPlayerAI);
+                        }
+                    }
+
+                    if (dead_body::Classify(identity) == dead_body::Kind::AI)
                     {
                         bool isBoss = false;
                         if (Off.DeadBodyOwner && Off.AICharacterTags)
@@ -622,31 +658,38 @@ void GetData() {
                                     isBoss = mem::ReadEx<uint8_t>(tags) == 10;
                             }
                         }
-                        AADBox.Name = isBoss ? u8"BOSS盒子" : u8"人机盒子";
+                        identity.ownerBoss = isBoss;
                     }
-                    else
+                    AADBox.DeadBodyKind = dead_body::Classify(identity);
+                    switch (AADBox.DeadBodyKind)
                     {
-                        std::string playerName;
-                        if (Off.DeadBodyPlayerName)
-                        {
-                            // FString: Data@+0, ArrayNum@+8
-                            const uint64_t strAddr = Actor.Objaddr + Off.DeadBodyPlayerName;
-                            const uint64_t data = mem::ReadEx<uint64_t>(strAddr);
-                            const int32_t len = mem::ReadEx<int32_t>(strAddr + 8);
-                            if (mem::IsValidPointer(data) && len > 0 && len < 64)
-                            {
-                                wchar_t name[64] = {};
-                                if (mem::Read(data, name, static_cast<size_t>(len) * sizeof(wchar_t)))
-                                {
-                                    name[63] = 0;
-                                    playerName = WstringToUTF8(name);
-                                }
-                            }
-                        }
+                    case dead_body::Kind::Boss:
+                        AADBox.Name = u8"BOSS盒子";
+                        break;
+                    case dead_body::Kind::AI:
+                        AADBox.Name = u8"人机盒子";
+                        break;
+                    case dead_body::Kind::Player:
                         if (开关.尸体名称 && !playerName.empty())
                             AADBox.Name = playerName + u8"的盒子";
                         else
                             AADBox.Name = u8"玩家盒子";
+                        break;
+                    default:
+                        AADBox.Name = u8"未知盒子";
+                        break;
+                    }
+                    if (identity.actorAI == dead_body::Flag::Yes && AADBox.DeadBodyKind == dead_body::Kind::Player)
+                    {
+                        static auto lastIdentityLog = std::chrono::steady_clock::time_point{};
+                        const auto now = std::chrono::steady_clock::now();
+                        if (now - lastIdentityLog >= std::chrono::seconds(5))
+                        {
+                            LOG_DEBUG("DeadBox", "Player evidence overrides bIsAI: box=0x%llX victim=%d ownerAI=%d name=%d",
+                                static_cast<unsigned long long>(Actor.Objaddr), static_cast<int>(identity.victim),
+                                static_cast<int>(identity.ownerPlayerStateAI), identity.hasPlayerName ? 1 : 0);
+                            lastIdentityLog = now;
+                        }
                     }
                     AADBox.Objaddr = Actor.Objaddr;
                     if (Off.bLooted)
@@ -756,7 +799,7 @@ void GetData() {
             auto _gNow = std::chrono::steady_clock::now();
             if (_gNow - _gLast >= std::chrono::seconds(1)) {
                 double _gw = std::chrono::duration<double, std::milli>(_gNow - _gLast).count();
-                printf("[GETDATA-IO] cyc/s=%.1f upd=%.0f list=%.0f cls=%.0f pub=%.0f coord=%.0f (IOCTL/周期)\n",
+                LOG_DEBUG("GETDATA-IO", "cyc/s=%.1f upd=%.0f list=%.0f cls=%.0f pub=%.0f coord=%.0f (IOCTL/周期)",
                     _gN * 1000.0 / _gw, _gU / _gN, _gL / _gN, _gC / _gN, _gP / _gN, _gCo / _gN);
                 _gLast = _gNow; _gU=_gL=_gC=_gP=_gCo=0; _gN=0;
             }
@@ -777,7 +820,7 @@ void GetData() {
 }
 
 void ScatterData() {
-    printf("[TID] ScatterData=%lu\n", GetCurrentThreadId());
+    LOG_DEBUG("Thread", "ScatterData tid=%lu", GetCurrentThreadId());
     // [限速] ESP 数据线程最高 120Hz
     auto _sdNext = std::chrono::steady_clock::now();
     SetThreadPriority(GetCurrentThread(), THREAD_PRIORITY_HIGHEST); // [DIAG] 读取线程提优先级，抵抗游戏占满 CPU 时的调度饥饿
@@ -1010,8 +1053,9 @@ void ScatterData() {
         uint64_t fireRecoilAddr = 0;
         { std::shared_lock<std::shared_mutex> pl(PlayerLock); fireRecoilAddr = GData::LPlayere.FireRecoil; }
         const bool prepRecoil = mem::IsValidPointer(fireRecoilAddr);
+        const uintptr_t fireRecoilTargetAddr = prepRecoil ? (fireRecoilAddr + Off.FireRecoilTargetRotation) : 0;
         if (prepRecoil) {
-            mem::scatterPrep(data, fireRecoilAddr, sizeof(FRotator));//分散后坐力
+            mem::scatterPrep(data, fireRecoilTargetAddr, sizeof(FVector2D)); // 分散读取单发后坐力 TargetRotation {X=Yaw,Y=Pitch}
             anyPrep = true;
         }
 
@@ -1050,6 +1094,7 @@ void ScatterData() {
         FVector2D playerUV = { 0,0 };
         FVector2D bigPlayerUV = { 0,0 };
         FRotator Recoil = { 0,0,0 };
+        FVector2D recoilTarget = { 0,0 };
         Mapinfo bigMapInfo{};
         bool gotMapInfo = false;
         const auto mapInfoSane = [](const Mapinfo& mi) {
@@ -1062,8 +1107,8 @@ void ScatterData() {
         bool gotRecoil = false;
         if (prepRecoil) {
             DWORD got = 0;
-            mem::scatterRead(data, fireRecoilAddr, sizeof(FRotator), (PBYTE)&Recoil, &got);//分散后坐力
-            gotRecoil = (got == sizeof(FRotator));
+            mem::scatterRead(data, fireRecoilTargetAddr, sizeof(FVector2D), (PBYTE)&recoilTarget, &got); // 分散读取单发后坐力
+            gotRecoil = (got == sizeof(FVector2D));
         }
 
         bool gotMap = false;
@@ -1123,14 +1168,23 @@ void ScatterData() {
         }
         if (prepMap && gotMapInfo && mapInfoSane(bigMapInfo))
             GameCoordinates::SetWorldOrigin((float)bigMapInfo.MapX, (float)bigMapInfo.MapY);
-        if (gotRecoil) {
+        {
+            const bool recoilSane = gotRecoil &&
+                std::isfinite(recoilTarget.X) && std::isfinite(recoilTarget.Y) &&
+                std::fabs(recoilTarget.X) < 30.0f && std::fabs(recoilTarget.Y) < 30.0f;
+            bool firingNow = false;
+            { std::shared_lock<std::shared_mutex> pl(PlayerLock); firingNow = GData::LPlayere.bIsFiring != 0; }
+            FRotator outRecoil{ 0, 0, 0 };
+            if (recoilSane && firingNow) {
+                // TargetRotation 是当前这一发的后坐力目标值（X=Yaw, Y=Pitch，约 0.2~0.4°），
+                // 不是累计值；作为预告偏移喂给压枪，使下一发子弹抬升后仍落在准星上。
+                outRecoil.Pitch = recoilTarget.Y;
+                outRecoil.Yaw = recoilTarget.X;
+                outRecoil.Roll = 0.0f;
+            }
             std::unique_lock<std::shared_mutex> pl(PlayerLock);
-            GData::LPlayere.Recoil = Recoil;
-        } else if (!prepRecoil) {
-            std::unique_lock<std::shared_mutex> pl(PlayerLock);
-            GData::LPlayere.Recoil = FRotator{ 0,0,0 };
+            GData::LPlayere.Recoil = outRecoil;
         }
-
         // Mapinfo 已并入主 scatter 批每帧读取（24B 连续结构，见上）；这里只保留
         // ~0.25s 的直读兜底：scatter 批被数百角色读打爆导致 Mapinfo 读不回时，
         // 单条直读并校验 W/H 后才允许覆盖，避免偶发失败把整图参数清零。
@@ -1476,8 +1530,8 @@ void ScatterData() {
             DrawB.unlock();
         }
 
-        // [ESP-STAT] periodic proof the read pipeline produces live entities
-        {
+        // DEBUG emits a summary; TRACE adds samples and per-entity details.
+        if (app_log::IsEnabled(app_log::Level::Debug)) {
             static auto lastStat = std::chrono::steady_clock::now();
             const auto nowStat = std::chrono::steady_clock::now();
             if (nowStat - lastStat >= std::chrono::seconds(5)) {
@@ -1486,31 +1540,32 @@ void ScatterData() {
                     if (c.IsAlive == 0 || c.IsAlive == 1) ++aliveN;
                     if (c.ClassName == "BP_RangeTargetCharacter_C") ++dummyN;
                 }
-                printf("[ESP-STAT] draw=%zu alive=%d 假人=%d 场景=%d cam=(%.0f,%.0f,%.0f) fov=%.1f", ACharacter.size(), aliveN, dummyN, 开关.场景, camSnap.Location.X, camSnap.Location.Y, camSnap.Location.Z, camSnap.FOV);
-                if (!ACharacter.empty()) {
+                LOG_DEBUG("ESP-STAT", "draw=%zu alive=%d 假人=%d 场景=%d cam=(%.0f,%.0f,%.0f) fov=%.1f", ACharacter.size(), aliveN, dummyN, 开关.场景, camSnap.Location.X, camSnap.Location.Y, camSnap.Location.Z, camSnap.FOV);
+                if (app_log::IsEnabled(app_log::Level::Trace) && !ACharacter.empty()) {
+                    app_log::Message details;
                     const auto& c = ACharacter[0];
-                    printf(" sample=%s hp=%.0f alive=%.0f pos=(%.0f,%.0f,%.0f)",
+                    details.Append("sample=%s hp=%.0f alive=%.0f pos=(%.0f,%.0f,%.0f)",
                         c.ClassName.c_str(), c.CurHealth, c.IsAlive,
                         c.FActor.Translation.X, c.FActor.Translation.Y, c.FActor.Translation.Z);
                     // 骨骼自检：首个有效骨数组角色的头/裆高度与间距
                     for (const auto& b : ACharacter) {
                         if (b.BoneArray && b.USkeletalMeshComponent) {
                             FVector h = b.BonePos[0], p4 = b.BonePos[4];
-                            printf(" bone(headz=%.0f pelz=%.0f hp=%.0f)", h.Z, p4.Z,
+                            details.Append(" bone(headz=%.0f pelz=%.0f hp=%.0f)", h.Z, p4.Z,
                                 std::sqrt((h.X-p4.X)*(h.X-p4.X)+(h.Y-p4.Y)*(h.Y-p4.Y)+(h.Z-p4.Z)*(h.Z-p4.Z)));
                             break;
                         }
                     }
                     int zeroN = 0, nearN = 0;
                     { float sx=0, sy=0; int n=0; for (const auto& c : ACharacter){ float ax=fabsf(c.FActor.Translation.X), ay=fabsf(c.FActor.Translation.Y); if(ax<1.f&&ay<1.f) zeroN++; sx+=c.FActor.Translation.X; sy+=c.FActor.Translation.Y; n++; } if(n){ sx/=n; sy/=n; for(const auto& c:ACharacter){ float dx=c.FActor.Translation.X-sx,dy=c.FActor.Translation.Y-sy; if(dx*dx+dy*dy<4.f) nearN++; } } }
-                    printf(" zero2D=%d nearCentroid=%d | list:", zeroN, nearN);
+                    details.Append(" zero2D=%d nearCentroid=%d | list:", zeroN, nearN);
 
                     for (size_t li = 0; li < ACharacter.size() && li < 40; li++) {
-                        printf(" %zu:%s(%.0f,%.0f)", li, ACharacter[li].ClassName.c_str(),
+                        details.Append(" %zu:%s(%.0f,%.0f)", li, ACharacter[li].ClassName.c_str(),
                             ACharacter[li].FActor.Translation.X, ACharacter[li].FActor.Translation.Y);
                     }
+                    app_log::Write(app_log::Level::Trace, "ESP-DETAIL", details.Text());
                 }
-                printf("\n"); fflush(stdout);
                 lastStat = nowStat;
             }
         }
@@ -1542,24 +1597,25 @@ void ScatterData() {
                 double _kbps = (double)(_curB - _lastBytes) / 1024.0 * 1000.0 / _wall;
                 _lastBytes = _curB;
                 _lastIoctl = _cur;
-                printf("[READ-FPS] Hz=%.1f S1prep=%.1f S2execD=%.1f S3mid=%.1f Sread=%.1f S4execB=%.1f S5tail=%.1f IOCTL/cyc=%.0f IOCTL/s=%.0f BYTES/cyc=%.0f KB/s=%.0f BATCH=%d\n",
+                LOG_DEBUG("READ-FPS", "Hz=%.1f S1prep=%.1f S2execD=%.1f S3mid=%.1f Sread=%.1f S4execB=%.1f S5tail=%.1f IOCTL/cyc=%.0f IOCTL/s=%.0f BYTES/cyc=%.0f KB/s=%.0f BATCH=%d",
                     _rdN * 1000.0 / _wall, _s1 / _rdN, _s2 / _rdN, _s3 / _rdN, _sS / _rdN, _s4 / _rdN, _s5 / _rdN, _ioPerCycle, _ioPerSec, _bytesPerCycle, _kbps,
                     mem::UseSjzCoord() ? sjz_coord::g_scatterState.load(std::memory_order_relaxed)
                                        : intel_local::g_batchState.load(std::memory_order_relaxed));
-                printf("[SIO] prep=%.0f execD=%.0f mid=%.0f read=%.0f execB=%.0f tail=%.0f (IOCTL/周期)\n",
+                LOG_DEBUG("SIO", "prep=%.0f execD=%.0f mid=%.0f read=%.0f execB=%.0f tail=%.0f (IOCTL/周期)",
                     _iO1 / _rdN, _iO2 / _rdN, _iO3 / _rdN, _iOS / _rdN, _iO4 / _rdN, _iO5 / _rdN);
-                {
+                if (app_log::IsEnabled(app_log::Level::Trace)) {
                     intel_local::IoThreadSnapshot _ts[32]; int _tn = intel_local::SnapshotIoThreads(_ts, 32);
                     static long long _pIo[32]{}; static unsigned long _pTid[32]{}; static int _pN = 0;
                     static long long _pCoord = 0;
                     long long _cCur = sjz_coord::g_coordReadIoctls.load(std::memory_order_relaxed);
-                    printf("[IO-THREAD]");
+                    app_log::Message details;
                     for (int _i = 0; _i < _tn; ++_i) {
                         double _rate = 0;
                         for (int _j = 0; _j < _pN; ++_j) if (_pTid[_j] == _ts[_i].tid) { _rate = (_ts[_i].io - _pIo[_j]) * 1000.0 / _wall; break; }
-                        printf(" %lu:%.0f", _ts[_i].tid, _rate);
+                        details.Append(" %lu:%.0f", _ts[_i].tid, _rate);
                     }
-                    printf(" | coord:%.0f | local:%.0f\n", (_cCur - _pCoord) * 1000.0 / _wall, _ioPerSec - (_cCur - _pCoord) * 1000.0 / _wall);
+                    details.Append(" | coord:%.0f | local:%.0f", (_cCur - _pCoord) * 1000.0 / _wall, _ioPerSec - (_cCur - _pCoord) * 1000.0 / _wall);
+                    app_log::Write(app_log::Level::Trace, "IO-THREAD", details.Text());
                     _pCoord = _cCur; _pN = _tn;
                     for (int _i = 0; _i < _tn; ++_i) { _pTid[_i] = _ts[_i].tid; _pIo[_i] = _ts[_i].io; }
                 }
@@ -1582,7 +1638,7 @@ void ScatterData() {
 
 uint64_t PxScene;
 void ScatterBoxData() {
-    printf("[TID] ScatterBoxData=%lu\n", GetCurrentThreadId());
+    LOG_DEBUG("Thread", "ScatterBoxData tid=%lu", GetCurrentThreadId());
     while (!g_exitRequested.load(std::memory_order_relaxed))
     {
         FMinimalViewInfo camSnap{};
@@ -1678,6 +1734,7 @@ void ScatterBoxData() {
                 Box AADBox = Box(ADBox[i].Objaddr);
                 AADBox.RelativeLocation = ADBox[i].RelativeLocation;
                 AADBox.Name = ADBox[i].Name;
+                AADBox.DeadBodyKind = ADBox[i].DeadBodyKind;
                 AADBox.bHasOpened = ADBox[i].bHasOpened;
                 int Dis = GetDis(camSnap.Location, AADBox.RelativeLocation);
                 //printf("dis %d\n", Dis);
@@ -1731,6 +1788,9 @@ void ScatterBoxData() {
 }
 
 void UpMode() {
+    std::string failedMap;
+    auto lastLoadFailure = std::chrono::steady_clock::time_point{};
+
     while (!g_exitRequested.load(std::memory_order_relaxed))
     {
         if (开关.在线模型)
@@ -1738,61 +1798,67 @@ void UpMode() {
             RTModel::OfflineUpdate3(PxScene);
         }
 
-        if (开关.离线模型 && 模型文件存在 && 开关.离线模型自动加载)
+        if (开关.离线模型 && 模型文件存在 && 开关.离线模型自动加载 && !RTModel::IsOfflineLoading())
         {
-            if (已有模型加载 == true && 开关.当前模型 == u8"靶场" && 开关.当前地图 != u8"大厅")
+            const std::string curMap = 开关.当前地图.get();
+            const char* targetModel = nullptr;
+            void (*loader)() = nullptr;
+
+            // 大厅与靶场共用 SafeHouse 场景/检测状态，统一使用靶场（bachang）碰撞模型。
+            if (curMap == u8"靶场" || curMap == u8"大厅")
+            {
+                targetModel = u8"靶场";
+                loader = RTModel::bachang;
+            }
+            else if (curMap == u8"零号大坝")
+            {
+                targetModel = u8"零号大坝";
+                loader = RTModel::linghaodaba;
+            }
+            else if (curMap == u8"长弓溪谷")
+            {
+                targetModel = u8"长弓溪谷";
+                loader = RTModel::changgongxigu;
+            }
+            else if (curMap == u8"巴克什")
+            {
+                targetModel = u8"巴克什";
+                loader = RTModel::bakeshen;
+            }
+            else if (curMap == u8"航天基地")
+            {
+                targetModel = u8"航天基地";
+                loader = RTModel::hangtianjidi;
+            }
+            else if (curMap == u8"潮汐监狱")
+            {
+                targetModel = u8"潮汐监狱";
+                loader = RTModel::chaoxijianyu;
+            }
+
+            const bool hasLoaded = 已有模型加载.load(std::memory_order_acquire);
+            if (hasLoaded && (!targetModel || RTModel::CurrentModelName() != targetModel))
             {
                 RTModel::DelModel();
             }
-            if (已有模型加载 == true && 开关.当前模型 == u8"零号大坝" && 开关.当前地图 != u8"零号大坝")
+            else if (!hasLoaded && loader)
             {
-                RTModel::DelModel();
-            }
-            if (已有模型加载 == true && 开关.当前模型 == u8"长弓溪谷" && 开关.当前地图 != u8"长弓溪谷")
-            {
-                RTModel::DelModel();
-            }
-            if (已有模型加载 == true && 开关.当前模型 == u8"巴克什" && 开关.当前地图 != u8"巴克什")
-            {
-                RTModel::DelModel();
-            }
-            if (已有模型加载 == true && 开关.当前模型 == u8"航天基地" && 开关.当前地图 != u8"航天基地")
-            {
-                RTModel::DelModel();
-            }
-            if (已有模型加载 == true && 开关.当前模型 == u8"潮汐监狱" && 开关.当前地图 != u8"潮汐监狱")
-            {
-                RTModel::DelModel();
-            }
-
-            if (开关.当前地图 == u8"大厅" && 已有模型加载 == false)
-            {
-                RTModel::bachang();
-            }
-
-            if (开关.当前地图 == u8"零号大坝" && 已有模型加载 == false)
-            {
-                RTModel::linghaodaba();
-            }
-
-            if (开关.当前地图 == u8"长弓溪谷" && 已有模型加载 == false)
-            {
-                RTModel::changgongxigu();
-            }
-
-            if (开关.当前地图 == u8"巴克什" && 已有模型加载 == false)
-            {
-                RTModel::bakeshen();
-            }
-
-            if (开关.当前地图 == u8"航天基地" && 已有模型加载 == false)
-            {
-                RTModel::hangtianjidi();
-            }
-
-            if (开关.当前地图 == u8"潮汐监狱" && 已有模型加载 == false)
-            {
-                RTModel::chaoxijianyu();
+                const auto now = std::chrono::steady_clock::now();
+                const bool retryAllowed = (curMap != failedMap) ||
+                    (now - lastLoadFailure >= std::chrono::seconds(3));
+                if (retryAllowed)
+                {
+                    loader();
+                    if (已有模型加载.load(std::memory_order_acquire))
+                    {
+                        failedMap.clear();
+                    }
+                    else
+                    {
+                        failedMap = curMap;
+                        lastLoadFailure = std::chrono::steady_clock::now();
+                    }
+                }
             }
         }
 
@@ -1875,7 +1941,7 @@ void 雷达线程() {
             Radar::DeadBox 临时;
             Box tmpBox = 死亡盒子信息[i];
 
-            if (tmpBox.Name != u8"人机盒子")
+            if (tmpBox.DeadBodyKind == dead_body::Kind::Player)
             {
                 临时.IsAi = false;
                 临时.LocationX = (int)tmpBox.RelativeLocation.X;
@@ -1941,7 +2007,7 @@ void 雷达线程() {
 }
 
 void ScatterCamera() {
-    printf("[TID] ScatterCamera=%lu\n", GetCurrentThreadId());
+    LOG_DEBUG("Thread", "ScatterCamera tid=%lu", GetCurrentThreadId());
     FMinimalViewInfo tmpCamera;
     FMatrix tmpMatrix;
 

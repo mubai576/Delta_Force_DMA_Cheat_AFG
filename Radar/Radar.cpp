@@ -1,4 +1,5 @@
 ﻿#include "Radar.h"
+#include "../Function/Logger.h"
 #include <string>
 #include <nlohmann/json.hpp>
 #include <unordered_map>
@@ -77,7 +78,7 @@ namespace Radar {
                 return 0;
             }
             catch (const std::exception& e) {
-                printf("[Radar] Connect exception: %s\n", e.what());
+                LOG_WARN("Radar", "Connect exception: %s", e.what());
                 ws.reset();
                 io_context.reset();
                 return -1;
@@ -97,7 +98,7 @@ namespace Radar {
                 ws->close(beast::websocket::close_code::normal);
             }
             catch (const std::exception& e) {
-                printf("[Radar] Close failed: %s\n", e.what());
+                LOG_WARN("Radar", "Close failed: %s", e.what());
             }
         }
         ws.reset();
@@ -109,7 +110,7 @@ namespace Radar {
 
         if (IsDisconnected()) {
             Radar::Disconnect();
-            printf("[Radar] 尝试重连\n");
+            LOG_DEBUG("Radar", "尝试重连");
             Connect(开关.网页雷达IP, atoi(开关.网页雷达端口));
             std::this_thread::sleep_for(std::chrono::seconds(2));
         }
@@ -140,7 +141,7 @@ namespace Radar {
             }
         }
         catch (const std::exception& e) {
-            printf("[Radar] write exception: %s\n", e.what());
+            LOG_WARN("Radar", "Write exception: %s", e.what());
             Disconnect();
         }
     }
