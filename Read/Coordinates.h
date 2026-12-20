@@ -6,10 +6,11 @@ namespace GameCoordinates {
 bool CurrentBuild();
 void SetWorld(std::uint64_t world);
 // RepMovement.Location 是绝对世界坐标；AFG 的相机/旧字段使用
-// Mapinfo.MapX/MapY 为原点的相对坐标。读取到 Mapinfo 后写入这里。
-void SetWorldOrigin(float x, float y);
+// Mapinfo.MapX/MapY/MapZ 为原点的相对坐标。读取到 Mapinfo 后写入这里。
+void SetWorldOrigin(float x, float y, float z);
 void ResetWorldOrigin();
 bool WorldOrigin(float& x, float& y);
+bool WorldOrigin(float& x, float& y, float& z);
 std::uint64_t RootComponent(std::uint64_t actor);
 std::uint64_t ResolveRootComponent(std::uint64_t actor, std::uint64_t raw);
 // 当前对局动态派生的 40 位保护指针 XOR 密钥；GameState/角色组件指针共用。

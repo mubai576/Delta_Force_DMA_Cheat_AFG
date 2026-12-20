@@ -387,13 +387,14 @@ struct PxShape : public Buffer<0x100>
     }
 };
 
-// 碰撞模型使用关卡绝对世界坐标；相机/角色坐标以 Mapinfo.MapX/MapY 为原点。
+// 碰撞模型使用关卡绝对世界坐标；相机/角色坐标以 Mapinfo.MapX/MapY/MapZ 为原点。
 // 查询碰撞场景前统一加回世界原点，避免不同地图因原点偏移导致射线全部落空。
 physx::PxVec3 ToScenePoint(float x, float y, float z) {
-    float ox = 0.0f, oy = 0.0f;
-    if (GameCoordinates::WorldOrigin(ox, oy)) {
+    float ox = 0.0f, oy = 0.0f, oz = 0.0f;
+    if (GameCoordinates::WorldOrigin(ox, oy, oz)) {
         x += ox;
         y += oy;
+        z += oz;
     }
     return physx::PxVec3(x, y, z);
 }
@@ -449,18 +450,18 @@ static void RayVisLoop()
         { std::shared_lock<std::shared_mutex> cl(CamLock); cam = GData::ACamera.Location; }
         std::unordered_map<uint64_t, std::array<unsigned char, 20>> local;
         bool sceneReady = false;
-        int diagBlocked = 0, diagTotal = 0;
         {
             std::lock_guard<std::mutex> plock(gPhysXMutex); // 与模型加载/卸载互斥，保证 gScene 生命周期安全
-            float ox = 0.0f, oy = 0.0f;
-            const bool hasOrigin = GameCoordinates::WorldOrigin(ox, oy);
+            float ox = 0.0f, oy = 0.0f, oz = 0.0f;
+            const bool hasOrigin = GameCoordinates::WorldOrigin(ox, oy, oz);
             const float originX = hasOrigin ? ox : 0.0f;
             const float originY = hasOrigin ? oy : 0.0f;
+            const float originZ = hasOrigin ? oz : 0.0f;
 
             if (gScene)
             {
                 sceneReady = true;
-                const physx::PxVec3 s(cam.X + originX, cam.Y + originY, cam.Z);
+                const physx::PxVec3 s(cam.X + originX, cam.Y + originY, cam.Z + originZ);
                 gScene->lockRead();
                 for (auto& p : snap)
                 {
@@ -472,7 +473,7 @@ static void RayVisLoop()
                         bool v = false;
                         if (s.isFinite() && physx::PxVec3(e.X, e.Y, e.Z).isFinite())
                         {
-                            physx::PxVec3 en(e.X + originX, e.Y + originY, e.Z);
+                            physx::PxVec3 en(e.X + originX, e.Y + originY, e.Z + originZ);
                             physx::PxVec3 dir = en - s;
                             physx::PxReal d = dir.magnitude();
                             if (d < 1e-6f) { v = true; }
@@ -480,8 +481,6 @@ static void RayVisLoop()
                                 dir.normalize();
                                 physx::PxRaycastBuffer hit;
                                 bool blocked = gScene->raycast(s, dir, d, hit);
-                                diagTotal++;
-                                if (blocked && hit.hasBlock) diagBlocked++;
                                 v = !(blocked && hit.hasBlock);
                             }
                         }
@@ -491,34 +490,6 @@ static void RayVisLoop()
                     local[p.Objaddr] = vis;
                 }
                 gScene->unlockRead();
-            }
-            static auto lastDiag = std::chrono::steady_clock::now() - std::chrono::seconds(9);
-            auto diagNow = std::chrono::steady_clock::now();
-            if (diagNow - lastDiag >= std::chrono::seconds(2)) {
-                lastDiag = diagNow;
-                std::ofstream df("D:\\Project\\DeltaForce\\Delta_Force_DMA_Cheat_AFG\\_scratch\\rtdiag.txt", std::ios::app);
-                if (df) {
-                    df << "origin=" << hasOrigin << " ox=" << ox << " oy=" << oy
-                       << " actors=" << (gScene ? gScene->getNbActors(physx::PxActorTypeFlag::eRIGID_STATIC) : 0)
-                       << " snap=" << snap.size() << " blocked=" << diagBlocked << "/" << diagTotal
-                       << " cam=(" << cam.X << "," << cam.Y << "," << cam.Z << ")";
-                    if (!snap.empty()) {
-                        const auto& b = snap[0].BonePos[0];
-                        df << " bone0=(" << b.X << "," << b.Y << "," << b.Z << ") abs=("
-                           << b.X + originX << "," << b.Y + originY << "," << b.Z << ")";
-                    }
-                    df << "\n";
-                    for (const auto& p : snap) {
-                        int vc = 0;
-                        auto it = local.find(p.Objaddr);
-                        if (it != local.end()) { for (auto q : it->second) vc += q ? 1 : 0; }
-                        const auto& b = p.BonePos[0];
-                        df << "  ch addr=" << p.Objaddr << " ai=" << (int)p.bIsAI
-                           << " b0abs=(" << b.X + originX << "," << b.Y + originY << "," << b.Z
-                           << ") rig=(" << p.FActor.Translation.X + originX << "," << p.FActor.Translation.Y + originY << "," << p.FActor.Translation.Z
-                           << ") vis=" << vc << "\n";
-                    }
-                }
             }
         }
         // 仅在场景就绪且本次确实产出了可见性数据时才整体替换；

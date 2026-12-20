@@ -8,7 +8,6 @@
 #include "../Radar/Radar.h"
 #include "Coordinates.h"
 #include "CoordinateReader.hpp"
-namespace GameCoordinates { void SetWorldOrigin(float x, float y); }
 #include "../Memory/SjzCoordClient.h"
 #include <atomic>
 #include <unordered_map>
@@ -819,6 +818,28 @@ void GetData() {
     }
 }
 
+// UWorld::OriginLocation 是当前世界相对坐标到关卡绝对坐标的完整三维原点。
+// 比从大地图 HUD 的 Mapinfo 读取更可靠：大地图控件未创建/未打开时 HUD 路径拿不到 MapObj。
+// +0x640 = OriginLocation(X,Y,Z)，+0x64C = RequestedOriginLocation(X,Y,Z)；
+// 两者一致才写入，避免偏移失效时写入脏值。
+static void UpdateWorldOriginFromWorld(uint64_t world) {
+    if (!GameCoordinates::CurrentBuild()) return;
+    constexpr uint64_t kOriginOffset = 0x640ULL;
+    constexpr uint64_t kOriginBytes = 0x18ULL;
+    if (world < 0x10000ULL || world > 0x7FFFFFFFFFFFULL - (kOriginOffset + kOriginBytes) || (world & 7ULL) != 0) return;
+    int32_t origin[6]{};
+    if (!mem::Read(world + kOriginOffset, origin, sizeof(origin))) return;
+    if (origin[0] != origin[3] || origin[1] != origin[4] || origin[2] != origin[5]) return;
+    for (int i = 0; i < 3; ++i) {
+        if (origin[i] <= -10000000 || origin[i] >= 10000000) return;
+    }
+    if (origin[0] == 0 && origin[1] == 0 && origin[2] == 0) {
+        GameCoordinates::ResetWorldOrigin();
+        return;
+    }
+    GameCoordinates::SetWorldOrigin((float)origin[0], (float)origin[1], (float)origin[2]);
+}
+
 void ScatterData() {
     LOG_DEBUG("Thread", "ScatterData tid=%lu", GetCurrentThreadId());
     // [限速] ESP 数据线程最高 120Hz
@@ -1114,7 +1135,8 @@ void ScatterData() {
             return std::isfinite(mi.X) && std::isfinite(mi.Y) &&
                    std::isfinite(mi.W) && std::isfinite(mi.H) &&
                    mi.W > 1.0f && mi.H > 1.0f && mi.W < 1.0e6f && mi.H < 1.0e6f &&
-                   std::fabs(mi.X) < 1.0e7f && std::fabs(mi.Y) < 1.0e7f;
+                   std::fabs(mi.X) < 1.0e7f && std::fabs(mi.Y) < 1.0e7f &&
+                   std::abs(mi.MapZ) < 10000000;
         };
 
         bool gotRecoil = false;
@@ -1180,7 +1202,7 @@ void ScatterData() {
             else if (gotMiniMap) Map::CurrentScale = CurrentScale;
         }
         if (prepMap && gotMapInfo && mapInfoSane(bigMapInfo))
-            GameCoordinates::SetWorldOrigin((float)bigMapInfo.MapX, (float)bigMapInfo.MapY);
+            GameCoordinates::SetWorldOrigin((float)bigMapInfo.MapX, (float)bigMapInfo.MapY, (float)bigMapInfo.MapZ);
         {
             const bool recoilSane = gotRecoil &&
                 std::isfinite(recoilTarget.X) && std::isfinite(recoilTarget.Y) &&
@@ -1215,7 +1237,7 @@ void ScatterData() {
                                 std::unique_lock<std::shared_mutex> ml(MapLock);
                                 Map::Map = fallback;
                             }
-                            GameCoordinates::SetWorldOrigin((float)fallback.MapX, (float)fallback.MapY);
+                            GameCoordinates::SetWorldOrigin((float)fallback.MapX, (float)fallback.MapY, (float)fallback.MapZ);
                         }
                     }
                     // 直读覆盖：scatter 批被数百角色读打爆时地图字段常读不回(返回0)，这里用单条直读兜底
@@ -1265,6 +1287,7 @@ void ScatterData() {
                 g_cursor = 0;
                 Map::ResetForWorld();
             }
+            UpdateWorldOriginFromWorld(worldNow);
             // Decode budget per 60 Hz cycle. Was 8 with an FVector-only cache;
             // unseen actors now reuse a complete transform snapshot, so the
             // budget can prioritize nearby/first-seen players without the
