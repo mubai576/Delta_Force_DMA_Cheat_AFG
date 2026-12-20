@@ -294,11 +294,11 @@ bool ReadWeaponConfig2(const std::string& filename, int weaponID, float fov, ²Ëµ
                 // Èç¹ûÕÒµ½Æ¥ÅäµÄWeaponIDºÍFOV
                 if (config.WeaponID == weaponID && config.FOV == fov) {
                     // ½«¶ÁÈ¡µÄÊý¾Ý¸³Öµ¸ø¿ª¹Ø¶ÔÏó
-                    settings.Ñ¹Ç¹XÝSÁ¦¶È = config.XAxisStrength;
-                    settings.Ñ¹Ç¹YÝSÁ¦¶È = config.YAxisStrength;
+                    settings.Ñ¹Ç¹XÖáÁ¦¶È = config.XAxisStrength;
+                    settings.Ñ¹Ç¹YÖáÁ¦¶È = config.YAxisStrength;
                     settings.µÚ¶þ½×¶ÎÑÓ³Ù = config.SecondStageDelay;
-                    settings.µÚ¶þ½×¶ÎXÝSÁ¦¶È = config.SecondStageXAxisStrength;
-                    settings.µÚ¶þ½×¶ÎYÝSÁ¦¶È = config.SecondStageYAxisStrength;
+                    settings.µÚ¶þ½×¶ÎXÖáÁ¦¶È = config.SecondStageXAxisStrength;
+                    settings.µÚ¶þ½×¶ÎYÖáÁ¦¶È = config.SecondStageYAxisStrength;
                     infile.close();
                     return true; // ³É¹¦ÕÒµ½²¢¸³Öµ
                 }
@@ -307,11 +307,11 @@ bool ReadWeaponConfig2(const std::string& filename, int weaponID, float fov, ²Ëµ
         infile.close();
     }
 
-    settings.Ñ¹Ç¹XÝSÁ¦¶È = 0;
-    settings.Ñ¹Ç¹YÝSÁ¦¶È = 5;
+    settings.Ñ¹Ç¹XÖáÁ¦¶È = 0;
+    settings.Ñ¹Ç¹YÖáÁ¦¶È = 5;
     settings.µÚ¶þ½×¶ÎÑÓ³Ù = 50;
-    settings.µÚ¶þ½×¶ÎXÝSÁ¦¶È = 0;
-    settings.µÚ¶þ½×¶ÎYÝSÁ¦¶È = 0;
+    settings.µÚ¶þ½×¶ÎXÖáÁ¦¶È = 0;
+    settings.µÚ¶þ½×¶ÎYÖáÁ¦¶È = 0;
 
     return false; // Î´ÕÒµ½Æ¥ÅäµÄÅäÖÃ
 }
@@ -1102,7 +1102,10 @@ void UpOff() {
         Off.MapinfoOffset = 0x8B0; // DFBigMapHUDView -> MarkSoundEvent
         Off.CurrentScaleOffset = 0x5B0; // DFMapBaseHUDView -> CurrentScale
         Off.FiringAnimOff = 0x280; // Actor -> BlueprintCreatedComponents
-        Off.FireRecoil = 0x2818; // ? WeaponFuncComponentFiringAnim -> ºó×øÁ¦ (SDKÎ´µ¼³öFRotator)
+        Off.FireRecoil = 0; // deprecated: old WeaponFuncComponentFiringAnim+0x2818 no longer valid
+        Off.FireShakeComponent = 0xBD0; // WeaponBase -> WeaponFuncComponentFireShake (live-verified)
+        Off.FireShakeRecoil = 0x978; // WeaponFuncComponentFireShake -> WeaponFireRecoilDFM (SDK)
+        Off.FireRecoilTargetRotation = 0x1C40; // WeaponFireRecoilDFM -> TargetRotation Vector2D{X=Yaw,Y=Pitch} (per-shot, live-verified)
     }
 
     //¹ú¼Ê·þ
@@ -1207,7 +1210,10 @@ void UpOff() {
         Off.MapinfoOffset = 0x838; // BigMapHUDView -> MarkSoundEvent
         Off.CurrentScaleOffset = 0x540; // MapBaseHUDView -> CurrentScale
         Off.FiringAnimOff = 0x230; // Actor -> BlueprintCreatedComponents
-        Off.FireRecoil = 0x2818; // WeaponFuncComponentFiringAnim -> DCState
+        Off.FireRecoil = 0; // deprecated old offset
+        Off.FireShakeComponent = 0; // layout not verified for this build
+        Off.FireShakeRecoil = 0;
+        Off.FireRecoilTargetRotation = 0;
     }
 
     //Ì¨·þ¿Í»§¶Ë
@@ -1312,7 +1318,10 @@ void UpOff() {
         Off.MapinfoOffset = 0x838; // BigMapHUDView -> MarkSoundEvent
         Off.CurrentScaleOffset = 0x540; // MapBaseHUDView -> CurrentScale
         Off.FiringAnimOff = 0x230; // Actor -> BlueprintCreatedComponents
-        Off.FireRecoil = 0x2818; // WeaponFuncComponentFiringAnim -> DCState
+        Off.FireRecoil = 0; // deprecated old offset
+        Off.FireShakeComponent = 0; // layout not verified for this build
+        Off.FireShakeRecoil = 0;
+        Off.FireRecoilTargetRotation = 0;
 
 
 
@@ -1900,13 +1909,13 @@ void SaveConfig(const ²Ëµ¥¿ª¹Ø& config, const std::string& filename) {
     if (file.is_open()) {
 
         file << "ÏÔÊ¾·½¿ò=" << config.Íæ¼Ò·½¿ò << "\n";
-        file << "ÏÔÊ¾Éä¾€=" << config.Íæ¼ÒÉäÏß << "\n";
+        file << "ÏÔÊ¾ÉäÏß=" << config.Íæ¼ÒÉäÏß << "\n";
         file << "ÏÔÊ¾¹Ç÷À=" << config.Íæ¼Ò¹Ç÷À << "\n";
-        file << "ÏÔÊ¾î^²¿=" << config.Íæ¼ÒÍ·²¿ << "\n";
-        file << "ÏÔÊ¾Ò•¾€=" << config.Íæ¼ÒÊÓÏß << "\n";
-        file << "ÏÔÊ¾¾àëx=" << config.Íæ¼Ò¾àÀë << "\n";
-        file << "ÏÔÊ¾Ãû·Q=" << config.Íæ¼ÒÃû³Æ << "\n";
-        file << "ÏÔÊ¾ˆFê =" << config.Íæ¼ÒÍÅ¶Ó << "\n";
+        file << "ÏÔÊ¾Í·²¿=" << config.Íæ¼ÒÍ·²¿ << "\n";
+        file << "ÏÔÊ¾ÊÓÏß=" << config.Íæ¼ÒÊÓÏß << "\n";
+        file << "ÏÔÊ¾¾àÀë=" << config.Íæ¼Ò¾àÀë << "\n";
+        file << "ÏÔÊ¾Ãû³Æ=" << config.Íæ¼ÒÃû³Æ << "\n";
+        file << "ÏÔÊ¾ÍÅ¶Ó=" << config.Íæ¼ÒÍÅ¶Ó << "\n";
         file << "ÏÔÊ¾Ó¢ÐÛ=" << config.Íæ¼ÒÓ¢ÐÛ << "\n";
         file << "ÏÔÊ¾Í·¼×=" << config.Íæ¼ÒÍ·¼× << "\n";
         file << "Í·¼×ÄÍ¾Ã=" << config.Íæ¼ÒÍ·¼×ÄÍ¾Ã << "\n";
@@ -1919,26 +1928,26 @@ void SaveConfig(const ²Ëµ¥¿ª¹Ø& config, const std::string& filename) {
         file << "Ô¤¾¯´óÐ¡=" << config.Íæ¼ÒÔ¤¾¯´óÐ¡ << "\n";
         file << "ÏÔÊ¾Ô¤¾¯¾àÀë=" << config.Íæ¼ÒÔ¤¾¯¾àÀë << "\n";
 
-        file << "Í¸ÊÓ¾àëx=" << config.Íæ¼ÒÏÔÊ¾¾àÀë << "\n";
+        file << "Í¸ÊÓ¾àÀë=" << config.Íæ¼ÒÏÔÊ¾¾àÀë << "\n";
         file << "Íæ¼ÒÎÄ±¾´óÐ¡=" << config.Íæ¼ÒÎÄ±¾´óÐ¡ << "\n";
         file << "Íæ¼Ò·½¿ò´ÖÏ¸=" << config.Íæ¼Ò·½¿ò´ÖÏ¸ << "\n";
         file << "Íæ¼Ò¹Ç÷À´ÖÏ¸=" << config.Íæ¼Ò¹Ç÷À´ÖÏ¸ << "\n";
 
-        file << "¿ÉÒ•ÑÕÉ«=" << config.Íæ¼Ò¿ÉÊÓÑÕÉ«[0] << "," << config.Íæ¼Ò¿ÉÊÓÑÕÉ«[1] << "," << config.Íæ¼Ò¿ÉÊÓÑÕÉ«[2] << "," << config.Íæ¼Ò¿ÉÊÓÑÕÉ«[3] << "\n";
+        file << "¿ÉÊÓÑÕÉ«=" << config.Íæ¼Ò¿ÉÊÓÑÕÉ«[0] << "," << config.Íæ¼Ò¿ÉÊÓÑÕÉ«[1] << "," << config.Íæ¼Ò¿ÉÊÓÑÕÉ«[2] << "," << config.Íæ¼Ò¿ÉÊÓÑÕÉ«[3] << "\n";
         file << "·½¿òÑÕÉ«=" << config.Íæ¼Ò·½¿òÑÕÉ«[0] << "," << config.Íæ¼Ò·½¿òÑÕÉ«[1] << "," << config.Íæ¼Ò·½¿òÑÕÉ«[2] << "," << config.Íæ¼Ò·½¿òÑÕÉ«[3] << "\n";
-        file << "Éä¾€ÑÕÉ«=" << config.Íæ¼ÒÉäÏßÑÕÉ«[0] << "," << config.Íæ¼ÒÉäÏßÑÕÉ«[1] << "," << config.Íæ¼ÒÉäÏßÑÕÉ«[2] << "," << config.Íæ¼ÒÉäÏßÑÕÉ«[3] << "\n";
+        file << "ÉäÏßÑÕÉ«=" << config.Íæ¼ÒÉäÏßÑÕÉ«[0] << "," << config.Íæ¼ÒÉäÏßÑÕÉ«[1] << "," << config.Íæ¼ÒÉäÏßÑÕÉ«[2] << "," << config.Íæ¼ÒÉäÏßÑÕÉ«[3] << "\n";
         file << "¹Ç÷ÀÑÕÉ«=" << config.Íæ¼Ò¹Ç÷ÀÑÕÉ«[0] << "," << config.Íæ¼Ò¹Ç÷ÀÑÕÉ«[1] << "," << config.Íæ¼Ò¹Ç÷ÀÑÕÉ«[2] << "," << config.Íæ¼Ò¹Ç÷ÀÑÕÉ«[3] << "\n";
-        file << "î^²¿ÑÕÉ«=" << config.Íæ¼ÒÍ·²¿ÑÕÉ«[0] << "," << config.Íæ¼ÒÍ·²¿ÑÕÉ«[1] << "," << config.Íæ¼ÒÍ·²¿ÑÕÉ«[2] << "," << config.Íæ¼ÒÍ·²¿ÑÕÉ«[3] << "\n";
+        file << "Í·²¿ÑÕÉ«=" << config.Íæ¼ÒÍ·²¿ÑÕÉ«[0] << "," << config.Íæ¼ÒÍ·²¿ÑÕÉ«[1] << "," << config.Íæ¼ÒÍ·²¿ÑÕÉ«[2] << "," << config.Íæ¼ÒÍ·²¿ÑÕÉ«[3] << "\n";
         file << "ÊÓÏßÑÕÉ«=" << config.Íæ¼ÒÊÓÏßÑÕÉ«[0] << "," << config.Íæ¼ÒÊÓÏßÑÕÉ«[1] << "," << config.Íæ¼ÒÊÓÏßÑÕÉ«[2] << "," << config.Íæ¼ÒÊÓÏßÑÕÉ«[3] << "\n";
-        file << "¾àëxÑÕÉ«=" << config.Íæ¼Ò¾àÀëÑÕÉ«[0] << "," << config.Íæ¼Ò¾àÀëÑÕÉ«[1] << "," << config.Íæ¼Ò¾àÀëÑÕÉ«[2] << "," << config.Íæ¼Ò¾àÀëÑÕÉ«[3] << "\n";
+        file << "¾àÀëÑÕÉ«=" << config.Íæ¼Ò¾àÀëÑÕÉ«[0] << "," << config.Íæ¼Ò¾àÀëÑÕÉ«[1] << "," << config.Íæ¼Ò¾àÀëÑÕÉ«[2] << "," << config.Íæ¼Ò¾àÀëÑÕÉ«[3] << "\n";
         file << "Ãû³ÆÑÕÉ«=" << config.Íæ¼ÒÃû³ÆÑÕÉ«[0] << "," << config.Íæ¼ÒÃû³ÆÑÕÉ«[1] << "," << config.Íæ¼ÒÃû³ÆÑÕÉ«[2] << "," << config.Íæ¼ÒÃû³ÆÑÕÉ«[3] << "\n";
         file << "ÊÖ³ÖÑÕÉ«=" << config.Íæ¼ÒÊÖ³ÖÑÕÉ«[0] << "," << config.Íæ¼ÒÊÖ³ÖÑÕÉ«[1] << "," << config.Íæ¼ÒÊÖ³ÖÑÕÉ«[2] << "," << config.Íæ¼ÒÊÖ³ÖÑÕÉ«[3] << "\n";
         file << "½¡¿µÑÕÉ«=" << config.Íæ¼Ò½¡¿µÑÕÉ«[0] << "," << config.Íæ¼Ò½¡¿µÑÕÉ«[1] << "," << config.Íæ¼Ò½¡¿µÑÕÉ«[2] << "," << config.Íæ¼Ò½¡¿µÑÕÉ«[3] << "\n";
         file << "±»ÃéÑÕÉ«=" << config.±»ÃéÉäÏßÑÕÉ«[0] << "," << config.±»ÃéÉäÏßÑÕÉ«[1] << "," << config.±»ÃéÉäÏßÑÕÉ«[2] << "," << config.±»ÃéÉäÏßÑÕÉ«[3] << "\n";
         file << "Ô¤¾¯ÑÕÉ«=" << config.Íæ¼ÒÔ¤¾¯ÑÕÉ«[0] << "," << config.Íæ¼ÒÔ¤¾¯ÑÕÉ«[1] << "," << config.Íæ¼ÒÔ¤¾¯ÑÕÉ«[2] << "," << config.Íæ¼ÒÔ¤¾¯ÑÕÉ«[3] << "\n";
 
-        file << "·½¿òîÐÍ=" << config.Íæ¼Ò·½¿òÀàÐÍ << "\n";
-        file << "½¡¿µîÐÍ=" << config.Íæ¼Ò½¡¿µÀàÐÍ << "\n";
+        file << "·½¿òÀàÐÍ=" << config.Íæ¼Ò·½¿òÀàÐÍ << "\n";
+        file << "½¡¿µÀàÐÍ=" << config.Íæ¼Ò½¡¿µÀàÐÍ << "\n";
         file << "ÑªÌõÎ»ÖÃ=" << config.ÑªÌõÎ»ÖÃ << "\n";
         file << "×Ô¶¨ÒåÑùÊ½=" << config.×Ô¶¨ÒåÑùÊ½ << "\n";
         file << "¶¥²¿ÆôÓÃºÏ²¢=" << config.¶¥²¿ÆôÓÃºÏ²¢ << "\n";
@@ -1948,53 +1957,53 @@ void SaveConfig(const ²Ëµ¥¿ª¹Ø& config, const std::string& filename) {
 
         //boss»æÖÆ
         file << "BossÏÔÊ¾·½¿ò=" << config.ÀÏ´ó·½¿ò << "\n";
-        file << "BossÏÔÊ¾Éä¾€=" << config.ÀÏ´óÉäÏß << "\n";
+        file << "BossÏÔÊ¾ÉäÏß=" << config.ÀÏ´óÉäÏß << "\n";
         file << "BossÏÔÊ¾¹Ç÷À=" << config.ÀÏ´ó¹Ç÷À << "\n";
-        file << "BossÏÔÊ¾î^²¿=" << config.ÀÏ´óÍ·²¿ << "\n";
-        file << "BossÏÔÊ¾¾àëx=" << config.ÀÏ´ó¾àÀë << "\n";
-        file << "BossÏÔÊ¾Ãû·Q=" << config.ÀÏ´óÃû³Æ << "\n";
+        file << "BossÏÔÊ¾Í·²¿=" << config.ÀÏ´óÍ·²¿ << "\n";
+        file << "BossÏÔÊ¾¾àÀë=" << config.ÀÏ´ó¾àÀë << "\n";
+        file << "BossÏÔÊ¾Ãû³Æ=" << config.ÀÏ´óÃû³Æ << "\n";
         file << "BossÏÔÊ¾½¡¿µ=" << config.ÀÏ´ó½¡¿µ << "\n";
         file << "BossÏÔÊ¾Í·¼×=" << config.ÀÏ´óÍ·¼× << "\n";
 
         file << "Boss·½¿òÑÕÉ«=" << config.ÀÏ´ó·½¿òÑÕÉ«[0] << "," << config.ÀÏ´ó·½¿òÑÕÉ«[1] << "," << config.ÀÏ´ó·½¿òÑÕÉ«[2] << "," << config.ÀÏ´ó·½¿òÑÕÉ«[3] << "\n";
-        file << "BossÉä¾€ÑÕÉ«=" << config.ÀÏ´óÉäÏßÑÕÉ«[0] << "," << config.ÀÏ´óÉäÏßÑÕÉ«[1] << "," << config.ÀÏ´óÉäÏßÑÕÉ«[2] << "," << config.ÀÏ´óÉäÏßÑÕÉ«[3] << "\n";
+        file << "BossÉäÏßÑÕÉ«=" << config.ÀÏ´óÉäÏßÑÕÉ«[0] << "," << config.ÀÏ´óÉäÏßÑÕÉ«[1] << "," << config.ÀÏ´óÉäÏßÑÕÉ«[2] << "," << config.ÀÏ´óÉäÏßÑÕÉ«[3] << "\n";
         file << "Boss¹Ç÷ÀÑÕÉ«=" << config.ÀÏ´ó¹Ç÷ÀÑÕÉ«[0] << "," << config.ÀÏ´ó¹Ç÷ÀÑÕÉ«[1] << "," << config.ÀÏ´ó¹Ç÷ÀÑÕÉ«[2] << "," << config.ÀÏ´ó¹Ç÷ÀÑÕÉ«[3] << "\n";
-        file << "Bossî^²¿ÑÕÉ«=" << config.ÀÏ´óÍ·²¿ÑÕÉ«[0] << "," << config.ÀÏ´óÍ·²¿ÑÕÉ«[1] << "," << config.ÀÏ´óÍ·²¿ÑÕÉ«[2] << "," << config.ÀÏ´óÍ·²¿ÑÕÉ«[3] << "\n";
-        file << "Boss¾àëxÑÕÉ«=" << config.ÀÏ´ó¾àÀëÑÕÉ«[0] << "," << config.ÀÏ´ó¾àÀëÑÕÉ«[1] << "," << config.ÀÏ´ó¾àÀëÑÕÉ«[2] << "," << config.ÀÏ´ó¾àÀëÑÕÉ«[3] << "\n";
+        file << "BossÍ·²¿ÑÕÉ«=" << config.ÀÏ´óÍ·²¿ÑÕÉ«[0] << "," << config.ÀÏ´óÍ·²¿ÑÕÉ«[1] << "," << config.ÀÏ´óÍ·²¿ÑÕÉ«[2] << "," << config.ÀÏ´óÍ·²¿ÑÕÉ«[3] << "\n";
+        file << "Boss¾àÀëÑÕÉ«=" << config.ÀÏ´ó¾àÀëÑÕÉ«[0] << "," << config.ÀÏ´ó¾àÀëÑÕÉ«[1] << "," << config.ÀÏ´ó¾àÀëÑÕÉ«[2] << "," << config.ÀÏ´ó¾àÀëÑÕÉ«[3] << "\n";
         file << "BossÃû³ÆÑÕÉ«=" << config.ÀÏ´óÃû³ÆÑÕÉ«[0] << "," << config.ÀÏ´óÃû³ÆÑÕÉ«[1] << "," << config.ÀÏ´óÃû³ÆÑÕÉ«[2] << "," << config.ÀÏ´óÃû³ÆÑÕÉ«[3] << "\n";
         file << "Boss½¡¿µÑÕÉ«=" << config.ÀÏ´ó½¡¿µÑÕÉ«[0] << "," << config.ÀÏ´ó½¡¿µÑÕÉ«[1] << "," << config.ÀÏ´ó½¡¿µÑÕÉ«[2] << "," << config.ÀÏ´ó½¡¿µÑÕÉ«[3] << "\n";
 
 
-        file << "BossÍ¸ÊÓ¾àëx=" << config.ÀÏ´óÏÔÊ¾¾àÀë << "\n";
+        file << "BossÍ¸ÊÓ¾àÀë=" << config.ÀÏ´óÏÔÊ¾¾àÀë << "\n";
         file << "BossÎÄ±¾´óÐ¡=" << config.ÀÏ´óÎÄ±¾´óÐ¡ << "\n";
 
         //ÈË»ú»æÖÆ
         file << "AIÏÔÊ¾·½¿ò=" << config.ÈË»ú·½¿ò << "\n";
-        file << "AIÏÔÊ¾Éä¾€=" << config.ÈË»úÉäÏß << "\n";
+        file << "AIÏÔÊ¾ÉäÏß=" << config.ÈË»úÉäÏß << "\n";
         file << "AIÏÔÊ¾¹Ç÷À=" << config.ÈË»ú¹Ç÷À << "\n";
-        file << "AIÏÔÊ¾î^²¿=" << config.ÈË»úÍ·²¿ << "\n";
-        file << "AIÏÔÊ¾¾àëx=" << config.ÈË»ú¾àÀë << "\n";
-        file << "AIÏÔÊ¾Ãû·Q=" << config.ÈË»úÃû³Æ << "\n";
+        file << "AIÏÔÊ¾Í·²¿=" << config.ÈË»úÍ·²¿ << "\n";
+        file << "AIÏÔÊ¾¾àÀë=" << config.ÈË»ú¾àÀë << "\n";
+        file << "AIÏÔÊ¾Ãû³Æ=" << config.ÈË»úÃû³Æ << "\n";
         file << "AIÏÔÊ¾½¡¿µ=" << config.ÈË»ú½¡¿µ << "\n";
         file << "AIÏÔÊ¾Í·¼×=" << config.ÈË»úÍ·¼× << "\n";
 
         file << "AI·½¿òÑÕÉ«=" << config.ÈË»ú·½¿òÑÕÉ«[0] << "," << config.ÈË»ú·½¿òÑÕÉ«[1] << "," << config.ÈË»ú·½¿òÑÕÉ«[2] << "," << config.ÈË»ú·½¿òÑÕÉ«[3] << "\n";
-        file << "AIÉä¾€ÑÕÉ«=" << config.ÈË»úÉäÏßÑÕÉ«[0] << "," << config.ÈË»úÉäÏßÑÕÉ«[1] << "," << config.ÈË»úÉäÏßÑÕÉ«[2] << "," << config.ÈË»úÉäÏßÑÕÉ«[3] << "\n";
+        file << "AIÉäÏßÑÕÉ«=" << config.ÈË»úÉäÏßÑÕÉ«[0] << "," << config.ÈË»úÉäÏßÑÕÉ«[1] << "," << config.ÈË»úÉäÏßÑÕÉ«[2] << "," << config.ÈË»úÉäÏßÑÕÉ«[3] << "\n";
         file << "AI¹Ç÷ÀÑÕÉ«=" << config.ÈË»ú¹Ç÷ÀÑÕÉ«[0] << "," << config.ÈË»ú¹Ç÷ÀÑÕÉ«[1] << "," << config.ÈË»ú¹Ç÷ÀÑÕÉ«[2] << "," << config.ÈË»ú¹Ç÷ÀÑÕÉ«[3] << "\n";
-        file << "AIî^²¿ÑÕÉ«=" << config.ÈË»úÍ·²¿ÑÕÉ«[0] << "," << config.ÈË»úÍ·²¿ÑÕÉ«[1] << "," << config.ÈË»úÍ·²¿ÑÕÉ«[2] << "," << config.ÈË»úÍ·²¿ÑÕÉ«[3] << "\n";
-        file << "AI¾àëxÑÕÉ«=" << config.ÈË»ú¾àÀëÑÕÉ«[0] << "," << config.ÈË»ú¾àÀëÑÕÉ«[1] << "," << config.ÈË»ú¾àÀëÑÕÉ«[2] << "," << config.ÈË»ú¾àÀëÑÕÉ«[3] << "\n";
+        file << "AIÍ·²¿ÑÕÉ«=" << config.ÈË»úÍ·²¿ÑÕÉ«[0] << "," << config.ÈË»úÍ·²¿ÑÕÉ«[1] << "," << config.ÈË»úÍ·²¿ÑÕÉ«[2] << "," << config.ÈË»úÍ·²¿ÑÕÉ«[3] << "\n";
+        file << "AI¾àÀëÑÕÉ«=" << config.ÈË»ú¾àÀëÑÕÉ«[0] << "," << config.ÈË»ú¾àÀëÑÕÉ«[1] << "," << config.ÈË»ú¾àÀëÑÕÉ«[2] << "," << config.ÈË»ú¾àÀëÑÕÉ«[3] << "\n";
         file << "AIÃû³ÆÑÕÉ«=" << config.ÈË»úÃû³ÆÑÕÉ«[0] << "," << config.ÈË»úÃû³ÆÑÕÉ«[1] << "," << config.ÈË»úÃû³ÆÑÕÉ«[2] << "," << config.ÈË»úÃû³ÆÑÕÉ«[3] << "\n";
         file << "AI½¡¿µÑÕÉ«=" << config.ÈË»ú½¡¿µÑÕÉ«[0] << "," << config.ÈË»ú½¡¿µÑÕÉ«[1] << "," << config.ÈË»ú½¡¿µÑÕÉ«[2] << "," << config.ÈË»ú½¡¿µÑÕÉ«[3] << "\n";
 
-        file << "AIÍ¸ÊÓ¾àëx=" << config.ÈË»úÏÔÊ¾¾àÀë << "\n";
+        file << "AIÍ¸ÊÓ¾àÀë=" << config.ÈË»úÏÔÊ¾¾àÀë << "\n";
         file << "AIÎÄ±¾´óÐ¡=" << config.ÈË»úÎÄ±¾´óÐ¡ << "\n";
         file << "AIÖÇÄÜ¹ýÂË=" << config.ÈË»úÖÇÄÜ¹ýÂË << "\n";
 
 
 
-        file << "ÎïÆ·Ãû·Q=" << config.ÎïÆ·Ãû³Æ << "\n";
+        file << "ÎïÆ·Ãû³Æ=" << config.ÎïÆ·Ãû³Æ << "\n";
         file << "ÎïÆ·Í¼Æ¬=" << config.ÎïÆ·Í¼Æ¬ << "\n";
-        file << "ÎïÆ·¾àëx=" << config.ÎïÆ·¾àÀë << "\n";
+        file << "ÎïÆ·¾àÀë=" << config.ÎïÆ·¾àÀë << "\n";
         file << "ÎïÆ·¼ÛÖµ=" << config.ÎïÆ·¼ÛÖµ << "\n";
         file << "Ò»¼¶ÎïÆ·=" << config.Ò»¼¶ÎïÆ· << "\n";
         file << "¶þ¼¶ÎïÆ·=" << config.¶þ¼¶ÎïÆ· << "\n";
@@ -2003,7 +2012,7 @@ void SaveConfig(const ²Ëµ¥¿ª¹Ø& config, const std::string& filename) {
         file << "Îå¼¶ÎïÆ·=" << config.Îå¼¶ÎïÆ· << "\n";
         file << "Áù¼¶ÎïÆ·=" << config.Áù¼¶ÎïÆ· << "\n";
         file << "ÎïÆ·¼Û¸ñ¹ýÂË=" << config.ÎïÆ·¼Û¸ñ¹ýÂË << "\n";
-        file << "ÎïÆ·Í¸ÊÓ¾àëx=" << config.ÎïÆ·ÏÔÊ¾¾àÀë << "\n";
+        file << "ÎïÆ·Í¸ÊÓ¾àÀë=" << config.ÎïÆ·ÏÔÊ¾¾àÀë << "\n";
         file << "ÎïÆ·ÎÄ±¾´óÐ¡=" << config.ÎïÆ·ÎÄ±¾´óÐ¡ << "\n";
         file << "Í¼Æ¬´óÐ¡=" << config.Í¼Æ¬´óÐ¡±ÈÀý << "\n";
 
@@ -2112,7 +2121,7 @@ void SaveConfig(const ²Ëµ¥¿ª¹Ø& config, const std::string& filename) {
 
         file << "ÒÑ¿ªÈÝÆ÷ÑÕÉ«=" << config.ÒÑ¿ªÈÝÆ÷ÑÕÉ«[0] << "," << config.ÒÑ¿ªÈÝÆ÷ÑÕÉ«[1] << "," << config.ÒÑ¿ªÈÝÆ÷ÑÕÉ«[2] << "," << config.ÒÑ¿ªÈÝÆ÷ÑÕÉ«[3] << "\n";
 
-        file << "À×ß_ÏÔÊ¾=" << config.»æÖÆÀ×´ï << "\n";
+        file << "À×´ïÏÔÊ¾=" << config.»æÖÆÀ×´ï << "\n";
         file << "»æÖÆÈË»úÀ×´ï=" << config.»æÖÆÈË»úÀ×´ï << "\n";
         file << "À×´ï×ó±ß=" << config.À×´ï×ó±ß << "\n";
         file << "À×´ï¶¥±ß=" << config.À×´ï¶¥±ß << "\n";
@@ -2122,6 +2131,7 @@ void SaveConfig(const ²Ëµ¥¿ª¹Ø& config, const std::string& filename) {
         file << "»æÖÆ´óµØÍ¼BossÀ×´ï=" << config.»æÖÆ´óµØÍ¼ÀÏ´óÀ×´ï << "\n";
         file << "´óµØÍ¼À×´ïÆÁ±Î»æÖÆ=" << config.´óµØÍ¼À×´ïÆÁ±Î»æÖÆ << "\n";
         file << "ÏÔÊ¾×Ô¼º=" << config.ÏÔÊ¾×Ô¼º << "\n";
+        file << "´óµØÍ¼ÏÔÊ¾ÃÔÎíÍæ¼Ò=" << config.´óµØÍ¼ÏÔÊ¾ÃÔÎíÍæ¼Ò << "\n";
         file << "´óµØÍ¼À×´ï×ÖÌå´óÐ¡=" << config.´óµØÍ¼À×´ï×ÖÌå´óÐ¡ << "\n";
         file << "´óµØÍ¼À×´ïÔ²µã´óÐ¡=" << config.´óµØÍ¼À×´ïÔ²µã´óÐ¡ << "\n";
 
@@ -2170,9 +2180,9 @@ void SaveConfig(const ²Ëµ¥¿ª¹Ø& config, const std::string& filename) {
         file << "µ÷ÊÔ¼ÆÊ±=" << config.µ÷ÊÔ¼ÆÊ± << "\n";
 
 
-        file << "²Ë†Î°´æI=" << config.²Ëµ¥°´¼ü << "\n";
-        file << "ÍË³ö°´æI=" << config.ÍË³ö°´¼ü << "\n";
-        file << "Õ½¶·°´æI=" << config.Õ½¶·°´æI << "\n";
+        file << "²Ëµ¥°´¼ü=" << config.²Ëµ¥°´¼ü << "\n";
+        file << "ÍË³ö°´¼ü=" << config.ÍË³ö°´¼ü << "\n";
+        file << "Õ½¶·°´¼ü=" << config.Õ½¶·°´¼ü << "\n";
 
         file << "¹ú¼Ê·þ=" << config.¹ú¼Ê·þ << "\n";
         file << "Ì¨·þ=" << config.Ì¨·þ << "\n";
@@ -2234,13 +2244,13 @@ void LoadSelectedConfig(²Ëµ¥¿ª¹Ø& config, const std::string& selectedFile) {
 
 
         if (key == "ÏÔÊ¾·½¿ò") config.Íæ¼Ò·½¿ò = std::stoi(valueStr);
-        if (key == "ÏÔÊ¾Éä¾€") config.Íæ¼ÒÉäÏß = std::stoi(valueStr);
+        if (key == "ÏÔÊ¾ÉäÏß") config.Íæ¼ÒÉäÏß = std::stoi(valueStr);
         if (key == "ÏÔÊ¾¹Ç÷À") config.Íæ¼Ò¹Ç÷À = std::stoi(valueStr);
-        if (key == "ÏÔÊ¾î^²¿") config.Íæ¼ÒÍ·²¿ = std::stoi(valueStr);
-        if (key == "ÏÔÊ¾Ò•¾€") config.Íæ¼ÒÊÓÏß = std::stoi(valueStr);
-        if (key == "ÏÔÊ¾¾àëx") config.Íæ¼Ò¾àÀë = std::stoi(valueStr);
-        if (key == "ÏÔÊ¾Ãû·Q") config.Íæ¼ÒÃû³Æ = std::stoi(valueStr);
-        if (key == "ÏÔÊ¾ˆFê ") config.Íæ¼ÒÍÅ¶Ó = std::stoi(valueStr);
+        if (key == "ÏÔÊ¾Í·²¿") config.Íæ¼ÒÍ·²¿ = std::stoi(valueStr);
+        if (key == "ÏÔÊ¾ÊÓÏß") config.Íæ¼ÒÊÓÏß = std::stoi(valueStr);
+        if (key == "ÏÔÊ¾¾àÀë") config.Íæ¼Ò¾àÀë = std::stoi(valueStr);
+        if (key == "ÏÔÊ¾Ãû³Æ") config.Íæ¼ÒÃû³Æ = std::stoi(valueStr);
+        if (key == "ÏÔÊ¾ÍÅ¶Ó") config.Íæ¼ÒÍÅ¶Ó = std::stoi(valueStr);
         if (key == "ÏÔÊ¾Ó¢ÐÛ") config.Íæ¼ÒÓ¢ÐÛ = std::stoi(valueStr);
         if (key == "ÏÔÊ¾Í·¼×") config.Íæ¼ÒÍ·¼× = std::stoi(valueStr);
         if (key == "Í·¼×ÄÍ¾Ã") config.Íæ¼ÒÍ·¼×ÄÍ¾Ã = std::stoi(valueStr);
@@ -2253,26 +2263,26 @@ void LoadSelectedConfig(²Ëµ¥¿ª¹Ø& config, const std::string& selectedFile) {
         if (key == "Ô¤¾¯´óÐ¡") config.Íæ¼ÒÔ¤¾¯´óÐ¡ = std::stoi(valueStr);
         if (key == "ÏÔÊ¾Ô¤¾¯¾àÀë") config.Íæ¼ÒÔ¤¾¯¾àÀë = std::stoi(valueStr);
 
-        if (key == "Í¸ÊÓ¾àëx") config.Íæ¼ÒÏÔÊ¾¾àÀë = std::stoi(valueStr);
+        if (key == "Í¸ÊÓ¾àÀë") config.Íæ¼ÒÏÔÊ¾¾àÀë = std::stoi(valueStr);
         if (key == "Íæ¼ÒÎÄ±¾´óÐ¡") config.Íæ¼ÒÎÄ±¾´óÐ¡ = std::stoi(valueStr);
         if (key == "Íæ¼Ò·½¿ò´ÖÏ¸") config.Íæ¼Ò·½¿ò´ÖÏ¸ = std::stoi(valueStr);
         if (key == "Íæ¼Ò¹Ç÷À´ÖÏ¸") config.Íæ¼Ò¹Ç÷À´ÖÏ¸ = std::stoi(valueStr);
 
-        if (key == "¿ÉÒ•ÑÕÉ«") parseColor(valueStr, config.Íæ¼Ò¿ÉÊÓÑÕÉ«);
+        if (key == "¿ÉÊÓÑÕÉ«") parseColor(valueStr, config.Íæ¼Ò¿ÉÊÓÑÕÉ«);
         if (key == "·½¿òÑÕÉ«") parseColor(valueStr, config.Íæ¼Ò·½¿òÑÕÉ«);
-        if (key == "Éä¾€ÑÕÉ«") parseColor(valueStr, config.Íæ¼ÒÉäÏßÑÕÉ«);
+        if (key == "ÉäÏßÑÕÉ«") parseColor(valueStr, config.Íæ¼ÒÉäÏßÑÕÉ«);
         if (key == "¹Ç÷ÀÑÕÉ«") parseColor(valueStr, config.Íæ¼Ò¹Ç÷ÀÑÕÉ«);
-        if (key == "î^²¿ÑÕÉ«") parseColor(valueStr, config.Íæ¼ÒÍ·²¿ÑÕÉ«);
+        if (key == "Í·²¿ÑÕÉ«") parseColor(valueStr, config.Íæ¼ÒÍ·²¿ÑÕÉ«);
         if (key == "ÊÓÏßÑÕÉ«") parseColor(valueStr, config.Íæ¼ÒÊÓÏßÑÕÉ«);
-        if (key == "¾àëxÑÕÉ«") parseColor(valueStr, config.Íæ¼Ò¾àÀëÑÕÉ«);
+        if (key == "¾àÀëÑÕÉ«") parseColor(valueStr, config.Íæ¼Ò¾àÀëÑÕÉ«);
         if (key == "Ãû³ÆÑÕÉ«") parseColor(valueStr, config.Íæ¼ÒÃû³ÆÑÕÉ«);
         if (key == "ÊÖ³ÖÑÕÉ«") parseColor(valueStr, config.Íæ¼ÒÊÖ³ÖÑÕÉ«);
         if (key == "½¡¿µÑÕÉ«") parseColor(valueStr, config.Íæ¼Ò½¡¿µÑÕÉ«);
         if (key == "±»ÃéÑÕÉ«") parseColor(valueStr, config.±»ÃéÉäÏßÑÕÉ«);
         if (key == "Ô¤¾¯ÑÕÉ«") parseColor(valueStr, config.Íæ¼ÒÔ¤¾¯ÑÕÉ«);
 
-        if (key == "·½¿òîÐÍ") config.Íæ¼Ò·½¿òÀàÐÍ = std::stoi(valueStr);
-        if (key == "½¡¿µîÐÍ") config.Íæ¼Ò½¡¿µÀàÐÍ = std::stoi(valueStr);
+        if (key == "·½¿òÀàÐÍ") config.Íæ¼Ò·½¿òÀàÐÍ = std::stoi(valueStr);
+        if (key == "½¡¿µÀàÐÍ") config.Íæ¼Ò½¡¿µÀàÐÍ = std::stoi(valueStr);
         if (key == "ÑªÌõÎ»ÖÃ") config.ÑªÌõÎ»ÖÃ = std::stoi(valueStr);
 
         if (key == "×Ô¶¨ÒåÑùÊ½") config.×Ô¶¨ÒåÑùÊ½ = std::stoi(valueStr);
@@ -2285,52 +2295,52 @@ void LoadSelectedConfig(²Ëµ¥¿ª¹Ø& config, const std::string& selectedFile) {
 
         //boss»æÖÆ
         if (key == "BossÏÔÊ¾·½¿ò") config.ÀÏ´ó·½¿ò = std::stoi(valueStr);
-        if (key == "BossÏÔÊ¾Éä¾€") config.ÀÏ´óÉäÏß = std::stoi(valueStr);
+        if (key == "BossÏÔÊ¾ÉäÏß") config.ÀÏ´óÉäÏß = std::stoi(valueStr);
         if (key == "BossÏÔÊ¾¹Ç÷À") config.ÀÏ´ó¹Ç÷À = std::stoi(valueStr);
-        if (key == "BossÏÔÊ¾î^²¿") config.ÀÏ´óÍ·²¿ = std::stoi(valueStr);
-        if (key == "BossÏÔÊ¾¾àëx") config.ÀÏ´ó¾àÀë = std::stoi(valueStr);
-        if (key == "BossÏÔÊ¾Ãû·Q") config.ÀÏ´óÃû³Æ = std::stoi(valueStr);
+        if (key == "BossÏÔÊ¾Í·²¿") config.ÀÏ´óÍ·²¿ = std::stoi(valueStr);
+        if (key == "BossÏÔÊ¾¾àÀë") config.ÀÏ´ó¾àÀë = std::stoi(valueStr);
+        if (key == "BossÏÔÊ¾Ãû³Æ") config.ÀÏ´óÃû³Æ = std::stoi(valueStr);
         if (key == "BossÏÔÊ¾½¡¿µ") config.ÀÏ´ó½¡¿µ = std::stoi(valueStr);
         if (key == "BossÏÔÊ¾Í·¼×") config.ÀÏ´óÍ·¼× = std::stoi(valueStr);
 
         if (key == "Boss·½¿òÑÕÉ«") parseColor(valueStr, config.ÀÏ´ó·½¿òÑÕÉ«);
-        if (key == "BossÉä¾€ÑÕÉ«") parseColor(valueStr, config.ÀÏ´óÉäÏßÑÕÉ«);
+        if (key == "BossÉäÏßÑÕÉ«") parseColor(valueStr, config.ÀÏ´óÉäÏßÑÕÉ«);
         if (key == "Boss¹Ç÷ÀÑÕÉ«") parseColor(valueStr, config.ÀÏ´ó¹Ç÷ÀÑÕÉ«);
-        if (key == "Bossî^²¿ÑÕÉ«") parseColor(valueStr, config.ÀÏ´óÍ·²¿ÑÕÉ«);
-        if (key == "Boss¾àëxÑÕÉ«") parseColor(valueStr, config.ÀÏ´ó¾àÀëÑÕÉ«);
+        if (key == "BossÍ·²¿ÑÕÉ«") parseColor(valueStr, config.ÀÏ´óÍ·²¿ÑÕÉ«);
+        if (key == "Boss¾àÀëÑÕÉ«") parseColor(valueStr, config.ÀÏ´ó¾àÀëÑÕÉ«);
         if (key == "BossÃû³ÆÑÕÉ«") parseColor(valueStr, config.ÀÏ´óÃû³ÆÑÕÉ«);
         if (key == "Boss½¡¿µÑÕÉ«") parseColor(valueStr, config.ÀÏ´ó½¡¿µÑÕÉ«);
 
 
-        if (key == "BossÍ¸ÊÓ¾àëx") config.ÀÏ´óÏÔÊ¾¾àÀë = std::stoi(valueStr);
+        if (key == "BossÍ¸ÊÓ¾àÀë") config.ÀÏ´óÏÔÊ¾¾àÀë = std::stoi(valueStr);
         if (key == "BossÎÄ±¾´óÐ¡") config.ÀÏ´óÎÄ±¾´óÐ¡ = std::stoi(valueStr);
 
         //ÈË»ú»æÖÆ
         if (key == "AIÏÔÊ¾·½¿ò") config.ÈË»ú·½¿ò = std::stoi(valueStr);
-        if (key == "AIÏÔÊ¾Éä¾€") config.ÈË»úÉäÏß = std::stoi(valueStr);
+        if (key == "AIÏÔÊ¾ÉäÏß") config.ÈË»úÉäÏß = std::stoi(valueStr);
         if (key == "AIÏÔÊ¾¹Ç÷À") config.ÈË»ú¹Ç÷À = std::stoi(valueStr);
-        if (key == "AIÏÔÊ¾î^²¿") config.ÈË»úÍ·²¿ = std::stoi(valueStr);
-        if (key == "AIÏÔÊ¾¾àëx") config.ÈË»ú¾àÀë = std::stoi(valueStr);
-        if (key == "AIÏÔÊ¾Ãû·Q") config.ÈË»úÃû³Æ = std::stoi(valueStr);
+        if (key == "AIÏÔÊ¾Í·²¿") config.ÈË»úÍ·²¿ = std::stoi(valueStr);
+        if (key == "AIÏÔÊ¾¾àÀë") config.ÈË»ú¾àÀë = std::stoi(valueStr);
+        if (key == "AIÏÔÊ¾Ãû³Æ") config.ÈË»úÃû³Æ = std::stoi(valueStr);
         if (key == "AIÏÔÊ¾½¡¿µ") config.ÈË»ú½¡¿µ = std::stoi(valueStr);
         if (key == "AIÏÔÊ¾Í·¼×") config.ÈË»úÍ·¼× = std::stoi(valueStr);
 
         if (key == "AI·½¿òÑÕÉ«") parseColor(valueStr, config.ÈË»ú·½¿òÑÕÉ«);
-        if (key == "AIÉä¾€ÑÕÉ«") parseColor(valueStr, config.ÈË»úÉäÏßÑÕÉ«);
+        if (key == "AIÉäÏßÑÕÉ«") parseColor(valueStr, config.ÈË»úÉäÏßÑÕÉ«);
         if (key == "AI¹Ç÷ÀÑÕÉ«") parseColor(valueStr, config.ÈË»ú¹Ç÷ÀÑÕÉ«);
-        if (key == "AIî^²¿ÑÕÉ«") parseColor(valueStr, config.ÈË»úÍ·²¿ÑÕÉ«);
-        if (key == "AI¾àëxÑÕÉ«") parseColor(valueStr, config.ÈË»ú¾àÀëÑÕÉ«);
+        if (key == "AIÍ·²¿ÑÕÉ«") parseColor(valueStr, config.ÈË»úÍ·²¿ÑÕÉ«);
+        if (key == "AI¾àÀëÑÕÉ«") parseColor(valueStr, config.ÈË»ú¾àÀëÑÕÉ«);
         if (key == "AIÃû³ÆÑÕÉ«") parseColor(valueStr, config.ÈË»úÃû³ÆÑÕÉ«);
         if (key == "AI½¡¿µÑÕÉ«") parseColor(valueStr, config.ÈË»ú½¡¿µÑÕÉ«);
 
-        if (key == "AIÍ¸ÊÓ¾àëx") config.ÈË»úÏÔÊ¾¾àÀë = std::stoi(valueStr);
+        if (key == "AIÍ¸ÊÓ¾àÀë") config.ÈË»úÏÔÊ¾¾àÀë = std::stoi(valueStr);
         if (key == "AIÎÄ±¾´óÐ¡") config.ÈË»úÎÄ±¾´óÐ¡ = std::stoi(valueStr);
         if (key == "AIÖÇÄÜ¹ýÂË") config.ÈË»úÖÇÄÜ¹ýÂË = std::stoi(valueStr);
 
 
-        if (key == "ÎïÆ·Ãû·Q") config.ÎïÆ·Ãû³Æ = std::stoi(valueStr);
+        if (key == "ÎïÆ·Ãû³Æ") config.ÎïÆ·Ãû³Æ = std::stoi(valueStr);
         if (key == "ÎïÆ·Í¼Æ¬") config.ÎïÆ·Í¼Æ¬ = std::stoi(valueStr);
-        if (key == "ÎïÆ·¾àëx") config.ÎïÆ·¾àÀë = std::stoi(valueStr);
+        if (key == "ÎïÆ·¾àÀë") config.ÎïÆ·¾àÀë = std::stoi(valueStr);
         if (key == "ÎïÆ·¼ÛÖµ") config.ÎïÆ·¼ÛÖµ = std::stoi(valueStr);
         if (key == "Ò»¼¶ÎïÆ·") config.Ò»¼¶ÎïÆ· = std::stoi(valueStr);
         if (key == "¶þ¼¶ÎïÆ·") config.¶þ¼¶ÎïÆ· = std::stoi(valueStr);
@@ -2339,7 +2349,7 @@ void LoadSelectedConfig(²Ëµ¥¿ª¹Ø& config, const std::string& selectedFile) {
         if (key == "Îå¼¶ÎïÆ·") config.Îå¼¶ÎïÆ· = std::stoi(valueStr);
         if (key == "Áù¼¶ÎïÆ·") config.Áù¼¶ÎïÆ· = std::stoi(valueStr);
         if (key == "ÎïÆ·¼Û¸ñ¹ýÂË") config.ÎïÆ·¼Û¸ñ¹ýÂË = std::stoi(valueStr);
-        if (key == "ÎïÆ·Í¸ÊÓ¾àëx") config.ÎïÆ·ÏÔÊ¾¾àÀë = std::stoi(valueStr);
+        if (key == "ÎïÆ·Í¸ÊÓ¾àÀë") config.ÎïÆ·ÏÔÊ¾¾àÀë = std::stoi(valueStr);
         if (key == "ÎïÆ·ÎÄ±¾´óÐ¡") config.ÎïÆ·ÎÄ±¾´óÐ¡ = std::stoi(valueStr);
         if (key == "Í¼Æ¬´óÐ¡") {
             std::istringstream iss(valueStr);
@@ -2477,7 +2487,7 @@ void LoadSelectedConfig(²Ëµ¥¿ª¹Ø& config, const std::string& selectedFile) {
         if (key == "ÒÑ¿ªÈÝÆ÷ÑÕÉ«") parseColor(valueStr, config.ÒÑ¿ªÈÝÆ÷ÑÕÉ«);
 
 
-        if (key == "À×ß_ÏÔÊ¾") config.»æÖÆÀ×´ï = std::stoi(valueStr);
+        if (key == "À×´ïÏÔÊ¾") config.»æÖÆÀ×´ï = std::stoi(valueStr);
         if (key == "»æÖÆÈË»úÀ×´ï") config.»æÖÆÈË»úÀ×´ï = std::stoi(valueStr);
         if (key == "À×´ï×ó±ß") config.À×´ï×ó±ß = std::stoi(valueStr);
         if (key == "À×´ï¶¥±ß") config.À×´ï¶¥±ß = std::stoi(valueStr);
@@ -2487,6 +2497,7 @@ void LoadSelectedConfig(²Ëµ¥¿ª¹Ø& config, const std::string& selectedFile) {
         if (key == "»æÖÆ´óµØÍ¼BossÀ×´ï") config.»æÖÆ´óµØÍ¼ÀÏ´óÀ×´ï = std::stoi(valueStr);
         if (key == "´óµØÍ¼À×´ïÆÁ±Î»æÖÆ") config.´óµØÍ¼À×´ïÆÁ±Î»æÖÆ = std::stoi(valueStr);
         if (key == "ÏÔÊ¾×Ô¼º") config.ÏÔÊ¾×Ô¼º = std::stoi(valueStr);
+        if (key == "´óµØÍ¼ÏÔÊ¾ÃÔÎíÍæ¼Ò") config.´óµØÍ¼ÏÔÊ¾ÃÔÎíÍæ¼Ò = std::stoi(valueStr);
         if (key == "´óµØÍ¼À×´ï×ÖÌå´óÐ¡") config.´óµØÍ¼À×´ï×ÖÌå´óÐ¡ = std::stoi(valueStr);
         if (key == "´óµØÍ¼À×´ïÔ²µã´óÐ¡") config.´óµØÍ¼À×´ïÔ²µã´óÐ¡ = std::stoi(valueStr);
 
@@ -2536,9 +2547,9 @@ void LoadSelectedConfig(²Ëµ¥¿ª¹Ø& config, const std::string& selectedFile) {
         if (key == "µ÷ÊÔ¼ÆÊ±") config.µ÷ÊÔ¼ÆÊ± = std::stoi(valueStr);
 
 
-        if (key == "²Ë†Î°´æI") config.²Ëµ¥°´¼ü = std::stoi(valueStr);
-        if (key == "ÍË³ö°´æI") config.ÍË³ö°´¼ü = std::stoi(valueStr);
-        if (key == "Õ½¶·°´æI") config.Õ½¶·°´æI = std::stoi(valueStr);
+        if (key == "²Ëµ¥°´¼ü") config.²Ëµ¥°´¼ü = std::stoi(valueStr);
+        if (key == "ÍË³ö°´¼ü") config.ÍË³ö°´¼ü = std::stoi(valueStr);
+        if (key == "Õ½¶·°´¼ü") config.Õ½¶·°´¼ü = std::stoi(valueStr);
 
         if (key == "¹ú¼Ê·þ") config.¹ú¼Ê·þ = std::stoi(valueStr);
         if (key == "Ì¨·þ") config.Ì¨·þ = std::stoi(valueStr);
@@ -2600,7 +2611,7 @@ void ¼à¿ØÈÈ¼ü(²Ëµ¥¿ª¹Ø& ¿ª¹Ø) {
         }
     }
 
-    if (key.IsKeyDown(¿ª¹Ø.Õ½¶·°´æI)) {
+    if (key.IsKeyDown(¿ª¹Ø.Õ½¶·°´¼ü)) {
         if (!isTildeKeyPressed) {  // Èç¹ûÖ®Ç°Î´±»°´ÏÂ
             isTildeKeyPressed = true;  // ±ê¼ÇÎªÒÑ°´ÏÂ
             ¿ª¹Ø.Õ½¶·Ä£Ê½ = !¿ª¹Ø.Õ½¶·Ä£Ê½;  // ÇÐ»»²Ëµ¥ÏÔÊ¾×´Ì¬

@@ -1,4 +1,5 @@
 ﻿#pragma once
+#include "DeadBodyType.h"
 #include "../Memory/Mem.h"
 #include "../Imguibase/imguibase.h"
 #include "../Function/Function.h"
@@ -323,6 +324,7 @@ public:
 class Box : public Pickup
 {
 public:
+    dead_body::Kind DeadBodyKind = dead_body::Kind::Unknown;
     std::vector<Pickup> Items;
     std::string Name;
     FVector RelativeLocation;

@@ -1,6 +1,7 @@
 ﻿#include <unordered_map>
 #include "Update.h"
 #include "../Function/Function.h"
+#include "../Function/Logger.h"
 #include "../Read/Coordinates.h"
 #include "../Read/CoordinateReader.hpp"
 
@@ -560,14 +561,22 @@ void GameData::UpdateData(uintptr_t Base)
               || pawnCls.find("AI_DT") != std::string::npos)         scene = 3;
         开关.场景 = scene;
         开关.是否对局 = (scene == 3);
+        static int lastScene = -1;
+        static std::string lastMap;
+        const auto mapName = 开关.当前地图.get();
+        if (scene != lastScene || mapName != lastMap) {
+            LOG_INFO("Scene", "场景=%d 靶场=%d 地图=%s", scene, (int)开关.靶场, mapName.c_str());
+            lastScene = scene;
+            lastMap = mapName;
+        }
         static auto lastDbg = std::chrono::steady_clock::now();
         auto nowDbg = std::chrono::steady_clock::now();
         if (nowDbg - lastDbg >= std::chrono::seconds(3)) {
-            printf("[SCENE] 场景=%d pawn=%s PC=0x%llX APawn=0x%llX 靶场=%d 地图=%s\n",
+            LOG_DEBUG("Scene", "场景=%d pawn=%s PC=0x%llX APawn=0x%llX 靶场=%d 地图=%s",
                 scene, pawnCls.c_str(),
                 (unsigned long long)GData::PlayerController, (unsigned long long)GData::APawn,
-                (int)开关.靶场, 开关.当前地图.get().c_str());
-            fflush(stdout); lastDbg = nowDbg;
+                (int)开关.靶场, mapName.c_str());
+            lastDbg = nowDbg;
         }
     }
 
@@ -1096,26 +1105,19 @@ float Character::GetBulletSpeed() {
     uintptr_t UGPWeaponFireModeBase = mem::ReadEx<uintptr_t>(UGPWeaponFuncComponentFiring + Off.UGPWeaponFireModeBase) & 0xFFFFFFFFFFULL;
     uintptr_t UGPWeaponFireModeParamsBase = mem::ReadEx<uintptr_t>(UGPWeaponFireModeBase + Off.UGPWeaponFireModeParamsBase) & 0xFFFFFFFFFFULL;
 
-    uintptr_t tempaddr = mem::ReadEx<uintptr_t>(CurrentWeapon + Off.FiringAnimOff);
-
-    if (mem::IsValidPointer(tempaddr))
+    // 后坐力组件链（新 SDK / 当前 build 实测）：
+    // WeaponBase + 0xBD0 -> WeaponFuncComponentFireShake
+    //     + 0x978 -> WeaponFireRecoilDFM
+    // TargetRotation(Vector2D{X=Yaw,Y:Pitch}) ?? WeaponFireRecoilDFM + 0x1C40?
+    // 由 Read.cpp 分散读取后换算为 FRotator Recoil（单发后坐力预告偏移，不是累计值）。
+    FireRecoil = 0;
+    if (Off.FireShakeComponent && Off.FireShakeRecoil)
     {
-        int tempacon = mem::ReadEx<int>(CurrentWeapon + Off.FiringAnimOff + 0x8);
-        if (tempacon > 0 && tempacon < 300)
+        const uintptr_t fireShake = mem::ReadEx<uintptr_t>(CurrentWeapon + Off.FireShakeComponent) & 0xFFFFFFFFFFULL;
+        if (mem::IsValidPointer(fireShake))
         {
-            for (int i = 0; i < tempacon; i++)
-            {
-                // BlueprintCreatedComponents 是 TArray<UActorComponent*>，元素指针步长为 8 字节；
-                // 原实现按 0x10 步长读取会跳过一半组件，导致找不到 FireRecoil 组件。
-                uint64_t add = mem::ReadEx<uintptr_t>(tempaddr + i * 0x8);
-                if (!mem::IsValidPointer(add)) continue;
-                int id = mem::ReadEx<int>(add + Off.FName);
-                if (GetFname(id) == "WeaponFuncComponentFiringAnim")
-                {
-                    FireRecoil = add + Off.FireRecoil;
-                    //printf("%p\n", FireRecoil);
-                }
-            }
+            const uintptr_t recoilObj = mem::ReadEx<uintptr_t>(fireShake + Off.FireShakeRecoil) & 0xFFFFFFFFFFULL;
+            if (mem::IsValidPointer(recoilObj)) FireRecoil = recoilObj;
         }
     }
     return mem::ReadEx<float>(UGPWeaponFireModeParamsBase + Off.BulletBaseParam);

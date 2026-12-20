@@ -5,10 +5,11 @@
 #include <cstddef>
 #include "../Memory/Mem.h"
 #include "../ImguiBase/imguibase.h"
+#include <atomic>
 #include <unordered_map>
 
-extern bool 已有模型加载;
-extern bool 模型可卸载;
+extern std::atomic<bool> 已有模型加载;
+extern std::atomic<bool> 模型可卸载;
 extern std::vector<Ver> vccc;
 extern Ver pzmode;
 extern FVector HitPos;
@@ -18,6 +19,8 @@ namespace RTModel
     void Init();
     bool DelModel();
     bool OfflineUpdate(std::string Name);
+    bool IsOfflineLoading();
+    std::string CurrentModelName();
     void OfflineUpdate3(uint64_t PxScene);
     uint64_t ResolvePxScene(uint32_t* outSceneTime = nullptr);
 

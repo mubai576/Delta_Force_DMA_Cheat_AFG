@@ -10,6 +10,8 @@
 #include "Read/Read.h"
 #include "RTModel/RTModel.h"
 #include "AimBot/AimBot.h"
+#include "Function/Logger.h"
+#include "Function/LoggerConfig.h"
 
 // ---- Little Code Sauce: 启动即提权到 High（读 ACE 保护进程必需）----
 #include <sddl.h>
@@ -27,8 +29,8 @@ static bool ElevateToHigh(){
     BOOL ok=SetTokenInformation(t,TokenIntegrityLevel,&tml,(DWORD)(sizeof(tml)+GetLengthSid(ps)));
     DWORD e=GetLastError();
     CloseHandle(t);
-    if(ok){ fprintf(stderr,"[Elevate] 已提权到 High 完整性\n"); fflush(stderr); }
-    else { fprintf(stderr,"[Elevate] 提权 High 失败 err=%lu（需以管理员启动）\n",e); fflush(stderr); }
+    if(ok){ LOG_INFO("Elevate", "已提权到 High 完整性"); }
+    else { LOG_WARN("Elevate", "提权 High 失败 err=%lu（需以管理员启动）", e); }
     return ok;
 }
 static const char* Process = "DeltaForceClient-Win64-Shipping.exe";
@@ -52,6 +54,7 @@ static bool EnableDebugPrivilege() {
 namespace {
 void PrintUsage() {
     std::cout << "Usage: AFG-Cheat-SJZ.exe [--backend sjz|local|dma] (default: sjz) [--probe]\n"
+                 "       [--log-level trace|debug|info|warn|error|fatal|off] (default: Config.ini, then info)\n"
                  "       AFG-Cheat-SJZ.exe --help\n";
 }
 int ReadChoice(const char* prompt,int fallback) {
@@ -70,13 +73,22 @@ int ReadChoice(const char* prompt,int fallback) {
 
 int main(int argc,char** argv)
 {
-    ElevateToHigh();
     setvbuf(stdout, nullptr, _IONBF, 0);
     auto backend=mem::ReaderBackend::SjzCoord;
+    auto logLevel=app_log::Level::Info;
+    bool explicitLogLevel=false;
     bool explicitBackend=false,probe=false;
     for (int i=1;i<argc;++i) {
         if (strcmp(argv[i],"--help")==0 || strcmp(argv[i],"-h")==0) { PrintUsage();return 0; }
         if (strcmp(argv[i],"--probe")==0) {probe=true;continue;}
+        if (strcmp(argv[i],"--log-level")==0) {
+            if (i+1>=argc || !app_log::ParseLevel(argv[++i], logLevel)) {
+                std::cerr << "Invalid --log-level; expected trace|debug|info|warn|error|fatal|off.\n";
+                PrintUsage();return 2;
+            }
+            explicitLogLevel=true;
+            continue;
+        }
         if (strcmp(argv[i],"--backend")==0 && i+1<argc) {
             const auto value=argv[++i];
             if (strcmp(value,"dma")==0) backend=mem::ReaderBackend::Dma;
@@ -87,6 +99,9 @@ int main(int argc,char** argv)
         }
         PrintUsage();return 2;
     }
+    if (explicitLogLevel) app_log::SetLevel(logLevel);
+    else app_log::LoadConfigLevel("Config.ini");
+    ElevateToHigh();
     if (!explicitBackend) {
         const int choice=ReadChoice("请选择读取方式:\n 1. DMA\n 2. 本地 Intel vt_hook 驱动\n 3. 本地 SJZCoord 驱动（解密1203，默认）\n> ",3);
         backend = choice==2 ? mem::ReaderBackend::IntelLocal :
@@ -97,18 +112,16 @@ int main(int argc,char** argv)
         mem::isCr3=false;mem::NewisCr3=false;
         if (!mem::InitializeLocal()) {
             const char* tag=mem::UseSjzCoord() ? "SjzCoord" : "IntelLocal";
-            std::cerr << "[" << tag << "] 设备连接失败，Win32 error=" << mem::LocalError()
-                      << "。请检查本地读取驱动已安装并启动、当前进程具有设备访问权限。\n";
+            LOG_FATAL(tag, "设备连接失败，Win32 error=%lu。请检查本地读取驱动已安装并启动、当前进程具有设备访问权限。", mem::LocalError());
             return 1;
         }
-        std::cout << (mem::UseSjzCoord() ? "[SjzCoord] 本地 SJZCoordLab/Memory 设备及协议检查通过。\n"
-                                         : "[IntelLocal] 本地读取设备及协议检查通过。\n");
+        LOG_INFO(mem::UseSjzCoord() ? "SjzCoord" : "IntelLocal", "本地读取设备及协议检查通过。");
         if (probe) {mem::CloseLocal();return 0;}
     } else {
         // DMA DLLs are delay-loaded so local mode starts without this stack.
         // Load explicitly here to report missing dependencies before first call.
         if (!LoadLibraryW(L"leechcore.dll") || !LoadLibraryW(L"vmm.dll")) {
-            std::cerr << "[DMA] 加载 leechcore.dll/vmm.dll 失败，Win32 error=" << GetLastError() << "\n";
+            LOG_FATAL("DMA", "加载 leechcore.dll/vmm.dll 失败，Win32 error=%lu", GetLastError());
             return 1;
         }
         mem::isCr3=ReadChoice("请选择是否需要处理动态CR3:\n 1.需要\n 2.不需要（默认）\n> ",2)==1;
@@ -116,43 +129,49 @@ int main(int argc,char** argv)
             mem::NewisCr3=ReadChoice("请选择CR3类型:\n 1.变种Cr3\n 2.正常Cr3（默认）\n> ",2)==1;
         DmaData::vHandle=mem::DMA_Initialize();
         if (probe) {
-            if (!DmaData::vHandle) {std::cerr << "[DMA] 设备连接失败。\n";return 1;}
-            std::cout << "[DMA] 设备连接成功。\n";
+            if (!DmaData::vHandle) {LOG_FATAL("DMA", "设备连接失败。");return 1;}
+            LOG_INFO("DMA", "设备连接成功。");
             VMMDLL_Close(DmaData::vHandle);DmaData::vHandle=nullptr;return 0;
         }
         while (!DmaData::vHandle) {
-            std::cout << "DMA设备连接失败，正在重试...." << std::endl;
+            LOG_WARN("DMA", "设备连接失败，2 秒后重试。");
             Sleep(2000);DmaData::vHandle=mem::DMA_Initialize();
         }
-        std::cout << "DMA设备连接成功...." << std::endl;
+        LOG_INFO("DMA", "设备连接成功。");
     }
 
     EnableDebugPrivilege();
     DmaData::PID=mem::Get_Process_Id(Process);
     mem::Baseaddr=mem::Get_Moduleaddr(DmaData::vHandle,DmaData::PID,Process);
+    auto lastWaitLog=std::chrono::steady_clock::now()-std::chrono::seconds(5);
     while (!mem::Baseaddr || !DmaData::PID) {
         const char* tag = mem::UseSjzCoord() ? "SjzCoord" : "IntelLocal";
         if (mem::IsLocal() && !mem::LocalDeviceReady()) {
-            std::cerr << "[" << tag << "] 设备会话已断开，Win32 error=" << mem::LocalError() << "\n";
+            LOG_FATAL(tag, "设备会话已断开，Win32 error=%lu", mem::LocalError());
             mem::CloseLocal();return 1;
         }
         if (mem::IsLocal() && DmaData::PID && mem::LocalError()==ERROR_ACCESS_DENIED) {
-            std::cerr << "[" << tag << "] 目标进程读取访问失败，Win32 error=5。\n";
+            LOG_FATAL(tag, "目标进程读取访问失败，Win32 error=5。");
             mem::CloseLocal();return 1;
         }
         mem::RefreshConfigSetALL();
-        std::cout << "等待游戏打开....或游戏已打开，获取不到base" << std::endl;
+        const auto waitNow=std::chrono::steady_clock::now();
+        if (waitNow-lastWaitLog>=std::chrono::seconds(5)) {
+            LOG_INFO("Startup", "等待游戏进程及模块基址就绪。");
+            lastWaitLog=waitNow;
+        }
         if (!mem::IsLocal() && !mem::isCr3) {
-            printf("尝试修补CR3中\n");
-            if (mem::FixCr3()) printf("修补成功，可继续读取\n");
+            LOG_DEBUG("DMA", "尝试修补 CR3。");
+            if (mem::FixCr3()) LOG_INFO("DMA", "CR3 修补成功，可继续读取。");
         }
         DmaData::PID=mem::Get_Process_Id(Process);
         mem::Baseaddr=mem::Get_Moduleaddr(DmaData::vHandle,DmaData::PID,Process);
         Sleep(mem::IsLocal() ? 1000 : 10);
     }
-    if (key.InitKeyboard()) std::cout << "热键状态获取成功" << std::endl;
-    else std::cout << "热键状态获取失败，请尝试重启主机" << std::endl;
-    std::cout << "初始化完成....PID " << DmaData::PID << "模块" << mem::Baseaddr << std::endl;
+    if (key.InitKeyboard()) LOG_INFO("Input", "热键状态获取成功。");
+    else LOG_WARN("Input", "热键状态获取失败，请尝试重启主机。");
+    LOG_INFO("Startup", "初始化完成，PID=%d 模块=0x%llX 日志级别=%s", DmaData::PID,
+        static_cast<unsigned long long>(mem::Baseaddr), app_log::LevelName(app_log::GetLevel()));
 
     GameCamera.Initialize();
     px=GameCamera.ScreenSize.X/2;py=GameCamera.ScreenSize.Y/2;

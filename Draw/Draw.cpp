@@ -810,16 +810,46 @@ void Draw()
 
             if (!Player.bIsAI)
             {
+                if (Player.Dis >= 开关.玩家显示距离)continue;
+
                 const bool showPlayerArmor = 开关.玩家头甲 &&
                     (开关.战斗模式 || !开关.屏蔽头甲 || Player.Dis < 开关.完整信息距离);
                 const auto playerArmorLabel = player_armor::MakeLabel(
                     Player.EquipTarryLevel[0], Player.ArmorHP[0],
-                    Player.EquipTarryLevel[1], Player.ArmorHP[1], 开关.玩家头甲耐久);
+                    Player.EquipTarryLevel[1], Player.ArmorHP[1]);
+
+                // Share the equipment header between default and custom player styles.
+                player_armor::TopLabelLayout topLabels(Box.X + Box.W * 0.5f, Box.Y,
+                    开关.玩家文本大小, 开关.玩家健康 && 开关.血条位置 == 0);
+                if (Player.IsAlive == 3)
+                {
+                    const char* text = u8"已倒地";
+                    const auto size = ImGui::CountTextSize(font::calibri_bold_hint, text, 开关.玩家文本大小);
+                    const ImVec2 position = topLabels.Next(size.x);
+                    绘制字体描边(开关.玩家文本大小, static_cast<int>(position.x), static_cast<int>(position.y),
+                                 ImColor(255, 0, 0, 255), text);
+                }
+                if (showPlayerArmor)
+                {
+                    const std::string text = playerArmorLabel.Text();
+                    const auto size = ImGui::CountTextSize(font::calibri_bold_hint, text.c_str(), 开关.玩家文本大小);
+                    DrawPlayerArmorLabel(playerArmorLabel, 开关.玩家文本大小, topLabels.Next(size.x));
+                }
+                if (开关.玩家手持 &&
+                    (开关.战斗模式 || !开关.屏蔽手持 || Player.Dis < 开关.完整信息距离))
+                {
+                    const std::string text = GetWeaponName(Player.WeaponID);
+                    if (!text.empty())
+                    {
+                        const auto size = ImGui::CountTextSize(font::calibri_bold_hint, text.c_str(), 开关.玩家文本大小);
+                        const ImVec2 position = topLabels.Next(size.x);
+                        绘制字体描边(开关.玩家文本大小, static_cast<int>(position.x), static_cast<int>(position.y),
+                            bIsProp(Player.WeaponID) ? ImColor(255, 0, 0, 255) : To_ImColor(开关.玩家手持颜色), text.c_str());
+                    }
+                }
 
                 if (开关.自定义样式)
                 {
-
-                    if (Player.Dis >= 开关.玩家显示距离)continue;
 
                     if (开关.玩家方框)
                     {
@@ -877,7 +907,7 @@ void Draw()
                             骨骼点可视 = true;
 
                         if (WorldToScreen2D(视线结束XYZ, 视线结束屏幕点, DrawMat, DrawCam)) {
-                            Draw->AddLine({ 头骨骼点.X, 头骨骼点.Y }, { 视线结束屏幕点.X, 视线结束屏幕点.Y }, 骨骼点可视 ? To_ImColor(开关.玩家可视颜色) : To_ImColor(开关.玩家骨骼颜色), 1.5);
+                            Draw->AddLine({ 头骨骼点.X, 头骨骼点.Y }, { 视线结束屏幕点.X, 视线结束屏幕点.Y }, 骨骼点可视 ? To_ImColor(开关.玩家可视颜色) : To_ImColor(开关.玩家视线颜色), 1.5);
                         }
 
                     }
@@ -902,14 +932,6 @@ void Draw()
                         }
                     }
 
-                    if (Player.IsAlive == 3)
-                    {
-                        std::string a = "";
-                        a += u8"以倒地";
-                        auto Size = ImGui::CountTextSize(font::calibri_bold_hint, a.c_str(), 开关.玩家文本大小);
-                        绘制字体描边(开关.玩家文本大小, (Box.X + (Box.W / 2)) - (Size.x / 2), Box.Y - Size.y - 4, ImColor(255, 0, 0, 255), a.c_str());
-                    }
-
                     if (开关.玩家健康)
                     {
                         DrawHealth(Player.CurHealth, Player.MaxHealth, To_ImColor(开关.玩家健康颜色), Box);
@@ -918,12 +940,14 @@ void Draw()
                     // 初始化计数器和方框
                     int counters[4] = { 0 }; // 0:top, 1:bottom, 2:left, 3:right
                     preview_box box{ {Box.X, Box.Y}, {Box.W, Box.Z} };
+                    preview_box topBox = box;
+                    topBox.position.y = topLabels.Top();
 
                     esp_preview temp;
 
                     std::vector<item_state> Tmptext = {};
 
-                    player_armor::NormalizePreviewItems(esp->text);
+                    player_armor::NormalizePreviewItems(esp->text, position_top);
                     Tmptext = esp->text;
                     
                     for (int d = 0; d < Tmptext.size(); d++)
@@ -978,20 +1002,11 @@ void Draw()
                             Tmptext[d].color = To_ImColor(开关.玩家距离颜色);
                         }
 
-                        if (player_armor::IsPreviewLabel(esp->text[d].name))
+                        // Equipment is already drawn in the common top header.
+                        if (player_armor::IsPreviewLabel(esp->text[d].name) ||
+                            esp->text[d].name == player_armor::kWeaponPreviewLabel)
                         {
-                            Tmptext[d].name = showPlayerArmor ? playerArmorLabel.Text() : "";
-                        }
-
-                        if (esp->text[d].name == u8"M4A1")
-                        {
-                            std::string a = "";
-                            if (开关.玩家手持)
-                            {
-                                a += GetWeaponName(Player.WeaponID);
-                            }
-                            Tmptext[d].name = a;
-                            Tmptext[d].color = To_ImColor(开关.玩家手持颜色);
+                            Tmptext[d].name.clear();
                         }
                     }
 
@@ -1004,29 +1019,21 @@ void Draw()
                         ImVec2 position;
                         bool is_top = (item.position == position_top);
                         bool is_bottom = (item.position == position_bottom);
+                        const preview_box& layoutBox = is_top ? topBox : box;
                         //检查是否需要合并
                         if ((is_top && esp->merge_top_enabled) || (is_bottom && esp->merge_bottom_enabled)) {
                             auto same_pos_items = esp_utils::get_sorted_items_by_position(Tmptext, item.position);
-                            position = esp_utils::calculate_merged_position(item, same_pos_items, box, text_size.y, 开关.玩家文本大小, is_top, is_top ? esp->merge_top_count : esp->merge_bottom_count);
+                            position = esp_utils::calculate_merged_position(item, same_pos_items, layoutBox, text_size.y, 开关.玩家文本大小, is_top, is_top ? esp->merge_top_count : esp->merge_bottom_count);
                         }
                         else {
-                            position = esp_utils::calculate_regular_position(item.position, box, text_size.x, text_size.y, counters[item.position]);
+                            position = esp_utils::calculate_regular_position(item.position, layoutBox, text_size.x, text_size.y, counters[item.position]);
                         }
-                        if (player_armor::IsPreviewLabel(esp->text[d].name))
-                        {
-                            DrawPlayerArmorLabel(playerArmorLabel, 开关.玩家文本大小, position);
-                        }
-                        else
-                        {
-                            绘制字体描边(开关.玩家文本大小, position.x, position.y, item.color, item.name.c_str());
-                        }
+                        绘制字体描边(开关.玩家文本大小, position.x, position.y, item.color, item.name.c_str());
                     }
 
                 }
                 else
                 {
-
-                    if (Player.Dis >= 开关.玩家显示距离)continue;
 
                     if (开关.玩家方框)
                     {
@@ -1115,7 +1122,7 @@ void Draw()
                             骨骼点可视 = true;
 
                         if (WorldToScreen2D(视线结束XYZ, 视线结束屏幕点, DrawMat, DrawCam)) {
-                            Draw->AddLine({ 头骨骼点.X, 头骨骼点.Y }, { 视线结束屏幕点.X, 视线结束屏幕点.Y }, 骨骼点可视 ? To_ImColor(开关.玩家可视颜色) : To_ImColor(开关.玩家骨骼颜色), 1.5);
+                            Draw->AddLine({ 头骨骼点.X, 头骨骼点.Y }, { 视线结束屏幕点.X, 视线结束屏幕点.Y }, 骨骼点可视 ? To_ImColor(开关.玩家可视颜色) : To_ImColor(开关.玩家视线颜色), 1.5);
                         }
 
                     }
@@ -1208,55 +1215,6 @@ void Draw()
 
                     }
 
-                    if (Player.IsAlive == 3)
-                    {
-                        std::string a = "";
-                        a += u8"以倒地";
-                        auto Size = ImGui::CountTextSize(font::calibri_bold_hint, a.c_str(), 开关.玩家文本大小);
-                        绘制字体描边(开关.玩家文本大小, (Box.X + (Box.W / 2)) - (Size.x / 2), Box.Y - Size.y - 4, ImColor(255, 0, 0, 255), a.c_str());
-                    }
-
-                    if (showPlayerArmor && playerArmorLabel.visible)
-                    {
-                        textindex++;
-                        const std::string text = playerArmorLabel.Text();
-                        const auto size = ImGui::CountTextSize(font::calibri_bold_hint, text.c_str(), 开关.玩家文本大小);
-                        DrawPlayerArmorLabel(playerArmorLabel, 开关.玩家文本大小,
-                            ImVec2(Box.X + (Box.W - size.x) / 2.0f,
-                                   Box.Y + Box.Z + (textindex - 1) * 开关.玩家文本大小));
-                    }
-
-                    if (开关.玩家手持)
-                    {
-                        std::string a = "";
-                        std::string b = "";
-                        textindex++;
-
-                        if (开关.玩家手持)
-                        {
-                            b += GetWeaponName(Player.WeaponID);
-                            if (!开关.战斗模式)
-                            {
-                                if (开关.屏蔽手持 && Player.Dis >= 开关.完整信息距离)
-                                {
-                                    b = "";
-                                }
-                            }
-                        }
-
-                        a += b;
-                        if (a != "")
-                        {
-                            auto Size = ImGui::CountTextSize(font::calibri_bold_hint, a.c_str(), 开关.玩家文本大小);
-                            绘制字体描边(开关.玩家文本大小, (Box.X + (Box.W / 2)) - (Size.x / 2), Box.Y + Box.Z + (textindex - 1) * 开关.玩家文本大小, bIsProp(Player.WeaponID) ? ImColor(255, 0, 0, 255) : To_ImColor(开关.玩家手持颜色), a.c_str());
-                        }
-                        else
-                        {
-                            textindex -= 1;
-                        }
-
-                    }
-
                     if (开关.玩家健康)
                     {
                         DrawHealth(Player.CurHealth, Player.MaxHealth, To_ImColor(开关.玩家健康颜色), Box);
@@ -1316,29 +1274,23 @@ void Draw()
 
                 if (开关.人机名称 || 开关.人机距离)
                 {
-                    std::string a = "";
                     textindex++;
+                    std::string namePart = 开关.人机名称 ? Player.PlayerNamePrivate : "";
+                    std::string sepPart  = (开关.人机名称 && 开关.人机距离) ? "-" : "";
+                    std::string distPart = 开关.人机距离 ? (std::to_string(Player.Dis) + "M") : "";
+                    std::string leftPart = namePart + sepPart;
+                    std::string fullText = leftPart + distPart;
 
-                    if (开关.人机名称)
-                    {
-                        a += Player.PlayerNamePrivate;
+                    const auto fullSize = ImGui::CountTextSize(font::calibri_bold_hint, fullText.c_str(), 开关.人机文本大小);
+                    const float baseX = (Box.X + (Box.W / 2)) - (fullSize.x / 2);
+                    const float baseY = Box.Y + Box.Z;
+                    if (!leftPart.empty()) {
+                        绘制字体描边(开关.人机文本大小, baseX, baseY, To_ImColor(开关.人机名称颜色), leftPart.c_str());
                     }
-
-                    if (开关.人机名称 && 开关.人机距离)//两个同时开中间就有隔开
-                    {
-                        a += "-";
+                    if (!distPart.empty()) {
+                        const float leftW = leftPart.empty() ? 0.0f : ImGui::CountTextSize(font::calibri_bold_hint, leftPart.c_str(), 开关.人机文本大小).x;
+                        绘制字体描边(开关.人机文本大小, baseX + leftW, baseY, To_ImColor(开关.人机距离颜色), distPart.c_str());
                     }
-
-                    if (开关.人机距离)
-                    {
-                        a += std::to_string(Player.Dis);
-                        a += "M\n";
-                        //a += std::to_string(Player.LastRenderTimeOnScreen - Player.LastSubmitTime);
-                        //a += std::to_string(Player.Objaddr);
-
-                    }
-                    auto Size = ImGui::CountTextSize(font::calibri_bold_hint, a.c_str(), 开关.人机文本大小);
-                    绘制字体描边(开关.人机文本大小, (Box.X + (Box.W / 2)) - (Size.x / 2), Box.Y + Box.Z, To_ImColor(开关.人机距离颜色), a.c_str());
                 }
 
                 if (开关.人机健康)
@@ -1479,29 +1431,23 @@ void Draw()
 
                 if (开关.老大名称 || 开关.老大距离)
                 {
-                    std::string a = "";
                     textindex++;
+                    std::string namePart = 开关.老大名称 ? Player.PlayerNamePrivate : "";
+                    std::string sepPart  = (开关.老大名称 && 开关.老大距离) ? "-" : "";
+                    std::string distPart = 开关.老大距离 ? (std::to_string(Player.Dis) + "M") : "";
+                    std::string leftPart = namePart + sepPart;
+                    std::string fullText = leftPart + distPart;
 
-                    if (开关.老大名称)
-                    {
-                        a += Player.PlayerNamePrivate;
+                    const auto fullSize = ImGui::CountTextSize(font::calibri_bold_hint, fullText.c_str(), 开关.老大文本大小);
+                    const float baseX = (Box.X + (Box.W / 2)) - (fullSize.x / 2);
+                    const float baseY = Box.Y + Box.Z;
+                    if (!leftPart.empty()) {
+                        绘制字体描边(开关.老大文本大小, baseX, baseY, To_ImColor(开关.老大名称颜色), leftPart.c_str());
                     }
-
-                    if (开关.老大名称 && 开关.老大距离)//两个同时开中间就有隔开
-                    {
-                        a += "-";
+                    if (!distPart.empty()) {
+                        const float leftW = leftPart.empty() ? 0.0f : ImGui::CountTextSize(font::calibri_bold_hint, leftPart.c_str(), 开关.老大文本大小).x;
+                        绘制字体描边(开关.老大文本大小, baseX + leftW, baseY, To_ImColor(开关.老大距离颜色), distPart.c_str());
                     }
-
-                    if (开关.老大距离)
-                    {
-                        a += std::to_string(Player.Dis);
-                        a += "M";
-                        //a += std::to_string(Player.cotne);
-
-
-                    }
-                    auto Size = ImGui::CountTextSize(font::calibri_bold_hint, a.c_str(), 开关.老大文本大小);
-                    绘制字体描边(开关.老大文本大小, (Box.X + (Box.W / 2)) - (Size.x / 2), Box.Y + Box.Z, To_ImColor(开关.老大距离颜色), a.c_str());
                 }
 
                 if (开关.老大健康)
@@ -1877,72 +1823,29 @@ void Draw()
             Box Item = ADBox[i];
             FVector2D Dr;
             int Dis = GetDis(DrawCam.Location, Item.RelativeLocation);
+            const bool showDeadBox = dead_body::IsVisible(Item.DeadBodyKind,
+                开关.玩家尸体, 开关.人机尸体, 开关.老大尸体);
 
-            if (WorldToScreen2D(Item.RelativeLocation, Dr, DrawMat, DrawCam) && 开关.战斗模式)
+            if (WorldToScreen2D(Item.RelativeLocation, Dr, DrawMat, DrawCam) && 开关.战斗模式 && showDeadBox)
             {
                 if (Dis >= 开关.尸体显示距离)continue;
 
-                if (Item.Name == u8"人机盒子")
+                ImColor color = To_ImColor(开关.玩家尸体颜色);
+                if (Item.DeadBodyKind == dead_body::Kind::AI)
+                    color = To_ImColor(开关.人机尸体颜色);
+                else if (Item.DeadBodyKind == dead_body::Kind::Boss)
+                    color = To_ImColor(开关.老大尸体颜色);
+                else if (Item.DeadBodyKind == dead_body::Kind::Unknown)
+                    color = ImColor(160, 160, 160, 255);
+
+                std::string text = Item.Name;
+                if (开关.尸体距离)
                 {
-                    if (开关.人机尸体)
-                    {
-                        std::string a = "";
-
-                        if (开关.人机尸体)
-                        {
-                            a += Item.Name;
-                            //a += std::to_string(Item.Objaddr);
-                        }
-
-                        if (开关.尸体距离)
-                        {
-                            a += std::to_string(Dis);
-                            a += "M";
-                            //a += std::to_string(Item.Objaddr);
-                        }
-                        auto Size = ImGui::CountTextSize(font::calibri_bold_hint, a.c_str(), 开关.尸体文本大小);
-                        绘制字体描边(开关.尸体文本大小, Dr.X - (Size.x / 2), Dr.Y, To_ImColor(开关.人机尸体颜色), a.c_str());
-                    }
+                    text += std::to_string(Dis);
+                    text += "M";
                 }
-                else if (Item.Name == u8"BOSS盒子")
-                {
-
-                    if (开关.老大尸体)
-                    {
-                        std::string a = "";
-
-                        if (开关.老大尸体)
-                        {
-                            a += Item.Name;
-                        }
-
-                        if (开关.尸体距离)
-                        {
-                            a += std::to_string(Dis);
-                            a += "M";
-                        }
-                        auto Size = ImGui::CountTextSize(font::calibri_bold_hint, a.c_str(), 开关.尸体文本大小);
-                        绘制字体描边(开关.尸体文本大小, Dr.X - (Size.x / 2), Dr.Y, To_ImColor(开关.老大尸体颜色), a.c_str());
-                    }
-                }
-                else
-                {
-                    if (开关.玩家尸体)
-                    {
-                        std::string a = "";
-                        if (开关.玩家尸体) {
-                            a += Item.Name;
-                        }
-
-                        if (开关.尸体距离)
-                        {
-                            a += std::to_string(Dis);
-                            a += "M";
-                        }
-                        auto Size = ImGui::CountTextSize(font::calibri_bold_hint, a.c_str(), 开关.尸体文本大小);
-                        绘制字体描边(开关.尸体文本大小, Dr.X - (Size.x / 2), Dr.Y, To_ImColor(开关.玩家尸体颜色), a.c_str());
-                    }
-                }
+                const auto size = ImGui::CountTextSize(font::calibri_bold_hint, text.c_str(), 开关.尸体文本大小);
+                绘制字体描边(开关.尸体文本大小, Dr.X - (size.x / 2), Dr.Y, color, text.c_str());
             }
 
 
@@ -1964,13 +1867,7 @@ void Draw()
             }
 
 
-            if (Item.Name == u8"人机盒子" && !开关.人机尸体)
-            {
-                continue;
-            }
-            else if (Item.Name == u8"BOSS盒子" && !开关.老大尸体) {
-                continue;
-            }
+            if (!showDeadBox) continue;
 
             if (开关.盒内物品 && 开关.盒内绘制式呈现 && 开关.战斗模式)
             {

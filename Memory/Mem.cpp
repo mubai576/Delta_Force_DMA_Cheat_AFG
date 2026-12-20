@@ -1,5 +1,6 @@
 ﻿#include"Mem.h"
 #include "ExactReader.hpp"
+#include "../Function/Logger.h"
 #include <array>
 #include <cstring>
 #include <unordered_map>
@@ -76,7 +77,7 @@ bool mem::DMA_Init() {
     VMMDLL_ConfigGet(DmaData::vHandle, LC_OPT_FPGA_DEVICE_ID, &DEVICE_ID);
     if (!mem::SetFPGA())
     {
-        LOG("[!] Could not set FPGA!\n");
+        LOG_ERROR("DMA", "Could not set FPGA");
         VMMDLL_Close(DmaData::vHandle);
         DmaData::vHandle = nullptr;
         return false;
@@ -138,7 +139,7 @@ std::string c_registry::QueryValue(const char* path, e_registry_type type)
 
     if (!VMMDLL_WinReg_QueryValueExU(DmaData::vHandle, const_cast<LPSTR>(path), &_type, buffer, &size))
     {
-        LOG("[!] failed QueryValueExU call\n");
+        LOG_WARN("Registry", "QueryValueExU failed: %s", path);
         return "";
     }
     //TODO: implement something nicer & better than this.
@@ -191,7 +192,7 @@ bool mem::FixCr32()
                 {
                     MemIO::Clear();
                     MemIO::SetProcessId(DmaData::PID, dtb_full);
-                    printf("DTB %p\n", dtb_full);
+                    LOG_DEBUG("DMA", "DTB=0x%llX", static_cast<unsigned long long>(dtb_full));
                     found = true;
                     break;
                 }
@@ -215,7 +216,7 @@ bool mem::FixCr3()
 
     if (!VMMDLL_InitializePlugins(DmaData::vHandle))
     {
-        LOG("[-] Failed VMMDLL_InitializePlugins call\n");
+        LOG_ERROR("DMA", "VMMDLL_InitializePlugins failed");
         return false;
     }
     std::this_thread::sleep_for(std::chrono::milliseconds(500));
@@ -232,7 +233,7 @@ bool mem::FixCr3()
         auto nt = VMMDLL_VfsReadW(DmaData::vHandle, const_cast<LPWSTR>(L"\\misc\\procinfo\\progress_percent.txt"), bytes, 3, &i, 0);
         if (nt == VMMDLL_STATUS_SUCCESS && atoi(reinterpret_cast<LPSTR>(bytes)) == 100)
             break;
-        printf("查找进度:%d(如果持续10多秒都是0，则重启游戏机)\n", atoi(reinterpret_cast<LPSTR>(bytes)));
+        LOG_DEBUG("DMA", "查找进度: %d（如果持续 10 多秒都是 0，则重启游戏机）", atoi(reinterpret_cast<LPSTR>(bytes)));
         std::this_thread::sleep_for(std::chrono::milliseconds(1000));
     }
 
@@ -297,7 +298,7 @@ bool mem::FixCr3()
         if (result)
         {
             MemIO::SetProcessId(DmaData::PID, dtb);
-            LOG("[+] Patched DTB \n");
+            LOG_INFO("DMA", "Patched DTB");
             //printf("\ndtb %llx,%d,%d\n", dtb, possible_dtbs.size(), i);//157f37000，7bd037000，7bf937000
             return true;
 
@@ -407,7 +408,7 @@ bool c_keys::InitKeyboard()
             {
                 if (!VMMDLL_Map_GetModuleFromNameW(DmaData::vHandle, pid, const_cast<LPWSTR>(L"win32k.sys"), &win32k_module_info, VMMDLL_MODULE_FLAG_NORMAL))
                 {
-                    LOG("failed to get module win32k info\n");
+                    LOG_WARN("Input", "Failed to get module win32k info");
                     return false;
                 }
             }
@@ -421,7 +422,7 @@ bool c_keys::InitKeyboard()
                 g_session_ptr = mem::FindSignature("48 8B 05 ? ? ? ? FF C9", win32k_base, win32k_base + win32k_size, pid);
                 if (!g_session_ptr)
                 {
-                    LOG("failed to find g_session_global_slots\n");
+                    LOG_WARN("Input", "Failed to find g_session_global_slots");
                     return false;
                 }
             }
@@ -438,7 +439,7 @@ bool c_keys::InitKeyboard()
             PVMMDLL_MAP_MODULEENTRY win32kbase_module_info;
             if (!VMMDLL_Map_GetModuleFromNameW(DmaData::vHandle, pid, const_cast<LPWSTR>(L"win32kbase.sys"), &win32kbase_module_info, VMMDLL_MODULE_FLAG_NORMAL))
             {
-                LOG("failed to get module win32kbase info\n");
+                LOG_WARN("Input", "Failed to get module win32kbase info");
                 return false;
             }
             uintptr_t win32kbase_base = win32kbase_module_info->vaBase;
@@ -455,7 +456,7 @@ bool c_keys::InitKeyboard()
             }
             else
             {
-                LOG("failed to find offset for gafAyncKeyStateExport\n");
+                LOG_WARN("Input", "Failed to find offset for gafAsyncKeyStateExport");
                 return false;
             }
 
@@ -499,24 +500,24 @@ bool c_keys::InitKeyboard()
             auto result = VMMDLL_Map_GetModuleFromNameW(DmaData::vHandle, mem::Get_Process_Id("winlogon.exe") | VMMDLL_PID_PROCESS_WITH_KERNELMEMORY, static_cast<LPCWSTR>(L"win32kbase.sys"), &module_info, VMMDLL_MODULE_FLAG_NORMAL);
             if (!result)
             {
-                LOG("failed to get module info\n");
+                LOG_WARN("Input", "Failed to get module info");
                 return false;
             }
 
             char str[32];
             if (!VMMDLL_PdbLoad(DmaData::vHandle, mem::Get_Process_Id("winlogon.exe") | VMMDLL_PID_PROCESS_WITH_KERNELMEMORY, module_info->vaBase, str))
             {
-                LOG("failed to load pdb\n");
+                LOG_WARN("Input", "Failed to load PDB");
                 return false;
             }
 
             uintptr_t gafAsyncKeyState;
             if (!VMMDLL_PdbSymbolAddress(DmaData::vHandle, str, const_cast<LPSTR>("gafAsyncKeyState"), &gafAsyncKeyState))
             {
-                LOG("failed to find gafAsyncKeyState\n");
+                LOG_WARN("Input", "Failed to find gafAsyncKeyState");
                 return false;
             }
-            LOG("found gafAsyncKeyState at: 0x%p\n", gafAsyncKeyState);
+            LOG_DEBUG("Input", "Found gafAsyncKeyState at: 0x%llX", static_cast<unsigned long long>(gafAsyncKeyState));
         }
         if (gafAsyncKeyStateExport > 0x7FFFFFFFFFFF)
             return true;
@@ -546,7 +547,7 @@ void c_keys::UpdateMousePosition()
         NULL,
         VMMDLL_FLAG_NOCACHE))
     {
-        LOG("读取失败了\n");
+        LOG_DEBUG("Input", "鼠标位置读取失败");
         return;
     }
     //printf("mouse %d %d\n", pt.x, pt.y);

@@ -5,6 +5,7 @@
 #include "../AimBot/AimBot.h"
 #include "../Draw/Draw.h"
 #include "../Function/Function.h"
+#include "../Function/LoggerConfig.h"
 #include "../KmBox/Bpro/KmBox.h"
 #include "../KmBox/Net/kmboxNet.h"
 #include "../Memory/Mem.h"
@@ -55,8 +56,13 @@ void OpenUrl(const char* url) {
 }
 
 void LaunchOfflineModelLoader(void (*loader)()) {
-    g_modelLoading.store(true, std::memory_order_release);
-    std::thread(loader).detach();
+    bool expected = false;
+    if (!g_modelLoading.compare_exchange_strong(expected, true, std::memory_order_acq_rel))
+        return;
+    std::thread([loader]() {
+        if (loader) loader();
+        g_modelLoading.store(false, std::memory_order_release);
+    }).detach();
 }
 
 // Streamlined triggerbot hitbox preset helpers (strictly valid 17 indices, never 7 or 11).
@@ -139,6 +145,11 @@ void SaveAllConfigs() {
     }
     SaveConfig(开关, "Config.ini");
     SaveWeaponConfig(武器, "WeaponConfig.ini");
+    if (!app_log::AppendConfigLevel("Config.ini")) {
+        LOG_ERROR("Config", "Failed to save log level to Config.ini");
+        MenuUI::ToastError(u8"日志级别保存失败，请检查 Config.ini 是否可写", 4000);
+        return;
+    }
     MenuUI::ToastSuccess(u8"配置已保存", 2800);
 }
 
@@ -147,6 +158,10 @@ void ReloadAllConfigs() {
     if (cfg.is_open()) {
         cfg.close();
         LoadSelectedConfig(开关, "Config.ini");
+        app_log::LoadConfigLevel("Config.ini");
+        if (开关.离线模型 && !开关.离线模型自动加载 && !开关.离线模型手动加载) {
+            开关.离线模型自动加载 = true;
+        }
         开关.自定义样式 = false;
         开关.在线模型 = false;
         开关.白色主题 = true;
@@ -183,11 +198,10 @@ void RenderVisualsPage(int subtab, float availWidth) {
         MenuUI::ColorToggle(u8"视线方向", &开关.玩家视线, 开关.玩家视线颜色);
         MenuUI::ColorToggle(u8"距离", &开关.玩家距离, 开关.玩家距离颜色);
         MenuUI::ColorToggle(u8"名称", &开关.玩家名称, 开关.玩家名称颜色);
-        MenuUI::ColorToggle(u8"团队编号", &开关.玩家团队, 开关.玩家名称颜色);
-        MenuUI::ColorToggle(u8"干员英雄", &开关.玩家英雄, 开关.玩家名称颜色);
-        MenuUI::Toggle(u8"头|甲", &开关.玩家头甲, u8"左侧头盔、右侧护甲；1~6级依次为白、绿、蓝、紫、金、红。");
-        MenuUI::Toggle(u8"头甲耐久", &开关.玩家头甲耐久, u8"开启显示耐久数值（45|12），关闭显示等级数值（4|3）。");
-        MenuUI::ColorToggle(u8"手持武器", &开关.玩家手持, 开关.玩家手持颜色);
+        MenuUI::Toggle(u8"团队编号", &开关.玩家团队, u8"按队伍编号自动配色");
+        MenuUI::Toggle(u8"干员英雄", &开关.玩家英雄, u8"颜色与玩家名称保持一致");
+        MenuUI::Toggle(u8"头甲耐久", &开关.玩家头甲, u8"在人物顶部显示头盔耐久|护甲耐久；1~6级依次为白、绿、蓝、紫、金、红。");
+        MenuUI::ColorToggle(u8"手持武器", &开关.玩家手持, 开关.玩家手持颜色, u8"在人物顶部、头甲数值上方显示枪械名称。");
         MenuUI::ColorToggle(u8"生命血条", &开关.玩家健康, 开关.玩家健康颜色);
         MenuUI::ColorToggle(u8"被瞄警示线", &开关.被瞄射线, 开关.被瞄射线颜色);
         MenuUI::EndCard();
@@ -204,7 +218,7 @@ void RenderVisualsPage(int subtab, float availWidth) {
         MenuUI::ColorRow(u8"可视状态颜色", 开关.玩家可视颜色, u8"目标处于无遮挡可视状态时使用的颜色");
         static const char* const kBoxTypes[] = { u8"常规方框", u8"四角方框" };
         static const char* const kBarTypes[] = { u8"渐变填充", u8"纯色填充" };
-        static const char* const kBarPos[]   = { u8"左侧", u8"顶部", u8"右侧", u8"底部" };
+        static const char* const kBarPos[]   = { u8"顶部", u8"底部", u8"左侧", u8"右侧" };
         MenuUI::Dropdown(u8"方框样式", &开关.玩家方框类型, kBoxTypes, 2);
         MenuUI::Dropdown(u8"血条样式", &开关.玩家健康类型, kBarTypes, 2);
         MenuUI::Dropdown(u8"血条位置", &开关.血条位置, kBarPos, 4);
@@ -230,7 +244,7 @@ void RenderVisualsPage(int subtab, float availWidth) {
         MenuUI::ColorToggle(u8"距离", &开关.老大距离, 开关.老大距离颜色);
         MenuUI::ColorToggle(u8"名称", &开关.老大名称, 开关.老大名称颜色);
         MenuUI::ColorToggle(u8"生命血条", &开关.老大健康, 开关.老大健康颜色);
-        MenuUI::ColorToggle(u8"头甲（≥4级）", &开关.老大头甲, 开关.老大名称颜色, u8"头甲等级未达到 4 级时自动隐藏");
+        MenuUI::Toggle(u8"头甲（≥4级）", &开关.老大头甲, u8"头甲等级未达到 4 级时自动隐藏，按品质自动配色");
         MenuUI::SectionLabel(u8"显示参数");
         MenuUI::SliderFloat(u8"透视距离", &开关.老大显示距离, 0.0f, 800.0f, "%.0f", " m");
         MenuUI::SliderFloat(u8"文本大小", &开关.老大文本大小, 8.0f, 24.0f, "%.0f", " px");
@@ -249,7 +263,7 @@ void RenderVisualsPage(int subtab, float availWidth) {
         MenuUI::ColorToggle(u8"距离", &开关.人机距离, 开关.人机距离颜色);
         MenuUI::ColorToggle(u8"名称", &开关.人机名称, 开关.人机名称颜色);
         MenuUI::ColorToggle(u8"生命血条", &开关.人机健康, 开关.人机健康颜色);
-        MenuUI::ColorToggle(u8"头甲（≥4级）", &开关.人机头甲, 开关.人机名称颜色, u8"头甲等级未达到 4 级时自动隐藏");
+        MenuUI::Toggle(u8"头甲（≥4级）", &开关.人机头甲, u8"头甲等级未达到 4 级时自动隐藏，按品质自动配色");
         MenuUI::SectionLabel(u8"显示参数");
         MenuUI::SliderFloat(u8"透视距离", &开关.人机显示距离, 0.0f, 800.0f, "%.0f", " m");
         MenuUI::SliderFloat(u8"文本大小", &开关.人机文本大小, 8.0f, 24.0f, "%.0f", " px");
@@ -667,7 +681,6 @@ void RenderAimPage(int subtab, float availWidth) {
         MenuUI::SectionLabel(u8"快捷键");
         MenuUI::Keybind(u8"自瞄按键 1", &cfg.自瞄按键1);
         MenuUI::Keybind(u8"自瞄按键 2", &cfg.自瞄按键2);
-        MenuUI::Keybind(u8"切换优先部位", &cfg.切换部位按键);
         MenuUI::Keybind(u8"强制锁头", &cfg.锁头按键);
 
         MenuUI::SectionLabel(u8"行为开关");
@@ -698,6 +711,7 @@ void RenderAimPage(int subtab, float availWidth) {
             cfg.开启优先部位 = true;
             MenuUI::Dropdown(u8"优先部位##aim", &cfg.自瞄部位, kPriorityBone, 4,
                              u8"目标露头时优先锁头，否则锁离准星最近部位");
+            MenuUI::Keybind(u8"切换优先部位", &cfg.切换部位按键);
         } else {
             cfg.开启优先部位 = false;
             MenuUI::BodyHitboxSelector("aim_hb", cfg.命中框逻辑 == 0 ? cfg.hitbox : cfg.hitbox2,
@@ -875,16 +889,19 @@ void RenderAimPage(int subtab, float availWidth) {
                 }
                 if (!开关.离线模型自动加载 && !开关.离线模型手动加载) 开关.离线模型自动加载 = true;
 
+                const bool offlineLoading = g_modelLoading.load(std::memory_order_acquire) ||
+                                             RTModel::IsOfflineLoading();
                 if (已有模型加载)
                     MenuUI::StatusPill(u8"模型已加载", MenuTheme::kSuccessSoft, MenuTheme::kSuccess);
-                else if (g_modelLoading.load(std::memory_order_acquire))
+                else if (offlineLoading)
                     MenuUI::StatusPill(u8"正在加载模型...", MenuTheme::kAccentSoft, MenuTheme::kAccent);
                 else
                     MenuUI::StatusPill(u8"当前未加载模型", MenuTheme::kControlHover, MenuTheme::kTextSecondary);
 
                 if (开关.离线模型自动加载) {
-                    MenuUI::InfoRow(u8"当前地图模型", 开关.当前模型.empty() ? u8"等待进图" : 开关.当前模型.c_str());
-                } else if (g_modelLoading.load(std::memory_order_acquire) || 已有模型加载) {
+                    const std::string currentModel = RTModel::CurrentModelName();
+                    MenuUI::InfoRow(u8"当前地图模型", currentModel.empty() ? u8"等待进图" : currentModel.c_str());
+                } else if (offlineLoading || 已有模型加载) {
                     if (!模型可卸载) {
                         MenuUI::Button(u8"正在加载中...", 0.0f, 36.0f,
                                        MenuUI::ButtonKind::Secondary, true, MenuUI::Icon::Refresh);
@@ -931,7 +948,7 @@ void RenderSystemPage(float availWidth) {
     ImGui::BeginGroup();
     MenuUI::BeginCard("sys_keys", u8"全局快捷键", colW, nullptr, MenuUI::Icon::Keyboard);
     MenuUI::Keybind(u8"显示 / 隐藏菜单", &开关.菜单按键);
-    MenuUI::Keybind(u8"切换战斗模式", &开关.战斗按鍵);
+    MenuUI::Keybind(u8"切换战斗模式", &开关.战斗按键);
     MenuUI::Keybind(u8"退出程序", &开关.退出按键);
     MenuUI::EndCard();
 
@@ -942,6 +959,20 @@ void RenderSystemPage(float availWidth) {
     MenuUI::SliderFloat(u8"水印顶边距", &开关.信息显示顶边, 0.0f,
                         (std::max)(1080.0f, GameCamera.ScreenSize.Y), "%.0f", " px");
     MenuUI::SliderFloat(u8"水印字体大小", &开关.信息字体大小, 10.0f, 36.0f, "%.0f", " px");
+    MenuUI::EndCard();
+
+    MenuUI::BeginCard("sys_logs", u8"日志输出", colW, u8"立即生效，保存全部配置后保留", MenuUI::Icon::Activity);
+    static const char* const kLogLevels[] = {
+        u8"TRACE - 详细追踪", u8"DEBUG - 调试统计", u8"INFO - 运行信息（默认）",
+        u8"WARN - 警告", u8"ERROR - 错误", u8"FATAL - 致命错误", u8"OFF - 关闭"
+    };
+    int logLevel = static_cast<int>(app_log::GetLevel());
+    if (MenuUI::Dropdown(u8"日志输出级别", &logLevel, kLogLevels, IM_ARRAYSIZE(kLogLevels),
+                         u8"显示所选级别及以上的日志。TRACE 输出量较大，建议短时使用；OFF 仅关闭已接入统一入口的日志。")) {
+        app_log::SetLevel(static_cast<app_log::Level>(logLevel));
+        MenuUI::ToastInfo(u8"日志输出级别已更新", 2200);
+    }
+    MenuUI::InfoRow(u8"当前生效级别", app_log::LevelName(app_log::GetLevel()));
     MenuUI::EndCard();
     ImGui::EndGroup();
 

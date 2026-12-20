@@ -72,6 +72,9 @@ void AutoLoadConfigs() {
         if (file.is_open()) {
             file.close();
             LoadSelectedConfig(开关, "Config.ini");
+            if (开关.离线模型 && !开关.离线模型自动加载 && !开关.离线模型手动加载) {
+                开关.离线模型自动加载 = true;
+            }
         }
         // Removed features remain forced off for clean, predictable behavior.
         开关.自定义样式 = false;

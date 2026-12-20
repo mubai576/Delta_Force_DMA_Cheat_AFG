@@ -1,4 +1,5 @@
 ﻿#include  "esp_preview.h"
+#include "../../Function/Logger.h"
 
 
 void esp_preview::fill_box(const ImVec2& pos, const ImVec2& size)
@@ -32,7 +33,7 @@ void esp_preview::fill_buffers()
 
 void esp_preview::initialize_preview(const ImVec2& pos, const ImVec2& size, bool render_text, bool render_bar)
 {
-    player_armor::NormalizePreviewItems(text);
+    player_armor::NormalizePreviewItems(text, position_top);
     fill_box(pos, size);
     fill_areas();
     fill_buffers();
@@ -113,7 +114,7 @@ void esp_preview::render_text(item_state& state)
     const ImVec2 box_pos = box.position - ImGui::GetWindowPos();
     const auto drawText = [&](const ImVec2& position) {
         if (player_armor::IsPreviewLabel(state.name)) {
-            const auto label = player_armor::MakeLabel(4, 45.0f, 3, 12.0f, true);
+            const auto label = player_armor::MakeLabel(4, 45.0f, 3, 12.0f);
             player_armor::DrawLabel(font::calibri_bold_hint, 14.0f, position, label,
                 [](const ImVec2& pos, ImU32 color, const char* text) {
                     ImGui::GetWindowDrawList()->AddText(font::calibri_bold_hint, 14.0f, pos, color, text);
@@ -504,7 +505,7 @@ void esp_preview::aaa(item_state state, preview_box box,std::string name) {
 
     texts_buffer[state.position]++;
 
-    printf("state.position %s %d\n", state.name.c_str(), state.position);
+    LOG_TRACE("Preview", "state.position %s %d", state.name.c_str(), state.position);
     //处于四个角x位置时，应该绘制在何处
     ImVec2 positions;
     switch (state.position)

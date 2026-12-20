@@ -364,7 +364,7 @@ struct 菜单开关 {
     bool 玩家团队 = true;
     bool 玩家英雄 = true;
     bool 玩家头甲 = true;
-    bool 玩家头甲耐久 = true;
+    bool 玩家头甲耐久 = true; // Legacy config compatibility only; armor display now always includes durability.
     bool 玩家手持 = true;
     bool 玩家健康 = true;
     bool 被瞄射线 = true;
@@ -616,16 +616,16 @@ struct 菜单开关 {
 
     bool 武器配置一 = true;
 
-    float 压枪X軸力度 = 0;
-    float 压枪Y軸力度 = 0;
+    float 压枪X轴力度 = 0;
+    float 压枪Y轴力度 = 0;
 
     float 第二阶段延迟 = 50;
-    float 第二阶段X軸力度 = 0;
-    float 第二阶段Y軸力度 = 0;
+    float 第二阶段X轴力度 = 0;
+    float 第二阶段Y轴力度 = 0;
 
     int 菜单按键 = 36;
     int 退出按键 = 35;
-    int 战斗按鍵 = 192;
+    int 战斗按键 = 192;
 
 
     bool 国际服;
@@ -813,7 +813,10 @@ struct Offset {
     uintptr_t CurrentScaleOffset = 0;
 
     uintptr_t FiringAnimOff = 0;
-    uintptr_t FireRecoil = 0;
+    uintptr_t FireRecoil = 0; // WeaponFireRecoilDFM object pointer (resolved in Character::GetBulletSpeed)
+    uintptr_t FireShakeComponent = 0; // WeaponBase -> WeaponFuncComponentFireShake (0xBD0)
+    uintptr_t FireShakeRecoil = 0; // WeaponFuncComponentFireShake -> WeaponFireRecoilDFM (0x978)
+    uintptr_t FireRecoilTargetRotation = 0; // WeaponFireRecoilDFM -> TargetRotation Vector2D{X=Yaw,Y=Pitch} (0x1C40)
 
     // Previously hard-coded in Read.cpp / Update.cpp; centralized here so a
     // game update only needs to touch the offset table.
