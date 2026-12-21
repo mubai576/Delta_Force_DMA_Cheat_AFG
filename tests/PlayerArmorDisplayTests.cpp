@@ -1,4 +1,5 @@
 #include "../Draw/PlayerArmorDisplay.h"
+#include "../Update/ArmorArrayLayout.h"
 #include <cstdlib>
 #include <iostream>
 #include <stdexcept>
@@ -33,6 +34,12 @@ struct PreviewItem
 int main()
 {
     using namespace player_armor;
+    Require(armor_data::ValidInfoCount(-1) == 0 && armor_data::ValidInfoCount(17) == 0,
+            "invalid armor array count was accepted");
+    Require(armor_data::ValidInfoCount(1) == 1 && armor_data::HasInfoSlot(1, 0) &&
+            !armor_data::HasInfoSlot(1, 1) && armor_data::HasInfoSlot(2, 1) &&
+            !armor_data::HasInfoSlot(-1, 0) && !armor_data::HasInfoSlot(17, 0),
+            "armor array slot count is incorrect");
     const ImU32 colors[] = {
         IM_COL32(255, 255, 255, 255), IM_COL32(80, 200, 120, 255),
         IM_COL32(64, 160, 255, 255), IM_COL32(186, 85, 255, 255),
@@ -48,7 +55,11 @@ int main()
     Require(MakeLabel(4, 45.0f, 3, 12.0f).Text() == "45|12", "single toggle must always show durability");
     Require(MakeLabel(4, 0.0f, 6, 0.0f).Text() == "0|0", "broken armor disappeared");
     Require(MakeLabel(0, 99.0f, 5, 120.0f).Text() == "0|120", "missing helmet slot");
+    Require(MakeLabel(0, 99.0f, 5, 120.0f, true, true).Text() == "99|120",
+            "equipped unknown-tier helmet durability was hidden");
     Require(MakeLabel(6, 45.0f, 0, 99.0f).Text() == "45|0", "missing body armor slot");
+    Require(MakeLabel(0, 99.0f, 0, 99.0f, false, false).Text() == "0|0",
+            "unworn armor attributes were displayed");
     const auto unequipped = MakeLabel(0, 99.0f, 0, 99.0f);
     Require(unequipped.visible && unequipped.Text() == "0|0", "empty armor slots disappeared");
     Require(MakeLabel(0, 0.0f, 0, 0.0f).Text() == "0|0", "range dummy levels disappeared");

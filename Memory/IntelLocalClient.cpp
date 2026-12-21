@@ -395,17 +395,24 @@ struct Client::State {
             }
         }
 
+        // Summarize in one pass over chunks. The former per-request scan made
+        // large scatter sets O(requests * chunks), despite being batched at the
+        // transport layer.
+        std::vector<std::size_t> coveredBytes(count, 0);
+        std::vector<unsigned char> allChunksOk(count, 1);
+        for (const auto& chunk : chunks) {
+            if (chunk.ok) {
+                coveredBytes[chunk.ri] += chunk.bytes;
+            } else {
+                allChunksOk[chunk.ri] = 0;
+            }
+        }
+
         // Summarize each request.
         for (std::size_t r = 0; r < count; ++r) {
             auto& request = requests[r];
             if (!ValidOutput(request) || !ValidRange(request.address, request.size)) continue;
-            bool allOk = true;
-            std::size_t covered = 0;
-            for (const auto& chunk : chunks) {
-                if (chunk.ri != r) continue;
-                if (chunk.ok) covered += chunk.bytes; else allOk = false;
-            }
-            if (allOk && covered == request.size) {
+            if (allChunksOk[r] != 0 && coveredBytes[r] == request.size) {
                 request.bytesRead = request.size;
                 request.ok = true;
             } else {

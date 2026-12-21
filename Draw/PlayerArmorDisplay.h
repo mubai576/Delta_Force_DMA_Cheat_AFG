@@ -39,13 +39,18 @@ inline ImU32 LevelColor(int level)
     return colors[NormalizeLevel(level)];
 }
 
-inline std::string FormatValue(int level, float durability)
+inline std::string FormatValue(int, float durability, bool equipped)
 {
-    if (level == 0) return "0";
+    if (!equipped) return "0";
     if (!std::isfinite(durability) || durability <= 0.0f) return "0";
     const double value = (std::min)(static_cast<double>(durability),
                                    static_cast<double>((std::numeric_limits<int>::max)()));
     return std::to_string(static_cast<int>(value));
+}
+
+inline std::string FormatValue(int level, float durability)
+{
+    return FormatValue(level, durability, NormalizeLevel(level) != 0);
 }
 
 struct Label
@@ -62,7 +67,8 @@ struct Label
     }
 };
 
-inline Label MakeLabel(int helmetLevel, float helmetHp, int armorLevel, float armorHp)
+inline Label MakeLabel(int helmetLevel, float helmetHp, int armorLevel, float armorHp,
+                       bool helmetEquipped, bool armorEquipped)
 {
     Label label;
     label.helmetLevel = NormalizeLevel(helmetLevel);
@@ -70,9 +76,15 @@ inline Label MakeLabel(int helmetLevel, float helmetHp, int armorLevel, float ar
     // The caller controls visibility with the armor toggle/distance filter.
     // Keep empty or unavailable slots visible as 0|0, including range dummies.
     label.visible = true;
-    label.helmet = FormatValue(label.helmetLevel, helmetHp);
-    label.armor = FormatValue(label.armorLevel, armorHp);
+    label.helmet = FormatValue(label.helmetLevel, helmetHp, helmetEquipped);
+    label.armor = FormatValue(label.armorLevel, armorHp, armorEquipped);
     return label;
+}
+
+inline Label MakeLabel(int helmetLevel, float helmetHp, int armorLevel, float armorHp)
+{
+    return MakeLabel(helmetLevel, helmetHp, armorLevel, armorHp,
+                     NormalizeLevel(helmetLevel) != 0, NormalizeLevel(armorLevel) != 0);
 }
 
 // Stack centered rows upward from the box, leaving space for a top health bar.

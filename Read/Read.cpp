@@ -8,6 +8,7 @@
 #include "../Radar/Radar.h"
 #include "Coordinates.h"
 #include "CoordinateReader.hpp"
+#include "Coord1203/coord_offsets.hpp"
 #include "../Memory/SjzCoordClient.h"
 #include <atomic>
 #include <unordered_map>
@@ -747,6 +748,43 @@ void GetData() {
             }
         }
 
+        if (GameCoordinates::CurrentBuild() && !开关.靶场 && !开关.大战场 &&
+            mem::IsValidPointer(Game.ADFMGameState)) {
+            const uint64_t rawInteractSystem = mem::ReadEx<uint64_t>(
+                Game.ADFMGameState + coord_current::GameStateInteractSystemOffset);
+            const uint64_t interactSystem = GameCoordinates::ResolveProtectedPointer(
+                rawInteractSystem,
+                [](uint64_t candidate) {
+                    uint64_t data = 0;
+                    int32_t count = 0;
+                    if (!mem::Read(candidate + coord_current::InteractSystemCachedPickupsOffset, &data, sizeof(data)) ||
+                        !mem::Read(candidate + coord_current::InteractSystemCachedPickupsOffset + sizeof(uint64_t), &count, sizeof(count))) return false;
+                    return count >= 0 && count <= 8192 &&
+                        (count == 0 || (mem::IsValidPointer(data) && (data & 7ULL) == 0));
+                });
+            if (interactSystem) {
+                const uint64_t arrayOffset = coord_current::InteractSystemCachedPickupsOffset;
+                const uint64_t pickupData = mem::ReadEx<uint64_t>(interactSystem + arrayOffset);
+                const int32_t pickupCount = mem::ReadEx<int32_t>(interactSystem + arrayOffset + sizeof(uint64_t));
+                if (pickupCount > 0 && pickupCount <= 8192 && mem::IsValidPointer(pickupData)) {
+                    std::vector<uint64_t> pickupActors(static_cast<size_t>(pickupCount));
+                    if (mem::Read(pickupData, pickupActors.data(), pickupActors.size() * sizeof(uint64_t))) {
+                        std::unordered_set<uint64_t> seenPickups;
+                        seenPickups.reserve(APickup.size() + pickupActors.size());
+                        for (const auto& item : APickup) seenPickups.insert(item.Objaddr);
+                        for (const uint64_t actor : pickupActors) {
+                            if (!mem::IsValidPointer(actor) || !seenPickups.insert(actor).second) continue;
+                            Pickup item(actor);
+                            item.UpPickupData();
+                            if (!item.Objaddr ||
+                                (item.RelativeLocation.X == 0.f && item.RelativeLocation.Y == 0.f && item.RelativeLocation.Z == 0.f)) continue;
+                            APickup.push_back(std::move(item));
+                        }
+                    }
+                }
+            }
+        }
+
         // [离散读] 跨角色分批更新：所有角色 L0/L1/L2 各一条批读
         if (!ACharacterPending.empty()) {
             Character::UpdateBatch(ACharacterPending);
@@ -1297,11 +1335,9 @@ void ScatterData() {
                 Map::ResetForWorld();
             }
             UpdateWorldOriginFromWorld(worldNow);
-            // Decode budget per 60 Hz cycle. Was 8 with an FVector-only cache;
-            // unseen actors now reuse a complete transform snapshot, so the
-            // budget can prioritize nearby/first-seen players without the
-            // identity-origin flicker that partial cache restores caused.
-            constexpr size_t kDecodeBudget = 16;
+            // Keep normal-match player transforms fresh across the whole roster;
+            // extra actors still use the round-robin cache below.
+            constexpr size_t kDecodeBudget = 64;
             constexpr size_t kNearPriority = 4;
             const float camX = camSnap.Location.X, camY = camSnap.Location.Y;
             const size_t n = ACharacter.size();
@@ -1813,9 +1849,16 @@ void ScatterBoxData() {
                         {
                             for (size_t d = 0; d < AABox.RepItemCount; d++)
                             {
-                                Pickup Item = Pickup(mem::ReadEx<uintptr_t>(AABox.RepItemArray + Off.FFDFMCommonItemRow + (Off.FInventoryItemInfo * d)));//uint64_t BindPlayerId; - > char pad_4C0[0x78];
-                                Item.UpItemRow(Item.Objaddr);
-                                Item.ItemCount = mem::ReadEx<uint32_t>(AABox.RepItemArray + (Off.FInventoryItemInfo * d) + 0x38);
+                                const uint64_t itemStride = GameCoordinates::CurrentBuild()
+                                    ? coord_current::ContainerItemStride : Off.FInventoryItemInfo;
+                                const uint64_t itemBase = AABox.RepItemArray + itemStride * d;
+                                const uint64_t rowOffset = GameCoordinates::CurrentBuild()
+                                    ? coord_current::InventoryItemRowOffset : Off.FFDFMCommonItemRow;
+                                const uint64_t row = mem::ReadEx<uintptr_t>(itemBase + rowOffset);
+                                Pickup Item = Pickup(row);
+                                Item.UpItemRow(row, GameCoordinates::CurrentBuild() ? itemBase : 0);
+                                if (!GameCoordinates::CurrentBuild())
+                                    Item.ItemCount = mem::ReadEx<uint32_t>(itemBase + 0x38);
                                 Item.InitialGuidePrice = Item.InitialGuidePrice * Item.ItemCount;
                                 //这里制定过滤规则
                                 if (Item.Objaddr)//上面更新的过滤会将Objaddr=0
@@ -1860,9 +1903,16 @@ void ScatterBoxData() {
                         {
                             for (size_t d = 0; d < AADBox.RepItemCount; d++)
                             {
-                                Pickup Item = Pickup(mem::ReadEx<uintptr_t>(RepItemArray + Off.FFDFMCommonItemRow + (Off.FInventoryItemInfo * d)));//uint64_t BindPlayerId; - > char pad_4C0[0x78];
-                                Item.UpItemRow(Item.Objaddr);
-                                Item.ItemCount = mem::ReadEx<uint32_t>(RepItemArray + (Off.FInventoryItemInfo * d) + 0x38);
+                                const uint64_t itemStride = GameCoordinates::CurrentBuild()
+                                    ? coord_current::ContainerItemStride : Off.FInventoryItemInfo;
+                                const uint64_t itemBase = RepItemArray + itemStride * d;
+                                const uint64_t rowOffset = GameCoordinates::CurrentBuild()
+                                    ? coord_current::InventoryItemRowOffset : Off.FFDFMCommonItemRow;
+                                const uint64_t row = mem::ReadEx<uintptr_t>(itemBase + rowOffset);
+                                Pickup Item = Pickup(row);
+                                Item.UpItemRow(row, GameCoordinates::CurrentBuild() ? itemBase : 0);
+                                if (!GameCoordinates::CurrentBuild())
+                                    Item.ItemCount = mem::ReadEx<uint32_t>(itemBase + 0x38);
                                 Item.InitialGuidePrice = Item.InitialGuidePrice * Item.ItemCount;
                                 //这里制定过滤规则
                                 if (Item.Objaddr)//上面更新的过滤会将Objaddr=0

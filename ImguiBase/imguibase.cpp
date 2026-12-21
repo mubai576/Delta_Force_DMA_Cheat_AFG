@@ -11,6 +11,10 @@
 #include <thread>
 #include <cstdio>
 
+#ifndef WDA_EXCLUDEFROMCAPTURE
+#define WDA_EXCLUDEFROMCAPTURE 0x00000011
+#endif
+
 
 DWORD picker_flags = ImGuiColorEditFlags_NoSidePreview | ImGuiColorEditFlags_AlphaBar | ImGuiColorEditFlags_NoInputs | ImGuiColorEditFlags_AlphaPreview;
 ImGuiWindowFlags window_flags = ImGuiWindowFlags_NoSavedSettings | ImGuiWindowFlags_NoBringToFrontOnFocus | ImGuiWindowFlags_NoDecoration | ImGuiWindowFlags_NoBackground | ImGuiWindowFlags_NoScrollbar | ImGuiWindowFlags_NoScrollWithMouse;
@@ -175,6 +179,8 @@ void ImGUI_Init(int X, int Y)
     WNDCLASSEXW wc = { sizeof(wc), CS_CLASSDC, WndProc_External, 0L, 0L, GetModuleHandle(nullptr), nullptr, nullptr, nullptr, nullptr, L"ImGui Example", nullptr };
     ::RegisterClassExW(&wc);
     HWND hwnd = ::CreateWindowW(wc.lpszClassName, L"Dear ImGui DirectX11 Example", WS_POPUP, 0, 0, X, Y, nullptr, nullptr, wc.hInstance, nullptr);
+    if (!::SetWindowDisplayAffinity(hwnd, WDA_EXCLUDEFROMCAPTURE))
+        LOG_WARN("DRAW", "SetWindowDisplayAffinity failed: error=%lu", ::GetLastError());
     if (!CreateDeviceD3D(hwnd))
     {
         CleanupDeviceD3D();
@@ -249,7 +255,7 @@ void ImGUI_Init(int X, int Y)
 
     // 置顶只设置一次（每帧 SetWindowPos/SWP_SHOWWINDOW 会持续触发 DWM 重排 → 拖累游戏帧）
     ::SetWindowPos(hwnd, HWND_TOPMOST, 0, 0, X, Y, SWP_SHOWWINDOW);
-    int _prevLayered = -1;   // 记录当前是否已加 WS_EX_LAYERED，仅在变化时改样式
+    int _prevClickThrough = -1;
 
     bool done = false;
     ::timeBeginPeriod(1);   // 提升系统定时器精度到1ms，否则 sleep_for 按 15.6ms 粒度 → 帧率被卡在~64
@@ -282,15 +288,19 @@ void ImGUI_Init(int X, int Y)
             ImGui::GetIO().MousePos.x = static_cast<float>(MousePos.x);
             ImGui::GetIO().MousePos.y = static_cast<float>(MousePos.y);
 
-            // 仅在“鼠标捕获状态”变化时修改 GWL_EXSTYLE，避免每帧 SetWindowLong 触发 DWM 卡顿
-            int _wantLayered = ImGui::GetIO().WantCaptureMouse ? 0 : 1;
-            if (_wantLayered != _prevLayered)
+            int _wantClickThrough = ImGui::GetIO().WantCaptureMouse ? 0 : 1;
+            if (_wantClickThrough != _prevClickThrough)
             {
-                LONG _es = GetWindowLong(hwnd, GWL_EXSTYLE);
-                if (_wantLayered) _es |= WS_EX_LAYERED;
-                else              _es &= ~WS_EX_LAYERED;
-                SetWindowLong(hwnd, GWL_EXSTYLE, _es);
-                _prevLayered = _wantLayered;
+                LONG_PTR _es = ::GetWindowLongPtrW(hwnd, GWL_EXSTYLE);
+                _es |= static_cast<LONG_PTR>(WS_EX_LAYERED);
+                if (_wantClickThrough) _es |= static_cast<LONG_PTR>(WS_EX_TRANSPARENT);
+                else                   _es &= ~static_cast<LONG_PTR>(WS_EX_TRANSPARENT);
+                ::SetLastError(ERROR_SUCCESS);
+                const LONG_PTR _previousStyle = ::SetWindowLongPtrW(hwnd, GWL_EXSTYLE, _es);
+                const DWORD _styleError = _previousStyle == 0 ? ::GetLastError() : ERROR_SUCCESS;
+                if (_styleError != ERROR_SUCCESS)
+                    LOG_WARN("DRAW", "SetWindowLongPtrW(GWL_EXSTYLE) failed: error=%lu", _styleError);
+                _prevClickThrough = _wantClickThrough;
             }
         }
 
