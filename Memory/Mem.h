@@ -4,6 +4,7 @@
 #include "MemIO.h"
 #include "Backend.h"
 #include <cstdint>
+#include <mutex>
 #include <unordered_map>
 #include <shared_mutex>
 namespace DmaData
@@ -67,7 +68,10 @@ private:
     int win_logon_pid = 0;
 
     c_registry registry;
+    std::mutex keyStateMutex;
     std::chrono::time_point<std::chrono::system_clock> start = std::chrono::system_clock::now();
+
+    void UpdateKeysLocked();
 
 public:
     c_keys() = default;

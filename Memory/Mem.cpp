@@ -558,6 +558,12 @@ void c_keys::UpdateMousePosition()
 void c_keys::UpdateKeys()
 {
     if (mem::IsLocal()) return;
+    std::lock_guard<std::mutex> lock(keyStateMutex);
+    UpdateKeysLocked();
+}
+
+void c_keys::UpdateKeysLocked()
+{
     uint8_t previous_key_state_bitmap[64] = { 0 };
     memcpy(previous_key_state_bitmap, state_bitmap, 64);
 
@@ -572,6 +578,8 @@ bool c_keys::IsKeyDown(uint32_t virtual_key_code)
     if (virtual_key_code == 0 || virtual_key_code >= 256) return false;
     // 通用修饰键（SHIFT/CTRL/ALT）在异步按键位图中对应左右键两个独立槽位，
     // 直接按 VK_SHIFT/VK_CONTROL/VK_MENU 查表可能永远读不到，这里统一合并左右键。
+    const bool shiftKey = virtual_key_code == VK_SHIFT ||
+        virtual_key_code == VK_LSHIFT || virtual_key_code == VK_RSHIFT;
     auto isDownLocal = [](uint32_t vk) {
         return (GetAsyncKeyState(static_cast<int>(vk)) & 0x8000) != 0;
     };
@@ -579,20 +587,23 @@ bool c_keys::IsKeyDown(uint32_t virtual_key_code)
         return (state_bitmap[(vk * 2 / 8)] & (1 << ((vk % 4) * 2))) != 0;
     };
     if (mem::IsLocal()) {
-        if (virtual_key_code == VK_SHIFT) return isDownLocal(VK_LSHIFT) || isDownLocal(VK_RSHIFT);
+        if (shiftKey) return isDownLocal(VK_LSHIFT) || isDownLocal(VK_RSHIFT);
         if (virtual_key_code == VK_CONTROL) return isDownLocal(VK_LCONTROL) || isDownLocal(VK_RCONTROL);
         if (virtual_key_code == VK_MENU) return isDownLocal(VK_LMENU) || isDownLocal(VK_RMENU);
         return isDownLocal(virtual_key_code);
     }
     if (gafAsyncKeyStateExport < 0x7FFFFFFFFFFF)
         return false;
+    std::lock_guard<std::mutex> lock(keyStateMutex);
     const auto now = std::chrono::system_clock::now();
     if (now - start > std::chrono::milliseconds(8))
     {
-        UpdateKeys();
+        UpdateKeysLocked();
         start = now;
     }
-    if (virtual_key_code == VK_SHIFT) return isDownBitmap(VK_LSHIFT) || isDownBitmap(VK_RSHIFT);
+    if (shiftKey) {
+        return isDownBitmap(VK_LSHIFT) || isDownBitmap(VK_RSHIFT);
+    }
     if (virtual_key_code == VK_CONTROL) return isDownBitmap(VK_LCONTROL) || isDownBitmap(VK_RCONTROL);
     if (virtual_key_code == VK_MENU) return isDownBitmap(VK_LMENU) || isDownBitmap(VK_RMENU);
     return isDownBitmap(virtual_key_code);
