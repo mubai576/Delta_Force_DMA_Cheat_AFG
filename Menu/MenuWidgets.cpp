@@ -1324,7 +1324,7 @@ bool Keybind(const char* label, int* vkCode, const char* tooltip) {
                         *vkCode = 0;
                         changed = true;
                     } else {
-                        *vkCode = vk;
+                        *vkCode = (vk == VK_LSHIFT || vk == VK_RSHIFT) ? VK_SHIFT : vk;
                         changed = true;
                     }
                     s_capturing = 0;
