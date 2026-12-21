@@ -251,11 +251,11 @@ public:
     uint64_t Controller;
 
     uint64_t CharacterEquip;
-    uint64_t EquipedArmorInfoArray;
-    DWORD32 EquipedArmorInfoArray_Count;
-    int EquipTarryType[2];
-    int EquipTarryLevel[2];
-    float ArmorHP[2];
+    uint64_t EquipedArmorInfoArray = 0;
+    DWORD32 EquipedArmorInfoArray_Count = 0;
+    int EquipTarryType[2] = {};
+    int EquipTarryLevel[2] = {};
+    float ArmorHP[2] = {};
 
     uint64_t AICharacterTags;
     uint8_t AITags;
@@ -303,13 +303,13 @@ public:
     std::string Name;
     ID3D11ShaderResourceView* Image = NULL;
     std::string ItemID;
-    int32_t GameItemType;//类型
-    int32_t Quality; //品质
-    uint32_t ItemCount;
-    int32_t Length; // 长
-    int32_t Width; // 宽
-    int32_t InitialGuidePrice; // 价值
-    float Price;//转换单位后的价值;
+    int32_t GameItemType = 0;//类型
+    int32_t Quality = 0; //品质
+    uint32_t ItemCount = 0;
+    int32_t Length = 0; // 长
+    int32_t Width = 0; // 宽
+    int32_t InitialGuidePrice = 0; // 价值
+    float Price = 0.0f;//转换单位后的价值;
     Pickup(uint64_t Addr) {
         {
             this->Objaddr = Addr;
@@ -317,7 +317,7 @@ public:
     }
     Pickup() : FDFMCommonItemRow(0) {}
     void UpPickupData();//在缓存中 更新物品数据
-    void UpItemRow(uint64_t FDFMCommonItemRow);
+    void UpItemRow(uint64_t FDFMCommonItemRow, uint64_t inventoryItemInfo = 0);
     void UpItemRow2(uint64_t FDFMCommonItemRow);
 };
 

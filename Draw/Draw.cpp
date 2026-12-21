@@ -301,7 +301,7 @@ void DrawBigMapHighValueLoot(ImDrawList* Draw, const std::vector<Pickup>& pickup
         if (!std::isfinite(pos.X) || !std::isfinite(pos.Y)) continue;
         if (pos.X == 0.f && pos.Y == 0.f) continue;
         const float priceW = std::floor((static_cast<float>(item.InitialGuidePrice) / 10000.0f) * 100.0f) / 100.0f;
-        if (priceW <= 开关.物品价格过滤 || priceW <= minPrice) continue;
+        if (priceW < 开关.物品价格过滤 || priceW <= minPrice) continue;
         if (item.Quality == 1 && !开关.一级物品) continue;
         if (item.Quality == 2 && !开关.二级物品) continue;
         if (item.Quality == 3 && !开关.三级物品) continue;
@@ -628,6 +628,8 @@ void Draw()
     //人物绘制
     for (size_t i = 0; i < ACharacter.size(); i++)
     {
+        if (开关.场景 == 1 || 开关.当前地图 == u8"大厅")
+            continue;
         Character Player = ACharacter[i];
         int textindex = 0;
         if (开关.血条位置 == 1)
@@ -810,7 +812,8 @@ void Draw()
                     (开关.战斗模式 || !开关.屏蔽头甲 || Player.Dis < 开关.完整信息距离);
                 const auto playerArmorLabel = player_armor::MakeLabel(
                     Player.EquipTarryLevel[0], Player.ArmorHP[0],
-                    Player.EquipTarryLevel[1], Player.ArmorHP[1]);
+                    Player.EquipTarryLevel[1], Player.ArmorHP[1],
+                    Player.EquipTarryType[0] == 1, Player.EquipTarryType[1] == 5);
 
                 // Share the equipment header between default and custom player styles.
                 player_armor::TopLabelLayout topLabels(Box.X + Box.W * 0.5f, Box.Y,
@@ -1305,9 +1308,6 @@ void Draw()
                     甲 = Player.EquipTarryLevel[1];
                     甲血 = Player.ArmorHP[1];
 
-                    if (头 <= 3) 头血 = 0;
-                    if (甲 <= 3) 甲血 = 0;
-
                     // 绘制头文本
                     std::string 头文本 = "";
                     头文本 += std::to_string(头);
@@ -1461,9 +1461,6 @@ void Draw()
 
                     甲 = Player.EquipTarryLevel[1];
                     甲血 = Player.ArmorHP[1];
-
-                    if (头 <= 3) 头血 = 0;
-                    if (甲 <= 3) 甲血 = 0;
 
                     // 绘制头文本
                     std::string 头文本 = "";
@@ -1748,7 +1745,7 @@ void Draw()
             int Dis = GetDis(DrawCam.Location, Item.RelativeLocation);
             ImColor Color = LevelGetColor(Item.Quality);
             Item.Price = std::floor((float(Item.InitialGuidePrice) / 10000) * 100) / 100;
-            if (Item.Price <= 开关.物品价格过滤)continue;
+            if (Item.Price < 开关.物品价格过滤)continue;
             // 检查物品的品质和开关是否符合要求
             if (Item.Quality == 1 && !开关.一级物品)continue;
             if (Item.Quality == 2 && !开关.二级物品)continue;
