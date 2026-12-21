@@ -7,6 +7,8 @@ namespace MenuTheme {
 // Pure light / white modern palette (Apple / Fluent inspired)
 inline const ImVec4 kSidebarBg     = ImVec4(0.937f, 0.949f, 0.969f, 1.00f); // #EFF2F7
 inline const ImVec4 kCanvasBg      = ImVec4(0.965f, 0.973f, 0.984f, 1.00f); // #F6F8FB
+inline const ImVec4 kCanvasTop     = ImVec4(0.976f, 0.984f, 0.996f, 1.00f); // #F9FBFE
+inline const ImVec4 kCanvasBottom  = ImVec4(0.949f, 0.961f, 0.980f, 1.00f); // #F2F5FA
 inline const ImVec4 kCardBg        = ImVec4(1.000f, 1.000f, 1.000f, 1.00f); // #FFFFFF
 inline const ImVec4 kCardBorder    = ImVec4(0.886f, 0.910f, 0.941f, 1.00f); // #E2E8F0
 inline const ImVec4 kDivider       = ImVec4(0.910f, 0.929f, 0.953f, 1.00f); // #E8EDF3
