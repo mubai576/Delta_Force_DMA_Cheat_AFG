@@ -201,8 +201,14 @@ void RenderMenuWindow() {
                           ImGui::GetColorU32(ImVec4(0.059f, 0.090f, 0.165f, 0.07f)), r + 2.0f);
         bg->AddRectFilled(ImVec2(winPos.x, winPos.y + 3.0f), ImVec2(winMax.x, winMax.y + 3.0f),
                           ImGui::GetColorU32(MenuTheme::kShadowWindow), r);
-        // Main canvas (#F6F8FB)
+        // Main canvas with a restrained vertical tint to separate the workspace from the white header.
         bg->AddRectFilled(winPos, winMax, ImGui::GetColorU32(MenuTheme::kCanvasBg), r);
+        bg->AddRectFilledMultiColor(ImVec2(winPos.x + sbW, winPos.y + hdH), winMax,
+                                    ImGui::GetColorU32(MenuTheme::kCanvasTop),
+                                    ImGui::GetColorU32(MenuTheme::kCanvasTop),
+                                    ImGui::GetColorU32(MenuTheme::kCanvasBottom),
+                                    ImGui::GetColorU32(MenuTheme::kCanvasBottom),
+                                    r, ImDrawFlags_RoundCornersBottomRight);
         // Left sidebar (#EFF2F7)
         bg->AddRectFilled(winPos, ImVec2(winPos.x + sbW, winMax.y),
                           ImGui::GetColorU32(MenuTheme::kSidebarBg), r, ImDrawFlags_RoundCornersLeft);
@@ -243,6 +249,13 @@ void RenderMenuWindow() {
                     ImVec2(winPos.x + sbW, winPos.y + hdH),
                     ImGui::GetColorU32(MenuTheme::kCardBorder), 1.0f);
 
+        // Small section caption gives the navigation list a clearer starting point.
+        bg->AddText(capFont, 10.5f, ImVec2(winPos.x + 18.0f, winPos.y + 74.0f),
+                    ImGui::GetColorU32(MenuTheme::kTextMuted), u8"功能导航");
+        bg->AddLine(ImVec2(winPos.x + 78.0f, winPos.y + 81.0f),
+                    ImVec2(winPos.x + sbW - 18.0f, winPos.y + 81.0f),
+                    ImGui::GetColorU32(MenuTheme::kDivider), 1.0f);
+
         // ---- Sidebar Navigation ----
         static const MenuUI::NavDef kNavItems[5] = {
             { "nav_vis",   u8"视觉透视",   MenuUI::Icon::Eye       },
@@ -259,7 +272,7 @@ void RenderMenuWindow() {
             u8"快捷键、水印布局与运行诊断",
         };
 
-        ImGui::SetCursorScreenPos(ImVec2(winPos.x + 14.0f, winPos.y + 82.0f));
+        ImGui::SetCursorScreenPos(ImVec2(winPos.x + 14.0f, winPos.y + 92.0f));
         MenuUI::SidebarNav("main_nav", kNavItems, 5, g_activePage, sbW - 28.0f);
 
         // ---- Sidebar Footer: Live Status Card + Save Button + Hotkey Hint (14px rail) ----
@@ -272,6 +285,8 @@ void RenderMenuWindow() {
         const ImVec2 scMin(winPos.x + 14.0f, winMax.y - 148.0f);
         const ImVec2 scMax(winPos.x + sbW - 14.0f, winMax.y - 84.0f);
         const float scDivY = scMin.y + 34.0f;
+        bg->AddText(capFont, 10.5f, ImVec2(scMin.x + 2.0f, scMin.y - 18.0f),
+                    ImGui::GetColorU32(MenuTheme::kTextMuted), u8"运行状态");
         bg->AddRectFilled(ImVec2(scMin.x, scMin.y + 1.5f), ImVec2(scMax.x, scMax.y + 1.5f),
                           ImGui::GetColorU32(MenuTheme::kCardShadowNear), 10.0f);
         bg->AddRectFilled(scMin, scMax, ImGui::GetColorU32(MenuTheme::kCardBg), 10.0f);
