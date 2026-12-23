@@ -130,33 +130,30 @@ inline bool AesNiSupported() noexcept {
   return (info[2] & (1 << 25)) != 0;
 }
 
-// Reconstructs r13 manager pointer from [region + 0xF4AB8] (current ACE layout,
-// 2026-12-20 PID 9972; lifted from region code at 0x14a54).
+// Reconstructs r13 manager pointer from [region + 0x1005D8] (current ACE layout,
+// 2026-12-23 PID 12780; lifted from region code at 0x14DE3 and 0x155AB).
 inline std::uint64_t DeobfManager(std::uint64_t enc, bool mode1) noexcept {
   if (!mode1)
-    return enc ^ 0x18907F8CFCD54930ULL;
-  std::uint64_t x = enc ^ 0x678A42CA6A2DE3D3ULL;
-  x = Rol64(x, 0x37u);
-  x += 0xEE06BCF3D0D32CCEULL;
-  const std::uint32_t lo = static_cast<std::uint32_t>(x) ^
-                           static_cast<std::uint32_t>(x >> 32);
-  x = (x & 0xFFFFFFFF00000000ULL) | lo;
-  x = 0xC54C7144ULL ^ x;
-  x += 0x17E18CCB52DF447CULL;
-  x = Rol64(x, 6u);
-  return 0xB130BF60A83EAC9EULL ^ x;
+    return enc ^ 0x3735A276B7B22585ULL;
+  std::uint64_t x = enc ^ 0x2AE17AD346EF2BA0ULL;
+  x = Rol64(x, 0xFu);
+  x += 0x9FA67A63EA076605ULL;
+  x ^= 0xD1544A77ULL;
+  x += 0x2FDF32119396ACF2ULL;
+  x = Rol64(x, 0xCu);
+  return x ^ 0xE6F4570F359F6693ULL;
 }
 
 inline std::uint64_t SplitMix64Key(std::uint64_t descriptor,
                                    std::uint64_t salt) noexcept {
   std::uint64_t x = descriptor ^ salt;
+  x += 0xD4D0309D1E48B251ULL;
+  x ^= x >> 0x1Au;
+  x *= 0x7D5DB4DF4771FD95ULL;
   x ^= x >> 0x12u;
-  x *= 0x1C4C89FC459C8AE9ULL;
-  x ^= x >> 0x0Eu;
-  x *= 0xEF6D753EDDD2281FULL;
-  x ^= x >> 0x0Fu;
-  x *= 0xCBB4B74110F096EBULL;
-  return x ^ (x >> 0x15u);
+  x *= 0xB9F7C89A086C1111ULL;
+  x ^= x >> 0x14u;
+  return x;
 }
 
 inline std::uint64_t Fnv1a64(std::uint64_t v) noexcept {
@@ -170,21 +167,7 @@ inline std::uint64_t Fnv1a64(std::uint64_t v) noexcept {
 }
 
 inline bool IsPassThroughSlot(std::uint64_t slot) noexcept {
-  if (slot > 0x30ULL)
-    return true;
-  switch (slot) {
-    case 0x02ULL:
-    case 0x13ULL:
-    case 0x16ULL:
-    case 0x1AULL:
-    case 0x21ULL:
-    case 0x2AULL:
-    case 0x2CULL:
-    case 0x30ULL:
-      return true;
-    default:
-      return false;
-  }
+  return slot > 0x31ULL;
 }
 
 inline std::array<std::uint8_t, 16> BlendByLength(
@@ -620,7 +603,7 @@ class ShadowContext {
 
   std::uint64_t LookupCategorySlot(std::uint32_t category_id) const noexcept {
     if (category_id < CategoryMin || category_id > CategoryMax)
-      return 0x30ULL;
+      return 0x32ULL;
     return category_map[category_id - CategoryMin];
   }
 
@@ -767,7 +750,7 @@ class ShadowContext {
       std::memcpy(out_value.data(), plain.data(), n);
       out_transformed =
           std::memcmp(out_value.data(), input.data(), out_value.size()) != 0;
-      out_reason = dfcoord::slots::kSlotReasons[slot < 0x30 ? slot : 0]
+      out_reason = dfcoord::slots::kSlotReasons[slot < 0x32 ? slot : 0]
                        ? dfcoord::slots::kSlotReasons[slot]
                        : "ace-shadow-slot-decoded";
       return true;
