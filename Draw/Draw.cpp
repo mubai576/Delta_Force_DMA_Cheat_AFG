@@ -167,8 +167,12 @@ const BigMapAvatarTexture* BigMapGetAvatar(uint64_t HeroId)
 
     BigMapAvatarTexture entry;
     std::error_code ec;
+    uint64_t avatarId = HeroId;
+    if (avatarId >= 2100654080ULL && avatarId < 2100655000ULL) {
+        avatarId = 88000000000ULL + (avatarId - 2100654080ULL);
+    }
     const auto file = std::filesystem::current_path(ec) / "avatars" /
-                      (std::to_string(HeroId) + ".png");
+                      (std::to_string(avatarId) + ".png");
     if (!ec && std::filesystem::exists(file, ec) && !ec) {
         int w = 0, h = 0;
         if (LoadTextureFromFile(file.string().c_str(), &entry.srv, &w, &h)) {
