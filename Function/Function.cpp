@@ -375,7 +375,6 @@ FVector2D DrawRadar(FVector2D MYxy, FVector2D Dxy, float MyYaw, float X, float Y
 }
 
 bool GetBox(std::string BoxName) {
-
     if (开关.快递箱 && BoxName == u8"快递箱")return true;
     if (开关.医疗包 && BoxName == u8"医疗包")return true;
     if (开关.收纳盒 && BoxName == u8"收纳盒")return true;
@@ -399,38 +398,115 @@ bool GetBox(std::string BoxName) {
     if (开关.小保险箱 && BoxName == u8"小保险箱")return true;
     if (开关.登山包 && BoxName == u8"登山包")return true;
     if (开关.高级储物箱 && BoxName == u8"高级储物箱")return true;
+    if (开关.藏匿物 && BoxName == u8"三角蚌")return true;
+    if (开关.高级储物箱 && BoxName == u8"反应堆容器")return true;
+    if (开关.保险箱 && BoxName == u8"哈夫克返回舱")return true;
+    if (开关.电脑机箱 && BoxName == u8"坏掉的电视")return true;
+    if (开关.收纳盒 && BoxName == u8"壁柜")return true;
+    if (开关.藏匿物 && BoxName == u8"夹层")return true;
+    if (开关.高级储物箱 && BoxName == u8"屏蔽箱")return true;
+    if (开关.高级储物箱 && BoxName == u8"工业金属储物箱")return true;
+    if (开关.工具柜 && BoxName == u8"应急柜")return true;
+    if (开关.垃圾箱 && BoxName == u8"废料桶")return true;
+    if (开关.高级储物箱 && BoxName == u8"放射性储物箱")return true;
+    if (开关.收纳盒 && BoxName == u8"文件柜")return true;
+    if (开关.手提箱 && BoxName == u8"旅行箱")return true;
+    if (开关.登山包 && BoxName == u8"核燃料背包")return true;
+    if (开关.高级储物箱 && BoxName == u8"水泥车")return true;
+    if (开关.野外物资箱 && BoxName == u8"活动物资箱")return true;
+    if (开关.航空储物箱 && BoxName == u8"火箭储物仓")return true;
+    if (开关.弹药箱 && BoxName == u8"燃料棒")return true;
+    if (开关.收纳盒 && BoxName == u8"监狱马桶")return true;
+    if (开关.航空储物箱 && BoxName == u8"直升机物资箱")return true;
+    if (开关.藏匿物 && BoxName == u8"真理之口")return true;
+    if (开关.藏匿物 && BoxName == u8"神秘箱")return true;
+    if (开关.藏匿物 && BoxName == u8"祭坛")return true;
+    if (开关.电脑机箱 && BoxName == u8"笔记本电脑")return true;
+    if (开关.保险箱 && BoxName == u8"航天返回舱")return true;
+    if (开关.医疗物资堆 && BoxName == u8"药品保温箱")return true;
+    if (开关.垃圾箱 && BoxName == u8"辐射废料箱")return true;
+    if (开关.保险箱 && BoxName == u8"金币堆")return true;
+    if (开关.一件衣服 && BoxName == u8"防护服")return true;
+    if (开关.大武器箱 && BoxName == u8"阿萨拉卫队武器箱")return true;
+    if (开关.旅行包 && BoxName == u8"随身包")return true;
+    if (开关.登山包 && BoxName == u8"鞍袋")return true;
+    if (开关.收纳盒 && BoxName == u8"马桶")return true;
+    if (开关.电脑机箱 && BoxName == u8"骇客电脑")return true;
+    if (开关.藏匿物 && BoxName == u8"鳄鱼巢穴")return true;
 
     return false;
 }
 
 PBox GetIsPBoxinfo(int BoxID) {
-
-    if (BoxID == 902)return { u8"快递箱", D快递箱,To_ImColor(开关.快递箱颜色) };
-    if (BoxID == 945)return { u8"快递箱", D快递箱 ,To_ImColor(开关.快递箱颜色) };
-    if (BoxID == 905)return { u8"医疗包", D医疗包 ,To_ImColor(开关.医疗包颜色) };
-    if (BoxID == 906)return { u8"收纳盒", D收纳盒 ,To_ImColor(开关.收纳盒颜色) };
-    if (BoxID == 909)return { u8"电脑机箱", D电脑机箱 ,To_ImColor(开关.电脑机箱颜色) };
-    if (BoxID == 913)return { u8"垃圾箱", D垃圾箱 ,To_ImColor(开关.垃圾箱颜色) };
-    if (BoxID == 914)return { u8"抽屉柜", D抽屉柜 ,To_ImColor(开关.抽屉柜颜色) };
-    if (BoxID == 916)return { u8"一件衣服", D一件衣服 ,To_ImColor(开关.一件衣服颜色) };
-    if (BoxID == 947)return { u8"一件衣服", D一件衣服 ,To_ImColor(开关.一件衣服颜色) };
-    if (BoxID == 920)return { u8"保险箱", D保险箱 ,To_ImColor(开关.保险箱颜色) };
-    if (BoxID == 926)return { u8"大武器箱", D大武器箱 ,To_ImColor(开关.大武器箱颜色) };
-    if (BoxID == 927)return { u8"旅行包", D旅行包 ,To_ImColor(开关.旅行包颜色) };
-    if (BoxID == 930)return { u8"鸟窝", D鸟窝 ,To_ImColor(开关.鸟窝颜色) };
-    if (BoxID == 933)return { u8"弹药箱", D弹药箱 ,To_ImColor(开关.弹药箱颜色) };
-    if (BoxID == 934)return { u8"高级旅行箱", D高级旅行箱 ,To_ImColor(开关.高级旅行箱颜色) };
-    if (BoxID == 936)return { u8"工具柜", D工具柜 ,To_ImColor(开关.工具柜颜色) };
-    if (BoxID == 937)return { u8"服务器", D服务器 ,To_ImColor(开关.服务器颜色) };
-    if (BoxID == 938)return { u8"手提箱", D手提箱 ,To_ImColor(开关.手提箱颜色) };
-    if (BoxID == 940)return { u8"医疗物资堆", D医疗物资堆 ,To_ImColor(开关.医疗物资堆颜色) };
-    if (BoxID == 943)return { u8"航空储物箱", D航空储物箱 ,To_ImColor(开关.航空储物箱颜色) };
-    if (BoxID == 946)return { u8"藏匿物", D藏匿物 ,To_ImColor(开关.藏匿物颜色) };
-    if (BoxID == 948)return { u8"野外物资箱", D野外物资箱 ,To_ImColor(开关.野外物资箱颜色) };
-    if (BoxID == 950)return { u8"小保险箱", D小保险箱 ,To_ImColor(开关.小保险箱颜色) };
-    if (BoxID == 956)return { u8"登山包", D登山包 ,To_ImColor(开关.登山包颜色) };
-    if (BoxID == 957)return { u8"高级储物箱", D高级储物箱 ,To_ImColor(开关.高级储物箱颜色) };
-    if (BoxID == 962)return { u8"哈夫克返回舱", D保险箱 ,To_ImColor(开关.保险箱颜色) };
+    if (BoxID == 701)return { u8"应急柜", D工具柜, To_ImColor(开关.工具柜颜色) };
+    if (BoxID == 900)return { u8"骇客电脑", D电脑机箱, To_ImColor(开关.电脑机箱颜色) };
+    if (BoxID == 901)return { u8"随身包", D旅行包, To_ImColor(开关.旅行包颜色) };
+    if (BoxID == 902)return { u8"快递箱", D快递箱, To_ImColor(开关.快递箱颜色) };
+    if (BoxID == 903)return { u8"旅行箱", D手提箱, To_ImColor(开关.手提箱颜色) };
+    if (BoxID == 904)return { u8"医疗包", D医疗包, To_ImColor(开关.医疗包颜色) };
+    if (BoxID == 905)return { u8"医疗包", D医疗包, To_ImColor(开关.医疗包颜色) };
+    if (BoxID == 906)return { u8"收纳盒", D收纳盒, To_ImColor(开关.收纳盒颜色) };
+    if (BoxID == 908)return { u8"阿萨拉卫队武器箱", D大武器箱, To_ImColor(开关.大武器箱颜色) };
+    if (BoxID == 909)return { u8"电脑机箱", D电脑机箱, To_ImColor(开关.电脑机箱颜色) };
+    if (BoxID == 910)return { u8"坏掉的电视", D电脑机箱, To_ImColor(开关.电脑机箱颜色) };
+    if (BoxID == 913)return { u8"垃圾箱", D垃圾箱, To_ImColor(开关.垃圾箱颜色) };
+    if (BoxID == 914)return { u8"抽屉柜", D抽屉柜, To_ImColor(开关.抽屉柜颜色) };
+    if (BoxID == 916)return { u8"一件衣服", D一件衣服, To_ImColor(开关.一件衣服颜色) };
+    if (BoxID == 920)return { u8"保险箱", D保险箱, To_ImColor(开关.保险箱颜色) };
+    if (BoxID == 922)return { u8"马桶", D收纳盒, To_ImColor(开关.收纳盒颜色) };
+    if (BoxID == 924)return { u8"垃圾箱", D垃圾箱, To_ImColor(开关.垃圾箱颜色) };
+    if (BoxID == 925)return { u8"鞍袋", D登山包, To_ImColor(开关.登山包颜色) };
+    if (BoxID == 926)return { u8"大武器箱", D大武器箱, To_ImColor(开关.大武器箱颜色) };
+    if (BoxID == 927)return { u8"旅行包", D旅行包, To_ImColor(开关.旅行包颜色) };
+    if (BoxID == 930)return { u8"鸟窝", D鸟窝, To_ImColor(开关.鸟窝颜色) };
+    if (BoxID == 931)return { u8"笔记本电脑", D电脑机箱, To_ImColor(开关.电脑机箱颜色) };
+    if (BoxID == 933)return { u8"弹药箱", D弹药箱, To_ImColor(开关.弹药箱颜色) };
+    if (BoxID == 934)return { u8"高级旅行箱", D高级旅行箱, To_ImColor(开关.高级旅行箱颜色) };
+    if (BoxID == 936)return { u8"工具柜", D工具柜, To_ImColor(开关.工具柜颜色) };
+    if (BoxID == 937)return { u8"服务器", D服务器, To_ImColor(开关.服务器颜色) };
+    if (BoxID == 938)return { u8"手提箱", D手提箱, To_ImColor(开关.手提箱颜色) };
+    if (BoxID == 940)return { u8"医疗物资堆", D医疗物资堆, To_ImColor(开关.医疗物资堆颜色) };
+    if (BoxID == 943)return { u8"航空储物箱", D航空储物箱, To_ImColor(开关.航空储物箱颜色) };
+    if (BoxID == 945)return { u8"快递箱", D快递箱, To_ImColor(开关.快递箱颜色) };
+    if (BoxID == 946)return { u8"藏匿物", D藏匿物, To_ImColor(开关.藏匿物颜色) };
+    if (BoxID == 947)return { u8"一件衣服", D一件衣服, To_ImColor(开关.一件衣服颜色) };
+    if (BoxID == 948)return { u8"野外物资箱", D野外物资箱, To_ImColor(开关.野外物资箱颜色) };
+    if (BoxID == 949)return { u8"壁柜", D收纳盒, To_ImColor(开关.收纳盒颜色) };
+    if (BoxID == 950)return { u8"小保险箱", D小保险箱, To_ImColor(开关.小保险箱颜色) };
+    if (BoxID == 951)return { u8"祭坛", D藏匿物, To_ImColor(开关.藏匿物颜色) };
+    if (BoxID == 952)return { u8"文件柜", D收纳盒, To_ImColor(开关.收纳盒颜色) };
+    if (BoxID == 954)return { u8"火箭储物仓", D航空储物箱, To_ImColor(开关.航空储物箱颜色) };
+    if (BoxID == 955)return { u8"水泥车", D高级储物箱, To_ImColor(开关.高级储物箱颜色) };
+    if (BoxID == 956)return { u8"登山包", D登山包, To_ImColor(开关.登山包颜色) };
+    if (BoxID == 957)return { u8"高级储物箱", D高级储物箱, To_ImColor(开关.高级储物箱颜色) };
+    if (BoxID == 958)return { u8"直升机物资箱", D航空储物箱, To_ImColor(开关.航空储物箱颜色) };
+    if (BoxID == 962)return { u8"哈夫克返回舱", D保险箱, To_ImColor(开关.保险箱颜色) };
+    if (BoxID == 963)return { u8"航天返回舱", D保险箱, To_ImColor(开关.保险箱颜色) };
+    if (BoxID == 964)return { u8"航天返回舱", D保险箱, To_ImColor(开关.保险箱颜色) };
+    if (BoxID == 965)return { u8"航天返回舱", D保险箱, To_ImColor(开关.保险箱颜色) };
+    if (BoxID == 966)return { u8"航天返回舱", D保险箱, To_ImColor(开关.保险箱颜色) };
+    if (BoxID == 967)return { u8"航天返回舱", D保险箱, To_ImColor(开关.保险箱颜色) };
+    if (BoxID == 968)return { u8"鳄鱼巢穴", D藏匿物, To_ImColor(开关.藏匿物颜色) };
+    if (BoxID == 970)return { u8"监狱马桶", D收纳盒, To_ImColor(开关.收纳盒颜色) };
+    if (BoxID == 971)return { u8"三角蚌", D藏匿物, To_ImColor(开关.藏匿物颜色) };
+    if (BoxID == 972)return { u8"神秘箱", D藏匿物, To_ImColor(开关.藏匿物颜色) };
+    if (BoxID == 973)return { u8"活动物资箱", D野外物资箱, To_ImColor(开关.野外物资箱颜色) };
+    if (BoxID == 974)return { u8"真理之口", D藏匿物, To_ImColor(开关.藏匿物颜色) };
+    if (BoxID == 975)return { u8"快递箱", D快递箱, To_ImColor(开关.快递箱颜色) };
+    if (BoxID == 976)return { u8"手提箱", D手提箱, To_ImColor(开关.手提箱颜色) };
+    if (BoxID == 982)return { u8"夹层", D藏匿物, To_ImColor(开关.藏匿物颜色) };
+    if (BoxID == 985)return { u8"金币堆", D保险箱, To_ImColor(开关.保险箱颜色) };
+    if (BoxID == 986)return { u8"药品保温箱", D医疗物资堆, To_ImColor(开关.医疗物资堆颜色) };
+    if (BoxID == 987)return { u8"防护服", D一件衣服, To_ImColor(开关.一件衣服颜色) };
+    if (BoxID == 988)return { u8"辐射废料箱", D垃圾箱, To_ImColor(开关.垃圾箱颜色) };
+    if (BoxID == 989)return { u8"工业金属储物箱", D高级储物箱, To_ImColor(开关.高级储物箱颜色) };
+    if (BoxID == 990)return { u8"核燃料背包", D登山包, To_ImColor(开关.登山包颜色) };
+    if (BoxID == 991)return { u8"废料桶", D垃圾箱, To_ImColor(开关.垃圾箱颜色) };
+    if (BoxID == 992)return { u8"放射性储物箱", D高级储物箱, To_ImColor(开关.高级储物箱颜色) };
+    if (BoxID == 993)return { u8"反应堆容器", D高级储物箱, To_ImColor(开关.高级储物箱颜色) };
+    if (BoxID == 994)return { u8"屏蔽箱", D高级储物箱, To_ImColor(开关.高级储物箱颜色) };
+    if (BoxID == 995)return { u8"燃料棒", D弹药箱, To_ImColor(开关.弹药箱颜色) };
+    if (BoxID == 999)return { u8"保险箱", D保险箱, To_ImColor(开关.保险箱颜色) };
 
     //return { std::to_string(BoxID).c_str(), NULL};
     return { "None", NULL };
@@ -625,31 +701,43 @@ ImColor GetTeamColor(int TeamId) {
 }
 
 std::map<int, std::string> operatorMap = {
-    {2100654110,u8"红狼"},
     {2100654105,u8"威龙"},
-    {2100654107,u8"蜂医"},
-    {2100654109,u8"牧羊人"},
-    {2100654108,u8"露娜"},
     {2100654106,u8"骇爪"},
+    {2100654107,u8"蜂医"},
+    {2100654108,u8"露娜"},
+    {2100654109,u8"牧羊人"},
+    {2100654110,u8"红狼"},
     {2100654115,u8"乌鲁鲁"},
-    {2100654116,u8"佐亚" },
-    {2100654117,u8"深蓝" },
-    {2100654118,u8"无名" },
-    {2100654119,u8"疾风" },
-    {2100654120,u8"银翼" },
-    {2100654121,u8"比特" },
-    {2100654122,u8"赤枭" },
-    {2100654123,u8"卫队副官" },
-    {2100654124,u8"卫队副官" },
-    {2100654125,u8"蝶" },
-    {2100654126,u8"回响" },
-    {2100654127,u8"液氮" },
-    {2100654131,u8"旅人" }
+    {2100654116,u8"蛊"},
+    {2100654117,u8"深蓝"},
+    {2100654118,u8"无名"},
+    {2100654119,u8"疾风"},
+    {2100654120,u8"银翼"},
+    {2100654121,u8"比特"},
+    {2100654122,u8"赤枭"},
+    {2100654123,u8"赤枭亲卫"},
+    {2100654124,u8"赤枭亲卫"},
+    {2100654125,u8"蝶"},
+    {2100654126,u8"回响"},
+    {2100654127,u8"液氮"},
+    {2100654128,u8"德穆兰"},
+    {2100654129,u8"德穆兰副官"},
+    {2100654130,u8"德穆兰副官"},
+    {2100654131,u8"旅人"},
+    {2100654132,u8"野火"}
 };
 
 std::string GetHeroName(uint64_t operatorCode) {
-    if (operatorMap.find(operatorCode) != operatorMap.end()) {
-        return operatorMap[operatorCode];
+    // HeroId (880000000xx) and operator code (2100654xxx) both refer to the same operator.
+    if (operatorCode >= 88000000000ULL && operatorCode < 88100000000ULL) {
+        uint64_t suffix = operatorCode - 88000000000ULL;
+        if (suffix >= 1 && suffix <= 999) {
+            operatorCode = 2100654080ULL + suffix;
+        }
+    }
+    auto it = operatorMap.find(static_cast<int>(operatorCode));
+    if (it != operatorMap.end()) {
+        return it->second;
     }
     else {
         return std::to_string(operatorCode);
@@ -3888,1329 +3976,7045 @@ void 初始化图片() {
     D3DX11CreateShaderResourceViewFromMemory(g_pd3dDevice, 小保险箱, sizeof(小保险箱), &info, pump, &D小保险箱, 0);
     D3DX11CreateShaderResourceViewFromMemory(g_pd3dDevice, 登山包, sizeof(登山包), &info, pump, &D登山包, 0);
     D3DX11CreateShaderResourceViewFromMemory(g_pd3dDevice, 高级储物箱, sizeof(高级储物箱), &info, pump, &D高级储物箱, 0);
+    D3DX11CreateShaderResourceViewFromMemory(g_pd3dDevice, A11010001006, sizeof(A11010001006), &info, pump, &DA11010001006, 0);
+    D3DX11CreateShaderResourceViewFromMemory(g_pd3dDevice, A11010002005, sizeof(A11010002005), &info, pump, &DA11010002005, 0);
+    D3DX11CreateShaderResourceViewFromMemory(g_pd3dDevice, A11010003006, sizeof(A11010003006), &info, pump, &DA11010003006, 0);
+    D3DX11CreateShaderResourceViewFromMemory(g_pd3dDevice, A11010004005, sizeof(A11010004005), &info, pump, &DA11010004005, 0);
+    D3DX11CreateShaderResourceViewFromMemory(g_pd3dDevice, A11010004007, sizeof(A11010004007), &info, pump, &DA11010004007, 0);
+    D3DX11CreateShaderResourceViewFromMemory(g_pd3dDevice, A11010004008, sizeof(A11010004008), &info, pump, &DA11010004008, 0);
+    D3DX11CreateShaderResourceViewFromMemory(g_pd3dDevice, A11010005011, sizeof(A11010005011), &info, pump, &DA11010005011, 0);
+    D3DX11CreateShaderResourceViewFromMemory(g_pd3dDevice, A11010005012, sizeof(A11010005012), &info, pump, &DA11010005012, 0);
+    D3DX11CreateShaderResourceViewFromMemory(g_pd3dDevice, A11010005013, sizeof(A11010005013), &info, pump, &DA11010005013, 0);
+    D3DX11CreateShaderResourceViewFromMemory(g_pd3dDevice, A11010006001, sizeof(A11010006001), &info, pump, &DA11010006001, 0);
+    D3DX11CreateShaderResourceViewFromMemory(g_pd3dDevice, A11010006005, sizeof(A11010006005), &info, pump, &DA11010006005, 0);
+    D3DX11CreateShaderResourceViewFromMemory(g_pd3dDevice, A11050004008, sizeof(A11050004008), &info, pump, &DA11050004008, 0);
+    D3DX11CreateShaderResourceViewFromMemory(g_pd3dDevice, A11050004009, sizeof(A11050004009), &info, pump, &DA11050004009, 0);
+    D3DX11CreateShaderResourceViewFromMemory(g_pd3dDevice, A11050005007, sizeof(A11050005007), &info, pump, &DA11050005007, 0);
+    D3DX11CreateShaderResourceViewFromMemory(g_pd3dDevice, A11050005008, sizeof(A11050005008), &info, pump, &DA11050005008, 0);
+    D3DX11CreateShaderResourceViewFromMemory(g_pd3dDevice, A11050005009, sizeof(A11050005009), &info, pump, &DA11050005009, 0);
+    D3DX11CreateShaderResourceViewFromMemory(g_pd3dDevice, A11070004005, sizeof(A11070004005), &info, pump, &DA11070004005, 0);
+    D3DX11CreateShaderResourceViewFromMemory(g_pd3dDevice, A11070005002, sizeof(A11070005002), &info, pump, &DA11070005002, 0);
+    D3DX11CreateShaderResourceViewFromMemory(g_pd3dDevice, A11080004006, sizeof(A11080004006), &info, pump, &DA11080004006, 0);
+    D3DX11CreateShaderResourceViewFromMemory(g_pd3dDevice, A11080005005, sizeof(A11080005005), &info, pump, &DA11080005005, 0);
+    D3DX11CreateShaderResourceViewFromMemory(g_pd3dDevice, A11090000001, sizeof(A11090000001), &info, pump, &DA11090000001, 0);
+    D3DX11CreateShaderResourceViewFromMemory(g_pd3dDevice, A11090000002, sizeof(A11090000002), &info, pump, &DA11090000002, 0);
+    D3DX11CreateShaderResourceViewFromMemory(g_pd3dDevice, A11090000003, sizeof(A11090000003), &info, pump, &DA11090000003, 0);
+    D3DX11CreateShaderResourceViewFromMemory(g_pd3dDevice, A11090000004, sizeof(A11090000004), &info, pump, &DA11090000004, 0);
+    D3DX11CreateShaderResourceViewFromMemory(g_pd3dDevice, A11090000012, sizeof(A11090000012), &info, pump, &DA11090000012, 0);
+    D3DX11CreateShaderResourceViewFromMemory(g_pd3dDevice, A11090000013, sizeof(A11090000013), &info, pump, &DA11090000013, 0);
+    D3DX11CreateShaderResourceViewFromMemory(g_pd3dDevice, A11090000014, sizeof(A11090000014), &info, pump, &DA11090000014, 0);
+    D3DX11CreateShaderResourceViewFromMemory(g_pd3dDevice, A11090000022, sizeof(A11090000022), &info, pump, &DA11090000022, 0);
+    D3DX11CreateShaderResourceViewFromMemory(g_pd3dDevice, A11090000023, sizeof(A11090000023), &info, pump, &DA11090000023, 0);
+    D3DX11CreateShaderResourceViewFromMemory(g_pd3dDevice, A11090000024, sizeof(A11090000024), &info, pump, &DA11090000024, 0);
+    D3DX11CreateShaderResourceViewFromMemory(g_pd3dDevice, A11090000032, sizeof(A11090000032), &info, pump, &DA11090000032, 0);
+    D3DX11CreateShaderResourceViewFromMemory(g_pd3dDevice, A11090000033, sizeof(A11090000033), &info, pump, &DA11090000033, 0);
+    D3DX11CreateShaderResourceViewFromMemory(g_pd3dDevice, A11090000034, sizeof(A11090000034), &info, pump, &DA11090000034, 0);
+    D3DX11CreateShaderResourceViewFromMemory(g_pd3dDevice, A11090000042, sizeof(A11090000042), &info, pump, &DA11090000042, 0);
+    D3DX11CreateShaderResourceViewFromMemory(g_pd3dDevice, A11090000043, sizeof(A11090000043), &info, pump, &DA11090000043, 0);
+    D3DX11CreateShaderResourceViewFromMemory(g_pd3dDevice, A11090000044, sizeof(A11090000044), &info, pump, &DA11090000044, 0);
+    D3DX11CreateShaderResourceViewFromMemory(g_pd3dDevice, A11090000052, sizeof(A11090000052), &info, pump, &DA11090000052, 0);
+    D3DX11CreateShaderResourceViewFromMemory(g_pd3dDevice, A11090000053, sizeof(A11090000053), &info, pump, &DA11090000053, 0);
+    D3DX11CreateShaderResourceViewFromMemory(g_pd3dDevice, A11090000054, sizeof(A11090000054), &info, pump, &DA11090000054, 0);
+    D3DX11CreateShaderResourceViewFromMemory(g_pd3dDevice, A11090000062, sizeof(A11090000062), &info, pump, &DA11090000062, 0);
+    D3DX11CreateShaderResourceViewFromMemory(g_pd3dDevice, A11090000063, sizeof(A11090000063), &info, pump, &DA11090000063, 0);
+    D3DX11CreateShaderResourceViewFromMemory(g_pd3dDevice, A11090000064, sizeof(A11090000064), &info, pump, &DA11090000064, 0);
+    D3DX11CreateShaderResourceViewFromMemory(g_pd3dDevice, A11090000072, sizeof(A11090000072), &info, pump, &DA11090000072, 0);
+    D3DX11CreateShaderResourceViewFromMemory(g_pd3dDevice, A11090000073, sizeof(A11090000073), &info, pump, &DA11090000073, 0);
+    D3DX11CreateShaderResourceViewFromMemory(g_pd3dDevice, A11090000074, sizeof(A11090000074), &info, pump, &DA11090000074, 0);
+    D3DX11CreateShaderResourceViewFromMemory(g_pd3dDevice, A11090000082, sizeof(A11090000082), &info, pump, &DA11090000082, 0);
+    D3DX11CreateShaderResourceViewFromMemory(g_pd3dDevice, A11090000083, sizeof(A11090000083), &info, pump, &DA11090000083, 0);
+    D3DX11CreateShaderResourceViewFromMemory(g_pd3dDevice, A11090000084, sizeof(A11090000084), &info, pump, &DA11090000084, 0);
+    D3DX11CreateShaderResourceViewFromMemory(g_pd3dDevice, A11090000092, sizeof(A11090000092), &info, pump, &DA11090000092, 0);
+    D3DX11CreateShaderResourceViewFromMemory(g_pd3dDevice, A11090000093, sizeof(A11090000093), &info, pump, &DA11090000093, 0);
+    D3DX11CreateShaderResourceViewFromMemory(g_pd3dDevice, A11090000094, sizeof(A11090000094), &info, pump, &DA11090000094, 0);
+    D3DX11CreateShaderResourceViewFromMemory(g_pd3dDevice, A11090000102, sizeof(A11090000102), &info, pump, &DA11090000102, 0);
+    D3DX11CreateShaderResourceViewFromMemory(g_pd3dDevice, A11090000103, sizeof(A11090000103), &info, pump, &DA11090000103, 0);
+    D3DX11CreateShaderResourceViewFromMemory(g_pd3dDevice, A11090000104, sizeof(A11090000104), &info, pump, &DA11090000104, 0);
+    D3DX11CreateShaderResourceViewFromMemory(g_pd3dDevice, A11090000112, sizeof(A11090000112), &info, pump, &DA11090000112, 0);
+    D3DX11CreateShaderResourceViewFromMemory(g_pd3dDevice, A11090000113, sizeof(A11090000113), &info, pump, &DA11090000113, 0);
+    D3DX11CreateShaderResourceViewFromMemory(g_pd3dDevice, A11090000114, sizeof(A11090000114), &info, pump, &DA11090000114, 0);
+    D3DX11CreateShaderResourceViewFromMemory(g_pd3dDevice, A11090000122, sizeof(A11090000122), &info, pump, &DA11090000122, 0);
+    D3DX11CreateShaderResourceViewFromMemory(g_pd3dDevice, A11090000123, sizeof(A11090000123), &info, pump, &DA11090000123, 0);
+    D3DX11CreateShaderResourceViewFromMemory(g_pd3dDevice, A11090000124, sizeof(A11090000124), &info, pump, &DA11090000124, 0);
+    D3DX11CreateShaderResourceViewFromMemory(g_pd3dDevice, A11090000993, sizeof(A11090000993), &info, pump, &DA11090000993, 0);
+    D3DX11CreateShaderResourceViewFromMemory(g_pd3dDevice, A11100001001, sizeof(A11100001001), &info, pump, &DA11100001001, 0);
+    D3DX11CreateShaderResourceViewFromMemory(g_pd3dDevice, A11100200001, sizeof(A11100200001), &info, pump, &DA11100200001, 0);
+    D3DX11CreateShaderResourceViewFromMemory(g_pd3dDevice, A11120000001, sizeof(A11120000001), &info, pump, &DA11120000001, 0);
+    D3DX11CreateShaderResourceViewFromMemory(g_pd3dDevice, A11120000002, sizeof(A11120000002), &info, pump, &DA11120000002, 0);
+    D3DX11CreateShaderResourceViewFromMemory(g_pd3dDevice, A11120000003, sizeof(A11120000003), &info, pump, &DA11120000003, 0);
+    D3DX11CreateShaderResourceViewFromMemory(g_pd3dDevice, A11120000004, sizeof(A11120000004), &info, pump, &DA11120000004, 0);
+    D3DX11CreateShaderResourceViewFromMemory(g_pd3dDevice, A11120000005, sizeof(A11120000005), &info, pump, &DA11120000005, 0);
+    D3DX11CreateShaderResourceViewFromMemory(g_pd3dDevice, A11120000006, sizeof(A11120000006), &info, pump, &DA11120000006, 0);
+    D3DX11CreateShaderResourceViewFromMemory(g_pd3dDevice, A11120000007, sizeof(A11120000007), &info, pump, &DA11120000007, 0);
+    D3DX11CreateShaderResourceViewFromMemory(g_pd3dDevice, A11120000008, sizeof(A11120000008), &info, pump, &DA11120000008, 0);
+    D3DX11CreateShaderResourceViewFromMemory(g_pd3dDevice, A11120000009, sizeof(A11120000009), &info, pump, &DA11120000009, 0);
+    D3DX11CreateShaderResourceViewFromMemory(g_pd3dDevice, A11120000012, sizeof(A11120000012), &info, pump, &DA11120000012, 0);
+    D3DX11CreateShaderResourceViewFromMemory(g_pd3dDevice, A11120000013, sizeof(A11120000013), &info, pump, &DA11120000013, 0);
+    D3DX11CreateShaderResourceViewFromMemory(g_pd3dDevice, A11120000014, sizeof(A11120000014), &info, pump, &DA11120000014, 0);
+    D3DX11CreateShaderResourceViewFromMemory(g_pd3dDevice, A11120000015, sizeof(A11120000015), &info, pump, &DA11120000015, 0);
+    D3DX11CreateShaderResourceViewFromMemory(g_pd3dDevice, A11120000022, sizeof(A11120000022), &info, pump, &DA11120000022, 0);
+    D3DX11CreateShaderResourceViewFromMemory(g_pd3dDevice, A11120000023, sizeof(A11120000023), &info, pump, &DA11120000023, 0);
+    D3DX11CreateShaderResourceViewFromMemory(g_pd3dDevice, A11120000024, sizeof(A11120000024), &info, pump, &DA11120000024, 0);
+    D3DX11CreateShaderResourceViewFromMemory(g_pd3dDevice, A11120000025, sizeof(A11120000025), &info, pump, &DA11120000025, 0);
+    D3DX11CreateShaderResourceViewFromMemory(g_pd3dDevice, A11120000032, sizeof(A11120000032), &info, pump, &DA11120000032, 0);
+    D3DX11CreateShaderResourceViewFromMemory(g_pd3dDevice, A11120000033, sizeof(A11120000033), &info, pump, &DA11120000033, 0);
+    D3DX11CreateShaderResourceViewFromMemory(g_pd3dDevice, A11120000034, sizeof(A11120000034), &info, pump, &DA11120000034, 0);
+    D3DX11CreateShaderResourceViewFromMemory(g_pd3dDevice, A11120000035, sizeof(A11120000035), &info, pump, &DA11120000035, 0);
+    D3DX11CreateShaderResourceViewFromMemory(g_pd3dDevice, A11120000042, sizeof(A11120000042), &info, pump, &DA11120000042, 0);
+    D3DX11CreateShaderResourceViewFromMemory(g_pd3dDevice, A11120000043, sizeof(A11120000043), &info, pump, &DA11120000043, 0);
+    D3DX11CreateShaderResourceViewFromMemory(g_pd3dDevice, A11120000044, sizeof(A11120000044), &info, pump, &DA11120000044, 0);
+    D3DX11CreateShaderResourceViewFromMemory(g_pd3dDevice, A11120000045, sizeof(A11120000045), &info, pump, &DA11120000045, 0);
+    D3DX11CreateShaderResourceViewFromMemory(g_pd3dDevice, A13020000354, sizeof(A13020000354), &info, pump, &DA13020000354, 0);
+    D3DX11CreateShaderResourceViewFromMemory(g_pd3dDevice, A13020000377, sizeof(A13020000377), &info, pump, &DA13020000377, 0);
+    D3DX11CreateShaderResourceViewFromMemory(g_pd3dDevice, A13020000415, sizeof(A13020000415), &info, pump, &DA13020000415, 0);
+    D3DX11CreateShaderResourceViewFromMemory(g_pd3dDevice, A13020000417, sizeof(A13020000417), &info, pump, &DA13020000417, 0);
+    D3DX11CreateShaderResourceViewFromMemory(g_pd3dDevice, A13020000468, sizeof(A13020000468), &info, pump, &DA13020000468, 0);
+    D3DX11CreateShaderResourceViewFromMemory(g_pd3dDevice, A13020000509, sizeof(A13020000509), &info, pump, &DA13020000509, 0);
+    D3DX11CreateShaderResourceViewFromMemory(g_pd3dDevice, A13020000527, sizeof(A13020000527), &info, pump, &DA13020000527, 0);
+    D3DX11CreateShaderResourceViewFromMemory(g_pd3dDevice, A13020000556, sizeof(A13020000556), &info, pump, &DA13020000556, 0);
+    D3DX11CreateShaderResourceViewFromMemory(g_pd3dDevice, A13020000557, sizeof(A13020000557), &info, pump, &DA13020000557, 0);
+    D3DX11CreateShaderResourceViewFromMemory(g_pd3dDevice, A13020000559, sizeof(A13020000559), &info, pump, &DA13020000559, 0);
+    D3DX11CreateShaderResourceViewFromMemory(g_pd3dDevice, A13020000560, sizeof(A13020000560), &info, pump, &DA13020000560, 0);
+    D3DX11CreateShaderResourceViewFromMemory(g_pd3dDevice, A13020000561, sizeof(A13020000561), &info, pump, &DA13020000561, 0);
+    D3DX11CreateShaderResourceViewFromMemory(g_pd3dDevice, A13020000563, sizeof(A13020000563), &info, pump, &DA13020000563, 0);
+    D3DX11CreateShaderResourceViewFromMemory(g_pd3dDevice, A13020000564, sizeof(A13020000564), &info, pump, &DA13020000564, 0);
+    D3DX11CreateShaderResourceViewFromMemory(g_pd3dDevice, A13020000568, sizeof(A13020000568), &info, pump, &DA13020000568, 0);
+    D3DX11CreateShaderResourceViewFromMemory(g_pd3dDevice, A13020000569, sizeof(A13020000569), &info, pump, &DA13020000569, 0);
+    D3DX11CreateShaderResourceViewFromMemory(g_pd3dDevice, A13020000570, sizeof(A13020000570), &info, pump, &DA13020000570, 0);
+    D3DX11CreateShaderResourceViewFromMemory(g_pd3dDevice, A13020000572, sizeof(A13020000572), &info, pump, &DA13020000572, 0);
+    D3DX11CreateShaderResourceViewFromMemory(g_pd3dDevice, A13020000573, sizeof(A13020000573), &info, pump, &DA13020000573, 0);
+    D3DX11CreateShaderResourceViewFromMemory(g_pd3dDevice, A13020000578, sizeof(A13020000578), &info, pump, &DA13020000578, 0);
+    D3DX11CreateShaderResourceViewFromMemory(g_pd3dDevice, A13020000579, sizeof(A13020000579), &info, pump, &DA13020000579, 0);
+    D3DX11CreateShaderResourceViewFromMemory(g_pd3dDevice, A13020000590, sizeof(A13020000590), &info, pump, &DA13020000590, 0);
+    D3DX11CreateShaderResourceViewFromMemory(g_pd3dDevice, A13020000591, sizeof(A13020000591), &info, pump, &DA13020000591, 0);
+    D3DX11CreateShaderResourceViewFromMemory(g_pd3dDevice, A13020000592, sizeof(A13020000592), &info, pump, &DA13020000592, 0);
+    D3DX11CreateShaderResourceViewFromMemory(g_pd3dDevice, A13020000593, sizeof(A13020000593), &info, pump, &DA13020000593, 0);
+    D3DX11CreateShaderResourceViewFromMemory(g_pd3dDevice, A13020000594, sizeof(A13020000594), &info, pump, &DA13020000594, 0);
+    D3DX11CreateShaderResourceViewFromMemory(g_pd3dDevice, A13020000595, sizeof(A13020000595), &info, pump, &DA13020000595, 0);
+    D3DX11CreateShaderResourceViewFromMemory(g_pd3dDevice, A13020000599, sizeof(A13020000599), &info, pump, &DA13020000599, 0);
+    D3DX11CreateShaderResourceViewFromMemory(g_pd3dDevice, A13020000600, sizeof(A13020000600), &info, pump, &DA13020000600, 0);
+    D3DX11CreateShaderResourceViewFromMemory(g_pd3dDevice, A13020000601, sizeof(A13020000601), &info, pump, &DA13020000601, 0);
+    D3DX11CreateShaderResourceViewFromMemory(g_pd3dDevice, A13020000602, sizeof(A13020000602), &info, pump, &DA13020000602, 0);
+    D3DX11CreateShaderResourceViewFromMemory(g_pd3dDevice, A13020000603, sizeof(A13020000603), &info, pump, &DA13020000603, 0);
+    D3DX11CreateShaderResourceViewFromMemory(g_pd3dDevice, A13020000607, sizeof(A13020000607), &info, pump, &DA13020000607, 0);
+    D3DX11CreateShaderResourceViewFromMemory(g_pd3dDevice, A13020000608, sizeof(A13020000608), &info, pump, &DA13020000608, 0);
+    D3DX11CreateShaderResourceViewFromMemory(g_pd3dDevice, A13020000615, sizeof(A13020000615), &info, pump, &DA13020000615, 0);
+    D3DX11CreateShaderResourceViewFromMemory(g_pd3dDevice, A13020000616, sizeof(A13020000616), &info, pump, &DA13020000616, 0);
+    D3DX11CreateShaderResourceViewFromMemory(g_pd3dDevice, A13020000627, sizeof(A13020000627), &info, pump, &DA13020000627, 0);
+    D3DX11CreateShaderResourceViewFromMemory(g_pd3dDevice, A13020000630, sizeof(A13020000630), &info, pump, &DA13020000630, 0);
+    D3DX11CreateShaderResourceViewFromMemory(g_pd3dDevice, A13020000631, sizeof(A13020000631), &info, pump, &DA13020000631, 0);
+    D3DX11CreateShaderResourceViewFromMemory(g_pd3dDevice, A13030000191, sizeof(A13030000191), &info, pump, &DA13030000191, 0);
+    D3DX11CreateShaderResourceViewFromMemory(g_pd3dDevice, A13030000194, sizeof(A13030000194), &info, pump, &DA13030000194, 0);
+    D3DX11CreateShaderResourceViewFromMemory(g_pd3dDevice, A13030000198, sizeof(A13030000198), &info, pump, &DA13030000198, 0);
+    D3DX11CreateShaderResourceViewFromMemory(g_pd3dDevice, A13030000205, sizeof(A13030000205), &info, pump, &DA13030000205, 0);
+    D3DX11CreateShaderResourceViewFromMemory(g_pd3dDevice, A13030000207, sizeof(A13030000207), &info, pump, &DA13030000207, 0);
+    D3DX11CreateShaderResourceViewFromMemory(g_pd3dDevice, A13030000210, sizeof(A13030000210), &info, pump, &DA13030000210, 0);
+    D3DX11CreateShaderResourceViewFromMemory(g_pd3dDevice, A13030000212, sizeof(A13030000212), &info, pump, &DA13030000212, 0);
+    D3DX11CreateShaderResourceViewFromMemory(g_pd3dDevice, A13030000213, sizeof(A13030000213), &info, pump, &DA13030000213, 0);
+    D3DX11CreateShaderResourceViewFromMemory(g_pd3dDevice, A13040000038, sizeof(A13040000038), &info, pump, &DA13040000038, 0);
+    D3DX11CreateShaderResourceViewFromMemory(g_pd3dDevice, A13040000177, sizeof(A13040000177), &info, pump, &DA13040000177, 0);
+    D3DX11CreateShaderResourceViewFromMemory(g_pd3dDevice, A13040000205, sizeof(A13040000205), &info, pump, &DA13040000205, 0);
+    D3DX11CreateShaderResourceViewFromMemory(g_pd3dDevice, A13040000206, sizeof(A13040000206), &info, pump, &DA13040000206, 0);
+    D3DX11CreateShaderResourceViewFromMemory(g_pd3dDevice, A13040000207, sizeof(A13040000207), &info, pump, &DA13040000207, 0);
+    D3DX11CreateShaderResourceViewFromMemory(g_pd3dDevice, A13040000208, sizeof(A13040000208), &info, pump, &DA13040000208, 0);
+    D3DX11CreateShaderResourceViewFromMemory(g_pd3dDevice, A13040000209, sizeof(A13040000209), &info, pump, &DA13040000209, 0);
+    D3DX11CreateShaderResourceViewFromMemory(g_pd3dDevice, A13040000221, sizeof(A13040000221), &info, pump, &DA13040000221, 0);
+    D3DX11CreateShaderResourceViewFromMemory(g_pd3dDevice, A13040000224, sizeof(A13040000224), &info, pump, &DA13040000224, 0);
+    D3DX11CreateShaderResourceViewFromMemory(g_pd3dDevice, A13040000225, sizeof(A13040000225), &info, pump, &DA13040000225, 0);
+    D3DX11CreateShaderResourceViewFromMemory(g_pd3dDevice, A13040000233, sizeof(A13040000233), &info, pump, &DA13040000233, 0);
+    D3DX11CreateShaderResourceViewFromMemory(g_pd3dDevice, A13040000234, sizeof(A13040000234), &info, pump, &DA13040000234, 0);
+    D3DX11CreateShaderResourceViewFromMemory(g_pd3dDevice, A13040000235, sizeof(A13040000235), &info, pump, &DA13040000235, 0);
+    D3DX11CreateShaderResourceViewFromMemory(g_pd3dDevice, A13040000247, sizeof(A13040000247), &info, pump, &DA13040000247, 0);
+    D3DX11CreateShaderResourceViewFromMemory(g_pd3dDevice, A13040000252, sizeof(A13040000252), &info, pump, &DA13040000252, 0);
+    D3DX11CreateShaderResourceViewFromMemory(g_pd3dDevice, A13050000253, sizeof(A13050000253), &info, pump, &DA13050000253, 0);
+    D3DX11CreateShaderResourceViewFromMemory(g_pd3dDevice, A13050000370, sizeof(A13050000370), &info, pump, &DA13050000370, 0);
+    D3DX11CreateShaderResourceViewFromMemory(g_pd3dDevice, A13050000381, sizeof(A13050000381), &info, pump, &DA13050000381, 0);
+    D3DX11CreateShaderResourceViewFromMemory(g_pd3dDevice, A13050000402, sizeof(A13050000402), &info, pump, &DA13050000402, 0);
+    D3DX11CreateShaderResourceViewFromMemory(g_pd3dDevice, A13050000403, sizeof(A13050000403), &info, pump, &DA13050000403, 0);
+    D3DX11CreateShaderResourceViewFromMemory(g_pd3dDevice, A13050000410, sizeof(A13050000410), &info, pump, &DA13050000410, 0);
+    D3DX11CreateShaderResourceViewFromMemory(g_pd3dDevice, A13050000423, sizeof(A13050000423), &info, pump, &DA13050000423, 0);
+    D3DX11CreateShaderResourceViewFromMemory(g_pd3dDevice, A13050000425, sizeof(A13050000425), &info, pump, &DA13050000425, 0);
+    D3DX11CreateShaderResourceViewFromMemory(g_pd3dDevice, A13050000427, sizeof(A13050000427), &info, pump, &DA13050000427, 0);
+    D3DX11CreateShaderResourceViewFromMemory(g_pd3dDevice, A13110000018, sizeof(A13110000018), &info, pump, &DA13110000018, 0);
+    D3DX11CreateShaderResourceViewFromMemory(g_pd3dDevice, A13110000021, sizeof(A13110000021), &info, pump, &DA13110000021, 0);
+    D3DX11CreateShaderResourceViewFromMemory(g_pd3dDevice, A13110000024, sizeof(A13110000024), &info, pump, &DA13110000024, 0);
+    D3DX11CreateShaderResourceViewFromMemory(g_pd3dDevice, A13110000025, sizeof(A13110000025), &info, pump, &DA13110000025, 0);
+    D3DX11CreateShaderResourceViewFromMemory(g_pd3dDevice, A13110000028, sizeof(A13110000028), &info, pump, &DA13110000028, 0);
+    D3DX11CreateShaderResourceViewFromMemory(g_pd3dDevice, A13110000030, sizeof(A13110000030), &info, pump, &DA13110000030, 0);
+    D3DX11CreateShaderResourceViewFromMemory(g_pd3dDevice, A13110000031, sizeof(A13110000031), &info, pump, &DA13110000031, 0);
+    D3DX11CreateShaderResourceViewFromMemory(g_pd3dDevice, A13110000033, sizeof(A13110000033), &info, pump, &DA13110000033, 0);
+    D3DX11CreateShaderResourceViewFromMemory(g_pd3dDevice, A13110000034, sizeof(A13110000034), &info, pump, &DA13110000034, 0);
+    D3DX11CreateShaderResourceViewFromMemory(g_pd3dDevice, A13110000039, sizeof(A13110000039), &info, pump, &DA13110000039, 0);
+    D3DX11CreateShaderResourceViewFromMemory(g_pd3dDevice, A13110000071, sizeof(A13110000071), &info, pump, &DA13110000071, 0);
+    D3DX11CreateShaderResourceViewFromMemory(g_pd3dDevice, A13110000094, sizeof(A13110000094), &info, pump, &DA13110000094, 0);
+    D3DX11CreateShaderResourceViewFromMemory(g_pd3dDevice, A13110000096, sizeof(A13110000096), &info, pump, &DA13110000096, 0);
+    D3DX11CreateShaderResourceViewFromMemory(g_pd3dDevice, A13110000098, sizeof(A13110000098), &info, pump, &DA13110000098, 0);
+    D3DX11CreateShaderResourceViewFromMemory(g_pd3dDevice, A13110000099, sizeof(A13110000099), &info, pump, &DA13110000099, 0);
+    D3DX11CreateShaderResourceViewFromMemory(g_pd3dDevice, A13110000102, sizeof(A13110000102), &info, pump, &DA13110000102, 0);
+    D3DX11CreateShaderResourceViewFromMemory(g_pd3dDevice, A13110000104, sizeof(A13110000104), &info, pump, &DA13110000104, 0);
+    D3DX11CreateShaderResourceViewFromMemory(g_pd3dDevice, A13120000308, sizeof(A13120000308), &info, pump, &DA13120000308, 0);
+    D3DX11CreateShaderResourceViewFromMemory(g_pd3dDevice, A13120000323, sizeof(A13120000323), &info, pump, &DA13120000323, 0);
+    D3DX11CreateShaderResourceViewFromMemory(g_pd3dDevice, A13120000324, sizeof(A13120000324), &info, pump, &DA13120000324, 0);
+    D3DX11CreateShaderResourceViewFromMemory(g_pd3dDevice, A13120000344, sizeof(A13120000344), &info, pump, &DA13120000344, 0);
+    D3DX11CreateShaderResourceViewFromMemory(g_pd3dDevice, A13120000359, sizeof(A13120000359), &info, pump, &DA13120000359, 0);
+    D3DX11CreateShaderResourceViewFromMemory(g_pd3dDevice, A13120000361, sizeof(A13120000361), &info, pump, &DA13120000361, 0);
+    D3DX11CreateShaderResourceViewFromMemory(g_pd3dDevice, A13120000363, sizeof(A13120000363), &info, pump, &DA13120000363, 0);
+    D3DX11CreateShaderResourceViewFromMemory(g_pd3dDevice, A13120000364, sizeof(A13120000364), &info, pump, &DA13120000364, 0);
+    D3DX11CreateShaderResourceViewFromMemory(g_pd3dDevice, A13120000365, sizeof(A13120000365), &info, pump, &DA13120000365, 0);
+    D3DX11CreateShaderResourceViewFromMemory(g_pd3dDevice, A13120000371, sizeof(A13120000371), &info, pump, &DA13120000371, 0);
+    D3DX11CreateShaderResourceViewFromMemory(g_pd3dDevice, A13120000372, sizeof(A13120000372), &info, pump, &DA13120000372, 0);
+    D3DX11CreateShaderResourceViewFromMemory(g_pd3dDevice, A13120000378, sizeof(A13120000378), &info, pump, &DA13120000378, 0);
+    D3DX11CreateShaderResourceViewFromMemory(g_pd3dDevice, A13120000379, sizeof(A13120000379), &info, pump, &DA13120000379, 0);
+    D3DX11CreateShaderResourceViewFromMemory(g_pd3dDevice, A13120000380, sizeof(A13120000380), &info, pump, &DA13120000380, 0);
+    D3DX11CreateShaderResourceViewFromMemory(g_pd3dDevice, A13120000381, sizeof(A13120000381), &info, pump, &DA13120000381, 0);
+    D3DX11CreateShaderResourceViewFromMemory(g_pd3dDevice, A13120000389, sizeof(A13120000389), &info, pump, &DA13120000389, 0);
+    D3DX11CreateShaderResourceViewFromMemory(g_pd3dDevice, A13120000392, sizeof(A13120000392), &info, pump, &DA13120000392, 0);
+    D3DX11CreateShaderResourceViewFromMemory(g_pd3dDevice, A13120000394, sizeof(A13120000394), &info, pump, &DA13120000394, 0);
+    D3DX11CreateShaderResourceViewFromMemory(g_pd3dDevice, A13120000395, sizeof(A13120000395), &info, pump, &DA13120000395, 0);
+    D3DX11CreateShaderResourceViewFromMemory(g_pd3dDevice, A13130000148, sizeof(A13130000148), &info, pump, &DA13130000148, 0);
+    D3DX11CreateShaderResourceViewFromMemory(g_pd3dDevice, A13130000198, sizeof(A13130000198), &info, pump, &DA13130000198, 0);
+    D3DX11CreateShaderResourceViewFromMemory(g_pd3dDevice, A13130000204, sizeof(A13130000204), &info, pump, &DA13130000204, 0);
+    D3DX11CreateShaderResourceViewFromMemory(g_pd3dDevice, A13130000210, sizeof(A13130000210), &info, pump, &DA13130000210, 0);
+    D3DX11CreateShaderResourceViewFromMemory(g_pd3dDevice, A13130000214, sizeof(A13130000214), &info, pump, &DA13130000214, 0);
+    D3DX11CreateShaderResourceViewFromMemory(g_pd3dDevice, A13130000215, sizeof(A13130000215), &info, pump, &DA13130000215, 0);
+    D3DX11CreateShaderResourceViewFromMemory(g_pd3dDevice, A13130000217, sizeof(A13130000217), &info, pump, &DA13130000217, 0);
+    D3DX11CreateShaderResourceViewFromMemory(g_pd3dDevice, A13130000224, sizeof(A13130000224), &info, pump, &DA13130000224, 0);
+    D3DX11CreateShaderResourceViewFromMemory(g_pd3dDevice, A13130000227, sizeof(A13130000227), &info, pump, &DA13130000227, 0);
+    D3DX11CreateShaderResourceViewFromMemory(g_pd3dDevice, A13130000229, sizeof(A13130000229), &info, pump, &DA13130000229, 0);
+    D3DX11CreateShaderResourceViewFromMemory(g_pd3dDevice, A13130000235, sizeof(A13130000235), &info, pump, &DA13130000235, 0);
+    D3DX11CreateShaderResourceViewFromMemory(g_pd3dDevice, A13140000043, sizeof(A13140000043), &info, pump, &DA13140000043, 0);
+    D3DX11CreateShaderResourceViewFromMemory(g_pd3dDevice, A13140000044, sizeof(A13140000044), &info, pump, &DA13140000044, 0);
+    D3DX11CreateShaderResourceViewFromMemory(g_pd3dDevice, A13160000017, sizeof(A13160000017), &info, pump, &DA13160000017, 0);
+    D3DX11CreateShaderResourceViewFromMemory(g_pd3dDevice, A13160000020, sizeof(A13160000020), &info, pump, &DA13160000020, 0);
+    D3DX11CreateShaderResourceViewFromMemory(g_pd3dDevice, A13170000013, sizeof(A13170000013), &info, pump, &DA13170000013, 0);
+    D3DX11CreateShaderResourceViewFromMemory(g_pd3dDevice, A13200000008, sizeof(A13200000008), &info, pump, &DA13200000008, 0);
+    D3DX11CreateShaderResourceViewFromMemory(g_pd3dDevice, A13210000014, sizeof(A13210000014), &info, pump, &DA13210000014, 0);
+    D3DX11CreateShaderResourceViewFromMemory(g_pd3dDevice, A13240000009, sizeof(A13240000009), &info, pump, &DA13240000009, 0);
+    D3DX11CreateShaderResourceViewFromMemory(g_pd3dDevice, A13240000017, sizeof(A13240000017), &info, pump, &DA13240000017, 0);
+    D3DX11CreateShaderResourceViewFromMemory(g_pd3dDevice, A13250000008, sizeof(A13250000008), &info, pump, &DA13250000008, 0);
+    D3DX11CreateShaderResourceViewFromMemory(g_pd3dDevice, A13250000009, sizeof(A13250000009), &info, pump, &DA13250000009, 0);
+    D3DX11CreateShaderResourceViewFromMemory(g_pd3dDevice, A13270000001, sizeof(A13270000001), &info, pump, &DA13270000001, 0);
+    D3DX11CreateShaderResourceViewFromMemory(g_pd3dDevice, A13270000002, sizeof(A13270000002), &info, pump, &DA13270000002, 0);
+    D3DX11CreateShaderResourceViewFromMemory(g_pd3dDevice, A13270000003, sizeof(A13270000003), &info, pump, &DA13270000003, 0);
+    D3DX11CreateShaderResourceViewFromMemory(g_pd3dDevice, A13280000001, sizeof(A13280000001), &info, pump, &DA13280000001, 0);
+    D3DX11CreateShaderResourceViewFromMemory(g_pd3dDevice, A13290000006, sizeof(A13290000006), &info, pump, &DA13290000006, 0);
+    D3DX11CreateShaderResourceViewFromMemory(g_pd3dDevice, A13290000014, sizeof(A13290000014), &info, pump, &DA13290000014, 0);
+    D3DX11CreateShaderResourceViewFromMemory(g_pd3dDevice, A13320000003, sizeof(A13320000003), &info, pump, &DA13320000003, 0);
+    D3DX11CreateShaderResourceViewFromMemory(g_pd3dDevice, A13320000004, sizeof(A13320000004), &info, pump, &DA13320000004, 0);
+    D3DX11CreateShaderResourceViewFromMemory(g_pd3dDevice, A13320000006, sizeof(A13320000006), &info, pump, &DA13320000006, 0);
+    D3DX11CreateShaderResourceViewFromMemory(g_pd3dDevice, A13320000007, sizeof(A13320000007), &info, pump, &DA13320000007, 0);
+    D3DX11CreateShaderResourceViewFromMemory(g_pd3dDevice, A13320000008, sizeof(A13320000008), &info, pump, &DA13320000008, 0);
+    D3DX11CreateShaderResourceViewFromMemory(g_pd3dDevice, A13320000009, sizeof(A13320000009), &info, pump, &DA13320000009, 0);
+    D3DX11CreateShaderResourceViewFromMemory(g_pd3dDevice, A13320000011, sizeof(A13320000011), &info, pump, &DA13320000011, 0);
+    D3DX11CreateShaderResourceViewFromMemory(g_pd3dDevice, A13320000012, sizeof(A13320000012), &info, pump, &DA13320000012, 0);
+    D3DX11CreateShaderResourceViewFromMemory(g_pd3dDevice, A13320000013, sizeof(A13320000013), &info, pump, &DA13320000013, 0);
+    D3DX11CreateShaderResourceViewFromMemory(g_pd3dDevice, A13320000014, sizeof(A13320000014), &info, pump, &DA13320000014, 0);
+    D3DX11CreateShaderResourceViewFromMemory(g_pd3dDevice, A13320000016, sizeof(A13320000016), &info, pump, &DA13320000016, 0);
+    D3DX11CreateShaderResourceViewFromMemory(g_pd3dDevice, A13320000017, sizeof(A13320000017), &info, pump, &DA13320000017, 0);
+    D3DX11CreateShaderResourceViewFromMemory(g_pd3dDevice, A13320000018, sizeof(A13320000018), &info, pump, &DA13320000018, 0);
+    D3DX11CreateShaderResourceViewFromMemory(g_pd3dDevice, A13320000019, sizeof(A13320000019), &info, pump, &DA13320000019, 0);
+    D3DX11CreateShaderResourceViewFromMemory(g_pd3dDevice, A13320000021, sizeof(A13320000021), &info, pump, &DA13320000021, 0);
+    D3DX11CreateShaderResourceViewFromMemory(g_pd3dDevice, A13320000022, sizeof(A13320000022), &info, pump, &DA13320000022, 0);
+    D3DX11CreateShaderResourceViewFromMemory(g_pd3dDevice, A13320000023, sizeof(A13320000023), &info, pump, &DA13320000023, 0);
+    D3DX11CreateShaderResourceViewFromMemory(g_pd3dDevice, A13320000024, sizeof(A13320000024), &info, pump, &DA13320000024, 0);
+    D3DX11CreateShaderResourceViewFromMemory(g_pd3dDevice, A13320000025, sizeof(A13320000025), &info, pump, &DA13320000025, 0);
+    D3DX11CreateShaderResourceViewFromMemory(g_pd3dDevice, A13320000026, sizeof(A13320000026), &info, pump, &DA13320000026, 0);
+    D3DX11CreateShaderResourceViewFromMemory(g_pd3dDevice, A13350000001, sizeof(A13350000001), &info, pump, &DA13350000001, 0);
+    D3DX11CreateShaderResourceViewFromMemory(g_pd3dDevice, A13410000002, sizeof(A13410000002), &info, pump, &DA13410000002, 0);
+    D3DX11CreateShaderResourceViewFromMemory(g_pd3dDevice, A13420000005, sizeof(A13420000005), &info, pump, &DA13420000005, 0);
+    D3DX11CreateShaderResourceViewFromMemory(g_pd3dDevice, A13460030001, sizeof(A13460030001), &info, pump, &DA13460030001, 0);
+    D3DX11CreateShaderResourceViewFromMemory(g_pd3dDevice, A13460030002, sizeof(A13460030002), &info, pump, &DA13460030002, 0);
+    D3DX11CreateShaderResourceViewFromMemory(g_pd3dDevice, A13460030003, sizeof(A13460030003), &info, pump, &DA13460030003, 0);
+    D3DX11CreateShaderResourceViewFromMemory(g_pd3dDevice, A13460030004, sizeof(A13460030004), &info, pump, &DA13460030004, 0);
+    D3DX11CreateShaderResourceViewFromMemory(g_pd3dDevice, A13460030005, sizeof(A13460030005), &info, pump, &DA13460030005, 0);
+    D3DX11CreateShaderResourceViewFromMemory(g_pd3dDevice, A13460030006, sizeof(A13460030006), &info, pump, &DA13460030006, 0);
+    D3DX11CreateShaderResourceViewFromMemory(g_pd3dDevice, A13460030007, sizeof(A13460030007), &info, pump, &DA13460030007, 0);
+    D3DX11CreateShaderResourceViewFromMemory(g_pd3dDevice, A13460030008, sizeof(A13460030008), &info, pump, &DA13460030008, 0);
+    D3DX11CreateShaderResourceViewFromMemory(g_pd3dDevice, A13460030009, sizeof(A13460030009), &info, pump, &DA13460030009, 0);
+    D3DX11CreateShaderResourceViewFromMemory(g_pd3dDevice, A13460030010, sizeof(A13460030010), &info, pump, &DA13460030010, 0);
+    D3DX11CreateShaderResourceViewFromMemory(g_pd3dDevice, A13460030011, sizeof(A13460030011), &info, pump, &DA13460030011, 0);
+    D3DX11CreateShaderResourceViewFromMemory(g_pd3dDevice, A13460030012, sizeof(A13460030012), &info, pump, &DA13460030012, 0);
+    D3DX11CreateShaderResourceViewFromMemory(g_pd3dDevice, A13460030013, sizeof(A13460030013), &info, pump, &DA13460030013, 0);
+    D3DX11CreateShaderResourceViewFromMemory(g_pd3dDevice, A13460030014, sizeof(A13460030014), &info, pump, &DA13460030014, 0);
+    D3DX11CreateShaderResourceViewFromMemory(g_pd3dDevice, A13460030015, sizeof(A13460030015), &info, pump, &DA13460030015, 0);
+    D3DX11CreateShaderResourceViewFromMemory(g_pd3dDevice, A13460030016, sizeof(A13460030016), &info, pump, &DA13460030016, 0);
+    D3DX11CreateShaderResourceViewFromMemory(g_pd3dDevice, A13460030017, sizeof(A13460030017), &info, pump, &DA13460030017, 0);
+    D3DX11CreateShaderResourceViewFromMemory(g_pd3dDevice, A13460030018, sizeof(A13460030018), &info, pump, &DA13460030018, 0);
+    D3DX11CreateShaderResourceViewFromMemory(g_pd3dDevice, A13460030019, sizeof(A13460030019), &info, pump, &DA13460030019, 0);
+    D3DX11CreateShaderResourceViewFromMemory(g_pd3dDevice, A13460030020, sizeof(A13460030020), &info, pump, &DA13460030020, 0);
+    D3DX11CreateShaderResourceViewFromMemory(g_pd3dDevice, A13460030021, sizeof(A13460030021), &info, pump, &DA13460030021, 0);
+    D3DX11CreateShaderResourceViewFromMemory(g_pd3dDevice, A13460030022, sizeof(A13460030022), &info, pump, &DA13460030022, 0);
+    D3DX11CreateShaderResourceViewFromMemory(g_pd3dDevice, A13460030023, sizeof(A13460030023), &info, pump, &DA13460030023, 0);
+    D3DX11CreateShaderResourceViewFromMemory(g_pd3dDevice, A13460030024, sizeof(A13460030024), &info, pump, &DA13460030024, 0);
+    D3DX11CreateShaderResourceViewFromMemory(g_pd3dDevice, A13460030025, sizeof(A13460030025), &info, pump, &DA13460030025, 0);
+    D3DX11CreateShaderResourceViewFromMemory(g_pd3dDevice, A13460030026, sizeof(A13460030026), &info, pump, &DA13460030026, 0);
+    D3DX11CreateShaderResourceViewFromMemory(g_pd3dDevice, A13460030027, sizeof(A13460030027), &info, pump, &DA13460030027, 0);
+    D3DX11CreateShaderResourceViewFromMemory(g_pd3dDevice, A13460030028, sizeof(A13460030028), &info, pump, &DA13460030028, 0);
+    D3DX11CreateShaderResourceViewFromMemory(g_pd3dDevice, A13460030029, sizeof(A13460030029), &info, pump, &DA13460030029, 0);
+    D3DX11CreateShaderResourceViewFromMemory(g_pd3dDevice, A13460030030, sizeof(A13460030030), &info, pump, &DA13460030030, 0);
+    D3DX11CreateShaderResourceViewFromMemory(g_pd3dDevice, A13460030031, sizeof(A13460030031), &info, pump, &DA13460030031, 0);
+    D3DX11CreateShaderResourceViewFromMemory(g_pd3dDevice, A13460030032, sizeof(A13460030032), &info, pump, &DA13460030032, 0);
+    D3DX11CreateShaderResourceViewFromMemory(g_pd3dDevice, A13460030033, sizeof(A13460030033), &info, pump, &DA13460030033, 0);
+    D3DX11CreateShaderResourceViewFromMemory(g_pd3dDevice, A13460030034, sizeof(A13460030034), &info, pump, &DA13460030034, 0);
+    D3DX11CreateShaderResourceViewFromMemory(g_pd3dDevice, A13460030035, sizeof(A13460030035), &info, pump, &DA13460030035, 0);
+    D3DX11CreateShaderResourceViewFromMemory(g_pd3dDevice, A13460030036, sizeof(A13460030036), &info, pump, &DA13460030036, 0);
+    D3DX11CreateShaderResourceViewFromMemory(g_pd3dDevice, A13460030037, sizeof(A13460030037), &info, pump, &DA13460030037, 0);
+    D3DX11CreateShaderResourceViewFromMemory(g_pd3dDevice, A13460030038, sizeof(A13460030038), &info, pump, &DA13460030038, 0);
+    D3DX11CreateShaderResourceViewFromMemory(g_pd3dDevice, A13460030039, sizeof(A13460030039), &info, pump, &DA13460030039, 0);
+    D3DX11CreateShaderResourceViewFromMemory(g_pd3dDevice, A13460030040, sizeof(A13460030040), &info, pump, &DA13460030040, 0);
+    D3DX11CreateShaderResourceViewFromMemory(g_pd3dDevice, A13460030041, sizeof(A13460030041), &info, pump, &DA13460030041, 0);
+    D3DX11CreateShaderResourceViewFromMemory(g_pd3dDevice, A13460030042, sizeof(A13460030042), &info, pump, &DA13460030042, 0);
+    D3DX11CreateShaderResourceViewFromMemory(g_pd3dDevice, A13460030043, sizeof(A13460030043), &info, pump, &DA13460030043, 0);
+    D3DX11CreateShaderResourceViewFromMemory(g_pd3dDevice, A13460030044, sizeof(A13460030044), &info, pump, &DA13460030044, 0);
+    D3DX11CreateShaderResourceViewFromMemory(g_pd3dDevice, A13460030045, sizeof(A13460030045), &info, pump, &DA13460030045, 0);
+    D3DX11CreateShaderResourceViewFromMemory(g_pd3dDevice, A13460030046, sizeof(A13460030046), &info, pump, &DA13460030046, 0);
+    D3DX11CreateShaderResourceViewFromMemory(g_pd3dDevice, A13460030047, sizeof(A13460030047), &info, pump, &DA13460030047, 0);
+    D3DX11CreateShaderResourceViewFromMemory(g_pd3dDevice, A13460030048, sizeof(A13460030048), &info, pump, &DA13460030048, 0);
+    D3DX11CreateShaderResourceViewFromMemory(g_pd3dDevice, A13460030049, sizeof(A13460030049), &info, pump, &DA13460030049, 0);
+    D3DX11CreateShaderResourceViewFromMemory(g_pd3dDevice, A13460030050, sizeof(A13460030050), &info, pump, &DA13460030050, 0);
+    D3DX11CreateShaderResourceViewFromMemory(g_pd3dDevice, A13460030051, sizeof(A13460030051), &info, pump, &DA13460030051, 0);
+    D3DX11CreateShaderResourceViewFromMemory(g_pd3dDevice, A13460030052, sizeof(A13460030052), &info, pump, &DA13460030052, 0);
+    D3DX11CreateShaderResourceViewFromMemory(g_pd3dDevice, A13460030053, sizeof(A13460030053), &info, pump, &DA13460030053, 0);
+    D3DX11CreateShaderResourceViewFromMemory(g_pd3dDevice, A13460030054, sizeof(A13460030054), &info, pump, &DA13460030054, 0);
+    D3DX11CreateShaderResourceViewFromMemory(g_pd3dDevice, A13460030055, sizeof(A13460030055), &info, pump, &DA13460030055, 0);
+    D3DX11CreateShaderResourceViewFromMemory(g_pd3dDevice, A13460030056, sizeof(A13460030056), &info, pump, &DA13460030056, 0);
+    D3DX11CreateShaderResourceViewFromMemory(g_pd3dDevice, A13460030065, sizeof(A13460030065), &info, pump, &DA13460030065, 0);
+    D3DX11CreateShaderResourceViewFromMemory(g_pd3dDevice, A13460030066, sizeof(A13460030066), &info, pump, &DA13460030066, 0);
+    D3DX11CreateShaderResourceViewFromMemory(g_pd3dDevice, A13460030067, sizeof(A13460030067), &info, pump, &DA13460030067, 0);
+    D3DX11CreateShaderResourceViewFromMemory(g_pd3dDevice, A13460030068, sizeof(A13460030068), &info, pump, &DA13460030068, 0);
+    D3DX11CreateShaderResourceViewFromMemory(g_pd3dDevice, A13460030069, sizeof(A13460030069), &info, pump, &DA13460030069, 0);
+    D3DX11CreateShaderResourceViewFromMemory(g_pd3dDevice, A13460030070, sizeof(A13460030070), &info, pump, &DA13460030070, 0);
+    D3DX11CreateShaderResourceViewFromMemory(g_pd3dDevice, A13460030071, sizeof(A13460030071), &info, pump, &DA13460030071, 0);
+    D3DX11CreateShaderResourceViewFromMemory(g_pd3dDevice, A13460030072, sizeof(A13460030072), &info, pump, &DA13460030072, 0);
+    D3DX11CreateShaderResourceViewFromMemory(g_pd3dDevice, A13460030073, sizeof(A13460030073), &info, pump, &DA13460030073, 0);
+    D3DX11CreateShaderResourceViewFromMemory(g_pd3dDevice, A13460030074, sizeof(A13460030074), &info, pump, &DA13460030074, 0);
+    D3DX11CreateShaderResourceViewFromMemory(g_pd3dDevice, A13460030075, sizeof(A13460030075), &info, pump, &DA13460030075, 0);
+    D3DX11CreateShaderResourceViewFromMemory(g_pd3dDevice, A13460030076, sizeof(A13460030076), &info, pump, &DA13460030076, 0);
+    D3DX11CreateShaderResourceViewFromMemory(g_pd3dDevice, A13460030077, sizeof(A13460030077), &info, pump, &DA13460030077, 0);
+    D3DX11CreateShaderResourceViewFromMemory(g_pd3dDevice, A13460030079, sizeof(A13460030079), &info, pump, &DA13460030079, 0);
+    D3DX11CreateShaderResourceViewFromMemory(g_pd3dDevice, A13460030088, sizeof(A13460030088), &info, pump, &DA13460030088, 0);
+    D3DX11CreateShaderResourceViewFromMemory(g_pd3dDevice, A13460030089, sizeof(A13460030089), &info, pump, &DA13460030089, 0);
+    D3DX11CreateShaderResourceViewFromMemory(g_pd3dDevice, A13460030090, sizeof(A13460030090), &info, pump, &DA13460030090, 0);
+    D3DX11CreateShaderResourceViewFromMemory(g_pd3dDevice, A13460030091, sizeof(A13460030091), &info, pump, &DA13460030091, 0);
+    D3DX11CreateShaderResourceViewFromMemory(g_pd3dDevice, A13460030092, sizeof(A13460030092), &info, pump, &DA13460030092, 0);
+    D3DX11CreateShaderResourceViewFromMemory(g_pd3dDevice, A13460030094, sizeof(A13460030094), &info, pump, &DA13460030094, 0);
+    D3DX11CreateShaderResourceViewFromMemory(g_pd3dDevice, A13460030095, sizeof(A13460030095), &info, pump, &DA13460030095, 0);
+    D3DX11CreateShaderResourceViewFromMemory(g_pd3dDevice, A13460030097, sizeof(A13460030097), &info, pump, &DA13460030097, 0);
+    D3DX11CreateShaderResourceViewFromMemory(g_pd3dDevice, A13460030098, sizeof(A13460030098), &info, pump, &DA13460030098, 0);
+    D3DX11CreateShaderResourceViewFromMemory(g_pd3dDevice, A13460030099, sizeof(A13460030099), &info, pump, &DA13460030099, 0);
+    D3DX11CreateShaderResourceViewFromMemory(g_pd3dDevice, A13460030100, sizeof(A13460030100), &info, pump, &DA13460030100, 0);
+    D3DX11CreateShaderResourceViewFromMemory(g_pd3dDevice, A13460030101, sizeof(A13460030101), &info, pump, &DA13460030101, 0);
+    D3DX11CreateShaderResourceViewFromMemory(g_pd3dDevice, A13460030102, sizeof(A13460030102), &info, pump, &DA13460030102, 0);
+    D3DX11CreateShaderResourceViewFromMemory(g_pd3dDevice, A13460030103, sizeof(A13460030103), &info, pump, &DA13460030103, 0);
+    D3DX11CreateShaderResourceViewFromMemory(g_pd3dDevice, A13460030104, sizeof(A13460030104), &info, pump, &DA13460030104, 0);
+    D3DX11CreateShaderResourceViewFromMemory(g_pd3dDevice, A13460030105, sizeof(A13460030105), &info, pump, &DA13460030105, 0);
+    D3DX11CreateShaderResourceViewFromMemory(g_pd3dDevice, A13460030106, sizeof(A13460030106), &info, pump, &DA13460030106, 0);
+    D3DX11CreateShaderResourceViewFromMemory(g_pd3dDevice, A13460030107, sizeof(A13460030107), &info, pump, &DA13460030107, 0);
+    D3DX11CreateShaderResourceViewFromMemory(g_pd3dDevice, A13460030108, sizeof(A13460030108), &info, pump, &DA13460030108, 0);
+    D3DX11CreateShaderResourceViewFromMemory(g_pd3dDevice, A13460030117, sizeof(A13460030117), &info, pump, &DA13460030117, 0);
+    D3DX11CreateShaderResourceViewFromMemory(g_pd3dDevice, A13460030118, sizeof(A13460030118), &info, pump, &DA13460030118, 0);
+    D3DX11CreateShaderResourceViewFromMemory(g_pd3dDevice, A13460030119, sizeof(A13460030119), &info, pump, &DA13460030119, 0);
+    D3DX11CreateShaderResourceViewFromMemory(g_pd3dDevice, A13460030120, sizeof(A13460030120), &info, pump, &DA13460030120, 0);
+    D3DX11CreateShaderResourceViewFromMemory(g_pd3dDevice, A13460030121, sizeof(A13460030121), &info, pump, &DA13460030121, 0);
+    D3DX11CreateShaderResourceViewFromMemory(g_pd3dDevice, A13460030122, sizeof(A13460030122), &info, pump, &DA13460030122, 0);
+    D3DX11CreateShaderResourceViewFromMemory(g_pd3dDevice, A13460030123, sizeof(A13460030123), &info, pump, &DA13460030123, 0);
+    D3DX11CreateShaderResourceViewFromMemory(g_pd3dDevice, A13460030124, sizeof(A13460030124), &info, pump, &DA13460030124, 0);
+    D3DX11CreateShaderResourceViewFromMemory(g_pd3dDevice, A13460030125, sizeof(A13460030125), &info, pump, &DA13460030125, 0);
+    D3DX11CreateShaderResourceViewFromMemory(g_pd3dDevice, A13460030126, sizeof(A13460030126), &info, pump, &DA13460030126, 0);
+    D3DX11CreateShaderResourceViewFromMemory(g_pd3dDevice, A13460030127, sizeof(A13460030127), &info, pump, &DA13460030127, 0);
+    D3DX11CreateShaderResourceViewFromMemory(g_pd3dDevice, A13460030128, sizeof(A13460030128), &info, pump, &DA13460030128, 0);
+    D3DX11CreateShaderResourceViewFromMemory(g_pd3dDevice, A13460030130, sizeof(A13460030130), &info, pump, &DA13460030130, 0);
+    D3DX11CreateShaderResourceViewFromMemory(g_pd3dDevice, A13460030134, sizeof(A13460030134), &info, pump, &DA13460030134, 0);
+    D3DX11CreateShaderResourceViewFromMemory(g_pd3dDevice, A13460030145, sizeof(A13460030145), &info, pump, &DA13460030145, 0);
+    D3DX11CreateShaderResourceViewFromMemory(g_pd3dDevice, A13460030146, sizeof(A13460030146), &info, pump, &DA13460030146, 0);
+    D3DX11CreateShaderResourceViewFromMemory(g_pd3dDevice, A13460030148, sizeof(A13460030148), &info, pump, &DA13460030148, 0);
+    D3DX11CreateShaderResourceViewFromMemory(g_pd3dDevice, A13460030149, sizeof(A13460030149), &info, pump, &DA13460030149, 0);
+    D3DX11CreateShaderResourceViewFromMemory(g_pd3dDevice, A13460030150, sizeof(A13460030150), &info, pump, &DA13460030150, 0);
+    D3DX11CreateShaderResourceViewFromMemory(g_pd3dDevice, A13460030151, sizeof(A13460030151), &info, pump, &DA13460030151, 0);
+    D3DX11CreateShaderResourceViewFromMemory(g_pd3dDevice, A13460030152, sizeof(A13460030152), &info, pump, &DA13460030152, 0);
+    D3DX11CreateShaderResourceViewFromMemory(g_pd3dDevice, A13460030153, sizeof(A13460030153), &info, pump, &DA13460030153, 0);
+    D3DX11CreateShaderResourceViewFromMemory(g_pd3dDevice, A13460030154, sizeof(A13460030154), &info, pump, &DA13460030154, 0);
+    D3DX11CreateShaderResourceViewFromMemory(g_pd3dDevice, A13460030155, sizeof(A13460030155), &info, pump, &DA13460030155, 0);
+    D3DX11CreateShaderResourceViewFromMemory(g_pd3dDevice, A13460030156, sizeof(A13460030156), &info, pump, &DA13460030156, 0);
+    D3DX11CreateShaderResourceViewFromMemory(g_pd3dDevice, A13460040059, sizeof(A13460040059), &info, pump, &DA13460040059, 0);
+    D3DX11CreateShaderResourceViewFromMemory(g_pd3dDevice, A13460040060, sizeof(A13460040060), &info, pump, &DA13460040060, 0);
+    D3DX11CreateShaderResourceViewFromMemory(g_pd3dDevice, A13460040061, sizeof(A13460040061), &info, pump, &DA13460040061, 0);
+    D3DX11CreateShaderResourceViewFromMemory(g_pd3dDevice, A13460040062, sizeof(A13460040062), &info, pump, &DA13460040062, 0);
+    D3DX11CreateShaderResourceViewFromMemory(g_pd3dDevice, A13460040063, sizeof(A13460040063), &info, pump, &DA13460040063, 0);
+    D3DX11CreateShaderResourceViewFromMemory(g_pd3dDevice, A13460040078, sizeof(A13460040078), &info, pump, &DA13460040078, 0);
+    D3DX11CreateShaderResourceViewFromMemory(g_pd3dDevice, A13460040080, sizeof(A13460040080), &info, pump, &DA13460040080, 0);
+    D3DX11CreateShaderResourceViewFromMemory(g_pd3dDevice, A13460040081, sizeof(A13460040081), &info, pump, &DA13460040081, 0);
+    D3DX11CreateShaderResourceViewFromMemory(g_pd3dDevice, A13460040082, sizeof(A13460040082), &info, pump, &DA13460040082, 0);
+    D3DX11CreateShaderResourceViewFromMemory(g_pd3dDevice, A13460040083, sizeof(A13460040083), &info, pump, &DA13460040083, 0);
+    D3DX11CreateShaderResourceViewFromMemory(g_pd3dDevice, A13460040085, sizeof(A13460040085), &info, pump, &DA13460040085, 0);
+    D3DX11CreateShaderResourceViewFromMemory(g_pd3dDevice, A13460040086, sizeof(A13460040086), &info, pump, &DA13460040086, 0);
+    D3DX11CreateShaderResourceViewFromMemory(g_pd3dDevice, A13460040087, sizeof(A13460040087), &info, pump, &DA13460040087, 0);
+    D3DX11CreateShaderResourceViewFromMemory(g_pd3dDevice, A13460040096, sizeof(A13460040096), &info, pump, &DA13460040096, 0);
+    D3DX11CreateShaderResourceViewFromMemory(g_pd3dDevice, A13460040109, sizeof(A13460040109), &info, pump, &DA13460040109, 0);
+    D3DX11CreateShaderResourceViewFromMemory(g_pd3dDevice, A13460040157, sizeof(A13460040157), &info, pump, &DA13460040157, 0);
+    D3DX11CreateShaderResourceViewFromMemory(g_pd3dDevice, A13460040158, sizeof(A13460040158), &info, pump, &DA13460040158, 0);
+    D3DX11CreateShaderResourceViewFromMemory(g_pd3dDevice, A13460040159, sizeof(A13460040159), &info, pump, &DA13460040159, 0);
+    D3DX11CreateShaderResourceViewFromMemory(g_pd3dDevice, A13460040160, sizeof(A13460040160), &info, pump, &DA13460040160, 0);
+    D3DX11CreateShaderResourceViewFromMemory(g_pd3dDevice, A13460040161, sizeof(A13460040161), &info, pump, &DA13460040161, 0);
+    D3DX11CreateShaderResourceViewFromMemory(g_pd3dDevice, A13460040162, sizeof(A13460040162), &info, pump, &DA13460040162, 0);
+    D3DX11CreateShaderResourceViewFromMemory(g_pd3dDevice, A13460040180, sizeof(A13460040180), &info, pump, &DA13460040180, 0);
+    D3DX11CreateShaderResourceViewFromMemory(g_pd3dDevice, A13460040181, sizeof(A13460040181), &info, pump, &DA13460040181, 0);
+    D3DX11CreateShaderResourceViewFromMemory(g_pd3dDevice, A13460040182, sizeof(A13460040182), &info, pump, &DA13460040182, 0);
+    D3DX11CreateShaderResourceViewFromMemory(g_pd3dDevice, A13460040183, sizeof(A13460040183), &info, pump, &DA13460040183, 0);
+    D3DX11CreateShaderResourceViewFromMemory(g_pd3dDevice, A13460040184, sizeof(A13460040184), &info, pump, &DA13460040184, 0);
+    D3DX11CreateShaderResourceViewFromMemory(g_pd3dDevice, A13460040185, sizeof(A13460040185), &info, pump, &DA13460040185, 0);
+    D3DX11CreateShaderResourceViewFromMemory(g_pd3dDevice, A13460040186, sizeof(A13460040186), &info, pump, &DA13460040186, 0);
+    D3DX11CreateShaderResourceViewFromMemory(g_pd3dDevice, A13460040187, sizeof(A13460040187), &info, pump, &DA13460040187, 0);
+    D3DX11CreateShaderResourceViewFromMemory(g_pd3dDevice, A13460040188, sizeof(A13460040188), &info, pump, &DA13460040188, 0);
+    D3DX11CreateShaderResourceViewFromMemory(g_pd3dDevice, A13460040189, sizeof(A13460040189), &info, pump, &DA13460040189, 0);
+    D3DX11CreateShaderResourceViewFromMemory(g_pd3dDevice, A13460040190, sizeof(A13460040190), &info, pump, &DA13460040190, 0);
+    D3DX11CreateShaderResourceViewFromMemory(g_pd3dDevice, A13460040191, sizeof(A13460040191), &info, pump, &DA13460040191, 0);
+    D3DX11CreateShaderResourceViewFromMemory(g_pd3dDevice, A13460040192, sizeof(A13460040192), &info, pump, &DA13460040192, 0);
+    D3DX11CreateShaderResourceViewFromMemory(g_pd3dDevice, A13460040193, sizeof(A13460040193), &info, pump, &DA13460040193, 0);
+    D3DX11CreateShaderResourceViewFromMemory(g_pd3dDevice, A13460040197, sizeof(A13460040197), &info, pump, &DA13460040197, 0);
+    D3DX11CreateShaderResourceViewFromMemory(g_pd3dDevice, A13460040198, sizeof(A13460040198), &info, pump, &DA13460040198, 0);
+    D3DX11CreateShaderResourceViewFromMemory(g_pd3dDevice, A13460040210, sizeof(A13460040210), &info, pump, &DA13460040210, 0);
+    D3DX11CreateShaderResourceViewFromMemory(g_pd3dDevice, A13460040211, sizeof(A13460040211), &info, pump, &DA13460040211, 0);
+    D3DX11CreateShaderResourceViewFromMemory(g_pd3dDevice, A13460040212, sizeof(A13460040212), &info, pump, &DA13460040212, 0);
+    D3DX11CreateShaderResourceViewFromMemory(g_pd3dDevice, A13460040213, sizeof(A13460040213), &info, pump, &DA13460040213, 0);
+    D3DX11CreateShaderResourceViewFromMemory(g_pd3dDevice, A13460040214, sizeof(A13460040214), &info, pump, &DA13460040214, 0);
+    D3DX11CreateShaderResourceViewFromMemory(g_pd3dDevice, A13460040215, sizeof(A13460040215), &info, pump, &DA13460040215, 0);
+    D3DX11CreateShaderResourceViewFromMemory(g_pd3dDevice, A13460040216, sizeof(A13460040216), &info, pump, &DA13460040216, 0);
+    D3DX11CreateShaderResourceViewFromMemory(g_pd3dDevice, A13460040217, sizeof(A13460040217), &info, pump, &DA13460040217, 0);
+    D3DX11CreateShaderResourceViewFromMemory(g_pd3dDevice, A13460040218, sizeof(A13460040218), &info, pump, &DA13460040218, 0);
+    D3DX11CreateShaderResourceViewFromMemory(g_pd3dDevice, A13460040219, sizeof(A13460040219), &info, pump, &DA13460040219, 0);
+    D3DX11CreateShaderResourceViewFromMemory(g_pd3dDevice, A13460040220, sizeof(A13460040220), &info, pump, &DA13460040220, 0);
+    D3DX11CreateShaderResourceViewFromMemory(g_pd3dDevice, A13460040223, sizeof(A13460040223), &info, pump, &DA13460040223, 0);
+    D3DX11CreateShaderResourceViewFromMemory(g_pd3dDevice, A13460040224, sizeof(A13460040224), &info, pump, &DA13460040224, 0);
+    D3DX11CreateShaderResourceViewFromMemory(g_pd3dDevice, A13460040225, sizeof(A13460040225), &info, pump, &DA13460040225, 0);
+    D3DX11CreateShaderResourceViewFromMemory(g_pd3dDevice, A13460040226, sizeof(A13460040226), &info, pump, &DA13460040226, 0);
+    D3DX11CreateShaderResourceViewFromMemory(g_pd3dDevice, A13460040227, sizeof(A13460040227), &info, pump, &DA13460040227, 0);
+    D3DX11CreateShaderResourceViewFromMemory(g_pd3dDevice, A13460040228, sizeof(A13460040228), &info, pump, &DA13460040228, 0);
+    D3DX11CreateShaderResourceViewFromMemory(g_pd3dDevice, A13460040229, sizeof(A13460040229), &info, pump, &DA13460040229, 0);
+    D3DX11CreateShaderResourceViewFromMemory(g_pd3dDevice, A13460040230, sizeof(A13460040230), &info, pump, &DA13460040230, 0);
+    D3DX11CreateShaderResourceViewFromMemory(g_pd3dDevice, A13460040231, sizeof(A13460040231), &info, pump, &DA13460040231, 0);
+    D3DX11CreateShaderResourceViewFromMemory(g_pd3dDevice, A13460040232, sizeof(A13460040232), &info, pump, &DA13460040232, 0);
+    D3DX11CreateShaderResourceViewFromMemory(g_pd3dDevice, A13460040233, sizeof(A13460040233), &info, pump, &DA13460040233, 0);
+    D3DX11CreateShaderResourceViewFromMemory(g_pd3dDevice, A13460040234, sizeof(A13460040234), &info, pump, &DA13460040234, 0);
+    D3DX11CreateShaderResourceViewFromMemory(g_pd3dDevice, A13460040235, sizeof(A13460040235), &info, pump, &DA13460040235, 0);
+    D3DX11CreateShaderResourceViewFromMemory(g_pd3dDevice, A13460040252, sizeof(A13460040252), &info, pump, &DA13460040252, 0);
+    D3DX11CreateShaderResourceViewFromMemory(g_pd3dDevice, A13460040253, sizeof(A13460040253), &info, pump, &DA13460040253, 0);
+    D3DX11CreateShaderResourceViewFromMemory(g_pd3dDevice, A13460040254, sizeof(A13460040254), &info, pump, &DA13460040254, 0);
+    D3DX11CreateShaderResourceViewFromMemory(g_pd3dDevice, A13460040256, sizeof(A13460040256), &info, pump, &DA13460040256, 0);
+    D3DX11CreateShaderResourceViewFromMemory(g_pd3dDevice, A13460040260, sizeof(A13460040260), &info, pump, &DA13460040260, 0);
+    D3DX11CreateShaderResourceViewFromMemory(g_pd3dDevice, A13460040262, sizeof(A13460040262), &info, pump, &DA13460040262, 0);
+    D3DX11CreateShaderResourceViewFromMemory(g_pd3dDevice, A13460040263, sizeof(A13460040263), &info, pump, &DA13460040263, 0);
+    D3DX11CreateShaderResourceViewFromMemory(g_pd3dDevice, A13460040265, sizeof(A13460040265), &info, pump, &DA13460040265, 0);
+    D3DX11CreateShaderResourceViewFromMemory(g_pd3dDevice, A13460040266, sizeof(A13460040266), &info, pump, &DA13460040266, 0);
+    D3DX11CreateShaderResourceViewFromMemory(g_pd3dDevice, A13460040267, sizeof(A13460040267), &info, pump, &DA13460040267, 0);
+    D3DX11CreateShaderResourceViewFromMemory(g_pd3dDevice, A13460040269, sizeof(A13460040269), &info, pump, &DA13460040269, 0);
+    D3DX11CreateShaderResourceViewFromMemory(g_pd3dDevice, A13460040270, sizeof(A13460040270), &info, pump, &DA13460040270, 0);
+    D3DX11CreateShaderResourceViewFromMemory(g_pd3dDevice, A13460040271, sizeof(A13460040271), &info, pump, &DA13460040271, 0);
+    D3DX11CreateShaderResourceViewFromMemory(g_pd3dDevice, A13460040272, sizeof(A13460040272), &info, pump, &DA13460040272, 0);
+    D3DX11CreateShaderResourceViewFromMemory(g_pd3dDevice, A13460040273, sizeof(A13460040273), &info, pump, &DA13460040273, 0);
+    D3DX11CreateShaderResourceViewFromMemory(g_pd3dDevice, A13460040274, sizeof(A13460040274), &info, pump, &DA13460040274, 0);
+    D3DX11CreateShaderResourceViewFromMemory(g_pd3dDevice, A13460040275, sizeof(A13460040275), &info, pump, &DA13460040275, 0);
+    D3DX11CreateShaderResourceViewFromMemory(g_pd3dDevice, A13460040276, sizeof(A13460040276), &info, pump, &DA13460040276, 0);
+    D3DX11CreateShaderResourceViewFromMemory(g_pd3dDevice, A13460040277, sizeof(A13460040277), &info, pump, &DA13460040277, 0);
+    D3DX11CreateShaderResourceViewFromMemory(g_pd3dDevice, A13460040287, sizeof(A13460040287), &info, pump, &DA13460040287, 0);
+    D3DX11CreateShaderResourceViewFromMemory(g_pd3dDevice, A13460050057, sizeof(A13460050057), &info, pump, &DA13460050057, 0);
+    D3DX11CreateShaderResourceViewFromMemory(g_pd3dDevice, A13460050156, sizeof(A13460050156), &info, pump, &DA13460050156, 0);
+    D3DX11CreateShaderResourceViewFromMemory(g_pd3dDevice, A13460050157, sizeof(A13460050157), &info, pump, &DA13460050157, 0);
+    D3DX11CreateShaderResourceViewFromMemory(g_pd3dDevice, A13460050158, sizeof(A13460050158), &info, pump, &DA13460050158, 0);
+    D3DX11CreateShaderResourceViewFromMemory(g_pd3dDevice, A13460050159, sizeof(A13460050159), &info, pump, &DA13460050159, 0);
+    D3DX11CreateShaderResourceViewFromMemory(g_pd3dDevice, A13460050160, sizeof(A13460050160), &info, pump, &DA13460050160, 0);
+    D3DX11CreateShaderResourceViewFromMemory(g_pd3dDevice, A13460050161, sizeof(A13460050161), &info, pump, &DA13460050161, 0);
+    D3DX11CreateShaderResourceViewFromMemory(g_pd3dDevice, A13460050162, sizeof(A13460050162), &info, pump, &DA13460050162, 0);
+    D3DX11CreateShaderResourceViewFromMemory(g_pd3dDevice, A13460050163, sizeof(A13460050163), &info, pump, &DA13460050163, 0);
+    D3DX11CreateShaderResourceViewFromMemory(g_pd3dDevice, A13460050164, sizeof(A13460050164), &info, pump, &DA13460050164, 0);
+    D3DX11CreateShaderResourceViewFromMemory(g_pd3dDevice, A13460050165, sizeof(A13460050165), &info, pump, &DA13460050165, 0);
+    D3DX11CreateShaderResourceViewFromMemory(g_pd3dDevice, A13460050166, sizeof(A13460050166), &info, pump, &DA13460050166, 0);
+    D3DX11CreateShaderResourceViewFromMemory(g_pd3dDevice, A13460050167, sizeof(A13460050167), &info, pump, &DA13460050167, 0);
+    D3DX11CreateShaderResourceViewFromMemory(g_pd3dDevice, A13460050169, sizeof(A13460050169), &info, pump, &DA13460050169, 0);
+    D3DX11CreateShaderResourceViewFromMemory(g_pd3dDevice, A13460050170, sizeof(A13460050170), &info, pump, &DA13460050170, 0);
+    D3DX11CreateShaderResourceViewFromMemory(g_pd3dDevice, A13460050171, sizeof(A13460050171), &info, pump, &DA13460050171, 0);
+    D3DX11CreateShaderResourceViewFromMemory(g_pd3dDevice, A13460050172, sizeof(A13460050172), &info, pump, &DA13460050172, 0);
+    D3DX11CreateShaderResourceViewFromMemory(g_pd3dDevice, A13460050173, sizeof(A13460050173), &info, pump, &DA13460050173, 0);
+    D3DX11CreateShaderResourceViewFromMemory(g_pd3dDevice, A13460050174, sizeof(A13460050174), &info, pump, &DA13460050174, 0);
+    D3DX11CreateShaderResourceViewFromMemory(g_pd3dDevice, A13460050175, sizeof(A13460050175), &info, pump, &DA13460050175, 0);
+    D3DX11CreateShaderResourceViewFromMemory(g_pd3dDevice, A13460050176, sizeof(A13460050176), &info, pump, &DA13460050176, 0);
+    D3DX11CreateShaderResourceViewFromMemory(g_pd3dDevice, A13460050177, sizeof(A13460050177), &info, pump, &DA13460050177, 0);
+    D3DX11CreateShaderResourceViewFromMemory(g_pd3dDevice, A13460050178, sizeof(A13460050178), &info, pump, &DA13460050178, 0);
+    D3DX11CreateShaderResourceViewFromMemory(g_pd3dDevice, A13460050195, sizeof(A13460050195), &info, pump, &DA13460050195, 0);
+    D3DX11CreateShaderResourceViewFromMemory(g_pd3dDevice, A13460050196, sizeof(A13460050196), &info, pump, &DA13460050196, 0);
+    D3DX11CreateShaderResourceViewFromMemory(g_pd3dDevice, A13460050207, sizeof(A13460050207), &info, pump, &DA13460050207, 0);
+    D3DX11CreateShaderResourceViewFromMemory(g_pd3dDevice, A13460050208, sizeof(A13460050208), &info, pump, &DA13460050208, 0);
+    D3DX11CreateShaderResourceViewFromMemory(g_pd3dDevice, A13460050209, sizeof(A13460050209), &info, pump, &DA13460050209, 0);
+    D3DX11CreateShaderResourceViewFromMemory(g_pd3dDevice, A13460050255, sizeof(A13460050255), &info, pump, &DA13460050255, 0);
+    D3DX11CreateShaderResourceViewFromMemory(g_pd3dDevice, A13460050258, sizeof(A13460050258), &info, pump, &DA13460050258, 0);
+    D3DX11CreateShaderResourceViewFromMemory(g_pd3dDevice, A13460050259, sizeof(A13460050259), &info, pump, &DA13460050259, 0);
+    D3DX11CreateShaderResourceViewFromMemory(g_pd3dDevice, A13460050286, sizeof(A13460050286), &info, pump, &DA13460050286, 0);
+    D3DX11CreateShaderResourceViewFromMemory(g_pd3dDevice, A13460060257, sizeof(A13460060257), &info, pump, &DA13460060257, 0);
+    D3DX11CreateShaderResourceViewFromMemory(g_pd3dDevice, A13466430006, sizeof(A13466430006), &info, pump, &DA13466430006, 0);
+    D3DX11CreateShaderResourceViewFromMemory(g_pd3dDevice, A13466430108, sizeof(A13466430108), &info, pump, &DA13466430108, 0);
+    D3DX11CreateShaderResourceViewFromMemory(g_pd3dDevice, A13466430116, sizeof(A13466430116), &info, pump, &DA13466430116, 0);
+    D3DX11CreateShaderResourceViewFromMemory(g_pd3dDevice, A13466430137, sizeof(A13466430137), &info, pump, &DA13466430137, 0);
+    D3DX11CreateShaderResourceViewFromMemory(g_pd3dDevice, A13466430158, sizeof(A13466430158), &info, pump, &DA13466430158, 0);
+    D3DX11CreateShaderResourceViewFromMemory(g_pd3dDevice, A13466430166, sizeof(A13466430166), &info, pump, &DA13466430166, 0);
+    D3DX11CreateShaderResourceViewFromMemory(g_pd3dDevice, A13466430173, sizeof(A13466430173), &info, pump, &DA13466430173, 0);
+    D3DX11CreateShaderResourceViewFromMemory(g_pd3dDevice, A13466430205, sizeof(A13466430205), &info, pump, &DA13466430205, 0);
+    D3DX11CreateShaderResourceViewFromMemory(g_pd3dDevice, A13466430236, sizeof(A13466430236), &info, pump, &DA13466430236, 0);
+    D3DX11CreateShaderResourceViewFromMemory(g_pd3dDevice, A13466430251, sizeof(A13466430251), &info, pump, &DA13466430251, 0);
+    D3DX11CreateShaderResourceViewFromMemory(g_pd3dDevice, A13466440004, sizeof(A13466440004), &info, pump, &DA13466440004, 0);
+    D3DX11CreateShaderResourceViewFromMemory(g_pd3dDevice, A13466440005, sizeof(A13466440005), &info, pump, &DA13466440005, 0);
+    D3DX11CreateShaderResourceViewFromMemory(g_pd3dDevice, A13466440106, sizeof(A13466440106), &info, pump, &DA13466440106, 0);
+    D3DX11CreateShaderResourceViewFromMemory(g_pd3dDevice, A13466440107, sizeof(A13466440107), &info, pump, &DA13466440107, 0);
+    D3DX11CreateShaderResourceViewFromMemory(g_pd3dDevice, A13466440114, sizeof(A13466440114), &info, pump, &DA13466440114, 0);
+    D3DX11CreateShaderResourceViewFromMemory(g_pd3dDevice, A13466440115, sizeof(A13466440115), &info, pump, &DA13466440115, 0);
+    D3DX11CreateShaderResourceViewFromMemory(g_pd3dDevice, A13466440136, sizeof(A13466440136), &info, pump, &DA13466440136, 0);
+    D3DX11CreateShaderResourceViewFromMemory(g_pd3dDevice, A13466440140, sizeof(A13466440140), &info, pump, &DA13466440140, 0);
+    D3DX11CreateShaderResourceViewFromMemory(g_pd3dDevice, A13466440156, sizeof(A13466440156), &info, pump, &DA13466440156, 0);
+    D3DX11CreateShaderResourceViewFromMemory(g_pd3dDevice, A13466440157, sizeof(A13466440157), &info, pump, &DA13466440157, 0);
+    D3DX11CreateShaderResourceViewFromMemory(g_pd3dDevice, A13466440164, sizeof(A13466440164), &info, pump, &DA13466440164, 0);
+    D3DX11CreateShaderResourceViewFromMemory(g_pd3dDevice, A13466440165, sizeof(A13466440165), &info, pump, &DA13466440165, 0);
+    D3DX11CreateShaderResourceViewFromMemory(g_pd3dDevice, A13466440171, sizeof(A13466440171), &info, pump, &DA13466440171, 0);
+    D3DX11CreateShaderResourceViewFromMemory(g_pd3dDevice, A13466440172, sizeof(A13466440172), &info, pump, &DA13466440172, 0);
+    D3DX11CreateShaderResourceViewFromMemory(g_pd3dDevice, A13466440203, sizeof(A13466440203), &info, pump, &DA13466440203, 0);
+    D3DX11CreateShaderResourceViewFromMemory(g_pd3dDevice, A13466440204, sizeof(A13466440204), &info, pump, &DA13466440204, 0);
+    D3DX11CreateShaderResourceViewFromMemory(g_pd3dDevice, A13466440237, sizeof(A13466440237), &info, pump, &DA13466440237, 0);
+    D3DX11CreateShaderResourceViewFromMemory(g_pd3dDevice, A13466440238, sizeof(A13466440238), &info, pump, &DA13466440238, 0);
+    D3DX11CreateShaderResourceViewFromMemory(g_pd3dDevice, A13466440249, sizeof(A13466440249), &info, pump, &DA13466440249, 0);
+    D3DX11CreateShaderResourceViewFromMemory(g_pd3dDevice, A13466440250, sizeof(A13466440250), &info, pump, &DA13466440250, 0);
+    D3DX11CreateShaderResourceViewFromMemory(g_pd3dDevice, A13466450001, sizeof(A13466450001), &info, pump, &DA13466450001, 0);
+    D3DX11CreateShaderResourceViewFromMemory(g_pd3dDevice, A13466450002, sizeof(A13466450002), &info, pump, &DA13466450002, 0);
+    D3DX11CreateShaderResourceViewFromMemory(g_pd3dDevice, A13466450003, sizeof(A13466450003), &info, pump, &DA13466450003, 0);
+    D3DX11CreateShaderResourceViewFromMemory(g_pd3dDevice, A13466450008, sizeof(A13466450008), &info, pump, &DA13466450008, 0);
+    D3DX11CreateShaderResourceViewFromMemory(g_pd3dDevice, A13466450102, sizeof(A13466450102), &info, pump, &DA13466450102, 0);
+    D3DX11CreateShaderResourceViewFromMemory(g_pd3dDevice, A13466450104, sizeof(A13466450104), &info, pump, &DA13466450104, 0);
+    D3DX11CreateShaderResourceViewFromMemory(g_pd3dDevice, A13466450105, sizeof(A13466450105), &info, pump, &DA13466450105, 0);
+    D3DX11CreateShaderResourceViewFromMemory(g_pd3dDevice, A13466450111, sizeof(A13466450111), &info, pump, &DA13466450111, 0);
+    D3DX11CreateShaderResourceViewFromMemory(g_pd3dDevice, A13466450112, sizeof(A13466450112), &info, pump, &DA13466450112, 0);
+    D3DX11CreateShaderResourceViewFromMemory(g_pd3dDevice, A13466450113, sizeof(A13466450113), &info, pump, &DA13466450113, 0);
+    D3DX11CreateShaderResourceViewFromMemory(g_pd3dDevice, A13466450135, sizeof(A13466450135), &info, pump, &DA13466450135, 0);
+    D3DX11CreateShaderResourceViewFromMemory(g_pd3dDevice, A13466450139, sizeof(A13466450139), &info, pump, &DA13466450139, 0);
+    D3DX11CreateShaderResourceViewFromMemory(g_pd3dDevice, A13466450141, sizeof(A13466450141), &info, pump, &DA13466450141, 0);
+    D3DX11CreateShaderResourceViewFromMemory(g_pd3dDevice, A13466450153, sizeof(A13466450153), &info, pump, &DA13466450153, 0);
+    D3DX11CreateShaderResourceViewFromMemory(g_pd3dDevice, A13466450154, sizeof(A13466450154), &info, pump, &DA13466450154, 0);
+    D3DX11CreateShaderResourceViewFromMemory(g_pd3dDevice, A13466450155, sizeof(A13466450155), &info, pump, &DA13466450155, 0);
+    D3DX11CreateShaderResourceViewFromMemory(g_pd3dDevice, A13466450160, sizeof(A13466450160), &info, pump, &DA13466450160, 0);
+    D3DX11CreateShaderResourceViewFromMemory(g_pd3dDevice, A13466450161, sizeof(A13466450161), &info, pump, &DA13466450161, 0);
+    D3DX11CreateShaderResourceViewFromMemory(g_pd3dDevice, A13466450162, sizeof(A13466450162), &info, pump, &DA13466450162, 0);
+    D3DX11CreateShaderResourceViewFromMemory(g_pd3dDevice, A13466450163, sizeof(A13466450163), &info, pump, &DA13466450163, 0);
+    D3DX11CreateShaderResourceViewFromMemory(g_pd3dDevice, A13466450168, sizeof(A13466450168), &info, pump, &DA13466450168, 0);
+    D3DX11CreateShaderResourceViewFromMemory(g_pd3dDevice, A13466450169, sizeof(A13466450169), &info, pump, &DA13466450169, 0);
+    D3DX11CreateShaderResourceViewFromMemory(g_pd3dDevice, A13466450170, sizeof(A13466450170), &info, pump, &DA13466450170, 0);
+    D3DX11CreateShaderResourceViewFromMemory(g_pd3dDevice, A13466450174, sizeof(A13466450174), &info, pump, &DA13466450174, 0);
+    D3DX11CreateShaderResourceViewFromMemory(g_pd3dDevice, A13466450200, sizeof(A13466450200), &info, pump, &DA13466450200, 0);
+    D3DX11CreateShaderResourceViewFromMemory(g_pd3dDevice, A13466450201, sizeof(A13466450201), &info, pump, &DA13466450201, 0);
+    D3DX11CreateShaderResourceViewFromMemory(g_pd3dDevice, A13466450202, sizeof(A13466450202), &info, pump, &DA13466450202, 0);
+    D3DX11CreateShaderResourceViewFromMemory(g_pd3dDevice, A13466450206, sizeof(A13466450206), &info, pump, &DA13466450206, 0);
+    D3DX11CreateShaderResourceViewFromMemory(g_pd3dDevice, A13466450239, sizeof(A13466450239), &info, pump, &DA13466450239, 0);
+    D3DX11CreateShaderResourceViewFromMemory(g_pd3dDevice, A13466450240, sizeof(A13466450240), &info, pump, &DA13466450240, 0);
+    D3DX11CreateShaderResourceViewFromMemory(g_pd3dDevice, A13466450241, sizeof(A13466450241), &info, pump, &DA13466450241, 0);
+    D3DX11CreateShaderResourceViewFromMemory(g_pd3dDevice, A13466450242, sizeof(A13466450242), &info, pump, &DA13466450242, 0);
+    D3DX11CreateShaderResourceViewFromMemory(g_pd3dDevice, A13466450245, sizeof(A13466450245), &info, pump, &DA13466450245, 0);
+    D3DX11CreateShaderResourceViewFromMemory(g_pd3dDevice, A13466450246, sizeof(A13466450246), &info, pump, &DA13466450246, 0);
+    D3DX11CreateShaderResourceViewFromMemory(g_pd3dDevice, A13466450247, sizeof(A13466450247), &info, pump, &DA13466450247, 0);
+    D3DX11CreateShaderResourceViewFromMemory(g_pd3dDevice, A13466450248, sizeof(A13466450248), &info, pump, &DA13466450248, 0);
+    D3DX11CreateShaderResourceViewFromMemory(g_pd3dDevice, A13466460007, sizeof(A13466460007), &info, pump, &DA13466460007, 0);
+    D3DX11CreateShaderResourceViewFromMemory(g_pd3dDevice, A13466460101, sizeof(A13466460101), &info, pump, &DA13466460101, 0);
+    D3DX11CreateShaderResourceViewFromMemory(g_pd3dDevice, A13466460103, sizeof(A13466460103), &info, pump, &DA13466460103, 0);
+    D3DX11CreateShaderResourceViewFromMemory(g_pd3dDevice, A13466460109, sizeof(A13466460109), &info, pump, &DA13466460109, 0);
+    D3DX11CreateShaderResourceViewFromMemory(g_pd3dDevice, A13466460110, sizeof(A13466460110), &info, pump, &DA13466460110, 0);
+    D3DX11CreateShaderResourceViewFromMemory(g_pd3dDevice, A13466460138, sizeof(A13466460138), &info, pump, &DA13466460138, 0);
+    D3DX11CreateShaderResourceViewFromMemory(g_pd3dDevice, A13466460142, sizeof(A13466460142), &info, pump, &DA13466460142, 0);
+    D3DX11CreateShaderResourceViewFromMemory(g_pd3dDevice, A13466460152, sizeof(A13466460152), &info, pump, &DA13466460152, 0);
+    D3DX11CreateShaderResourceViewFromMemory(g_pd3dDevice, A13466460159, sizeof(A13466460159), &info, pump, &DA13466460159, 0);
+    D3DX11CreateShaderResourceViewFromMemory(g_pd3dDevice, A13466460167, sizeof(A13466460167), &info, pump, &DA13466460167, 0);
+    D3DX11CreateShaderResourceViewFromMemory(g_pd3dDevice, A13466460199, sizeof(A13466460199), &info, pump, &DA13466460199, 0);
+    D3DX11CreateShaderResourceViewFromMemory(g_pd3dDevice, A13466460243, sizeof(A13466460243), &info, pump, &DA13466460243, 0);
+    D3DX11CreateShaderResourceViewFromMemory(g_pd3dDevice, A13466460244, sizeof(A13466460244), &info, pump, &DA13466460244, 0);
+    D3DX11CreateShaderResourceViewFromMemory(g_pd3dDevice, A13520000002, sizeof(A13520000002), &info, pump, &DA13520000002, 0);
+    D3DX11CreateShaderResourceViewFromMemory(g_pd3dDevice, A13520000003, sizeof(A13520000003), &info, pump, &DA13520000003, 0);
+    D3DX11CreateShaderResourceViewFromMemory(g_pd3dDevice, A13530000001, sizeof(A13530000001), &info, pump, &DA13530000001, 0);
+    D3DX11CreateShaderResourceViewFromMemory(g_pd3dDevice, A13540000002, sizeof(A13540000002), &info, pump, &DA13540000002, 0);
+    D3DX11CreateShaderResourceViewFromMemory(g_pd3dDevice, A13540000003, sizeof(A13540000003), &info, pump, &DA13540000003, 0);
+    D3DX11CreateShaderResourceViewFromMemory(g_pd3dDevice, A13560000002, sizeof(A13560000002), &info, pump, &DA13560000002, 0);
+    D3DX11CreateShaderResourceViewFromMemory(g_pd3dDevice, A13570000002, sizeof(A13570000002), &info, pump, &DA13570000002, 0);
+    D3DX11CreateShaderResourceViewFromMemory(g_pd3dDevice, A13570000003, sizeof(A13570000003), &info, pump, &DA13570000003, 0);
+    D3DX11CreateShaderResourceViewFromMemory(g_pd3dDevice, A13570000004, sizeof(A13570000004), &info, pump, &DA13570000004, 0);
+    D3DX11CreateShaderResourceViewFromMemory(g_pd3dDevice, A13570000005, sizeof(A13570000005), &info, pump, &DA13570000005, 0);
+    D3DX11CreateShaderResourceViewFromMemory(g_pd3dDevice, A13570000006, sizeof(A13570000006), &info, pump, &DA13570000006, 0);
+    D3DX11CreateShaderResourceViewFromMemory(g_pd3dDevice, A13580000002, sizeof(A13580000002), &info, pump, &DA13580000002, 0);
+    D3DX11CreateShaderResourceViewFromMemory(g_pd3dDevice, A13580000003, sizeof(A13580000003), &info, pump, &DA13580000003, 0);
+    D3DX11CreateShaderResourceViewFromMemory(g_pd3dDevice, A13580000004, sizeof(A13580000004), &info, pump, &DA13580000004, 0);
+    D3DX11CreateShaderResourceViewFromMemory(g_pd3dDevice, A13580000005, sizeof(A13580000005), &info, pump, &DA13580000005, 0);
+    D3DX11CreateShaderResourceViewFromMemory(g_pd3dDevice, A14070000010, sizeof(A14070000010), &info, pump, &DA14070000010, 0);
+    D3DX11CreateShaderResourceViewFromMemory(g_pd3dDevice, A14070000013, sizeof(A14070000013), &info, pump, &DA14070000013, 0);
+    D3DX11CreateShaderResourceViewFromMemory(g_pd3dDevice, A14070000014, sizeof(A14070000014), &info, pump, &DA14070000014, 0);
+    D3DX11CreateShaderResourceViewFromMemory(g_pd3dDevice, A14070000015, sizeof(A14070000015), &info, pump, &DA14070000015, 0);
+    D3DX11CreateShaderResourceViewFromMemory(g_pd3dDevice, A14070000016, sizeof(A14070000016), &info, pump, &DA14070000016, 0);
+    D3DX11CreateShaderResourceViewFromMemory(g_pd3dDevice, A14070000017, sizeof(A14070000017), &info, pump, &DA14070000017, 0);
+    D3DX11CreateShaderResourceViewFromMemory(g_pd3dDevice, A14070000018, sizeof(A14070000018), &info, pump, &DA14070000018, 0);
+    D3DX11CreateShaderResourceViewFromMemory(g_pd3dDevice, A14070000019, sizeof(A14070000019), &info, pump, &DA14070000019, 0);
+    D3DX11CreateShaderResourceViewFromMemory(g_pd3dDevice, A14110000001, sizeof(A14110000001), &info, pump, &DA14110000001, 0);
+    D3DX11CreateShaderResourceViewFromMemory(g_pd3dDevice, A14110000002, sizeof(A14110000002), &info, pump, &DA14110000002, 0);
+    D3DX11CreateShaderResourceViewFromMemory(g_pd3dDevice, A14110000003, sizeof(A14110000003), &info, pump, &DA14110000003, 0);
+    D3DX11CreateShaderResourceViewFromMemory(g_pd3dDevice, A14990000001, sizeof(A14990000001), &info, pump, &DA14990000001, 0);
+    D3DX11CreateShaderResourceViewFromMemory(g_pd3dDevice, A14990000005, sizeof(A14990000005), &info, pump, &DA14990000005, 0);
+    D3DX11CreateShaderResourceViewFromMemory(g_pd3dDevice, A14990000006, sizeof(A14990000006), &info, pump, &DA14990000006, 0);
+    D3DX11CreateShaderResourceViewFromMemory(g_pd3dDevice, A14990000007, sizeof(A14990000007), &info, pump, &DA14990000007, 0);
+    D3DX11CreateShaderResourceViewFromMemory(g_pd3dDevice, A14990000008, sizeof(A14990000008), &info, pump, &DA14990000008, 0);
+    D3DX11CreateShaderResourceViewFromMemory(g_pd3dDevice, A14990000009, sizeof(A14990000009), &info, pump, &DA14990000009, 0);
+    D3DX11CreateShaderResourceViewFromMemory(g_pd3dDevice, A14990000010, sizeof(A14990000010), &info, pump, &DA14990000010, 0);
+    D3DX11CreateShaderResourceViewFromMemory(g_pd3dDevice, A14990000011, sizeof(A14990000011), &info, pump, &DA14990000011, 0);
+    D3DX11CreateShaderResourceViewFromMemory(g_pd3dDevice, A14990000012, sizeof(A14990000012), &info, pump, &DA14990000012, 0);
+    D3DX11CreateShaderResourceViewFromMemory(g_pd3dDevice, A14990000013, sizeof(A14990000013), &info, pump, &DA14990000013, 0);
+    D3DX11CreateShaderResourceViewFromMemory(g_pd3dDevice, A14990000014, sizeof(A14990000014), &info, pump, &DA14990000014, 0);
+    D3DX11CreateShaderResourceViewFromMemory(g_pd3dDevice, A14990000015, sizeof(A14990000015), &info, pump, &DA14990000015, 0);
+    D3DX11CreateShaderResourceViewFromMemory(g_pd3dDevice, A14990000016, sizeof(A14990000016), &info, pump, &DA14990000016, 0);
+    D3DX11CreateShaderResourceViewFromMemory(g_pd3dDevice, A14990000017, sizeof(A14990000017), &info, pump, &DA14990000017, 0);
+    D3DX11CreateShaderResourceViewFromMemory(g_pd3dDevice, A14990000018, sizeof(A14990000018), &info, pump, &DA14990000018, 0);
+    D3DX11CreateShaderResourceViewFromMemory(g_pd3dDevice, A14990000019, sizeof(A14990000019), &info, pump, &DA14990000019, 0);
+    D3DX11CreateShaderResourceViewFromMemory(g_pd3dDevice, A14990000020, sizeof(A14990000020), &info, pump, &DA14990000020, 0);
+    D3DX11CreateShaderResourceViewFromMemory(g_pd3dDevice, A14990000021, sizeof(A14990000021), &info, pump, &DA14990000021, 0);
+    D3DX11CreateShaderResourceViewFromMemory(g_pd3dDevice, A14990000022, sizeof(A14990000022), &info, pump, &DA14990000022, 0);
+    D3DX11CreateShaderResourceViewFromMemory(g_pd3dDevice, A14990000023, sizeof(A14990000023), &info, pump, &DA14990000023, 0);
+    D3DX11CreateShaderResourceViewFromMemory(g_pd3dDevice, A14990000024, sizeof(A14990000024), &info, pump, &DA14990000024, 0);
+    D3DX11CreateShaderResourceViewFromMemory(g_pd3dDevice, A14990000025, sizeof(A14990000025), &info, pump, &DA14990000025, 0);
+    D3DX11CreateShaderResourceViewFromMemory(g_pd3dDevice, A14990000026, sizeof(A14990000026), &info, pump, &DA14990000026, 0);
+    D3DX11CreateShaderResourceViewFromMemory(g_pd3dDevice, A14990000027, sizeof(A14990000027), &info, pump, &DA14990000027, 0);
+    D3DX11CreateShaderResourceViewFromMemory(g_pd3dDevice, A14990000028, sizeof(A14990000028), &info, pump, &DA14990000028, 0);
+    D3DX11CreateShaderResourceViewFromMemory(g_pd3dDevice, A14990000029, sizeof(A14990000029), &info, pump, &DA14990000029, 0);
+    D3DX11CreateShaderResourceViewFromMemory(g_pd3dDevice, A14990000030, sizeof(A14990000030), &info, pump, &DA14990000030, 0);
+    D3DX11CreateShaderResourceViewFromMemory(g_pd3dDevice, A14990000031, sizeof(A14990000031), &info, pump, &DA14990000031, 0);
+    D3DX11CreateShaderResourceViewFromMemory(g_pd3dDevice, A14990000032, sizeof(A14990000032), &info, pump, &DA14990000032, 0);
+    D3DX11CreateShaderResourceViewFromMemory(g_pd3dDevice, A14990000033, sizeof(A14990000033), &info, pump, &DA14990000033, 0);
+    D3DX11CreateShaderResourceViewFromMemory(g_pd3dDevice, A14990000034, sizeof(A14990000034), &info, pump, &DA14990000034, 0);
+    D3DX11CreateShaderResourceViewFromMemory(g_pd3dDevice, A14990000035, sizeof(A14990000035), &info, pump, &DA14990000035, 0);
+    D3DX11CreateShaderResourceViewFromMemory(g_pd3dDevice, A14990000036, sizeof(A14990000036), &info, pump, &DA14990000036, 0);
+    D3DX11CreateShaderResourceViewFromMemory(g_pd3dDevice, A14990000037, sizeof(A14990000037), &info, pump, &DA14990000037, 0);
+    D3DX11CreateShaderResourceViewFromMemory(g_pd3dDevice, A14990000038, sizeof(A14990000038), &info, pump, &DA14990000038, 0);
+    D3DX11CreateShaderResourceViewFromMemory(g_pd3dDevice, A14990000039, sizeof(A14990000039), &info, pump, &DA14990000039, 0);
+    D3DX11CreateShaderResourceViewFromMemory(g_pd3dDevice, A14990000040, sizeof(A14990000040), &info, pump, &DA14990000040, 0);
+    D3DX11CreateShaderResourceViewFromMemory(g_pd3dDevice, A14990000041, sizeof(A14990000041), &info, pump, &DA14990000041, 0);
+    D3DX11CreateShaderResourceViewFromMemory(g_pd3dDevice, A14990000042, sizeof(A14990000042), &info, pump, &DA14990000042, 0);
+    D3DX11CreateShaderResourceViewFromMemory(g_pd3dDevice, A14990000043, sizeof(A14990000043), &info, pump, &DA14990000043, 0);
+    D3DX11CreateShaderResourceViewFromMemory(g_pd3dDevice, A14990000044, sizeof(A14990000044), &info, pump, &DA14990000044, 0);
+    D3DX11CreateShaderResourceViewFromMemory(g_pd3dDevice, A14990000045, sizeof(A14990000045), &info, pump, &DA14990000045, 0);
+    D3DX11CreateShaderResourceViewFromMemory(g_pd3dDevice, A14990000046, sizeof(A14990000046), &info, pump, &DA14990000046, 0);
+    D3DX11CreateShaderResourceViewFromMemory(g_pd3dDevice, A14990000047, sizeof(A14990000047), &info, pump, &DA14990000047, 0);
+    D3DX11CreateShaderResourceViewFromMemory(g_pd3dDevice, A14990000048, sizeof(A14990000048), &info, pump, &DA14990000048, 0);
+    D3DX11CreateShaderResourceViewFromMemory(g_pd3dDevice, A14990000049, sizeof(A14990000049), &info, pump, &DA14990000049, 0);
+    D3DX11CreateShaderResourceViewFromMemory(g_pd3dDevice, A14990000050, sizeof(A14990000050), &info, pump, &DA14990000050, 0);
+    D3DX11CreateShaderResourceViewFromMemory(g_pd3dDevice, A14990000051, sizeof(A14990000051), &info, pump, &DA14990000051, 0);
+    D3DX11CreateShaderResourceViewFromMemory(g_pd3dDevice, A14990000052, sizeof(A14990000052), &info, pump, &DA14990000052, 0);
+    D3DX11CreateShaderResourceViewFromMemory(g_pd3dDevice, A14990000053, sizeof(A14990000053), &info, pump, &DA14990000053, 0);
+    D3DX11CreateShaderResourceViewFromMemory(g_pd3dDevice, A14990000054, sizeof(A14990000054), &info, pump, &DA14990000054, 0);
+    D3DX11CreateShaderResourceViewFromMemory(g_pd3dDevice, A14990000055, sizeof(A14990000055), &info, pump, &DA14990000055, 0);
+    D3DX11CreateShaderResourceViewFromMemory(g_pd3dDevice, A14990000056, sizeof(A14990000056), &info, pump, &DA14990000056, 0);
+    D3DX11CreateShaderResourceViewFromMemory(g_pd3dDevice, A14990000057, sizeof(A14990000057), &info, pump, &DA14990000057, 0);
+    D3DX11CreateShaderResourceViewFromMemory(g_pd3dDevice, A14990000058, sizeof(A14990000058), &info, pump, &DA14990000058, 0);
+    D3DX11CreateShaderResourceViewFromMemory(g_pd3dDevice, A14990000059, sizeof(A14990000059), &info, pump, &DA14990000059, 0);
+    D3DX11CreateShaderResourceViewFromMemory(g_pd3dDevice, A14990000060, sizeof(A14990000060), &info, pump, &DA14990000060, 0);
+    D3DX11CreateShaderResourceViewFromMemory(g_pd3dDevice, A14990000061, sizeof(A14990000061), &info, pump, &DA14990000061, 0);
+    D3DX11CreateShaderResourceViewFromMemory(g_pd3dDevice, A14990000062, sizeof(A14990000062), &info, pump, &DA14990000062, 0);
+    D3DX11CreateShaderResourceViewFromMemory(g_pd3dDevice, A14990000063, sizeof(A14990000063), &info, pump, &DA14990000063, 0);
+    D3DX11CreateShaderResourceViewFromMemory(g_pd3dDevice, A14990000064, sizeof(A14990000064), &info, pump, &DA14990000064, 0);
+    D3DX11CreateShaderResourceViewFromMemory(g_pd3dDevice, A14990000065, sizeof(A14990000065), &info, pump, &DA14990000065, 0);
+    D3DX11CreateShaderResourceViewFromMemory(g_pd3dDevice, A14990000066, sizeof(A14990000066), &info, pump, &DA14990000066, 0);
+    D3DX11CreateShaderResourceViewFromMemory(g_pd3dDevice, A14990000067, sizeof(A14990000067), &info, pump, &DA14990000067, 0);
+    D3DX11CreateShaderResourceViewFromMemory(g_pd3dDevice, A14990000068, sizeof(A14990000068), &info, pump, &DA14990000068, 0);
+    D3DX11CreateShaderResourceViewFromMemory(g_pd3dDevice, A14990000069, sizeof(A14990000069), &info, pump, &DA14990000069, 0);
+    D3DX11CreateShaderResourceViewFromMemory(g_pd3dDevice, A14990000070, sizeof(A14990000070), &info, pump, &DA14990000070, 0);
+    D3DX11CreateShaderResourceViewFromMemory(g_pd3dDevice, A14990000071, sizeof(A14990000071), &info, pump, &DA14990000071, 0);
+    D3DX11CreateShaderResourceViewFromMemory(g_pd3dDevice, A14990000072, sizeof(A14990000072), &info, pump, &DA14990000072, 0);
+    D3DX11CreateShaderResourceViewFromMemory(g_pd3dDevice, A14990000073, sizeof(A14990000073), &info, pump, &DA14990000073, 0);
+    D3DX11CreateShaderResourceViewFromMemory(g_pd3dDevice, A14990000074, sizeof(A14990000074), &info, pump, &DA14990000074, 0);
+    D3DX11CreateShaderResourceViewFromMemory(g_pd3dDevice, A14990000075, sizeof(A14990000075), &info, pump, &DA14990000075, 0);
+    D3DX11CreateShaderResourceViewFromMemory(g_pd3dDevice, A14990000076, sizeof(A14990000076), &info, pump, &DA14990000076, 0);
+    D3DX11CreateShaderResourceViewFromMemory(g_pd3dDevice, A14990000077, sizeof(A14990000077), &info, pump, &DA14990000077, 0);
+    D3DX11CreateShaderResourceViewFromMemory(g_pd3dDevice, A14990000078, sizeof(A14990000078), &info, pump, &DA14990000078, 0);
+    D3DX11CreateShaderResourceViewFromMemory(g_pd3dDevice, A14990000079, sizeof(A14990000079), &info, pump, &DA14990000079, 0);
+    D3DX11CreateShaderResourceViewFromMemory(g_pd3dDevice, A14990000080, sizeof(A14990000080), &info, pump, &DA14990000080, 0);
+    D3DX11CreateShaderResourceViewFromMemory(g_pd3dDevice, A14990000081, sizeof(A14990000081), &info, pump, &DA14990000081, 0);
+    D3DX11CreateShaderResourceViewFromMemory(g_pd3dDevice, A14990000082, sizeof(A14990000082), &info, pump, &DA14990000082, 0);
+    D3DX11CreateShaderResourceViewFromMemory(g_pd3dDevice, A14990000083, sizeof(A14990000083), &info, pump, &DA14990000083, 0);
+    D3DX11CreateShaderResourceViewFromMemory(g_pd3dDevice, A14990000084, sizeof(A14990000084), &info, pump, &DA14990000084, 0);
+    D3DX11CreateShaderResourceViewFromMemory(g_pd3dDevice, A14990000085, sizeof(A14990000085), &info, pump, &DA14990000085, 0);
+    D3DX11CreateShaderResourceViewFromMemory(g_pd3dDevice, A14990000086, sizeof(A14990000086), &info, pump, &DA14990000086, 0);
+    D3DX11CreateShaderResourceViewFromMemory(g_pd3dDevice, A14990000087, sizeof(A14990000087), &info, pump, &DA14990000087, 0);
+    D3DX11CreateShaderResourceViewFromMemory(g_pd3dDevice, A14990000088, sizeof(A14990000088), &info, pump, &DA14990000088, 0);
+    D3DX11CreateShaderResourceViewFromMemory(g_pd3dDevice, A14990000089, sizeof(A14990000089), &info, pump, &DA14990000089, 0);
+    D3DX11CreateShaderResourceViewFromMemory(g_pd3dDevice, A14990000090, sizeof(A14990000090), &info, pump, &DA14990000090, 0);
+    D3DX11CreateShaderResourceViewFromMemory(g_pd3dDevice, A14990000091, sizeof(A14990000091), &info, pump, &DA14990000091, 0);
+    D3DX11CreateShaderResourceViewFromMemory(g_pd3dDevice, A14990000092, sizeof(A14990000092), &info, pump, &DA14990000092, 0);
+    D3DX11CreateShaderResourceViewFromMemory(g_pd3dDevice, A14990000093, sizeof(A14990000093), &info, pump, &DA14990000093, 0);
+    D3DX11CreateShaderResourceViewFromMemory(g_pd3dDevice, A14990000094, sizeof(A14990000094), &info, pump, &DA14990000094, 0);
+    D3DX11CreateShaderResourceViewFromMemory(g_pd3dDevice, A14990000095, sizeof(A14990000095), &info, pump, &DA14990000095, 0);
+    D3DX11CreateShaderResourceViewFromMemory(g_pd3dDevice, A14990000096, sizeof(A14990000096), &info, pump, &DA14990000096, 0);
+    D3DX11CreateShaderResourceViewFromMemory(g_pd3dDevice, A14990000097, sizeof(A14990000097), &info, pump, &DA14990000097, 0);
+    D3DX11CreateShaderResourceViewFromMemory(g_pd3dDevice, A14990000098, sizeof(A14990000098), &info, pump, &DA14990000098, 0);
+    D3DX11CreateShaderResourceViewFromMemory(g_pd3dDevice, A14990000099, sizeof(A14990000099), &info, pump, &DA14990000099, 0);
+    D3DX11CreateShaderResourceViewFromMemory(g_pd3dDevice, A14990000100, sizeof(A14990000100), &info, pump, &DA14990000100, 0);
+    D3DX11CreateShaderResourceViewFromMemory(g_pd3dDevice, A14990000101, sizeof(A14990000101), &info, pump, &DA14990000101, 0);
+    D3DX11CreateShaderResourceViewFromMemory(g_pd3dDevice, A14990000102, sizeof(A14990000102), &info, pump, &DA14990000102, 0);
+    D3DX11CreateShaderResourceViewFromMemory(g_pd3dDevice, A14990000103, sizeof(A14990000103), &info, pump, &DA14990000103, 0);
+    D3DX11CreateShaderResourceViewFromMemory(g_pd3dDevice, A14990000104, sizeof(A14990000104), &info, pump, &DA14990000104, 0);
+    D3DX11CreateShaderResourceViewFromMemory(g_pd3dDevice, A14990000105, sizeof(A14990000105), &info, pump, &DA14990000105, 0);
+    D3DX11CreateShaderResourceViewFromMemory(g_pd3dDevice, A14990000106, sizeof(A14990000106), &info, pump, &DA14990000106, 0);
+    D3DX11CreateShaderResourceViewFromMemory(g_pd3dDevice, A14990000107, sizeof(A14990000107), &info, pump, &DA14990000107, 0);
+    D3DX11CreateShaderResourceViewFromMemory(g_pd3dDevice, A14990000108, sizeof(A14990000108), &info, pump, &DA14990000108, 0);
+    D3DX11CreateShaderResourceViewFromMemory(g_pd3dDevice, A14990000109, sizeof(A14990000109), &info, pump, &DA14990000109, 0);
+    D3DX11CreateShaderResourceViewFromMemory(g_pd3dDevice, A14990000110, sizeof(A14990000110), &info, pump, &DA14990000110, 0);
+    D3DX11CreateShaderResourceViewFromMemory(g_pd3dDevice, A14990000111, sizeof(A14990000111), &info, pump, &DA14990000111, 0);
+    D3DX11CreateShaderResourceViewFromMemory(g_pd3dDevice, A14990000112, sizeof(A14990000112), &info, pump, &DA14990000112, 0);
+    D3DX11CreateShaderResourceViewFromMemory(g_pd3dDevice, A14990000113, sizeof(A14990000113), &info, pump, &DA14990000113, 0);
+    D3DX11CreateShaderResourceViewFromMemory(g_pd3dDevice, A14990000114, sizeof(A14990000114), &info, pump, &DA14990000114, 0);
+    D3DX11CreateShaderResourceViewFromMemory(g_pd3dDevice, A14990000115, sizeof(A14990000115), &info, pump, &DA14990000115, 0);
+    D3DX11CreateShaderResourceViewFromMemory(g_pd3dDevice, A14990000116, sizeof(A14990000116), &info, pump, &DA14990000116, 0);
+    D3DX11CreateShaderResourceViewFromMemory(g_pd3dDevice, A14990000117, sizeof(A14990000117), &info, pump, &DA14990000117, 0);
+    D3DX11CreateShaderResourceViewFromMemory(g_pd3dDevice, A14990000118, sizeof(A14990000118), &info, pump, &DA14990000118, 0);
+    D3DX11CreateShaderResourceViewFromMemory(g_pd3dDevice, A14990000119, sizeof(A14990000119), &info, pump, &DA14990000119, 0);
+    D3DX11CreateShaderResourceViewFromMemory(g_pd3dDevice, A14990000120, sizeof(A14990000120), &info, pump, &DA14990000120, 0);
+    D3DX11CreateShaderResourceViewFromMemory(g_pd3dDevice, A14990000121, sizeof(A14990000121), &info, pump, &DA14990000121, 0);
+    D3DX11CreateShaderResourceViewFromMemory(g_pd3dDevice, A14990000122, sizeof(A14990000122), &info, pump, &DA14990000122, 0);
+    D3DX11CreateShaderResourceViewFromMemory(g_pd3dDevice, A14990000123, sizeof(A14990000123), &info, pump, &DA14990000123, 0);
+    D3DX11CreateShaderResourceViewFromMemory(g_pd3dDevice, A14990000124, sizeof(A14990000124), &info, pump, &DA14990000124, 0);
+    D3DX11CreateShaderResourceViewFromMemory(g_pd3dDevice, A14990000125, sizeof(A14990000125), &info, pump, &DA14990000125, 0);
+    D3DX11CreateShaderResourceViewFromMemory(g_pd3dDevice, A14990000126, sizeof(A14990000126), &info, pump, &DA14990000126, 0);
+    D3DX11CreateShaderResourceViewFromMemory(g_pd3dDevice, A14990000127, sizeof(A14990000127), &info, pump, &DA14990000127, 0);
+    D3DX11CreateShaderResourceViewFromMemory(g_pd3dDevice, A14990000128, sizeof(A14990000128), &info, pump, &DA14990000128, 0);
+    D3DX11CreateShaderResourceViewFromMemory(g_pd3dDevice, A14990000129, sizeof(A14990000129), &info, pump, &DA14990000129, 0);
+    D3DX11CreateShaderResourceViewFromMemory(g_pd3dDevice, A14990000130, sizeof(A14990000130), &info, pump, &DA14990000130, 0);
+    D3DX11CreateShaderResourceViewFromMemory(g_pd3dDevice, A14990000131, sizeof(A14990000131), &info, pump, &DA14990000131, 0);
+    D3DX11CreateShaderResourceViewFromMemory(g_pd3dDevice, A14990000132, sizeof(A14990000132), &info, pump, &DA14990000132, 0);
+    D3DX11CreateShaderResourceViewFromMemory(g_pd3dDevice, A14990000133, sizeof(A14990000133), &info, pump, &DA14990000133, 0);
+    D3DX11CreateShaderResourceViewFromMemory(g_pd3dDevice, A14990000134, sizeof(A14990000134), &info, pump, &DA14990000134, 0);
+    D3DX11CreateShaderResourceViewFromMemory(g_pd3dDevice, A14990000135, sizeof(A14990000135), &info, pump, &DA14990000135, 0);
+    D3DX11CreateShaderResourceViewFromMemory(g_pd3dDevice, A14990000136, sizeof(A14990000136), &info, pump, &DA14990000136, 0);
+    D3DX11CreateShaderResourceViewFromMemory(g_pd3dDevice, A14990000137, sizeof(A14990000137), &info, pump, &DA14990000137, 0);
+    D3DX11CreateShaderResourceViewFromMemory(g_pd3dDevice, A14990000138, sizeof(A14990000138), &info, pump, &DA14990000138, 0);
+    D3DX11CreateShaderResourceViewFromMemory(g_pd3dDevice, A14990000139, sizeof(A14990000139), &info, pump, &DA14990000139, 0);
+    D3DX11CreateShaderResourceViewFromMemory(g_pd3dDevice, A14990000140, sizeof(A14990000140), &info, pump, &DA14990000140, 0);
+    D3DX11CreateShaderResourceViewFromMemory(g_pd3dDevice, A14990000141, sizeof(A14990000141), &info, pump, &DA14990000141, 0);
+    D3DX11CreateShaderResourceViewFromMemory(g_pd3dDevice, A14990000142, sizeof(A14990000142), &info, pump, &DA14990000142, 0);
+    D3DX11CreateShaderResourceViewFromMemory(g_pd3dDevice, A14990000143, sizeof(A14990000143), &info, pump, &DA14990000143, 0);
+    D3DX11CreateShaderResourceViewFromMemory(g_pd3dDevice, A14990000144, sizeof(A14990000144), &info, pump, &DA14990000144, 0);
+    D3DX11CreateShaderResourceViewFromMemory(g_pd3dDevice, A14990000145, sizeof(A14990000145), &info, pump, &DA14990000145, 0);
+    D3DX11CreateShaderResourceViewFromMemory(g_pd3dDevice, A14990000146, sizeof(A14990000146), &info, pump, &DA14990000146, 0);
+    D3DX11CreateShaderResourceViewFromMemory(g_pd3dDevice, A14990000147, sizeof(A14990000147), &info, pump, &DA14990000147, 0);
+    D3DX11CreateShaderResourceViewFromMemory(g_pd3dDevice, A14990000148, sizeof(A14990000148), &info, pump, &DA14990000148, 0);
+    D3DX11CreateShaderResourceViewFromMemory(g_pd3dDevice, A14990000149, sizeof(A14990000149), &info, pump, &DA14990000149, 0);
+    D3DX11CreateShaderResourceViewFromMemory(g_pd3dDevice, A14990000150, sizeof(A14990000150), &info, pump, &DA14990000150, 0);
+    D3DX11CreateShaderResourceViewFromMemory(g_pd3dDevice, A14990000151, sizeof(A14990000151), &info, pump, &DA14990000151, 0);
+    D3DX11CreateShaderResourceViewFromMemory(g_pd3dDevice, A14990000152, sizeof(A14990000152), &info, pump, &DA14990000152, 0);
+    D3DX11CreateShaderResourceViewFromMemory(g_pd3dDevice, A14990000153, sizeof(A14990000153), &info, pump, &DA14990000153, 0);
+    D3DX11CreateShaderResourceViewFromMemory(g_pd3dDevice, A14990000154, sizeof(A14990000154), &info, pump, &DA14990000154, 0);
+    D3DX11CreateShaderResourceViewFromMemory(g_pd3dDevice, A14990000155, sizeof(A14990000155), &info, pump, &DA14990000155, 0);
+    D3DX11CreateShaderResourceViewFromMemory(g_pd3dDevice, A14990000156, sizeof(A14990000156), &info, pump, &DA14990000156, 0);
+    D3DX11CreateShaderResourceViewFromMemory(g_pd3dDevice, A14990000157, sizeof(A14990000157), &info, pump, &DA14990000157, 0);
+    D3DX11CreateShaderResourceViewFromMemory(g_pd3dDevice, A14990000158, sizeof(A14990000158), &info, pump, &DA14990000158, 0);
+    D3DX11CreateShaderResourceViewFromMemory(g_pd3dDevice, A14990000159, sizeof(A14990000159), &info, pump, &DA14990000159, 0);
+    D3DX11CreateShaderResourceViewFromMemory(g_pd3dDevice, A14990000160, sizeof(A14990000160), &info, pump, &DA14990000160, 0);
+    D3DX11CreateShaderResourceViewFromMemory(g_pd3dDevice, A14990000161, sizeof(A14990000161), &info, pump, &DA14990000161, 0);
+    D3DX11CreateShaderResourceViewFromMemory(g_pd3dDevice, A14990000162, sizeof(A14990000162), &info, pump, &DA14990000162, 0);
+    D3DX11CreateShaderResourceViewFromMemory(g_pd3dDevice, A14990000163, sizeof(A14990000163), &info, pump, &DA14990000163, 0);
+    D3DX11CreateShaderResourceViewFromMemory(g_pd3dDevice, A14990000164, sizeof(A14990000164), &info, pump, &DA14990000164, 0);
+    D3DX11CreateShaderResourceViewFromMemory(g_pd3dDevice, A14990000165, sizeof(A14990000165), &info, pump, &DA14990000165, 0);
+    D3DX11CreateShaderResourceViewFromMemory(g_pd3dDevice, A14990000166, sizeof(A14990000166), &info, pump, &DA14990000166, 0);
+    D3DX11CreateShaderResourceViewFromMemory(g_pd3dDevice, A14990000167, sizeof(A14990000167), &info, pump, &DA14990000167, 0);
+    D3DX11CreateShaderResourceViewFromMemory(g_pd3dDevice, A14990000168, sizeof(A14990000168), &info, pump, &DA14990000168, 0);
+    D3DX11CreateShaderResourceViewFromMemory(g_pd3dDevice, A14990000169, sizeof(A14990000169), &info, pump, &DA14990000169, 0);
+    D3DX11CreateShaderResourceViewFromMemory(g_pd3dDevice, A14990000170, sizeof(A14990000170), &info, pump, &DA14990000170, 0);
+    D3DX11CreateShaderResourceViewFromMemory(g_pd3dDevice, A14990000171, sizeof(A14990000171), &info, pump, &DA14990000171, 0);
+    D3DX11CreateShaderResourceViewFromMemory(g_pd3dDevice, A14990000172, sizeof(A14990000172), &info, pump, &DA14990000172, 0);
+    D3DX11CreateShaderResourceViewFromMemory(g_pd3dDevice, A14990000173, sizeof(A14990000173), &info, pump, &DA14990000173, 0);
+    D3DX11CreateShaderResourceViewFromMemory(g_pd3dDevice, A14990000174, sizeof(A14990000174), &info, pump, &DA14990000174, 0);
+    D3DX11CreateShaderResourceViewFromMemory(g_pd3dDevice, A14990000175, sizeof(A14990000175), &info, pump, &DA14990000175, 0);
+    D3DX11CreateShaderResourceViewFromMemory(g_pd3dDevice, A14990000176, sizeof(A14990000176), &info, pump, &DA14990000176, 0);
+    D3DX11CreateShaderResourceViewFromMemory(g_pd3dDevice, A14990000177, sizeof(A14990000177), &info, pump, &DA14990000177, 0);
+    D3DX11CreateShaderResourceViewFromMemory(g_pd3dDevice, A14990000178, sizeof(A14990000178), &info, pump, &DA14990000178, 0);
+    D3DX11CreateShaderResourceViewFromMemory(g_pd3dDevice, A14990000179, sizeof(A14990000179), &info, pump, &DA14990000179, 0);
+    D3DX11CreateShaderResourceViewFromMemory(g_pd3dDevice, A14990000180, sizeof(A14990000180), &info, pump, &DA14990000180, 0);
+    D3DX11CreateShaderResourceViewFromMemory(g_pd3dDevice, A14990000181, sizeof(A14990000181), &info, pump, &DA14990000181, 0);
+    D3DX11CreateShaderResourceViewFromMemory(g_pd3dDevice, A14990000182, sizeof(A14990000182), &info, pump, &DA14990000182, 0);
+    D3DX11CreateShaderResourceViewFromMemory(g_pd3dDevice, A14990000183, sizeof(A14990000183), &info, pump, &DA14990000183, 0);
+    D3DX11CreateShaderResourceViewFromMemory(g_pd3dDevice, A14990000184, sizeof(A14990000184), &info, pump, &DA14990000184, 0);
+    D3DX11CreateShaderResourceViewFromMemory(g_pd3dDevice, A14990000185, sizeof(A14990000185), &info, pump, &DA14990000185, 0);
+    D3DX11CreateShaderResourceViewFromMemory(g_pd3dDevice, A14990000186, sizeof(A14990000186), &info, pump, &DA14990000186, 0);
+    D3DX11CreateShaderResourceViewFromMemory(g_pd3dDevice, A14990000187, sizeof(A14990000187), &info, pump, &DA14990000187, 0);
+    D3DX11CreateShaderResourceViewFromMemory(g_pd3dDevice, A14990000188, sizeof(A14990000188), &info, pump, &DA14990000188, 0);
+    D3DX11CreateShaderResourceViewFromMemory(g_pd3dDevice, A14990000189, sizeof(A14990000189), &info, pump, &DA14990000189, 0);
+    D3DX11CreateShaderResourceViewFromMemory(g_pd3dDevice, A14990000190, sizeof(A14990000190), &info, pump, &DA14990000190, 0);
+    D3DX11CreateShaderResourceViewFromMemory(g_pd3dDevice, A14990000191, sizeof(A14990000191), &info, pump, &DA14990000191, 0);
+    D3DX11CreateShaderResourceViewFromMemory(g_pd3dDevice, A14990000192, sizeof(A14990000192), &info, pump, &DA14990000192, 0);
+    D3DX11CreateShaderResourceViewFromMemory(g_pd3dDevice, A14990000193, sizeof(A14990000193), &info, pump, &DA14990000193, 0);
+    D3DX11CreateShaderResourceViewFromMemory(g_pd3dDevice, A14990000194, sizeof(A14990000194), &info, pump, &DA14990000194, 0);
+    D3DX11CreateShaderResourceViewFromMemory(g_pd3dDevice, A14990000195, sizeof(A14990000195), &info, pump, &DA14990000195, 0);
+    D3DX11CreateShaderResourceViewFromMemory(g_pd3dDevice, A14990000196, sizeof(A14990000196), &info, pump, &DA14990000196, 0);
+    D3DX11CreateShaderResourceViewFromMemory(g_pd3dDevice, A14990000197, sizeof(A14990000197), &info, pump, &DA14990000197, 0);
+    D3DX11CreateShaderResourceViewFromMemory(g_pd3dDevice, A14990000198, sizeof(A14990000198), &info, pump, &DA14990000198, 0);
+    D3DX11CreateShaderResourceViewFromMemory(g_pd3dDevice, A14990000199, sizeof(A14990000199), &info, pump, &DA14990000199, 0);
+    D3DX11CreateShaderResourceViewFromMemory(g_pd3dDevice, A14990000200, sizeof(A14990000200), &info, pump, &DA14990000200, 0);
+    D3DX11CreateShaderResourceViewFromMemory(g_pd3dDevice, A14990000201, sizeof(A14990000201), &info, pump, &DA14990000201, 0);
+    D3DX11CreateShaderResourceViewFromMemory(g_pd3dDevice, A14990000202, sizeof(A14990000202), &info, pump, &DA14990000202, 0);
+    D3DX11CreateShaderResourceViewFromMemory(g_pd3dDevice, A14990000203, sizeof(A14990000203), &info, pump, &DA14990000203, 0);
+    D3DX11CreateShaderResourceViewFromMemory(g_pd3dDevice, A14990000204, sizeof(A14990000204), &info, pump, &DA14990000204, 0);
+    D3DX11CreateShaderResourceViewFromMemory(g_pd3dDevice, A14990000205, sizeof(A14990000205), &info, pump, &DA14990000205, 0);
+    D3DX11CreateShaderResourceViewFromMemory(g_pd3dDevice, A14990000206, sizeof(A14990000206), &info, pump, &DA14990000206, 0);
+    D3DX11CreateShaderResourceViewFromMemory(g_pd3dDevice, A14990000207, sizeof(A14990000207), &info, pump, &DA14990000207, 0);
+    D3DX11CreateShaderResourceViewFromMemory(g_pd3dDevice, A14990000208, sizeof(A14990000208), &info, pump, &DA14990000208, 0);
+    D3DX11CreateShaderResourceViewFromMemory(g_pd3dDevice, A14990000209, sizeof(A14990000209), &info, pump, &DA14990000209, 0);
+    D3DX11CreateShaderResourceViewFromMemory(g_pd3dDevice, A14990000210, sizeof(A14990000210), &info, pump, &DA14990000210, 0);
+    D3DX11CreateShaderResourceViewFromMemory(g_pd3dDevice, A14990000211, sizeof(A14990000211), &info, pump, &DA14990000211, 0);
+    D3DX11CreateShaderResourceViewFromMemory(g_pd3dDevice, A14990000212, sizeof(A14990000212), &info, pump, &DA14990000212, 0);
+    D3DX11CreateShaderResourceViewFromMemory(g_pd3dDevice, A14990000213, sizeof(A14990000213), &info, pump, &DA14990000213, 0);
+    D3DX11CreateShaderResourceViewFromMemory(g_pd3dDevice, A14990000214, sizeof(A14990000214), &info, pump, &DA14990000214, 0);
+    D3DX11CreateShaderResourceViewFromMemory(g_pd3dDevice, A14990000215, sizeof(A14990000215), &info, pump, &DA14990000215, 0);
+    D3DX11CreateShaderResourceViewFromMemory(g_pd3dDevice, A14990000216, sizeof(A14990000216), &info, pump, &DA14990000216, 0);
+    D3DX11CreateShaderResourceViewFromMemory(g_pd3dDevice, A14990000217, sizeof(A14990000217), &info, pump, &DA14990000217, 0);
+    D3DX11CreateShaderResourceViewFromMemory(g_pd3dDevice, A14990000218, sizeof(A14990000218), &info, pump, &DA14990000218, 0);
+    D3DX11CreateShaderResourceViewFromMemory(g_pd3dDevice, A14990000219, sizeof(A14990000219), &info, pump, &DA14990000219, 0);
+    D3DX11CreateShaderResourceViewFromMemory(g_pd3dDevice, A14990000220, sizeof(A14990000220), &info, pump, &DA14990000220, 0);
+    D3DX11CreateShaderResourceViewFromMemory(g_pd3dDevice, A14990000221, sizeof(A14990000221), &info, pump, &DA14990000221, 0);
+    D3DX11CreateShaderResourceViewFromMemory(g_pd3dDevice, A14990000222, sizeof(A14990000222), &info, pump, &DA14990000222, 0);
+    D3DX11CreateShaderResourceViewFromMemory(g_pd3dDevice, A14990000223, sizeof(A14990000223), &info, pump, &DA14990000223, 0);
+    D3DX11CreateShaderResourceViewFromMemory(g_pd3dDevice, A14990000224, sizeof(A14990000224), &info, pump, &DA14990000224, 0);
+    D3DX11CreateShaderResourceViewFromMemory(g_pd3dDevice, A14990000225, sizeof(A14990000225), &info, pump, &DA14990000225, 0);
+    D3DX11CreateShaderResourceViewFromMemory(g_pd3dDevice, A14990000226, sizeof(A14990000226), &info, pump, &DA14990000226, 0);
+    D3DX11CreateShaderResourceViewFromMemory(g_pd3dDevice, A14990000227, sizeof(A14990000227), &info, pump, &DA14990000227, 0);
+    D3DX11CreateShaderResourceViewFromMemory(g_pd3dDevice, A14990000228, sizeof(A14990000228), &info, pump, &DA14990000228, 0);
+    D3DX11CreateShaderResourceViewFromMemory(g_pd3dDevice, A14990000229, sizeof(A14990000229), &info, pump, &DA14990000229, 0);
+    D3DX11CreateShaderResourceViewFromMemory(g_pd3dDevice, A14990000230, sizeof(A14990000230), &info, pump, &DA14990000230, 0);
+    D3DX11CreateShaderResourceViewFromMemory(g_pd3dDevice, A14990000231, sizeof(A14990000231), &info, pump, &DA14990000231, 0);
+    D3DX11CreateShaderResourceViewFromMemory(g_pd3dDevice, A14990000232, sizeof(A14990000232), &info, pump, &DA14990000232, 0);
+    D3DX11CreateShaderResourceViewFromMemory(g_pd3dDevice, A14990000233, sizeof(A14990000233), &info, pump, &DA14990000233, 0);
+    D3DX11CreateShaderResourceViewFromMemory(g_pd3dDevice, A14990000234, sizeof(A14990000234), &info, pump, &DA14990000234, 0);
+    D3DX11CreateShaderResourceViewFromMemory(g_pd3dDevice, A14990000235, sizeof(A14990000235), &info, pump, &DA14990000235, 0);
+    D3DX11CreateShaderResourceViewFromMemory(g_pd3dDevice, A14990000236, sizeof(A14990000236), &info, pump, &DA14990000236, 0);
+    D3DX11CreateShaderResourceViewFromMemory(g_pd3dDevice, A14990000237, sizeof(A14990000237), &info, pump, &DA14990000237, 0);
+    D3DX11CreateShaderResourceViewFromMemory(g_pd3dDevice, A14990000238, sizeof(A14990000238), &info, pump, &DA14990000238, 0);
+    D3DX11CreateShaderResourceViewFromMemory(g_pd3dDevice, A14990000239, sizeof(A14990000239), &info, pump, &DA14990000239, 0);
+    D3DX11CreateShaderResourceViewFromMemory(g_pd3dDevice, A14990000240, sizeof(A14990000240), &info, pump, &DA14990000240, 0);
+    D3DX11CreateShaderResourceViewFromMemory(g_pd3dDevice, A14990000241, sizeof(A14990000241), &info, pump, &DA14990000241, 0);
+    D3DX11CreateShaderResourceViewFromMemory(g_pd3dDevice, A14990000242, sizeof(A14990000242), &info, pump, &DA14990000242, 0);
+    D3DX11CreateShaderResourceViewFromMemory(g_pd3dDevice, A14990000243, sizeof(A14990000243), &info, pump, &DA14990000243, 0);
+    D3DX11CreateShaderResourceViewFromMemory(g_pd3dDevice, A14990000244, sizeof(A14990000244), &info, pump, &DA14990000244, 0);
+    D3DX11CreateShaderResourceViewFromMemory(g_pd3dDevice, A14990000245, sizeof(A14990000245), &info, pump, &DA14990000245, 0);
+    D3DX11CreateShaderResourceViewFromMemory(g_pd3dDevice, A14990000246, sizeof(A14990000246), &info, pump, &DA14990000246, 0);
+    D3DX11CreateShaderResourceViewFromMemory(g_pd3dDevice, A14990000247, sizeof(A14990000247), &info, pump, &DA14990000247, 0);
+    D3DX11CreateShaderResourceViewFromMemory(g_pd3dDevice, A14990000248, sizeof(A14990000248), &info, pump, &DA14990000248, 0);
+    D3DX11CreateShaderResourceViewFromMemory(g_pd3dDevice, A14990000249, sizeof(A14990000249), &info, pump, &DA14990000249, 0);
+    D3DX11CreateShaderResourceViewFromMemory(g_pd3dDevice, A14990000250, sizeof(A14990000250), &info, pump, &DA14990000250, 0);
+    D3DX11CreateShaderResourceViewFromMemory(g_pd3dDevice, A14990000251, sizeof(A14990000251), &info, pump, &DA14990000251, 0);
+    D3DX11CreateShaderResourceViewFromMemory(g_pd3dDevice, A14990000252, sizeof(A14990000252), &info, pump, &DA14990000252, 0);
+    D3DX11CreateShaderResourceViewFromMemory(g_pd3dDevice, A14990000253, sizeof(A14990000253), &info, pump, &DA14990000253, 0);
+    D3DX11CreateShaderResourceViewFromMemory(g_pd3dDevice, A14990000254, sizeof(A14990000254), &info, pump, &DA14990000254, 0);
+    D3DX11CreateShaderResourceViewFromMemory(g_pd3dDevice, A14990000255, sizeof(A14990000255), &info, pump, &DA14990000255, 0);
+    D3DX11CreateShaderResourceViewFromMemory(g_pd3dDevice, A14990000256, sizeof(A14990000256), &info, pump, &DA14990000256, 0);
+    D3DX11CreateShaderResourceViewFromMemory(g_pd3dDevice, A14990000257, sizeof(A14990000257), &info, pump, &DA14990000257, 0);
+    D3DX11CreateShaderResourceViewFromMemory(g_pd3dDevice, A14990000258, sizeof(A14990000258), &info, pump, &DA14990000258, 0);
+    D3DX11CreateShaderResourceViewFromMemory(g_pd3dDevice, A14990000259, sizeof(A14990000259), &info, pump, &DA14990000259, 0);
+    D3DX11CreateShaderResourceViewFromMemory(g_pd3dDevice, A14990000260, sizeof(A14990000260), &info, pump, &DA14990000260, 0);
+    D3DX11CreateShaderResourceViewFromMemory(g_pd3dDevice, A14990000261, sizeof(A14990000261), &info, pump, &DA14990000261, 0);
+    D3DX11CreateShaderResourceViewFromMemory(g_pd3dDevice, A14990000262, sizeof(A14990000262), &info, pump, &DA14990000262, 0);
+    D3DX11CreateShaderResourceViewFromMemory(g_pd3dDevice, A14990000263, sizeof(A14990000263), &info, pump, &DA14990000263, 0);
+    D3DX11CreateShaderResourceViewFromMemory(g_pd3dDevice, A14990000264, sizeof(A14990000264), &info, pump, &DA14990000264, 0);
+    D3DX11CreateShaderResourceViewFromMemory(g_pd3dDevice, A14990000265, sizeof(A14990000265), &info, pump, &DA14990000265, 0);
+    D3DX11CreateShaderResourceViewFromMemory(g_pd3dDevice, A14990000266, sizeof(A14990000266), &info, pump, &DA14990000266, 0);
+    D3DX11CreateShaderResourceViewFromMemory(g_pd3dDevice, A14990000267, sizeof(A14990000267), &info, pump, &DA14990000267, 0);
+    D3DX11CreateShaderResourceViewFromMemory(g_pd3dDevice, A14990000268, sizeof(A14990000268), &info, pump, &DA14990000268, 0);
+    D3DX11CreateShaderResourceViewFromMemory(g_pd3dDevice, A14990000269, sizeof(A14990000269), &info, pump, &DA14990000269, 0);
+    D3DX11CreateShaderResourceViewFromMemory(g_pd3dDevice, A14990000270, sizeof(A14990000270), &info, pump, &DA14990000270, 0);
+    D3DX11CreateShaderResourceViewFromMemory(g_pd3dDevice, A14990000271, sizeof(A14990000271), &info, pump, &DA14990000271, 0);
+    D3DX11CreateShaderResourceViewFromMemory(g_pd3dDevice, A14990000272, sizeof(A14990000272), &info, pump, &DA14990000272, 0);
+    D3DX11CreateShaderResourceViewFromMemory(g_pd3dDevice, A14990000273, sizeof(A14990000273), &info, pump, &DA14990000273, 0);
+    D3DX11CreateShaderResourceViewFromMemory(g_pd3dDevice, A14990000274, sizeof(A14990000274), &info, pump, &DA14990000274, 0);
+    D3DX11CreateShaderResourceViewFromMemory(g_pd3dDevice, A14990000275, sizeof(A14990000275), &info, pump, &DA14990000275, 0);
+    D3DX11CreateShaderResourceViewFromMemory(g_pd3dDevice, A14990000276, sizeof(A14990000276), &info, pump, &DA14990000276, 0);
+    D3DX11CreateShaderResourceViewFromMemory(g_pd3dDevice, A14990000277, sizeof(A14990000277), &info, pump, &DA14990000277, 0);
+    D3DX11CreateShaderResourceViewFromMemory(g_pd3dDevice, A14990000278, sizeof(A14990000278), &info, pump, &DA14990000278, 0);
+    D3DX11CreateShaderResourceViewFromMemory(g_pd3dDevice, A14990000279, sizeof(A14990000279), &info, pump, &DA14990000279, 0);
+    D3DX11CreateShaderResourceViewFromMemory(g_pd3dDevice, A14990000280, sizeof(A14990000280), &info, pump, &DA14990000280, 0);
+    D3DX11CreateShaderResourceViewFromMemory(g_pd3dDevice, A14990000281, sizeof(A14990000281), &info, pump, &DA14990000281, 0);
+    D3DX11CreateShaderResourceViewFromMemory(g_pd3dDevice, A14990000282, sizeof(A14990000282), &info, pump, &DA14990000282, 0);
+    D3DX11CreateShaderResourceViewFromMemory(g_pd3dDevice, A14990000283, sizeof(A14990000283), &info, pump, &DA14990000283, 0);
+    D3DX11CreateShaderResourceViewFromMemory(g_pd3dDevice, A14990000284, sizeof(A14990000284), &info, pump, &DA14990000284, 0);
+    D3DX11CreateShaderResourceViewFromMemory(g_pd3dDevice, A14990000285, sizeof(A14990000285), &info, pump, &DA14990000285, 0);
+    D3DX11CreateShaderResourceViewFromMemory(g_pd3dDevice, A14990000286, sizeof(A14990000286), &info, pump, &DA14990000286, 0);
+    D3DX11CreateShaderResourceViewFromMemory(g_pd3dDevice, A14990000287, sizeof(A14990000287), &info, pump, &DA14990000287, 0);
+    D3DX11CreateShaderResourceViewFromMemory(g_pd3dDevice, A14990000288, sizeof(A14990000288), &info, pump, &DA14990000288, 0);
+    D3DX11CreateShaderResourceViewFromMemory(g_pd3dDevice, A14990000289, sizeof(A14990000289), &info, pump, &DA14990000289, 0);
+    D3DX11CreateShaderResourceViewFromMemory(g_pd3dDevice, A14990000290, sizeof(A14990000290), &info, pump, &DA14990000290, 0);
+    D3DX11CreateShaderResourceViewFromMemory(g_pd3dDevice, A14990000291, sizeof(A14990000291), &info, pump, &DA14990000291, 0);
+    D3DX11CreateShaderResourceViewFromMemory(g_pd3dDevice, A14990000292, sizeof(A14990000292), &info, pump, &DA14990000292, 0);
+    D3DX11CreateShaderResourceViewFromMemory(g_pd3dDevice, A14990000293, sizeof(A14990000293), &info, pump, &DA14990000293, 0);
+    D3DX11CreateShaderResourceViewFromMemory(g_pd3dDevice, A14990000294, sizeof(A14990000294), &info, pump, &DA14990000294, 0);
+    D3DX11CreateShaderResourceViewFromMemory(g_pd3dDevice, A14990000295, sizeof(A14990000295), &info, pump, &DA14990000295, 0);
+    D3DX11CreateShaderResourceViewFromMemory(g_pd3dDevice, A14990000296, sizeof(A14990000296), &info, pump, &DA14990000296, 0);
+    D3DX11CreateShaderResourceViewFromMemory(g_pd3dDevice, A14990000297, sizeof(A14990000297), &info, pump, &DA14990000297, 0);
+    D3DX11CreateShaderResourceViewFromMemory(g_pd3dDevice, A14990000298, sizeof(A14990000298), &info, pump, &DA14990000298, 0);
+    D3DX11CreateShaderResourceViewFromMemory(g_pd3dDevice, A14990000299, sizeof(A14990000299), &info, pump, &DA14990000299, 0);
+    D3DX11CreateShaderResourceViewFromMemory(g_pd3dDevice, A14990000300, sizeof(A14990000300), &info, pump, &DA14990000300, 0);
+    D3DX11CreateShaderResourceViewFromMemory(g_pd3dDevice, A14990000301, sizeof(A14990000301), &info, pump, &DA14990000301, 0);
+    D3DX11CreateShaderResourceViewFromMemory(g_pd3dDevice, A14990000302, sizeof(A14990000302), &info, pump, &DA14990000302, 0);
+    D3DX11CreateShaderResourceViewFromMemory(g_pd3dDevice, A14990000303, sizeof(A14990000303), &info, pump, &DA14990000303, 0);
+    D3DX11CreateShaderResourceViewFromMemory(g_pd3dDevice, A14990000304, sizeof(A14990000304), &info, pump, &DA14990000304, 0);
+    D3DX11CreateShaderResourceViewFromMemory(g_pd3dDevice, A14990000305, sizeof(A14990000305), &info, pump, &DA14990000305, 0);
+    D3DX11CreateShaderResourceViewFromMemory(g_pd3dDevice, A14990000306, sizeof(A14990000306), &info, pump, &DA14990000306, 0);
+    D3DX11CreateShaderResourceViewFromMemory(g_pd3dDevice, A14990000307, sizeof(A14990000307), &info, pump, &DA14990000307, 0);
+    D3DX11CreateShaderResourceViewFromMemory(g_pd3dDevice, A14990000308, sizeof(A14990000308), &info, pump, &DA14990000308, 0);
+    D3DX11CreateShaderResourceViewFromMemory(g_pd3dDevice, A14990000309, sizeof(A14990000309), &info, pump, &DA14990000309, 0);
+    D3DX11CreateShaderResourceViewFromMemory(g_pd3dDevice, A14990000310, sizeof(A14990000310), &info, pump, &DA14990000310, 0);
+    D3DX11CreateShaderResourceViewFromMemory(g_pd3dDevice, A14990000311, sizeof(A14990000311), &info, pump, &DA14990000311, 0);
+    D3DX11CreateShaderResourceViewFromMemory(g_pd3dDevice, A14990000312, sizeof(A14990000312), &info, pump, &DA14990000312, 0);
+    D3DX11CreateShaderResourceViewFromMemory(g_pd3dDevice, A14990000313, sizeof(A14990000313), &info, pump, &DA14990000313, 0);
+    D3DX11CreateShaderResourceViewFromMemory(g_pd3dDevice, A14990000314, sizeof(A14990000314), &info, pump, &DA14990000314, 0);
+    D3DX11CreateShaderResourceViewFromMemory(g_pd3dDevice, A14990000315, sizeof(A14990000315), &info, pump, &DA14990000315, 0);
+    D3DX11CreateShaderResourceViewFromMemory(g_pd3dDevice, A14990000316, sizeof(A14990000316), &info, pump, &DA14990000316, 0);
+    D3DX11CreateShaderResourceViewFromMemory(g_pd3dDevice, A14990000317, sizeof(A14990000317), &info, pump, &DA14990000317, 0);
+    D3DX11CreateShaderResourceViewFromMemory(g_pd3dDevice, A14990000318, sizeof(A14990000318), &info, pump, &DA14990000318, 0);
+    D3DX11CreateShaderResourceViewFromMemory(g_pd3dDevice, A14990000319, sizeof(A14990000319), &info, pump, &DA14990000319, 0);
+    D3DX11CreateShaderResourceViewFromMemory(g_pd3dDevice, A14990000320, sizeof(A14990000320), &info, pump, &DA14990000320, 0);
+    D3DX11CreateShaderResourceViewFromMemory(g_pd3dDevice, A14990000321, sizeof(A14990000321), &info, pump, &DA14990000321, 0);
+    D3DX11CreateShaderResourceViewFromMemory(g_pd3dDevice, A14990000322, sizeof(A14990000322), &info, pump, &DA14990000322, 0);
+    D3DX11CreateShaderResourceViewFromMemory(g_pd3dDevice, A14990000323, sizeof(A14990000323), &info, pump, &DA14990000323, 0);
+    D3DX11CreateShaderResourceViewFromMemory(g_pd3dDevice, A14990000324, sizeof(A14990000324), &info, pump, &DA14990000324, 0);
+    D3DX11CreateShaderResourceViewFromMemory(g_pd3dDevice, A14990000325, sizeof(A14990000325), &info, pump, &DA14990000325, 0);
+    D3DX11CreateShaderResourceViewFromMemory(g_pd3dDevice, A14990000326, sizeof(A14990000326), &info, pump, &DA14990000326, 0);
+    D3DX11CreateShaderResourceViewFromMemory(g_pd3dDevice, A14990000327, sizeof(A14990000327), &info, pump, &DA14990000327, 0);
+    D3DX11CreateShaderResourceViewFromMemory(g_pd3dDevice, A14990000328, sizeof(A14990000328), &info, pump, &DA14990000328, 0);
+    D3DX11CreateShaderResourceViewFromMemory(g_pd3dDevice, A14990000329, sizeof(A14990000329), &info, pump, &DA14990000329, 0);
+    D3DX11CreateShaderResourceViewFromMemory(g_pd3dDevice, A14990000330, sizeof(A14990000330), &info, pump, &DA14990000330, 0);
+    D3DX11CreateShaderResourceViewFromMemory(g_pd3dDevice, A14990000331, sizeof(A14990000331), &info, pump, &DA14990000331, 0);
+    D3DX11CreateShaderResourceViewFromMemory(g_pd3dDevice, A14990000332, sizeof(A14990000332), &info, pump, &DA14990000332, 0);
+    D3DX11CreateShaderResourceViewFromMemory(g_pd3dDevice, A14990000333, sizeof(A14990000333), &info, pump, &DA14990000333, 0);
+    D3DX11CreateShaderResourceViewFromMemory(g_pd3dDevice, A14990000334, sizeof(A14990000334), &info, pump, &DA14990000334, 0);
+    D3DX11CreateShaderResourceViewFromMemory(g_pd3dDevice, A14990000335, sizeof(A14990000335), &info, pump, &DA14990000335, 0);
+    D3DX11CreateShaderResourceViewFromMemory(g_pd3dDevice, A14990000336, sizeof(A14990000336), &info, pump, &DA14990000336, 0);
+    D3DX11CreateShaderResourceViewFromMemory(g_pd3dDevice, A14990000337, sizeof(A14990000337), &info, pump, &DA14990000337, 0);
+    D3DX11CreateShaderResourceViewFromMemory(g_pd3dDevice, A14990000338, sizeof(A14990000338), &info, pump, &DA14990000338, 0);
+    D3DX11CreateShaderResourceViewFromMemory(g_pd3dDevice, A14990000339, sizeof(A14990000339), &info, pump, &DA14990000339, 0);
+    D3DX11CreateShaderResourceViewFromMemory(g_pd3dDevice, A14990000340, sizeof(A14990000340), &info, pump, &DA14990000340, 0);
+    D3DX11CreateShaderResourceViewFromMemory(g_pd3dDevice, A14990000341, sizeof(A14990000341), &info, pump, &DA14990000341, 0);
+    D3DX11CreateShaderResourceViewFromMemory(g_pd3dDevice, A14990000342, sizeof(A14990000342), &info, pump, &DA14990000342, 0);
+    D3DX11CreateShaderResourceViewFromMemory(g_pd3dDevice, A14990000343, sizeof(A14990000343), &info, pump, &DA14990000343, 0);
+    D3DX11CreateShaderResourceViewFromMemory(g_pd3dDevice, A14990000344, sizeof(A14990000344), &info, pump, &DA14990000344, 0);
+    D3DX11CreateShaderResourceViewFromMemory(g_pd3dDevice, A14990000345, sizeof(A14990000345), &info, pump, &DA14990000345, 0);
+    D3DX11CreateShaderResourceViewFromMemory(g_pd3dDevice, A14990000346, sizeof(A14990000346), &info, pump, &DA14990000346, 0);
+    D3DX11CreateShaderResourceViewFromMemory(g_pd3dDevice, A14990000347, sizeof(A14990000347), &info, pump, &DA14990000347, 0);
+    D3DX11CreateShaderResourceViewFromMemory(g_pd3dDevice, A14990000348, sizeof(A14990000348), &info, pump, &DA14990000348, 0);
+    D3DX11CreateShaderResourceViewFromMemory(g_pd3dDevice, A14990000349, sizeof(A14990000349), &info, pump, &DA14990000349, 0);
+    D3DX11CreateShaderResourceViewFromMemory(g_pd3dDevice, A14990000350, sizeof(A14990000350), &info, pump, &DA14990000350, 0);
+    D3DX11CreateShaderResourceViewFromMemory(g_pd3dDevice, A14990000351, sizeof(A14990000351), &info, pump, &DA14990000351, 0);
+    D3DX11CreateShaderResourceViewFromMemory(g_pd3dDevice, A14990000352, sizeof(A14990000352), &info, pump, &DA14990000352, 0);
+    D3DX11CreateShaderResourceViewFromMemory(g_pd3dDevice, A14990000353, sizeof(A14990000353), &info, pump, &DA14990000353, 0);
+    D3DX11CreateShaderResourceViewFromMemory(g_pd3dDevice, A14990000354, sizeof(A14990000354), &info, pump, &DA14990000354, 0);
+    D3DX11CreateShaderResourceViewFromMemory(g_pd3dDevice, A14990000355, sizeof(A14990000355), &info, pump, &DA14990000355, 0);
+    D3DX11CreateShaderResourceViewFromMemory(g_pd3dDevice, A14990000356, sizeof(A14990000356), &info, pump, &DA14990000356, 0);
+    D3DX11CreateShaderResourceViewFromMemory(g_pd3dDevice, A14990000357, sizeof(A14990000357), &info, pump, &DA14990000357, 0);
+    D3DX11CreateShaderResourceViewFromMemory(g_pd3dDevice, A14990000358, sizeof(A14990000358), &info, pump, &DA14990000358, 0);
+    D3DX11CreateShaderResourceViewFromMemory(g_pd3dDevice, A14990000359, sizeof(A14990000359), &info, pump, &DA14990000359, 0);
+    D3DX11CreateShaderResourceViewFromMemory(g_pd3dDevice, A14990000360, sizeof(A14990000360), &info, pump, &DA14990000360, 0);
+    D3DX11CreateShaderResourceViewFromMemory(g_pd3dDevice, A14990000361, sizeof(A14990000361), &info, pump, &DA14990000361, 0);
+    D3DX11CreateShaderResourceViewFromMemory(g_pd3dDevice, A14990000362, sizeof(A14990000362), &info, pump, &DA14990000362, 0);
+    D3DX11CreateShaderResourceViewFromMemory(g_pd3dDevice, A14990000363, sizeof(A14990000363), &info, pump, &DA14990000363, 0);
+    D3DX11CreateShaderResourceViewFromMemory(g_pd3dDevice, A14990000364, sizeof(A14990000364), &info, pump, &DA14990000364, 0);
+    D3DX11CreateShaderResourceViewFromMemory(g_pd3dDevice, A14990000365, sizeof(A14990000365), &info, pump, &DA14990000365, 0);
+    D3DX11CreateShaderResourceViewFromMemory(g_pd3dDevice, A14990000366, sizeof(A14990000366), &info, pump, &DA14990000366, 0);
+    D3DX11CreateShaderResourceViewFromMemory(g_pd3dDevice, A14990000367, sizeof(A14990000367), &info, pump, &DA14990000367, 0);
+    D3DX11CreateShaderResourceViewFromMemory(g_pd3dDevice, A14990000368, sizeof(A14990000368), &info, pump, &DA14990000368, 0);
+    D3DX11CreateShaderResourceViewFromMemory(g_pd3dDevice, A14990000369, sizeof(A14990000369), &info, pump, &DA14990000369, 0);
+    D3DX11CreateShaderResourceViewFromMemory(g_pd3dDevice, A14990000370, sizeof(A14990000370), &info, pump, &DA14990000370, 0);
+    D3DX11CreateShaderResourceViewFromMemory(g_pd3dDevice, A14990000371, sizeof(A14990000371), &info, pump, &DA14990000371, 0);
+    D3DX11CreateShaderResourceViewFromMemory(g_pd3dDevice, A14990000372, sizeof(A14990000372), &info, pump, &DA14990000372, 0);
+    D3DX11CreateShaderResourceViewFromMemory(g_pd3dDevice, A14990000373, sizeof(A14990000373), &info, pump, &DA14990000373, 0);
+    D3DX11CreateShaderResourceViewFromMemory(g_pd3dDevice, A14990000374, sizeof(A14990000374), &info, pump, &DA14990000374, 0);
+    D3DX11CreateShaderResourceViewFromMemory(g_pd3dDevice, A14990000375, sizeof(A14990000375), &info, pump, &DA14990000375, 0);
+    D3DX11CreateShaderResourceViewFromMemory(g_pd3dDevice, A14990000376, sizeof(A14990000376), &info, pump, &DA14990000376, 0);
+    D3DX11CreateShaderResourceViewFromMemory(g_pd3dDevice, A14990000377, sizeof(A14990000377), &info, pump, &DA14990000377, 0);
+    D3DX11CreateShaderResourceViewFromMemory(g_pd3dDevice, A14990000378, sizeof(A14990000378), &info, pump, &DA14990000378, 0);
+    D3DX11CreateShaderResourceViewFromMemory(g_pd3dDevice, A14990000379, sizeof(A14990000379), &info, pump, &DA14990000379, 0);
+    D3DX11CreateShaderResourceViewFromMemory(g_pd3dDevice, A14990000380, sizeof(A14990000380), &info, pump, &DA14990000380, 0);
+    D3DX11CreateShaderResourceViewFromMemory(g_pd3dDevice, A14990000381, sizeof(A14990000381), &info, pump, &DA14990000381, 0);
+    D3DX11CreateShaderResourceViewFromMemory(g_pd3dDevice, A14990000382, sizeof(A14990000382), &info, pump, &DA14990000382, 0);
+    D3DX11CreateShaderResourceViewFromMemory(g_pd3dDevice, A14990000383, sizeof(A14990000383), &info, pump, &DA14990000383, 0);
+    D3DX11CreateShaderResourceViewFromMemory(g_pd3dDevice, A14990000384, sizeof(A14990000384), &info, pump, &DA14990000384, 0);
+    D3DX11CreateShaderResourceViewFromMemory(g_pd3dDevice, A14990000385, sizeof(A14990000385), &info, pump, &DA14990000385, 0);
+    D3DX11CreateShaderResourceViewFromMemory(g_pd3dDevice, A14990000386, sizeof(A14990000386), &info, pump, &DA14990000386, 0);
+    D3DX11CreateShaderResourceViewFromMemory(g_pd3dDevice, A14990000387, sizeof(A14990000387), &info, pump, &DA14990000387, 0);
+    D3DX11CreateShaderResourceViewFromMemory(g_pd3dDevice, A14990000388, sizeof(A14990000388), &info, pump, &DA14990000388, 0);
+    D3DX11CreateShaderResourceViewFromMemory(g_pd3dDevice, A14990000389, sizeof(A14990000389), &info, pump, &DA14990000389, 0);
+    D3DX11CreateShaderResourceViewFromMemory(g_pd3dDevice, A14990000390, sizeof(A14990000390), &info, pump, &DA14990000390, 0);
+    D3DX11CreateShaderResourceViewFromMemory(g_pd3dDevice, A14990000391, sizeof(A14990000391), &info, pump, &DA14990000391, 0);
+    D3DX11CreateShaderResourceViewFromMemory(g_pd3dDevice, A14990000392, sizeof(A14990000392), &info, pump, &DA14990000392, 0);
+    D3DX11CreateShaderResourceViewFromMemory(g_pd3dDevice, A14990000393, sizeof(A14990000393), &info, pump, &DA14990000393, 0);
+    D3DX11CreateShaderResourceViewFromMemory(g_pd3dDevice, A14990000394, sizeof(A14990000394), &info, pump, &DA14990000394, 0);
+    D3DX11CreateShaderResourceViewFromMemory(g_pd3dDevice, A14990000395, sizeof(A14990000395), &info, pump, &DA14990000395, 0);
+    D3DX11CreateShaderResourceViewFromMemory(g_pd3dDevice, A14990000396, sizeof(A14990000396), &info, pump, &DA14990000396, 0);
+    D3DX11CreateShaderResourceViewFromMemory(g_pd3dDevice, A14990000397, sizeof(A14990000397), &info, pump, &DA14990000397, 0);
+    D3DX11CreateShaderResourceViewFromMemory(g_pd3dDevice, A14990000398, sizeof(A14990000398), &info, pump, &DA14990000398, 0);
+    D3DX11CreateShaderResourceViewFromMemory(g_pd3dDevice, A14990000399, sizeof(A14990000399), &info, pump, &DA14990000399, 0);
+    D3DX11CreateShaderResourceViewFromMemory(g_pd3dDevice, A14990000400, sizeof(A14990000400), &info, pump, &DA14990000400, 0);
+    D3DX11CreateShaderResourceViewFromMemory(g_pd3dDevice, A14990000401, sizeof(A14990000401), &info, pump, &DA14990000401, 0);
+    D3DX11CreateShaderResourceViewFromMemory(g_pd3dDevice, A14990000402, sizeof(A14990000402), &info, pump, &DA14990000402, 0);
+    D3DX11CreateShaderResourceViewFromMemory(g_pd3dDevice, A14990000403, sizeof(A14990000403), &info, pump, &DA14990000403, 0);
+    D3DX11CreateShaderResourceViewFromMemory(g_pd3dDevice, A14990000404, sizeof(A14990000404), &info, pump, &DA14990000404, 0);
+    D3DX11CreateShaderResourceViewFromMemory(g_pd3dDevice, A14990000405, sizeof(A14990000405), &info, pump, &DA14990000405, 0);
+    D3DX11CreateShaderResourceViewFromMemory(g_pd3dDevice, A14990000406, sizeof(A14990000406), &info, pump, &DA14990000406, 0);
+    D3DX11CreateShaderResourceViewFromMemory(g_pd3dDevice, A14990000407, sizeof(A14990000407), &info, pump, &DA14990000407, 0);
+    D3DX11CreateShaderResourceViewFromMemory(g_pd3dDevice, A14990000408, sizeof(A14990000408), &info, pump, &DA14990000408, 0);
+    D3DX11CreateShaderResourceViewFromMemory(g_pd3dDevice, A14990000409, sizeof(A14990000409), &info, pump, &DA14990000409, 0);
+    D3DX11CreateShaderResourceViewFromMemory(g_pd3dDevice, A14990000410, sizeof(A14990000410), &info, pump, &DA14990000410, 0);
+    D3DX11CreateShaderResourceViewFromMemory(g_pd3dDevice, A14990000414, sizeof(A14990000414), &info, pump, &DA14990000414, 0);
+    D3DX11CreateShaderResourceViewFromMemory(g_pd3dDevice, A14990000415, sizeof(A14990000415), &info, pump, &DA14990000415, 0);
+    D3DX11CreateShaderResourceViewFromMemory(g_pd3dDevice, A14990000416, sizeof(A14990000416), &info, pump, &DA14990000416, 0);
+    D3DX11CreateShaderResourceViewFromMemory(g_pd3dDevice, A14990000417, sizeof(A14990000417), &info, pump, &DA14990000417, 0);
+    D3DX11CreateShaderResourceViewFromMemory(g_pd3dDevice, A14990000418, sizeof(A14990000418), &info, pump, &DA14990000418, 0);
+    D3DX11CreateShaderResourceViewFromMemory(g_pd3dDevice, A14990000419, sizeof(A14990000419), &info, pump, &DA14990000419, 0);
+    D3DX11CreateShaderResourceViewFromMemory(g_pd3dDevice, A14990000420, sizeof(A14990000420), &info, pump, &DA14990000420, 0);
+    D3DX11CreateShaderResourceViewFromMemory(g_pd3dDevice, A14990000421, sizeof(A14990000421), &info, pump, &DA14990000421, 0);
+    D3DX11CreateShaderResourceViewFromMemory(g_pd3dDevice, A14990000422, sizeof(A14990000422), &info, pump, &DA14990000422, 0);
+    D3DX11CreateShaderResourceViewFromMemory(g_pd3dDevice, A14990000423, sizeof(A14990000423), &info, pump, &DA14990000423, 0);
+    D3DX11CreateShaderResourceViewFromMemory(g_pd3dDevice, A14990000424, sizeof(A14990000424), &info, pump, &DA14990000424, 0);
+    D3DX11CreateShaderResourceViewFromMemory(g_pd3dDevice, A14990000425, sizeof(A14990000425), &info, pump, &DA14990000425, 0);
+    D3DX11CreateShaderResourceViewFromMemory(g_pd3dDevice, A14990000426, sizeof(A14990000426), &info, pump, &DA14990000426, 0);
+    D3DX11CreateShaderResourceViewFromMemory(g_pd3dDevice, A14990000427, sizeof(A14990000427), &info, pump, &DA14990000427, 0);
+    D3DX11CreateShaderResourceViewFromMemory(g_pd3dDevice, A14990000428, sizeof(A14990000428), &info, pump, &DA14990000428, 0);
+    D3DX11CreateShaderResourceViewFromMemory(g_pd3dDevice, A14990000429, sizeof(A14990000429), &info, pump, &DA14990000429, 0);
+    D3DX11CreateShaderResourceViewFromMemory(g_pd3dDevice, A14990000430, sizeof(A14990000430), &info, pump, &DA14990000430, 0);
+    D3DX11CreateShaderResourceViewFromMemory(g_pd3dDevice, A14990000431, sizeof(A14990000431), &info, pump, &DA14990000431, 0);
+    D3DX11CreateShaderResourceViewFromMemory(g_pd3dDevice, A14990000432, sizeof(A14990000432), &info, pump, &DA14990000432, 0);
+    D3DX11CreateShaderResourceViewFromMemory(g_pd3dDevice, A14990000433, sizeof(A14990000433), &info, pump, &DA14990000433, 0);
+    D3DX11CreateShaderResourceViewFromMemory(g_pd3dDevice, A14990000434, sizeof(A14990000434), &info, pump, &DA14990000434, 0);
+    D3DX11CreateShaderResourceViewFromMemory(g_pd3dDevice, A14990000435, sizeof(A14990000435), &info, pump, &DA14990000435, 0);
+    D3DX11CreateShaderResourceViewFromMemory(g_pd3dDevice, A14990000436, sizeof(A14990000436), &info, pump, &DA14990000436, 0);
+    D3DX11CreateShaderResourceViewFromMemory(g_pd3dDevice, A14990000437, sizeof(A14990000437), &info, pump, &DA14990000437, 0);
+    D3DX11CreateShaderResourceViewFromMemory(g_pd3dDevice, A14990000438, sizeof(A14990000438), &info, pump, &DA14990000438, 0);
+    D3DX11CreateShaderResourceViewFromMemory(g_pd3dDevice, A14990000439, sizeof(A14990000439), &info, pump, &DA14990000439, 0);
+    D3DX11CreateShaderResourceViewFromMemory(g_pd3dDevice, A14990000440, sizeof(A14990000440), &info, pump, &DA14990000440, 0);
+    D3DX11CreateShaderResourceViewFromMemory(g_pd3dDevice, A14990000441, sizeof(A14990000441), &info, pump, &DA14990000441, 0);
+    D3DX11CreateShaderResourceViewFromMemory(g_pd3dDevice, A14990000442, sizeof(A14990000442), &info, pump, &DA14990000442, 0);
+    D3DX11CreateShaderResourceViewFromMemory(g_pd3dDevice, A14990000443, sizeof(A14990000443), &info, pump, &DA14990000443, 0);
+    D3DX11CreateShaderResourceViewFromMemory(g_pd3dDevice, A14990000444, sizeof(A14990000444), &info, pump, &DA14990000444, 0);
+    D3DX11CreateShaderResourceViewFromMemory(g_pd3dDevice, A14990000445, sizeof(A14990000445), &info, pump, &DA14990000445, 0);
+    D3DX11CreateShaderResourceViewFromMemory(g_pd3dDevice, A14990000446, sizeof(A14990000446), &info, pump, &DA14990000446, 0);
+    D3DX11CreateShaderResourceViewFromMemory(g_pd3dDevice, A14990000447, sizeof(A14990000447), &info, pump, &DA14990000447, 0);
+    D3DX11CreateShaderResourceViewFromMemory(g_pd3dDevice, A14990000448, sizeof(A14990000448), &info, pump, &DA14990000448, 0);
+    D3DX11CreateShaderResourceViewFromMemory(g_pd3dDevice, A14990000449, sizeof(A14990000449), &info, pump, &DA14990000449, 0);
+    D3DX11CreateShaderResourceViewFromMemory(g_pd3dDevice, A14990000450, sizeof(A14990000450), &info, pump, &DA14990000450, 0);
+    D3DX11CreateShaderResourceViewFromMemory(g_pd3dDevice, A14990000451, sizeof(A14990000451), &info, pump, &DA14990000451, 0);
+    D3DX11CreateShaderResourceViewFromMemory(g_pd3dDevice, A14990000452, sizeof(A14990000452), &info, pump, &DA14990000452, 0);
+    D3DX11CreateShaderResourceViewFromMemory(g_pd3dDevice, A14990000453, sizeof(A14990000453), &info, pump, &DA14990000453, 0);
+    D3DX11CreateShaderResourceViewFromMemory(g_pd3dDevice, A14990000454, sizeof(A14990000454), &info, pump, &DA14990000454, 0);
+    D3DX11CreateShaderResourceViewFromMemory(g_pd3dDevice, A14990000455, sizeof(A14990000455), &info, pump, &DA14990000455, 0);
+    D3DX11CreateShaderResourceViewFromMemory(g_pd3dDevice, A14990000456, sizeof(A14990000456), &info, pump, &DA14990000456, 0);
+    D3DX11CreateShaderResourceViewFromMemory(g_pd3dDevice, A14990000457, sizeof(A14990000457), &info, pump, &DA14990000457, 0);
+    D3DX11CreateShaderResourceViewFromMemory(g_pd3dDevice, A14990000458, sizeof(A14990000458), &info, pump, &DA14990000458, 0);
+    D3DX11CreateShaderResourceViewFromMemory(g_pd3dDevice, A14990000459, sizeof(A14990000459), &info, pump, &DA14990000459, 0);
+    D3DX11CreateShaderResourceViewFromMemory(g_pd3dDevice, A14990000460, sizeof(A14990000460), &info, pump, &DA14990000460, 0);
+    D3DX11CreateShaderResourceViewFromMemory(g_pd3dDevice, A14990000461, sizeof(A14990000461), &info, pump, &DA14990000461, 0);
+    D3DX11CreateShaderResourceViewFromMemory(g_pd3dDevice, A14990000462, sizeof(A14990000462), &info, pump, &DA14990000462, 0);
+    D3DX11CreateShaderResourceViewFromMemory(g_pd3dDevice, A14990000463, sizeof(A14990000463), &info, pump, &DA14990000463, 0);
+    D3DX11CreateShaderResourceViewFromMemory(g_pd3dDevice, A14990000464, sizeof(A14990000464), &info, pump, &DA14990000464, 0);
+    D3DX11CreateShaderResourceViewFromMemory(g_pd3dDevice, A14990000465, sizeof(A14990000465), &info, pump, &DA14990000465, 0);
+    D3DX11CreateShaderResourceViewFromMemory(g_pd3dDevice, A14990000466, sizeof(A14990000466), &info, pump, &DA14990000466, 0);
+    D3DX11CreateShaderResourceViewFromMemory(g_pd3dDevice, A14990000467, sizeof(A14990000467), &info, pump, &DA14990000467, 0);
+    D3DX11CreateShaderResourceViewFromMemory(g_pd3dDevice, A14990000468, sizeof(A14990000468), &info, pump, &DA14990000468, 0);
+    D3DX11CreateShaderResourceViewFromMemory(g_pd3dDevice, A14990000469, sizeof(A14990000469), &info, pump, &DA14990000469, 0);
+    D3DX11CreateShaderResourceViewFromMemory(g_pd3dDevice, A14990000470, sizeof(A14990000470), &info, pump, &DA14990000470, 0);
+    D3DX11CreateShaderResourceViewFromMemory(g_pd3dDevice, A14990000471, sizeof(A14990000471), &info, pump, &DA14990000471, 0);
+    D3DX11CreateShaderResourceViewFromMemory(g_pd3dDevice, A14990000472, sizeof(A14990000472), &info, pump, &DA14990000472, 0);
+    D3DX11CreateShaderResourceViewFromMemory(g_pd3dDevice, A14990000473, sizeof(A14990000473), &info, pump, &DA14990000473, 0);
+    D3DX11CreateShaderResourceViewFromMemory(g_pd3dDevice, A14990000474, sizeof(A14990000474), &info, pump, &DA14990000474, 0);
+    D3DX11CreateShaderResourceViewFromMemory(g_pd3dDevice, A14990000475, sizeof(A14990000475), &info, pump, &DA14990000475, 0);
+    D3DX11CreateShaderResourceViewFromMemory(g_pd3dDevice, A14990000476, sizeof(A14990000476), &info, pump, &DA14990000476, 0);
+    D3DX11CreateShaderResourceViewFromMemory(g_pd3dDevice, A14990000477, sizeof(A14990000477), &info, pump, &DA14990000477, 0);
+    D3DX11CreateShaderResourceViewFromMemory(g_pd3dDevice, A14990000478, sizeof(A14990000478), &info, pump, &DA14990000478, 0);
+    D3DX11CreateShaderResourceViewFromMemory(g_pd3dDevice, A14990000479, sizeof(A14990000479), &info, pump, &DA14990000479, 0);
+    D3DX11CreateShaderResourceViewFromMemory(g_pd3dDevice, A14990000480, sizeof(A14990000480), &info, pump, &DA14990000480, 0);
+    D3DX11CreateShaderResourceViewFromMemory(g_pd3dDevice, A14990000481, sizeof(A14990000481), &info, pump, &DA14990000481, 0);
+    D3DX11CreateShaderResourceViewFromMemory(g_pd3dDevice, A14990000482, sizeof(A14990000482), &info, pump, &DA14990000482, 0);
+    D3DX11CreateShaderResourceViewFromMemory(g_pd3dDevice, A14990000483, sizeof(A14990000483), &info, pump, &DA14990000483, 0);
+    D3DX11CreateShaderResourceViewFromMemory(g_pd3dDevice, A14990000484, sizeof(A14990000484), &info, pump, &DA14990000484, 0);
+    D3DX11CreateShaderResourceViewFromMemory(g_pd3dDevice, A14990000485, sizeof(A14990000485), &info, pump, &DA14990000485, 0);
+    D3DX11CreateShaderResourceViewFromMemory(g_pd3dDevice, A14990000486, sizeof(A14990000486), &info, pump, &DA14990000486, 0);
+    D3DX11CreateShaderResourceViewFromMemory(g_pd3dDevice, A14990000487, sizeof(A14990000487), &info, pump, &DA14990000487, 0);
+    D3DX11CreateShaderResourceViewFromMemory(g_pd3dDevice, A14990000488, sizeof(A14990000488), &info, pump, &DA14990000488, 0);
+    D3DX11CreateShaderResourceViewFromMemory(g_pd3dDevice, A14990000489, sizeof(A14990000489), &info, pump, &DA14990000489, 0);
+    D3DX11CreateShaderResourceViewFromMemory(g_pd3dDevice, A14990000490, sizeof(A14990000490), &info, pump, &DA14990000490, 0);
+    D3DX11CreateShaderResourceViewFromMemory(g_pd3dDevice, A14990000491, sizeof(A14990000491), &info, pump, &DA14990000491, 0);
+    D3DX11CreateShaderResourceViewFromMemory(g_pd3dDevice, A14990000492, sizeof(A14990000492), &info, pump, &DA14990000492, 0);
+    D3DX11CreateShaderResourceViewFromMemory(g_pd3dDevice, A15010010001, sizeof(A15010010001), &info, pump, &DA15010010001, 0);
+    D3DX11CreateShaderResourceViewFromMemory(g_pd3dDevice, A15010010002, sizeof(A15010010002), &info, pump, &DA15010010002, 0);
+    D3DX11CreateShaderResourceViewFromMemory(g_pd3dDevice, A15010010003, sizeof(A15010010003), &info, pump, &DA15010010003, 0);
+    D3DX11CreateShaderResourceViewFromMemory(g_pd3dDevice, A15010010005, sizeof(A15010010005), &info, pump, &DA15010010005, 0);
+    D3DX11CreateShaderResourceViewFromMemory(g_pd3dDevice, A15010010007, sizeof(A15010010007), &info, pump, &DA15010010007, 0);
+    D3DX11CreateShaderResourceViewFromMemory(g_pd3dDevice, A15010010010, sizeof(A15010010010), &info, pump, &DA15010010010, 0);
+    D3DX11CreateShaderResourceViewFromMemory(g_pd3dDevice, A15010010011, sizeof(A15010010011), &info, pump, &DA15010010011, 0);
+    D3DX11CreateShaderResourceViewFromMemory(g_pd3dDevice, A15010010012, sizeof(A15010010012), &info, pump, &DA15010010012, 0);
+    D3DX11CreateShaderResourceViewFromMemory(g_pd3dDevice, A15010010014, sizeof(A15010010014), &info, pump, &DA15010010014, 0);
+    D3DX11CreateShaderResourceViewFromMemory(g_pd3dDevice, A15010010017, sizeof(A15010010017), &info, pump, &DA15010010017, 0);
+    D3DX11CreateShaderResourceViewFromMemory(g_pd3dDevice, A15010010018, sizeof(A15010010018), &info, pump, &DA15010010018, 0);
+    D3DX11CreateShaderResourceViewFromMemory(g_pd3dDevice, A15010040001, sizeof(A15010040001), &info, pump, &DA15010040001, 0);
+    D3DX11CreateShaderResourceViewFromMemory(g_pd3dDevice, A15010040003, sizeof(A15010040003), &info, pump, &DA15010040003, 0);
+    D3DX11CreateShaderResourceViewFromMemory(g_pd3dDevice, A15010040004, sizeof(A15010040004), &info, pump, &DA15010040004, 0);
+    D3DX11CreateShaderResourceViewFromMemory(g_pd3dDevice, A15010040005, sizeof(A15010040005), &info, pump, &DA15010040005, 0);
+    D3DX11CreateShaderResourceViewFromMemory(g_pd3dDevice, A15030010003, sizeof(A15030010003), &info, pump, &DA15030010003, 0);
+    D3DX11CreateShaderResourceViewFromMemory(g_pd3dDevice, A15030010005, sizeof(A15030010005), &info, pump, &DA15030010005, 0);
+    D3DX11CreateShaderResourceViewFromMemory(g_pd3dDevice, A15030010006, sizeof(A15030010006), &info, pump, &DA15030010006, 0);
+    D3DX11CreateShaderResourceViewFromMemory(g_pd3dDevice, A15030010015, sizeof(A15030010015), &info, pump, &DA15030010015, 0);
+    D3DX11CreateShaderResourceViewFromMemory(g_pd3dDevice, A15030010020, sizeof(A15030010020), &info, pump, &DA15030010020, 0);
+    D3DX11CreateShaderResourceViewFromMemory(g_pd3dDevice, A15030040004, sizeof(A15030040004), &info, pump, &DA15030040004, 0);
+    D3DX11CreateShaderResourceViewFromMemory(g_pd3dDevice, A15030040008, sizeof(A15030040008), &info, pump, &DA15030040008, 0);
+    D3DX11CreateShaderResourceViewFromMemory(g_pd3dDevice, A15030040009, sizeof(A15030040009), &info, pump, &DA15030040009, 0);
+    D3DX11CreateShaderResourceViewFromMemory(g_pd3dDevice, A15030050010, sizeof(A15030050010), &info, pump, &DA15030050010, 0);
+    D3DX11CreateShaderResourceViewFromMemory(g_pd3dDevice, A15030050015, sizeof(A15030050015), &info, pump, &DA15030050015, 0);
+    D3DX11CreateShaderResourceViewFromMemory(g_pd3dDevice, A15040010002, sizeof(A15040010002), &info, pump, &DA15040010002, 0);
+    D3DX11CreateShaderResourceViewFromMemory(g_pd3dDevice, A15040010004, sizeof(A15040010004), &info, pump, &DA15040010004, 0);
+    D3DX11CreateShaderResourceViewFromMemory(g_pd3dDevice, A15040010005, sizeof(A15040010005), &info, pump, &DA15040010005, 0);
+    D3DX11CreateShaderResourceViewFromMemory(g_pd3dDevice, A15040010006, sizeof(A15040010006), &info, pump, &DA15040010006, 0);
+    D3DX11CreateShaderResourceViewFromMemory(g_pd3dDevice, A15040010010, sizeof(A15040010010), &info, pump, &DA15040010010, 0);
+    D3DX11CreateShaderResourceViewFromMemory(g_pd3dDevice, A15040010011, sizeof(A15040010011), &info, pump, &DA15040010011, 0);
+    D3DX11CreateShaderResourceViewFromMemory(g_pd3dDevice, A15040010013, sizeof(A15040010013), &info, pump, &DA15040010013, 0);
+    D3DX11CreateShaderResourceViewFromMemory(g_pd3dDevice, A15040010018, sizeof(A15040010018), &info, pump, &DA15040010018, 0);
+    D3DX11CreateShaderResourceViewFromMemory(g_pd3dDevice, A15040010020, sizeof(A15040010020), &info, pump, &DA15040010020, 0);
+    D3DX11CreateShaderResourceViewFromMemory(g_pd3dDevice, A15040040006, sizeof(A15040040006), &info, pump, &DA15040040006, 0);
+    D3DX11CreateShaderResourceViewFromMemory(g_pd3dDevice, A15050100002, sizeof(A15050100002), &info, pump, &DA15050100002, 0);
+    D3DX11CreateShaderResourceViewFromMemory(g_pd3dDevice, A15050100005, sizeof(A15050100005), &info, pump, &DA15050100005, 0);
+    D3DX11CreateShaderResourceViewFromMemory(g_pd3dDevice, A15050100010, sizeof(A15050100010), &info, pump, &DA15050100010, 0);
+    D3DX11CreateShaderResourceViewFromMemory(g_pd3dDevice, A15050100012, sizeof(A15050100012), &info, pump, &DA15050100012, 0);
+    D3DX11CreateShaderResourceViewFromMemory(g_pd3dDevice, A15050100015, sizeof(A15050100015), &info, pump, &DA15050100015, 0);
+    D3DX11CreateShaderResourceViewFromMemory(g_pd3dDevice, A15050100017, sizeof(A15050100017), &info, pump, &DA15050100017, 0);
+    D3DX11CreateShaderResourceViewFromMemory(g_pd3dDevice, A15050100018, sizeof(A15050100018), &info, pump, &DA15050100018, 0);
+    D3DX11CreateShaderResourceViewFromMemory(g_pd3dDevice, A15050100020, sizeof(A15050100020), &info, pump, &DA15050100020, 0);
+    D3DX11CreateShaderResourceViewFromMemory(g_pd3dDevice, A15050100021, sizeof(A15050100021), &info, pump, &DA15050100021, 0);
+    D3DX11CreateShaderResourceViewFromMemory(g_pd3dDevice, A15050100055, sizeof(A15050100055), &info, pump, &DA15050100055, 0);
+    D3DX11CreateShaderResourceViewFromMemory(g_pd3dDevice, A15050100056, sizeof(A15050100056), &info, pump, &DA15050100056, 0);
+    D3DX11CreateShaderResourceViewFromMemory(g_pd3dDevice, A15050100057, sizeof(A15050100057), &info, pump, &DA15050100057, 0);
+    D3DX11CreateShaderResourceViewFromMemory(g_pd3dDevice, A15050101001, sizeof(A15050101001), &info, pump, &DA15050101001, 0);
+    D3DX11CreateShaderResourceViewFromMemory(g_pd3dDevice, A15050101002, sizeof(A15050101002), &info, pump, &DA15050101002, 0);
+    D3DX11CreateShaderResourceViewFromMemory(g_pd3dDevice, A15050101003, sizeof(A15050101003), &info, pump, &DA15050101003, 0);
+    D3DX11CreateShaderResourceViewFromMemory(g_pd3dDevice, A15050101004, sizeof(A15050101004), &info, pump, &DA15050101004, 0);
+    D3DX11CreateShaderResourceViewFromMemory(g_pd3dDevice, A15050101005, sizeof(A15050101005), &info, pump, &DA15050101005, 0);
+    D3DX11CreateShaderResourceViewFromMemory(g_pd3dDevice, A15050101006, sizeof(A15050101006), &info, pump, &DA15050101006, 0);
+    D3DX11CreateShaderResourceViewFromMemory(g_pd3dDevice, A15050101007, sizeof(A15050101007), &info, pump, &DA15050101007, 0);
+    D3DX11CreateShaderResourceViewFromMemory(g_pd3dDevice, A15050101008, sizeof(A15050101008), &info, pump, &DA15050101008, 0);
+    D3DX11CreateShaderResourceViewFromMemory(g_pd3dDevice, A15050101009, sizeof(A15050101009), &info, pump, &DA15050101009, 0);
+    D3DX11CreateShaderResourceViewFromMemory(g_pd3dDevice, A15050101010, sizeof(A15050101010), &info, pump, &DA15050101010, 0);
+    D3DX11CreateShaderResourceViewFromMemory(g_pd3dDevice, A15050101011, sizeof(A15050101011), &info, pump, &DA15050101011, 0);
+    D3DX11CreateShaderResourceViewFromMemory(g_pd3dDevice, A15050101012, sizeof(A15050101012), &info, pump, &DA15050101012, 0);
+    D3DX11CreateShaderResourceViewFromMemory(g_pd3dDevice, A15050101013, sizeof(A15050101013), &info, pump, &DA15050101013, 0);
+    D3DX11CreateShaderResourceViewFromMemory(g_pd3dDevice, A15050101014, sizeof(A15050101014), &info, pump, &DA15050101014, 0);
+    D3DX11CreateShaderResourceViewFromMemory(g_pd3dDevice, A15050101015, sizeof(A15050101015), &info, pump, &DA15050101015, 0);
+    D3DX11CreateShaderResourceViewFromMemory(g_pd3dDevice, A15050101016, sizeof(A15050101016), &info, pump, &DA15050101016, 0);
+    D3DX11CreateShaderResourceViewFromMemory(g_pd3dDevice, A15050101017, sizeof(A15050101017), &info, pump, &DA15050101017, 0);
+    D3DX11CreateShaderResourceViewFromMemory(g_pd3dDevice, A15050101018, sizeof(A15050101018), &info, pump, &DA15050101018, 0);
+    D3DX11CreateShaderResourceViewFromMemory(g_pd3dDevice, A15050101019, sizeof(A15050101019), &info, pump, &DA15050101019, 0);
+    D3DX11CreateShaderResourceViewFromMemory(g_pd3dDevice, A15050101020, sizeof(A15050101020), &info, pump, &DA15050101020, 0);
+    D3DX11CreateShaderResourceViewFromMemory(g_pd3dDevice, A15050101021, sizeof(A15050101021), &info, pump, &DA15050101021, 0);
+    D3DX11CreateShaderResourceViewFromMemory(g_pd3dDevice, A15050101022, sizeof(A15050101022), &info, pump, &DA15050101022, 0);
+    D3DX11CreateShaderResourceViewFromMemory(g_pd3dDevice, A15050200013, sizeof(A15050200013), &info, pump, &DA15050200013, 0);
+    D3DX11CreateShaderResourceViewFromMemory(g_pd3dDevice, A15050200014, sizeof(A15050200014), &info, pump, &DA15050200014, 0);
+    D3DX11CreateShaderResourceViewFromMemory(g_pd3dDevice, A15050201001, sizeof(A15050201001), &info, pump, &DA15050201001, 0);
+    D3DX11CreateShaderResourceViewFromMemory(g_pd3dDevice, A15050201002, sizeof(A15050201002), &info, pump, &DA15050201002, 0);
+    D3DX11CreateShaderResourceViewFromMemory(g_pd3dDevice, A15050201003, sizeof(A15050201003), &info, pump, &DA15050201003, 0);
+    D3DX11CreateShaderResourceViewFromMemory(g_pd3dDevice, A15050201004, sizeof(A15050201004), &info, pump, &DA15050201004, 0);
+    D3DX11CreateShaderResourceViewFromMemory(g_pd3dDevice, A15050201005, sizeof(A15050201005), &info, pump, &DA15050201005, 0);
+    D3DX11CreateShaderResourceViewFromMemory(g_pd3dDevice, A15050201006, sizeof(A15050201006), &info, pump, &DA15050201006, 0);
+    D3DX11CreateShaderResourceViewFromMemory(g_pd3dDevice, A15050201007, sizeof(A15050201007), &info, pump, &DA15050201007, 0);
+    D3DX11CreateShaderResourceViewFromMemory(g_pd3dDevice, A15050201008, sizeof(A15050201008), &info, pump, &DA15050201008, 0);
+    D3DX11CreateShaderResourceViewFromMemory(g_pd3dDevice, A15050201009, sizeof(A15050201009), &info, pump, &DA15050201009, 0);
+    D3DX11CreateShaderResourceViewFromMemory(g_pd3dDevice, A15050201010, sizeof(A15050201010), &info, pump, &DA15050201010, 0);
+    D3DX11CreateShaderResourceViewFromMemory(g_pd3dDevice, A15050201011, sizeof(A15050201011), &info, pump, &DA15050201011, 0);
+    D3DX11CreateShaderResourceViewFromMemory(g_pd3dDevice, A15050201012, sizeof(A15050201012), &info, pump, &DA15050201012, 0);
+    D3DX11CreateShaderResourceViewFromMemory(g_pd3dDevice, A15050201013, sizeof(A15050201013), &info, pump, &DA15050201013, 0);
+    D3DX11CreateShaderResourceViewFromMemory(g_pd3dDevice, A15050300002, sizeof(A15050300002), &info, pump, &DA15050300002, 0);
+    D3DX11CreateShaderResourceViewFromMemory(g_pd3dDevice, A15050300003, sizeof(A15050300003), &info, pump, &DA15050300003, 0);
+    D3DX11CreateShaderResourceViewFromMemory(g_pd3dDevice, A15050300004, sizeof(A15050300004), &info, pump, &DA15050300004, 0);
+    D3DX11CreateShaderResourceViewFromMemory(g_pd3dDevice, A15050300006, sizeof(A15050300006), &info, pump, &DA15050300006, 0);
+    D3DX11CreateShaderResourceViewFromMemory(g_pd3dDevice, A15050300007, sizeof(A15050300007), &info, pump, &DA15050300007, 0);
+    D3DX11CreateShaderResourceViewFromMemory(g_pd3dDevice, A15050300009, sizeof(A15050300009), &info, pump, &DA15050300009, 0);
+    D3DX11CreateShaderResourceViewFromMemory(g_pd3dDevice, A15050300010, sizeof(A15050300010), &info, pump, &DA15050300010, 0);
+    D3DX11CreateShaderResourceViewFromMemory(g_pd3dDevice, A15050300012, sizeof(A15050300012), &info, pump, &DA15050300012, 0);
+    D3DX11CreateShaderResourceViewFromMemory(g_pd3dDevice, A15050300016, sizeof(A15050300016), &info, pump, &DA15050300016, 0);
+    D3DX11CreateShaderResourceViewFromMemory(g_pd3dDevice, A15050300018, sizeof(A15050300018), &info, pump, &DA15050300018, 0);
+    D3DX11CreateShaderResourceViewFromMemory(g_pd3dDevice, A15050300023, sizeof(A15050300023), &info, pump, &DA15050300023, 0);
+    D3DX11CreateShaderResourceViewFromMemory(g_pd3dDevice, A15050300024, sizeof(A15050300024), &info, pump, &DA15050300024, 0);
+    D3DX11CreateShaderResourceViewFromMemory(g_pd3dDevice, A15050300027, sizeof(A15050300027), &info, pump, &DA15050300027, 0);
+    D3DX11CreateShaderResourceViewFromMemory(g_pd3dDevice, A15050300028, sizeof(A15050300028), &info, pump, &DA15050300028, 0);
+    D3DX11CreateShaderResourceViewFromMemory(g_pd3dDevice, A15050300030, sizeof(A15050300030), &info, pump, &DA15050300030, 0);
+    D3DX11CreateShaderResourceViewFromMemory(g_pd3dDevice, A15050300034, sizeof(A15050300034), &info, pump, &DA15050300034, 0);
+    D3DX11CreateShaderResourceViewFromMemory(g_pd3dDevice, A15050300035, sizeof(A15050300035), &info, pump, &DA15050300035, 0);
+    D3DX11CreateShaderResourceViewFromMemory(g_pd3dDevice, A15050300036, sizeof(A15050300036), &info, pump, &DA15050300036, 0);
+    D3DX11CreateShaderResourceViewFromMemory(g_pd3dDevice, A15050301001, sizeof(A15050301001), &info, pump, &DA15050301001, 0);
+    D3DX11CreateShaderResourceViewFromMemory(g_pd3dDevice, A15050301002, sizeof(A15050301002), &info, pump, &DA15050301002, 0);
+    D3DX11CreateShaderResourceViewFromMemory(g_pd3dDevice, A15050301003, sizeof(A15050301003), &info, pump, &DA15050301003, 0);
+    D3DX11CreateShaderResourceViewFromMemory(g_pd3dDevice, A15050301004, sizeof(A15050301004), &info, pump, &DA15050301004, 0);
+    D3DX11CreateShaderResourceViewFromMemory(g_pd3dDevice, A15050301005, sizeof(A15050301005), &info, pump, &DA15050301005, 0);
+    D3DX11CreateShaderResourceViewFromMemory(g_pd3dDevice, A15050301006, sizeof(A15050301006), &info, pump, &DA15050301006, 0);
+    D3DX11CreateShaderResourceViewFromMemory(g_pd3dDevice, A15050301007, sizeof(A15050301007), &info, pump, &DA15050301007, 0);
+    D3DX11CreateShaderResourceViewFromMemory(g_pd3dDevice, A15050301008, sizeof(A15050301008), &info, pump, &DA15050301008, 0);
+    D3DX11CreateShaderResourceViewFromMemory(g_pd3dDevice, A15050301009, sizeof(A15050301009), &info, pump, &DA15050301009, 0);
+    D3DX11CreateShaderResourceViewFromMemory(g_pd3dDevice, A15050301010, sizeof(A15050301010), &info, pump, &DA15050301010, 0);
+    D3DX11CreateShaderResourceViewFromMemory(g_pd3dDevice, A15050301011, sizeof(A15050301011), &info, pump, &DA15050301011, 0);
+    D3DX11CreateShaderResourceViewFromMemory(g_pd3dDevice, A15050301012, sizeof(A15050301012), &info, pump, &DA15050301012, 0);
+    D3DX11CreateShaderResourceViewFromMemory(g_pd3dDevice, A15050301013, sizeof(A15050301013), &info, pump, &DA15050301013, 0);
+    D3DX11CreateShaderResourceViewFromMemory(g_pd3dDevice, A15050301014, sizeof(A15050301014), &info, pump, &DA15050301014, 0);
+    D3DX11CreateShaderResourceViewFromMemory(g_pd3dDevice, A15050301015, sizeof(A15050301015), &info, pump, &DA15050301015, 0);
+    D3DX11CreateShaderResourceViewFromMemory(g_pd3dDevice, A15050301016, sizeof(A15050301016), &info, pump, &DA15050301016, 0);
+    D3DX11CreateShaderResourceViewFromMemory(g_pd3dDevice, A15050301017, sizeof(A15050301017), &info, pump, &DA15050301017, 0);
+    D3DX11CreateShaderResourceViewFromMemory(g_pd3dDevice, A15050301018, sizeof(A15050301018), &info, pump, &DA15050301018, 0);
+    D3DX11CreateShaderResourceViewFromMemory(g_pd3dDevice, A15050301019, sizeof(A15050301019), &info, pump, &DA15050301019, 0);
+    D3DX11CreateShaderResourceViewFromMemory(g_pd3dDevice, A15050301020, sizeof(A15050301020), &info, pump, &DA15050301020, 0);
+    D3DX11CreateShaderResourceViewFromMemory(g_pd3dDevice, A15050301021, sizeof(A15050301021), &info, pump, &DA15050301021, 0);
+    D3DX11CreateShaderResourceViewFromMemory(g_pd3dDevice, A15050301023, sizeof(A15050301023), &info, pump, &DA15050301023, 0);
+    D3DX11CreateShaderResourceViewFromMemory(g_pd3dDevice, A15050301024, sizeof(A15050301024), &info, pump, &DA15050301024, 0);
+    D3DX11CreateShaderResourceViewFromMemory(g_pd3dDevice, A15050301025, sizeof(A15050301025), &info, pump, &DA15050301025, 0);
+    D3DX11CreateShaderResourceViewFromMemory(g_pd3dDevice, A15050301026, sizeof(A15050301026), &info, pump, &DA15050301026, 0);
+    D3DX11CreateShaderResourceViewFromMemory(g_pd3dDevice, A15050301027, sizeof(A15050301027), &info, pump, &DA15050301027, 0);
+    D3DX11CreateShaderResourceViewFromMemory(g_pd3dDevice, A15050301028, sizeof(A15050301028), &info, pump, &DA15050301028, 0);
+    D3DX11CreateShaderResourceViewFromMemory(g_pd3dDevice, A15050301029, sizeof(A15050301029), &info, pump, &DA15050301029, 0);
+    D3DX11CreateShaderResourceViewFromMemory(g_pd3dDevice, A15050301030, sizeof(A15050301030), &info, pump, &DA15050301030, 0);
+    D3DX11CreateShaderResourceViewFromMemory(g_pd3dDevice, A15050301031, sizeof(A15050301031), &info, pump, &DA15050301031, 0);
+    D3DX11CreateShaderResourceViewFromMemory(g_pd3dDevice, A15050301032, sizeof(A15050301032), &info, pump, &DA15050301032, 0);
+    D3DX11CreateShaderResourceViewFromMemory(g_pd3dDevice, A15050301033, sizeof(A15050301033), &info, pump, &DA15050301033, 0);
+    D3DX11CreateShaderResourceViewFromMemory(g_pd3dDevice, A15050401001, sizeof(A15050401001), &info, pump, &DA15050401001, 0);
+    D3DX11CreateShaderResourceViewFromMemory(g_pd3dDevice, A15050401002, sizeof(A15050401002), &info, pump, &DA15050401002, 0);
+    D3DX11CreateShaderResourceViewFromMemory(g_pd3dDevice, A15050401004, sizeof(A15050401004), &info, pump, &DA15050401004, 0);
+    D3DX11CreateShaderResourceViewFromMemory(g_pd3dDevice, A15050401005, sizeof(A15050401005), &info, pump, &DA15050401005, 0);
+    D3DX11CreateShaderResourceViewFromMemory(g_pd3dDevice, A15050401006, sizeof(A15050401006), &info, pump, &DA15050401006, 0);
+    D3DX11CreateShaderResourceViewFromMemory(g_pd3dDevice, A15050401007, sizeof(A15050401007), &info, pump, &DA15050401007, 0);
+    D3DX11CreateShaderResourceViewFromMemory(g_pd3dDevice, A15050401008, sizeof(A15050401008), &info, pump, &DA15050401008, 0);
+    D3DX11CreateShaderResourceViewFromMemory(g_pd3dDevice, A15050401009, sizeof(A15050401009), &info, pump, &DA15050401009, 0);
+    D3DX11CreateShaderResourceViewFromMemory(g_pd3dDevice, A15050401010, sizeof(A15050401010), &info, pump, &DA15050401010, 0);
+    D3DX11CreateShaderResourceViewFromMemory(g_pd3dDevice, A15050401011, sizeof(A15050401011), &info, pump, &DA15050401011, 0);
+    D3DX11CreateShaderResourceViewFromMemory(g_pd3dDevice, A15050401012, sizeof(A15050401012), &info, pump, &DA15050401012, 0);
+    D3DX11CreateShaderResourceViewFromMemory(g_pd3dDevice, A15050401013, sizeof(A15050401013), &info, pump, &DA15050401013, 0);
+    D3DX11CreateShaderResourceViewFromMemory(g_pd3dDevice, A15050401014, sizeof(A15050401014), &info, pump, &DA15050401014, 0);
+    D3DX11CreateShaderResourceViewFromMemory(g_pd3dDevice, A15050401015, sizeof(A15050401015), &info, pump, &DA15050401015, 0);
+    D3DX11CreateShaderResourceViewFromMemory(g_pd3dDevice, A15050401016, sizeof(A15050401016), &info, pump, &DA15050401016, 0);
+    D3DX11CreateShaderResourceViewFromMemory(g_pd3dDevice, A15050401017, sizeof(A15050401017), &info, pump, &DA15050401017, 0);
+    D3DX11CreateShaderResourceViewFromMemory(g_pd3dDevice, A15050401018, sizeof(A15050401018), &info, pump, &DA15050401018, 0);
+    D3DX11CreateShaderResourceViewFromMemory(g_pd3dDevice, A15050500014, sizeof(A15050500014), &info, pump, &DA15050500014, 0);
+    D3DX11CreateShaderResourceViewFromMemory(g_pd3dDevice, A15050501001, sizeof(A15050501001), &info, pump, &DA15050501001, 0);
+    D3DX11CreateShaderResourceViewFromMemory(g_pd3dDevice, A15050501002, sizeof(A15050501002), &info, pump, &DA15050501002, 0);
+    D3DX11CreateShaderResourceViewFromMemory(g_pd3dDevice, A15050501003, sizeof(A15050501003), &info, pump, &DA15050501003, 0);
+    D3DX11CreateShaderResourceViewFromMemory(g_pd3dDevice, A15050501004, sizeof(A15050501004), &info, pump, &DA15050501004, 0);
+    D3DX11CreateShaderResourceViewFromMemory(g_pd3dDevice, A15050501005, sizeof(A15050501005), &info, pump, &DA15050501005, 0);
+    D3DX11CreateShaderResourceViewFromMemory(g_pd3dDevice, A15050501006, sizeof(A15050501006), &info, pump, &DA15050501006, 0);
+    D3DX11CreateShaderResourceViewFromMemory(g_pd3dDevice, A15050501007, sizeof(A15050501007), &info, pump, &DA15050501007, 0);
+    D3DX11CreateShaderResourceViewFromMemory(g_pd3dDevice, A15050501008, sizeof(A15050501008), &info, pump, &DA15050501008, 0);
+    D3DX11CreateShaderResourceViewFromMemory(g_pd3dDevice, A15050501009, sizeof(A15050501009), &info, pump, &DA15050501009, 0);
+    D3DX11CreateShaderResourceViewFromMemory(g_pd3dDevice, A15050501010, sizeof(A15050501010), &info, pump, &DA15050501010, 0);
+    D3DX11CreateShaderResourceViewFromMemory(g_pd3dDevice, A15050501011, sizeof(A15050501011), &info, pump, &DA15050501011, 0);
+    D3DX11CreateShaderResourceViewFromMemory(g_pd3dDevice, A15050501012, sizeof(A15050501012), &info, pump, &DA15050501012, 0);
+    D3DX11CreateShaderResourceViewFromMemory(g_pd3dDevice, A15050501013, sizeof(A15050501013), &info, pump, &DA15050501013, 0);
+    D3DX11CreateShaderResourceViewFromMemory(g_pd3dDevice, A15050501014, sizeof(A15050501014), &info, pump, &DA15050501014, 0);
+    D3DX11CreateShaderResourceViewFromMemory(g_pd3dDevice, A15050600001, sizeof(A15050600001), &info, pump, &DA15050600001, 0);
+    D3DX11CreateShaderResourceViewFromMemory(g_pd3dDevice, A15050600002, sizeof(A15050600002), &info, pump, &DA15050600002, 0);
+    D3DX11CreateShaderResourceViewFromMemory(g_pd3dDevice, A15050600003, sizeof(A15050600003), &info, pump, &DA15050600003, 0);
+    D3DX11CreateShaderResourceViewFromMemory(g_pd3dDevice, A15050600004, sizeof(A15050600004), &info, pump, &DA15050600004, 0);
+    D3DX11CreateShaderResourceViewFromMemory(g_pd3dDevice, A15050600005, sizeof(A15050600005), &info, pump, &DA15050600005, 0);
+    D3DX11CreateShaderResourceViewFromMemory(g_pd3dDevice, A15050600006, sizeof(A15050600006), &info, pump, &DA15050600006, 0);
+    D3DX11CreateShaderResourceViewFromMemory(g_pd3dDevice, A15050600007, sizeof(A15050600007), &info, pump, &DA15050600007, 0);
+    D3DX11CreateShaderResourceViewFromMemory(g_pd3dDevice, A15050601001, sizeof(A15050601001), &info, pump, &DA15050601001, 0);
+    D3DX11CreateShaderResourceViewFromMemory(g_pd3dDevice, A15050601002, sizeof(A15050601002), &info, pump, &DA15050601002, 0);
+    D3DX11CreateShaderResourceViewFromMemory(g_pd3dDevice, A15050601003, sizeof(A15050601003), &info, pump, &DA15050601003, 0);
+    D3DX11CreateShaderResourceViewFromMemory(g_pd3dDevice, A15050601004, sizeof(A15050601004), &info, pump, &DA15050601004, 0);
+    D3DX11CreateShaderResourceViewFromMemory(g_pd3dDevice, A15050601005, sizeof(A15050601005), &info, pump, &DA15050601005, 0);
+    D3DX11CreateShaderResourceViewFromMemory(g_pd3dDevice, A15050601006, sizeof(A15050601006), &info, pump, &DA15050601006, 0);
+    D3DX11CreateShaderResourceViewFromMemory(g_pd3dDevice, A15050601007, sizeof(A15050601007), &info, pump, &DA15050601007, 0);
+    D3DX11CreateShaderResourceViewFromMemory(g_pd3dDevice, A15050700001, sizeof(A15050700001), &info, pump, &DA15050700001, 0);
+    D3DX11CreateShaderResourceViewFromMemory(g_pd3dDevice, A15050951001, sizeof(A15050951001), &info, pump, &DA15050951001, 0);
+    D3DX11CreateShaderResourceViewFromMemory(g_pd3dDevice, A15059900002, sizeof(A15059900002), &info, pump, &DA15059900002, 0);
+    D3DX11CreateShaderResourceViewFromMemory(g_pd3dDevice, A15059900003, sizeof(A15059900003), &info, pump, &DA15059900003, 0);
+    D3DX11CreateShaderResourceViewFromMemory(g_pd3dDevice, A15059900007, sizeof(A15059900007), &info, pump, &DA15059900007, 0);
+    D3DX11CreateShaderResourceViewFromMemory(g_pd3dDevice, A15059900008, sizeof(A15059900008), &info, pump, &DA15059900008, 0);
+    D3DX11CreateShaderResourceViewFromMemory(g_pd3dDevice, A15059900009, sizeof(A15059900009), &info, pump, &DA15059900009, 0);
+    D3DX11CreateShaderResourceViewFromMemory(g_pd3dDevice, A15059900010, sizeof(A15059900010), &info, pump, &DA15059900010, 0);
+    D3DX11CreateShaderResourceViewFromMemory(g_pd3dDevice, A15059900011, sizeof(A15059900011), &info, pump, &DA15059900011, 0);
+    D3DX11CreateShaderResourceViewFromMemory(g_pd3dDevice, A15059900012, sizeof(A15059900012), &info, pump, &DA15059900012, 0);
+    D3DX11CreateShaderResourceViewFromMemory(g_pd3dDevice, A15059900013, sizeof(A15059900013), &info, pump, &DA15059900013, 0);
+    D3DX11CreateShaderResourceViewFromMemory(g_pd3dDevice, A15059900014, sizeof(A15059900014), &info, pump, &DA15059900014, 0);
+    D3DX11CreateShaderResourceViewFromMemory(g_pd3dDevice, A15059901001, sizeof(A15059901001), &info, pump, &DA15059901001, 0);
+    D3DX11CreateShaderResourceViewFromMemory(g_pd3dDevice, A15059901002, sizeof(A15059901002), &info, pump, &DA15059901002, 0);
+    D3DX11CreateShaderResourceViewFromMemory(g_pd3dDevice, A15059901003, sizeof(A15059901003), &info, pump, &DA15059901003, 0);
+    D3DX11CreateShaderResourceViewFromMemory(g_pd3dDevice, A15059901004, sizeof(A15059901004), &info, pump, &DA15059901004, 0);
+    D3DX11CreateShaderResourceViewFromMemory(g_pd3dDevice, A15059901005, sizeof(A15059901005), &info, pump, &DA15059901005, 0);
+    D3DX11CreateShaderResourceViewFromMemory(g_pd3dDevice, A15059901006, sizeof(A15059901006), &info, pump, &DA15059901006, 0);
+    D3DX11CreateShaderResourceViewFromMemory(g_pd3dDevice, A15059901007, sizeof(A15059901007), &info, pump, &DA15059901007, 0);
+    D3DX11CreateShaderResourceViewFromMemory(g_pd3dDevice, A15060010005, sizeof(A15060010005), &info, pump, &DA15060010005, 0);
+    D3DX11CreateShaderResourceViewFromMemory(g_pd3dDevice, A15060010011, sizeof(A15060010011), &info, pump, &DA15060010011, 0);
+    D3DX11CreateShaderResourceViewFromMemory(g_pd3dDevice, A15060080012, sizeof(A15060080012), &info, pump, &DA15060080012, 0);
+    D3DX11CreateShaderResourceViewFromMemory(g_pd3dDevice, A15070010003, sizeof(A15070010003), &info, pump, &DA15070010003, 0);
+    D3DX11CreateShaderResourceViewFromMemory(g_pd3dDevice, A15070010004, sizeof(A15070010004), &info, pump, &DA15070010004, 0);
+    D3DX11CreateShaderResourceViewFromMemory(g_pd3dDevice, A15080040006, sizeof(A15080040006), &info, pump, &DA15080040006, 0);
+    D3DX11CreateShaderResourceViewFromMemory(g_pd3dDevice, A15080050005, sizeof(A15080050005), &info, pump, &DA15080050005, 0);
+    D3DX11CreateShaderResourceViewFromMemory(g_pd3dDevice, A15080050028, sizeof(A15080050028), &info, pump, &DA15080050028, 0);
+    D3DX11CreateShaderResourceViewFromMemory(g_pd3dDevice, A15080050029, sizeof(A15080050029), &info, pump, &DA15080050029, 0);
+    D3DX11CreateShaderResourceViewFromMemory(g_pd3dDevice, A15080050125, sizeof(A15080050125), &info, pump, &DA15080050125, 0);
+    D3DX11CreateShaderResourceViewFromMemory(g_pd3dDevice, A15080050141, sizeof(A15080050141), &info, pump, &DA15080050141, 0);
+    D3DX11CreateShaderResourceViewFromMemory(g_pd3dDevice, A15080050145, sizeof(A15080050145), &info, pump, &DA15080050145, 0);
+    D3DX11CreateShaderResourceViewFromMemory(g_pd3dDevice, A15080050146, sizeof(A15080050146), &info, pump, &DA15080050146, 0);
+    D3DX11CreateShaderResourceViewFromMemory(g_pd3dDevice, A15080050147, sizeof(A15080050147), &info, pump, &DA15080050147, 0);
+    D3DX11CreateShaderResourceViewFromMemory(g_pd3dDevice, A15080050165, sizeof(A15080050165), &info, pump, &DA15080050165, 0);
+    D3DX11CreateShaderResourceViewFromMemory(g_pd3dDevice, A15080050166, sizeof(A15080050166), &info, pump, &DA15080050166, 0);
+    D3DX11CreateShaderResourceViewFromMemory(g_pd3dDevice, A15080050167, sizeof(A15080050167), &info, pump, &DA15080050167, 0);
+    D3DX11CreateShaderResourceViewFromMemory(g_pd3dDevice, A15080050168, sizeof(A15080050168), &info, pump, &DA15080050168, 0);
+    D3DX11CreateShaderResourceViewFromMemory(g_pd3dDevice, A15080050169, sizeof(A15080050169), &info, pump, &DA15080050169, 0);
+    D3DX11CreateShaderResourceViewFromMemory(g_pd3dDevice, A15080050170, sizeof(A15080050170), &info, pump, &DA15080050170, 0);
+    D3DX11CreateShaderResourceViewFromMemory(g_pd3dDevice, A15080050171, sizeof(A15080050171), &info, pump, &DA15080050171, 0);
+    D3DX11CreateShaderResourceViewFromMemory(g_pd3dDevice, A15080050172, sizeof(A15080050172), &info, pump, &DA15080050172, 0);
+    D3DX11CreateShaderResourceViewFromMemory(g_pd3dDevice, A15080050173, sizeof(A15080050173), &info, pump, &DA15080050173, 0);
+    D3DX11CreateShaderResourceViewFromMemory(g_pd3dDevice, A15080050174, sizeof(A15080050174), &info, pump, &DA15080050174, 0);
+    D3DX11CreateShaderResourceViewFromMemory(g_pd3dDevice, A15080050175, sizeof(A15080050175), &info, pump, &DA15080050175, 0);
+    D3DX11CreateShaderResourceViewFromMemory(g_pd3dDevice, A15080050176, sizeof(A15080050176), &info, pump, &DA15080050176, 0);
+    D3DX11CreateShaderResourceViewFromMemory(g_pd3dDevice, A15080050177, sizeof(A15080050177), &info, pump, &DA15080050177, 0);
+    D3DX11CreateShaderResourceViewFromMemory(g_pd3dDevice, A15080050178, sizeof(A15080050178), &info, pump, &DA15080050178, 0);
+    D3DX11CreateShaderResourceViewFromMemory(g_pd3dDevice, A15080050179, sizeof(A15080050179), &info, pump, &DA15080050179, 0);
+    D3DX11CreateShaderResourceViewFromMemory(g_pd3dDevice, A15080050180, sizeof(A15080050180), &info, pump, &DA15080050180, 0);
+    D3DX11CreateShaderResourceViewFromMemory(g_pd3dDevice, A15080050181, sizeof(A15080050181), &info, pump, &DA15080050181, 0);
+    D3DX11CreateShaderResourceViewFromMemory(g_pd3dDevice, A15080050182, sizeof(A15080050182), &info, pump, &DA15080050182, 0);
+    D3DX11CreateShaderResourceViewFromMemory(g_pd3dDevice, A15080050183, sizeof(A15080050183), &info, pump, &DA15080050183, 0);
+    D3DX11CreateShaderResourceViewFromMemory(g_pd3dDevice, A15080050184, sizeof(A15080050184), &info, pump, &DA15080050184, 0);
+    D3DX11CreateShaderResourceViewFromMemory(g_pd3dDevice, A15080050185, sizeof(A15080050185), &info, pump, &DA15080050185, 0);
+    D3DX11CreateShaderResourceViewFromMemory(g_pd3dDevice, A15080050186, sizeof(A15080050186), &info, pump, &DA15080050186, 0);
+    D3DX11CreateShaderResourceViewFromMemory(g_pd3dDevice, A15080050187, sizeof(A15080050187), &info, pump, &DA15080050187, 0);
+    D3DX11CreateShaderResourceViewFromMemory(g_pd3dDevice, A15080050188, sizeof(A15080050188), &info, pump, &DA15080050188, 0);
+    D3DX11CreateShaderResourceViewFromMemory(g_pd3dDevice, A15080050189, sizeof(A15080050189), &info, pump, &DA15080050189, 0);
+    D3DX11CreateShaderResourceViewFromMemory(g_pd3dDevice, A15080050190, sizeof(A15080050190), &info, pump, &DA15080050190, 0);
+    D3DX11CreateShaderResourceViewFromMemory(g_pd3dDevice, A15080050191, sizeof(A15080050191), &info, pump, &DA15080050191, 0);
+    D3DX11CreateShaderResourceViewFromMemory(g_pd3dDevice, A15080050192, sizeof(A15080050192), &info, pump, &DA15080050192, 0);
+    D3DX11CreateShaderResourceViewFromMemory(g_pd3dDevice, A15080050193, sizeof(A15080050193), &info, pump, &DA15080050193, 0);
+    D3DX11CreateShaderResourceViewFromMemory(g_pd3dDevice, A15080050194, sizeof(A15080050194), &info, pump, &DA15080050194, 0);
+    D3DX11CreateShaderResourceViewFromMemory(g_pd3dDevice, A15080050195, sizeof(A15080050195), &info, pump, &DA15080050195, 0);
+    D3DX11CreateShaderResourceViewFromMemory(g_pd3dDevice, A15080050196, sizeof(A15080050196), &info, pump, &DA15080050196, 0);
+    D3DX11CreateShaderResourceViewFromMemory(g_pd3dDevice, A15080050197, sizeof(A15080050197), &info, pump, &DA15080050197, 0);
+    D3DX11CreateShaderResourceViewFromMemory(g_pd3dDevice, A15080050198, sizeof(A15080050198), &info, pump, &DA15080050198, 0);
+    D3DX11CreateShaderResourceViewFromMemory(g_pd3dDevice, A15080050199, sizeof(A15080050199), &info, pump, &DA15080050199, 0);
+    D3DX11CreateShaderResourceViewFromMemory(g_pd3dDevice, A15080050200, sizeof(A15080050200), &info, pump, &DA15080050200, 0);
+    D3DX11CreateShaderResourceViewFromMemory(g_pd3dDevice, A15080050202, sizeof(A15080050202), &info, pump, &DA15080050202, 0);
+    D3DX11CreateShaderResourceViewFromMemory(g_pd3dDevice, A15080050203, sizeof(A15080050203), &info, pump, &DA15080050203, 0);
+    D3DX11CreateShaderResourceViewFromMemory(g_pd3dDevice, A15080050204, sizeof(A15080050204), &info, pump, &DA15080050204, 0);
+    D3DX11CreateShaderResourceViewFromMemory(g_pd3dDevice, A15080050205, sizeof(A15080050205), &info, pump, &DA15080050205, 0);
+    D3DX11CreateShaderResourceViewFromMemory(g_pd3dDevice, A15080050206, sizeof(A15080050206), &info, pump, &DA15080050206, 0);
+    D3DX11CreateShaderResourceViewFromMemory(g_pd3dDevice, A15080050207, sizeof(A15080050207), &info, pump, &DA15080050207, 0);
+    D3DX11CreateShaderResourceViewFromMemory(g_pd3dDevice, A15080050208, sizeof(A15080050208), &info, pump, &DA15080050208, 0);
+    D3DX11CreateShaderResourceViewFromMemory(g_pd3dDevice, A15080050209, sizeof(A15080050209), &info, pump, &DA15080050209, 0);
+    D3DX11CreateShaderResourceViewFromMemory(g_pd3dDevice, A15080050210, sizeof(A15080050210), &info, pump, &DA15080050210, 0);
+    D3DX11CreateShaderResourceViewFromMemory(g_pd3dDevice, A15080050211, sizeof(A15080050211), &info, pump, &DA15080050211, 0);
+    D3DX11CreateShaderResourceViewFromMemory(g_pd3dDevice, A15080050212, sizeof(A15080050212), &info, pump, &DA15080050212, 0);
+    D3DX11CreateShaderResourceViewFromMemory(g_pd3dDevice, A15080050213, sizeof(A15080050213), &info, pump, &DA15080050213, 0);
+    D3DX11CreateShaderResourceViewFromMemory(g_pd3dDevice, A15080050214, sizeof(A15080050214), &info, pump, &DA15080050214, 0);
+    D3DX11CreateShaderResourceViewFromMemory(g_pd3dDevice, A15080050215, sizeof(A15080050215), &info, pump, &DA15080050215, 0);
+    D3DX11CreateShaderResourceViewFromMemory(g_pd3dDevice, A15080050216, sizeof(A15080050216), &info, pump, &DA15080050216, 0);
+    D3DX11CreateShaderResourceViewFromMemory(g_pd3dDevice, A15080050217, sizeof(A15080050217), &info, pump, &DA15080050217, 0);
+    D3DX11CreateShaderResourceViewFromMemory(g_pd3dDevice, A15080050218, sizeof(A15080050218), &info, pump, &DA15080050218, 0);
+    D3DX11CreateShaderResourceViewFromMemory(g_pd3dDevice, A15080050219, sizeof(A15080050219), &info, pump, &DA15080050219, 0);
+    D3DX11CreateShaderResourceViewFromMemory(g_pd3dDevice, A15080050220, sizeof(A15080050220), &info, pump, &DA15080050220, 0);
+    D3DX11CreateShaderResourceViewFromMemory(g_pd3dDevice, A15080050221, sizeof(A15080050221), &info, pump, &DA15080050221, 0);
+    D3DX11CreateShaderResourceViewFromMemory(g_pd3dDevice, A15080050222, sizeof(A15080050222), &info, pump, &DA15080050222, 0);
+    D3DX11CreateShaderResourceViewFromMemory(g_pd3dDevice, A15080050223, sizeof(A15080050223), &info, pump, &DA15080050223, 0);
+    D3DX11CreateShaderResourceViewFromMemory(g_pd3dDevice, A15080050224, sizeof(A15080050224), &info, pump, &DA15080050224, 0);
+    D3DX11CreateShaderResourceViewFromMemory(g_pd3dDevice, A15080050225, sizeof(A15080050225), &info, pump, &DA15080050225, 0);
+    D3DX11CreateShaderResourceViewFromMemory(g_pd3dDevice, A15080050226, sizeof(A15080050226), &info, pump, &DA15080050226, 0);
+    D3DX11CreateShaderResourceViewFromMemory(g_pd3dDevice, A15080050227, sizeof(A15080050227), &info, pump, &DA15080050227, 0);
+    D3DX11CreateShaderResourceViewFromMemory(g_pd3dDevice, A15080050228, sizeof(A15080050228), &info, pump, &DA15080050228, 0);
+    D3DX11CreateShaderResourceViewFromMemory(g_pd3dDevice, A15080050229, sizeof(A15080050229), &info, pump, &DA15080050229, 0);
+    D3DX11CreateShaderResourceViewFromMemory(g_pd3dDevice, A15080050230, sizeof(A15080050230), &info, pump, &DA15080050230, 0);
+    D3DX11CreateShaderResourceViewFromMemory(g_pd3dDevice, A15080050231, sizeof(A15080050231), &info, pump, &DA15080050231, 0);
+    D3DX11CreateShaderResourceViewFromMemory(g_pd3dDevice, A15080050232, sizeof(A15080050232), &info, pump, &DA15080050232, 0);
+    D3DX11CreateShaderResourceViewFromMemory(g_pd3dDevice, A15080050233, sizeof(A15080050233), &info, pump, &DA15080050233, 0);
+    D3DX11CreateShaderResourceViewFromMemory(g_pd3dDevice, A15080050234, sizeof(A15080050234), &info, pump, &DA15080050234, 0);
+    D3DX11CreateShaderResourceViewFromMemory(g_pd3dDevice, A15080050235, sizeof(A15080050235), &info, pump, &DA15080050235, 0);
+    D3DX11CreateShaderResourceViewFromMemory(g_pd3dDevice, A15080050236, sizeof(A15080050236), &info, pump, &DA15080050236, 0);
+    D3DX11CreateShaderResourceViewFromMemory(g_pd3dDevice, A15080050237, sizeof(A15080050237), &info, pump, &DA15080050237, 0);
+    D3DX11CreateShaderResourceViewFromMemory(g_pd3dDevice, A15080050238, sizeof(A15080050238), &info, pump, &DA15080050238, 0);
+    D3DX11CreateShaderResourceViewFromMemory(g_pd3dDevice, A15080050239, sizeof(A15080050239), &info, pump, &DA15080050239, 0);
+    D3DX11CreateShaderResourceViewFromMemory(g_pd3dDevice, A15080050240, sizeof(A15080050240), &info, pump, &DA15080050240, 0);
+    D3DX11CreateShaderResourceViewFromMemory(g_pd3dDevice, A15080050241, sizeof(A15080050241), &info, pump, &DA15080050241, 0);
+    D3DX11CreateShaderResourceViewFromMemory(g_pd3dDevice, A15080050242, sizeof(A15080050242), &info, pump, &DA15080050242, 0);
+    D3DX11CreateShaderResourceViewFromMemory(g_pd3dDevice, A15080050243, sizeof(A15080050243), &info, pump, &DA15080050243, 0);
+    D3DX11CreateShaderResourceViewFromMemory(g_pd3dDevice, A15090010001, sizeof(A15090010001), &info, pump, &DA15090010001, 0);
+    D3DX11CreateShaderResourceViewFromMemory(g_pd3dDevice, A15090010002, sizeof(A15090010002), &info, pump, &DA15090010002, 0);
+    D3DX11CreateShaderResourceViewFromMemory(g_pd3dDevice, A15090010003, sizeof(A15090010003), &info, pump, &DA15090010003, 0);
+    D3DX11CreateShaderResourceViewFromMemory(g_pd3dDevice, A15090010004, sizeof(A15090010004), &info, pump, &DA15090010004, 0);
+    D3DX11CreateShaderResourceViewFromMemory(g_pd3dDevice, A15090010005, sizeof(A15090010005), &info, pump, &DA15090010005, 0);
+    D3DX11CreateShaderResourceViewFromMemory(g_pd3dDevice, A15090010006, sizeof(A15090010006), &info, pump, &DA15090010006, 0);
+    D3DX11CreateShaderResourceViewFromMemory(g_pd3dDevice, A15090010007, sizeof(A15090010007), &info, pump, &DA15090010007, 0);
+    D3DX11CreateShaderResourceViewFromMemory(g_pd3dDevice, A15090010008, sizeof(A15090010008), &info, pump, &DA15090010008, 0);
+    D3DX11CreateShaderResourceViewFromMemory(g_pd3dDevice, A15090010009, sizeof(A15090010009), &info, pump, &DA15090010009, 0);
+    D3DX11CreateShaderResourceViewFromMemory(g_pd3dDevice, A15090010010, sizeof(A15090010010), &info, pump, &DA15090010010, 0);
+    D3DX11CreateShaderResourceViewFromMemory(g_pd3dDevice, A15090010011, sizeof(A15090010011), &info, pump, &DA15090010011, 0);
+    D3DX11CreateShaderResourceViewFromMemory(g_pd3dDevice, A15090010012, sizeof(A15090010012), &info, pump, &DA15090010012, 0);
+    D3DX11CreateShaderResourceViewFromMemory(g_pd3dDevice, A15090010013, sizeof(A15090010013), &info, pump, &DA15090010013, 0);
+    D3DX11CreateShaderResourceViewFromMemory(g_pd3dDevice, A15090010014, sizeof(A15090010014), &info, pump, &DA15090010014, 0);
+    D3DX11CreateShaderResourceViewFromMemory(g_pd3dDevice, A15090010015, sizeof(A15090010015), &info, pump, &DA15090010015, 0);
+    D3DX11CreateShaderResourceViewFromMemory(g_pd3dDevice, A15090010016, sizeof(A15090010016), &info, pump, &DA15090010016, 0);
+    D3DX11CreateShaderResourceViewFromMemory(g_pd3dDevice, A15090010017, sizeof(A15090010017), &info, pump, &DA15090010017, 0);
+    D3DX11CreateShaderResourceViewFromMemory(g_pd3dDevice, A15090010018, sizeof(A15090010018), &info, pump, &DA15090010018, 0);
+    D3DX11CreateShaderResourceViewFromMemory(g_pd3dDevice, A15090010019, sizeof(A15090010019), &info, pump, &DA15090010019, 0);
+    D3DX11CreateShaderResourceViewFromMemory(g_pd3dDevice, A15090010020, sizeof(A15090010020), &info, pump, &DA15090010020, 0);
+    D3DX11CreateShaderResourceViewFromMemory(g_pd3dDevice, A15090010021, sizeof(A15090010021), &info, pump, &DA15090010021, 0);
+    D3DX11CreateShaderResourceViewFromMemory(g_pd3dDevice, A15090010022, sizeof(A15090010022), &info, pump, &DA15090010022, 0);
+    D3DX11CreateShaderResourceViewFromMemory(g_pd3dDevice, A15090010023, sizeof(A15090010023), &info, pump, &DA15090010023, 0);
+    D3DX11CreateShaderResourceViewFromMemory(g_pd3dDevice, A15090010025, sizeof(A15090010025), &info, pump, &DA15090010025, 0);
+    D3DX11CreateShaderResourceViewFromMemory(g_pd3dDevice, A15090010027, sizeof(A15090010027), &info, pump, &DA15090010027, 0);
+    D3DX11CreateShaderResourceViewFromMemory(g_pd3dDevice, A15090010028, sizeof(A15090010028), &info, pump, &DA15090010028, 0);
+    D3DX11CreateShaderResourceViewFromMemory(g_pd3dDevice, A15090010029, sizeof(A15090010029), &info, pump, &DA15090010029, 0);
+    D3DX11CreateShaderResourceViewFromMemory(g_pd3dDevice, A15090010030, sizeof(A15090010030), &info, pump, &DA15090010030, 0);
+    D3DX11CreateShaderResourceViewFromMemory(g_pd3dDevice, A15090010031, sizeof(A15090010031), &info, pump, &DA15090010031, 0);
+    D3DX11CreateShaderResourceViewFromMemory(g_pd3dDevice, A15090010032, sizeof(A15090010032), &info, pump, &DA15090010032, 0);
+    D3DX11CreateShaderResourceViewFromMemory(g_pd3dDevice, A15090010033, sizeof(A15090010033), &info, pump, &DA15090010033, 0);
+    D3DX11CreateShaderResourceViewFromMemory(g_pd3dDevice, A15090010034, sizeof(A15090010034), &info, pump, &DA15090010034, 0);
+    D3DX11CreateShaderResourceViewFromMemory(g_pd3dDevice, A15090010035, sizeof(A15090010035), &info, pump, &DA15090010035, 0);
+    D3DX11CreateShaderResourceViewFromMemory(g_pd3dDevice, A15090010036, sizeof(A15090010036), &info, pump, &DA15090010036, 0);
+    D3DX11CreateShaderResourceViewFromMemory(g_pd3dDevice, A15090010037, sizeof(A15090010037), &info, pump, &DA15090010037, 0);
+    D3DX11CreateShaderResourceViewFromMemory(g_pd3dDevice, A15090010038, sizeof(A15090010038), &info, pump, &DA15090010038, 0);
+    D3DX11CreateShaderResourceViewFromMemory(g_pd3dDevice, A15090010039, sizeof(A15090010039), &info, pump, &DA15090010039, 0);
+    D3DX11CreateShaderResourceViewFromMemory(g_pd3dDevice, A15090010042, sizeof(A15090010042), &info, pump, &DA15090010042, 0);
+    D3DX11CreateShaderResourceViewFromMemory(g_pd3dDevice, A15090010043, sizeof(A15090010043), &info, pump, &DA15090010043, 0);
+    D3DX11CreateShaderResourceViewFromMemory(g_pd3dDevice, A15090010044, sizeof(A15090010044), &info, pump, &DA15090010044, 0);
+    D3DX11CreateShaderResourceViewFromMemory(g_pd3dDevice, A15090010045, sizeof(A15090010045), &info, pump, &DA15090010045, 0);
+    D3DX11CreateShaderResourceViewFromMemory(g_pd3dDevice, A15090010046, sizeof(A15090010046), &info, pump, &DA15090010046, 0);
+    D3DX11CreateShaderResourceViewFromMemory(g_pd3dDevice, A15090010047, sizeof(A15090010047), &info, pump, &DA15090010047, 0);
+    D3DX11CreateShaderResourceViewFromMemory(g_pd3dDevice, A15090010048, sizeof(A15090010048), &info, pump, &DA15090010048, 0);
+    D3DX11CreateShaderResourceViewFromMemory(g_pd3dDevice, A15090010049, sizeof(A15090010049), &info, pump, &DA15090010049, 0);
+    D3DX11CreateShaderResourceViewFromMemory(g_pd3dDevice, A15090010050, sizeof(A15090010050), &info, pump, &DA15090010050, 0);
+    D3DX11CreateShaderResourceViewFromMemory(g_pd3dDevice, A15090010051, sizeof(A15090010051), &info, pump, &DA15090010051, 0);
+    D3DX11CreateShaderResourceViewFromMemory(g_pd3dDevice, A15090010052, sizeof(A15090010052), &info, pump, &DA15090010052, 0);
+    D3DX11CreateShaderResourceViewFromMemory(g_pd3dDevice, A15090010053, sizeof(A15090010053), &info, pump, &DA15090010053, 0);
+    D3DX11CreateShaderResourceViewFromMemory(g_pd3dDevice, A15090010054, sizeof(A15090010054), &info, pump, &DA15090010054, 0);
+    D3DX11CreateShaderResourceViewFromMemory(g_pd3dDevice, A15090010055, sizeof(A15090010055), &info, pump, &DA15090010055, 0);
+    D3DX11CreateShaderResourceViewFromMemory(g_pd3dDevice, A15090010056, sizeof(A15090010056), &info, pump, &DA15090010056, 0);
+    D3DX11CreateShaderResourceViewFromMemory(g_pd3dDevice, A15090010057, sizeof(A15090010057), &info, pump, &DA15090010057, 0);
+    D3DX11CreateShaderResourceViewFromMemory(g_pd3dDevice, A15090010058, sizeof(A15090010058), &info, pump, &DA15090010058, 0);
+    D3DX11CreateShaderResourceViewFromMemory(g_pd3dDevice, A15090010066, sizeof(A15090010066), &info, pump, &DA15090010066, 0);
+    D3DX11CreateShaderResourceViewFromMemory(g_pd3dDevice, A15090010067, sizeof(A15090010067), &info, pump, &DA15090010067, 0);
+    D3DX11CreateShaderResourceViewFromMemory(g_pd3dDevice, A15090010068, sizeof(A15090010068), &info, pump, &DA15090010068, 0);
+    D3DX11CreateShaderResourceViewFromMemory(g_pd3dDevice, A15090010072, sizeof(A15090010072), &info, pump, &DA15090010072, 0);
+    D3DX11CreateShaderResourceViewFromMemory(g_pd3dDevice, A15090010073, sizeof(A15090010073), &info, pump, &DA15090010073, 0);
+    D3DX11CreateShaderResourceViewFromMemory(g_pd3dDevice, A15090010074, sizeof(A15090010074), &info, pump, &DA15090010074, 0);
+    D3DX11CreateShaderResourceViewFromMemory(g_pd3dDevice, A15090010078, sizeof(A15090010078), &info, pump, &DA15090010078, 0);
+    D3DX11CreateShaderResourceViewFromMemory(g_pd3dDevice, A15090010079, sizeof(A15090010079), &info, pump, &DA15090010079, 0);
+    D3DX11CreateShaderResourceViewFromMemory(g_pd3dDevice, A15090910018, sizeof(A15090910018), &info, pump, &DA15090910018, 0);
+    D3DX11CreateShaderResourceViewFromMemory(g_pd3dDevice, A15090910020, sizeof(A15090910020), &info, pump, &DA15090910020, 0);
+    D3DX11CreateShaderResourceViewFromMemory(g_pd3dDevice, A15090910021, sizeof(A15090910021), &info, pump, &DA15090910021, 0);
+    D3DX11CreateShaderResourceViewFromMemory(g_pd3dDevice, A15090910024, sizeof(A15090910024), &info, pump, &DA15090910024, 0);
+    D3DX11CreateShaderResourceViewFromMemory(g_pd3dDevice, A15090910025, sizeof(A15090910025), &info, pump, &DA15090910025, 0);
+    D3DX11CreateShaderResourceViewFromMemory(g_pd3dDevice, A15090910026, sizeof(A15090910026), &info, pump, &DA15090910026, 0);
+    D3DX11CreateShaderResourceViewFromMemory(g_pd3dDevice, A15090910029, sizeof(A15090910029), &info, pump, &DA15090910029, 0);
+    D3DX11CreateShaderResourceViewFromMemory(g_pd3dDevice, A15090910030, sizeof(A15090910030), &info, pump, &DA15090910030, 0);
+    D3DX11CreateShaderResourceViewFromMemory(g_pd3dDevice, A15090910031, sizeof(A15090910031), &info, pump, &DA15090910031, 0);
+    D3DX11CreateShaderResourceViewFromMemory(g_pd3dDevice, A15090910032, sizeof(A15090910032), &info, pump, &DA15090910032, 0);
+    D3DX11CreateShaderResourceViewFromMemory(g_pd3dDevice, A15090910033, sizeof(A15090910033), &info, pump, &DA15090910033, 0);
+    D3DX11CreateShaderResourceViewFromMemory(g_pd3dDevice, A15090910034, sizeof(A15090910034), &info, pump, &DA15090910034, 0);
+    D3DX11CreateShaderResourceViewFromMemory(g_pd3dDevice, A15090910035, sizeof(A15090910035), &info, pump, &DA15090910035, 0);
+    D3DX11CreateShaderResourceViewFromMemory(g_pd3dDevice, A15090910036, sizeof(A15090910036), &info, pump, &DA15090910036, 0);
+    D3DX11CreateShaderResourceViewFromMemory(g_pd3dDevice, A15090910037, sizeof(A15090910037), &info, pump, &DA15090910037, 0);
+    D3DX11CreateShaderResourceViewFromMemory(g_pd3dDevice, A15090910038, sizeof(A15090910038), &info, pump, &DA15090910038, 0);
+    D3DX11CreateShaderResourceViewFromMemory(g_pd3dDevice, A15090910039, sizeof(A15090910039), &info, pump, &DA15090910039, 0);
+    D3DX11CreateShaderResourceViewFromMemory(g_pd3dDevice, A15090910040, sizeof(A15090910040), &info, pump, &DA15090910040, 0);
+    D3DX11CreateShaderResourceViewFromMemory(g_pd3dDevice, A15090910041, sizeof(A15090910041), &info, pump, &DA15090910041, 0);
+    D3DX11CreateShaderResourceViewFromMemory(g_pd3dDevice, A15090910042, sizeof(A15090910042), &info, pump, &DA15090910042, 0);
+    D3DX11CreateShaderResourceViewFromMemory(g_pd3dDevice, A15090910044, sizeof(A15090910044), &info, pump, &DA15090910044, 0);
+    D3DX11CreateShaderResourceViewFromMemory(g_pd3dDevice, A15090910045, sizeof(A15090910045), &info, pump, &DA15090910045, 0);
+    D3DX11CreateShaderResourceViewFromMemory(g_pd3dDevice, A15090910046, sizeof(A15090910046), &info, pump, &DA15090910046, 0);
+    D3DX11CreateShaderResourceViewFromMemory(g_pd3dDevice, A15090910047, sizeof(A15090910047), &info, pump, &DA15090910047, 0);
+    D3DX11CreateShaderResourceViewFromMemory(g_pd3dDevice, A15090910050, sizeof(A15090910050), &info, pump, &DA15090910050, 0);
+    D3DX11CreateShaderResourceViewFromMemory(g_pd3dDevice, A15090910051, sizeof(A15090910051), &info, pump, &DA15090910051, 0);
+    D3DX11CreateShaderResourceViewFromMemory(g_pd3dDevice, A15090910053, sizeof(A15090910053), &info, pump, &DA15090910053, 0);
+    D3DX11CreateShaderResourceViewFromMemory(g_pd3dDevice, A15090910054, sizeof(A15090910054), &info, pump, &DA15090910054, 0);
+    D3DX11CreateShaderResourceViewFromMemory(g_pd3dDevice, A15090910055, sizeof(A15090910055), &info, pump, &DA15090910055, 0);
+    D3DX11CreateShaderResourceViewFromMemory(g_pd3dDevice, A15090910058, sizeof(A15090910058), &info, pump, &DA15090910058, 0);
+    D3DX11CreateShaderResourceViewFromMemory(g_pd3dDevice, A15090910059, sizeof(A15090910059), &info, pump, &DA15090910059, 0);
+    D3DX11CreateShaderResourceViewFromMemory(g_pd3dDevice, A15090910060, sizeof(A15090910060), &info, pump, &DA15090910060, 0);
+    D3DX11CreateShaderResourceViewFromMemory(g_pd3dDevice, A15090910062, sizeof(A15090910062), &info, pump, &DA15090910062, 0);
+    D3DX11CreateShaderResourceViewFromMemory(g_pd3dDevice, A15090910063, sizeof(A15090910063), &info, pump, &DA15090910063, 0);
+    D3DX11CreateShaderResourceViewFromMemory(g_pd3dDevice, A15090910064, sizeof(A15090910064), &info, pump, &DA15090910064, 0);
+    D3DX11CreateShaderResourceViewFromMemory(g_pd3dDevice, A15090910065, sizeof(A15090910065), &info, pump, &DA15090910065, 0);
+    D3DX11CreateShaderResourceViewFromMemory(g_pd3dDevice, A15090910066, sizeof(A15090910066), &info, pump, &DA15090910066, 0);
+    D3DX11CreateShaderResourceViewFromMemory(g_pd3dDevice, A15090910067, sizeof(A15090910067), &info, pump, &DA15090910067, 0);
+    D3DX11CreateShaderResourceViewFromMemory(g_pd3dDevice, A15090910068, sizeof(A15090910068), &info, pump, &DA15090910068, 0);
+    D3DX11CreateShaderResourceViewFromMemory(g_pd3dDevice, A15090910069, sizeof(A15090910069), &info, pump, &DA15090910069, 0);
+    D3DX11CreateShaderResourceViewFromMemory(g_pd3dDevice, A15090910070, sizeof(A15090910070), &info, pump, &DA15090910070, 0);
+    D3DX11CreateShaderResourceViewFromMemory(g_pd3dDevice, A15090910071, sizeof(A15090910071), &info, pump, &DA15090910071, 0);
+    D3DX11CreateShaderResourceViewFromMemory(g_pd3dDevice, A15090910072, sizeof(A15090910072), &info, pump, &DA15090910072, 0);
+    D3DX11CreateShaderResourceViewFromMemory(g_pd3dDevice, A15090910073, sizeof(A15090910073), &info, pump, &DA15090910073, 0);
+    D3DX11CreateShaderResourceViewFromMemory(g_pd3dDevice, A15090910074, sizeof(A15090910074), &info, pump, &DA15090910074, 0);
+    D3DX11CreateShaderResourceViewFromMemory(g_pd3dDevice, A15090910075, sizeof(A15090910075), &info, pump, &DA15090910075, 0);
+    D3DX11CreateShaderResourceViewFromMemory(g_pd3dDevice, A15090910076, sizeof(A15090910076), &info, pump, &DA15090910076, 0);
+    D3DX11CreateShaderResourceViewFromMemory(g_pd3dDevice, A15090910077, sizeof(A15090910077), &info, pump, &DA15090910077, 0);
+    D3DX11CreateShaderResourceViewFromMemory(g_pd3dDevice, A15090910078, sizeof(A15090910078), &info, pump, &DA15090910078, 0);
+    D3DX11CreateShaderResourceViewFromMemory(g_pd3dDevice, A15090910079, sizeof(A15090910079), &info, pump, &DA15090910079, 0);
+    D3DX11CreateShaderResourceViewFromMemory(g_pd3dDevice, A15090910080, sizeof(A15090910080), &info, pump, &DA15090910080, 0);
+    D3DX11CreateShaderResourceViewFromMemory(g_pd3dDevice, A15090910081, sizeof(A15090910081), &info, pump, &DA15090910081, 0);
+    D3DX11CreateShaderResourceViewFromMemory(g_pd3dDevice, A15090910082, sizeof(A15090910082), &info, pump, &DA15090910082, 0);
+    D3DX11CreateShaderResourceViewFromMemory(g_pd3dDevice, A15090910083, sizeof(A15090910083), &info, pump, &DA15090910083, 0);
+    D3DX11CreateShaderResourceViewFromMemory(g_pd3dDevice, A15090910084, sizeof(A15090910084), &info, pump, &DA15090910084, 0);
+    D3DX11CreateShaderResourceViewFromMemory(g_pd3dDevice, A15090910085, sizeof(A15090910085), &info, pump, &DA15090910085, 0);
+    D3DX11CreateShaderResourceViewFromMemory(g_pd3dDevice, A15090910086, sizeof(A15090910086), &info, pump, &DA15090910086, 0);
+    D3DX11CreateShaderResourceViewFromMemory(g_pd3dDevice, A15090910087, sizeof(A15090910087), &info, pump, &DA15090910087, 0);
+    D3DX11CreateShaderResourceViewFromMemory(g_pd3dDevice, A15090910088, sizeof(A15090910088), &info, pump, &DA15090910088, 0);
+    D3DX11CreateShaderResourceViewFromMemory(g_pd3dDevice, A15090910089, sizeof(A15090910089), &info, pump, &DA15090910089, 0);
+    D3DX11CreateShaderResourceViewFromMemory(g_pd3dDevice, A15090910090, sizeof(A15090910090), &info, pump, &DA15090910090, 0);
+    D3DX11CreateShaderResourceViewFromMemory(g_pd3dDevice, A15090910091, sizeof(A15090910091), &info, pump, &DA15090910091, 0);
+    D3DX11CreateShaderResourceViewFromMemory(g_pd3dDevice, A15090910092, sizeof(A15090910092), &info, pump, &DA15090910092, 0);
+    D3DX11CreateShaderResourceViewFromMemory(g_pd3dDevice, A15090910093, sizeof(A15090910093), &info, pump, &DA15090910093, 0);
+    D3DX11CreateShaderResourceViewFromMemory(g_pd3dDevice, A15090910094, sizeof(A15090910094), &info, pump, &DA15090910094, 0);
+    D3DX11CreateShaderResourceViewFromMemory(g_pd3dDevice, A15090910095, sizeof(A15090910095), &info, pump, &DA15090910095, 0);
+    D3DX11CreateShaderResourceViewFromMemory(g_pd3dDevice, A15090910096, sizeof(A15090910096), &info, pump, &DA15090910096, 0);
+    D3DX11CreateShaderResourceViewFromMemory(g_pd3dDevice, A15090910097, sizeof(A15090910097), &info, pump, &DA15090910097, 0);
+    D3DX11CreateShaderResourceViewFromMemory(g_pd3dDevice, A15090910098, sizeof(A15090910098), &info, pump, &DA15090910098, 0);
+    D3DX11CreateShaderResourceViewFromMemory(g_pd3dDevice, A15090910099, sizeof(A15090910099), &info, pump, &DA15090910099, 0);
+    D3DX11CreateShaderResourceViewFromMemory(g_pd3dDevice, A15090910100, sizeof(A15090910100), &info, pump, &DA15090910100, 0);
+    D3DX11CreateShaderResourceViewFromMemory(g_pd3dDevice, A15090910101, sizeof(A15090910101), &info, pump, &DA15090910101, 0);
+    D3DX11CreateShaderResourceViewFromMemory(g_pd3dDevice, A15090910102, sizeof(A15090910102), &info, pump, &DA15090910102, 0);
+    D3DX11CreateShaderResourceViewFromMemory(g_pd3dDevice, A15090910103, sizeof(A15090910103), &info, pump, &DA15090910103, 0);
+    D3DX11CreateShaderResourceViewFromMemory(g_pd3dDevice, A15090910104, sizeof(A15090910104), &info, pump, &DA15090910104, 0);
+    D3DX11CreateShaderResourceViewFromMemory(g_pd3dDevice, A15090910105, sizeof(A15090910105), &info, pump, &DA15090910105, 0);
+    D3DX11CreateShaderResourceViewFromMemory(g_pd3dDevice, A15090910106, sizeof(A15090910106), &info, pump, &DA15090910106, 0);
+    D3DX11CreateShaderResourceViewFromMemory(g_pd3dDevice, A15090910107, sizeof(A15090910107), &info, pump, &DA15090910107, 0);
+    D3DX11CreateShaderResourceViewFromMemory(g_pd3dDevice, A15090910108, sizeof(A15090910108), &info, pump, &DA15090910108, 0);
+    D3DX11CreateShaderResourceViewFromMemory(g_pd3dDevice, A15090910109, sizeof(A15090910109), &info, pump, &DA15090910109, 0);
+    D3DX11CreateShaderResourceViewFromMemory(g_pd3dDevice, A15090910110, sizeof(A15090910110), &info, pump, &DA15090910110, 0);
+    D3DX11CreateShaderResourceViewFromMemory(g_pd3dDevice, A15090910111, sizeof(A15090910111), &info, pump, &DA15090910111, 0);
+    D3DX11CreateShaderResourceViewFromMemory(g_pd3dDevice, A15090910112, sizeof(A15090910112), &info, pump, &DA15090910112, 0);
+    D3DX11CreateShaderResourceViewFromMemory(g_pd3dDevice, A15090910113, sizeof(A15090910113), &info, pump, &DA15090910113, 0);
+    D3DX11CreateShaderResourceViewFromMemory(g_pd3dDevice, A15090910114, sizeof(A15090910114), &info, pump, &DA15090910114, 0);
+    D3DX11CreateShaderResourceViewFromMemory(g_pd3dDevice, A15090910115, sizeof(A15090910115), &info, pump, &DA15090910115, 0);
+    D3DX11CreateShaderResourceViewFromMemory(g_pd3dDevice, A15090910116, sizeof(A15090910116), &info, pump, &DA15090910116, 0);
+    D3DX11CreateShaderResourceViewFromMemory(g_pd3dDevice, A15090910117, sizeof(A15090910117), &info, pump, &DA15090910117, 0);
+    D3DX11CreateShaderResourceViewFromMemory(g_pd3dDevice, A15090910118, sizeof(A15090910118), &info, pump, &DA15090910118, 0);
+    D3DX11CreateShaderResourceViewFromMemory(g_pd3dDevice, A15090910119, sizeof(A15090910119), &info, pump, &DA15090910119, 0);
+    D3DX11CreateShaderResourceViewFromMemory(g_pd3dDevice, A15090910120, sizeof(A15090910120), &info, pump, &DA15090910120, 0);
+    D3DX11CreateShaderResourceViewFromMemory(g_pd3dDevice, A15090910121, sizeof(A15090910121), &info, pump, &DA15090910121, 0);
+    D3DX11CreateShaderResourceViewFromMemory(g_pd3dDevice, A15090910122, sizeof(A15090910122), &info, pump, &DA15090910122, 0);
+    D3DX11CreateShaderResourceViewFromMemory(g_pd3dDevice, A15090910123, sizeof(A15090910123), &info, pump, &DA15090910123, 0);
+    D3DX11CreateShaderResourceViewFromMemory(g_pd3dDevice, A15090910124, sizeof(A15090910124), &info, pump, &DA15090910124, 0);
+    D3DX11CreateShaderResourceViewFromMemory(g_pd3dDevice, A15090910125, sizeof(A15090910125), &info, pump, &DA15090910125, 0);
+    D3DX11CreateShaderResourceViewFromMemory(g_pd3dDevice, A15090910126, sizeof(A15090910126), &info, pump, &DA15090910126, 0);
+    D3DX11CreateShaderResourceViewFromMemory(g_pd3dDevice, A15090910127, sizeof(A15090910127), &info, pump, &DA15090910127, 0);
+    D3DX11CreateShaderResourceViewFromMemory(g_pd3dDevice, A15090910128, sizeof(A15090910128), &info, pump, &DA15090910128, 0);
+    D3DX11CreateShaderResourceViewFromMemory(g_pd3dDevice, A15090910129, sizeof(A15090910129), &info, pump, &DA15090910129, 0);
+    D3DX11CreateShaderResourceViewFromMemory(g_pd3dDevice, A15090910131, sizeof(A15090910131), &info, pump, &DA15090910131, 0);
+    D3DX11CreateShaderResourceViewFromMemory(g_pd3dDevice, A15090910132, sizeof(A15090910132), &info, pump, &DA15090910132, 0);
+    D3DX11CreateShaderResourceViewFromMemory(g_pd3dDevice, A15090910133, sizeof(A15090910133), &info, pump, &DA15090910133, 0);
+    D3DX11CreateShaderResourceViewFromMemory(g_pd3dDevice, A15090910134, sizeof(A15090910134), &info, pump, &DA15090910134, 0);
+    D3DX11CreateShaderResourceViewFromMemory(g_pd3dDevice, A15090910135, sizeof(A15090910135), &info, pump, &DA15090910135, 0);
+    D3DX11CreateShaderResourceViewFromMemory(g_pd3dDevice, A15090910136, sizeof(A15090910136), &info, pump, &DA15090910136, 0);
+    D3DX11CreateShaderResourceViewFromMemory(g_pd3dDevice, A15090910137, sizeof(A15090910137), &info, pump, &DA15090910137, 0);
+    D3DX11CreateShaderResourceViewFromMemory(g_pd3dDevice, A15090910138, sizeof(A15090910138), &info, pump, &DA15090910138, 0);
+    D3DX11CreateShaderResourceViewFromMemory(g_pd3dDevice, A15090910139, sizeof(A15090910139), &info, pump, &DA15090910139, 0);
+    D3DX11CreateShaderResourceViewFromMemory(g_pd3dDevice, A15090910140, sizeof(A15090910140), &info, pump, &DA15090910140, 0);
+    D3DX11CreateShaderResourceViewFromMemory(g_pd3dDevice, A15090910141, sizeof(A15090910141), &info, pump, &DA15090910141, 0);
+    D3DX11CreateShaderResourceViewFromMemory(g_pd3dDevice, A15090910142, sizeof(A15090910142), &info, pump, &DA15090910142, 0);
+    D3DX11CreateShaderResourceViewFromMemory(g_pd3dDevice, A15090910143, sizeof(A15090910143), &info, pump, &DA15090910143, 0);
+    D3DX11CreateShaderResourceViewFromMemory(g_pd3dDevice, A15090910144, sizeof(A15090910144), &info, pump, &DA15090910144, 0);
+    D3DX11CreateShaderResourceViewFromMemory(g_pd3dDevice, A15090910146, sizeof(A15090910146), &info, pump, &DA15090910146, 0);
+    D3DX11CreateShaderResourceViewFromMemory(g_pd3dDevice, A15090910147, sizeof(A15090910147), &info, pump, &DA15090910147, 0);
+    D3DX11CreateShaderResourceViewFromMemory(g_pd3dDevice, A15090910148, sizeof(A15090910148), &info, pump, &DA15090910148, 0);
+    D3DX11CreateShaderResourceViewFromMemory(g_pd3dDevice, A15090910149, sizeof(A15090910149), &info, pump, &DA15090910149, 0);
+    D3DX11CreateShaderResourceViewFromMemory(g_pd3dDevice, A15090910150, sizeof(A15090910150), &info, pump, &DA15090910150, 0);
+    D3DX11CreateShaderResourceViewFromMemory(g_pd3dDevice, A15090910151, sizeof(A15090910151), &info, pump, &DA15090910151, 0);
+    D3DX11CreateShaderResourceViewFromMemory(g_pd3dDevice, A15090910152, sizeof(A15090910152), &info, pump, &DA15090910152, 0);
+    D3DX11CreateShaderResourceViewFromMemory(g_pd3dDevice, A15090910153, sizeof(A15090910153), &info, pump, &DA15090910153, 0);
+    D3DX11CreateShaderResourceViewFromMemory(g_pd3dDevice, A15090910154, sizeof(A15090910154), &info, pump, &DA15090910154, 0);
+    D3DX11CreateShaderResourceViewFromMemory(g_pd3dDevice, A15090910156, sizeof(A15090910156), &info, pump, &DA15090910156, 0);
+    D3DX11CreateShaderResourceViewFromMemory(g_pd3dDevice, A15090910157, sizeof(A15090910157), &info, pump, &DA15090910157, 0);
+    D3DX11CreateShaderResourceViewFromMemory(g_pd3dDevice, A15090910158, sizeof(A15090910158), &info, pump, &DA15090910158, 0);
+    D3DX11CreateShaderResourceViewFromMemory(g_pd3dDevice, A15090910159, sizeof(A15090910159), &info, pump, &DA15090910159, 0);
+    D3DX11CreateShaderResourceViewFromMemory(g_pd3dDevice, A15090910160, sizeof(A15090910160), &info, pump, &DA15090910160, 0);
+    D3DX11CreateShaderResourceViewFromMemory(g_pd3dDevice, A15090910161, sizeof(A15090910161), &info, pump, &DA15090910161, 0);
+    D3DX11CreateShaderResourceViewFromMemory(g_pd3dDevice, A15090910162, sizeof(A15090910162), &info, pump, &DA15090910162, 0);
+    D3DX11CreateShaderResourceViewFromMemory(g_pd3dDevice, A15090910163, sizeof(A15090910163), &info, pump, &DA15090910163, 0);
+    D3DX11CreateShaderResourceViewFromMemory(g_pd3dDevice, A15090910164, sizeof(A15090910164), &info, pump, &DA15090910164, 0);
+    D3DX11CreateShaderResourceViewFromMemory(g_pd3dDevice, A15090910165, sizeof(A15090910165), &info, pump, &DA15090910165, 0);
+    D3DX11CreateShaderResourceViewFromMemory(g_pd3dDevice, A15090910166, sizeof(A15090910166), &info, pump, &DA15090910166, 0);
+    D3DX11CreateShaderResourceViewFromMemory(g_pd3dDevice, A15090910167, sizeof(A15090910167), &info, pump, &DA15090910167, 0);
+    D3DX11CreateShaderResourceViewFromMemory(g_pd3dDevice, A15090910168, sizeof(A15090910168), &info, pump, &DA15090910168, 0);
+    D3DX11CreateShaderResourceViewFromMemory(g_pd3dDevice, A15090910169, sizeof(A15090910169), &info, pump, &DA15090910169, 0);
+    D3DX11CreateShaderResourceViewFromMemory(g_pd3dDevice, A15090910170, sizeof(A15090910170), &info, pump, &DA15090910170, 0);
+    D3DX11CreateShaderResourceViewFromMemory(g_pd3dDevice, A15090910171, sizeof(A15090910171), &info, pump, &DA15090910171, 0);
+    D3DX11CreateShaderResourceViewFromMemory(g_pd3dDevice, A15090910172, sizeof(A15090910172), &info, pump, &DA15090910172, 0);
+    D3DX11CreateShaderResourceViewFromMemory(g_pd3dDevice, A15090910173, sizeof(A15090910173), &info, pump, &DA15090910173, 0);
+    D3DX11CreateShaderResourceViewFromMemory(g_pd3dDevice, A15090910174, sizeof(A15090910174), &info, pump, &DA15090910174, 0);
+    D3DX11CreateShaderResourceViewFromMemory(g_pd3dDevice, A15090910175, sizeof(A15090910175), &info, pump, &DA15090910175, 0);
+    D3DX11CreateShaderResourceViewFromMemory(g_pd3dDevice, A15090910176, sizeof(A15090910176), &info, pump, &DA15090910176, 0);
+    D3DX11CreateShaderResourceViewFromMemory(g_pd3dDevice, A15090910177, sizeof(A15090910177), &info, pump, &DA15090910177, 0);
+    D3DX11CreateShaderResourceViewFromMemory(g_pd3dDevice, A15090910178, sizeof(A15090910178), &info, pump, &DA15090910178, 0);
+    D3DX11CreateShaderResourceViewFromMemory(g_pd3dDevice, A15090910179, sizeof(A15090910179), &info, pump, &DA15090910179, 0);
+    D3DX11CreateShaderResourceViewFromMemory(g_pd3dDevice, A15090910180, sizeof(A15090910180), &info, pump, &DA15090910180, 0);
+    D3DX11CreateShaderResourceViewFromMemory(g_pd3dDevice, A15090910181, sizeof(A15090910181), &info, pump, &DA15090910181, 0);
+    D3DX11CreateShaderResourceViewFromMemory(g_pd3dDevice, A15090910182, sizeof(A15090910182), &info, pump, &DA15090910182, 0);
+    D3DX11CreateShaderResourceViewFromMemory(g_pd3dDevice, A15090910183, sizeof(A15090910183), &info, pump, &DA15090910183, 0);
+    D3DX11CreateShaderResourceViewFromMemory(g_pd3dDevice, A15090910184, sizeof(A15090910184), &info, pump, &DA15090910184, 0);
+    D3DX11CreateShaderResourceViewFromMemory(g_pd3dDevice, A15090910185, sizeof(A15090910185), &info, pump, &DA15090910185, 0);
+    D3DX11CreateShaderResourceViewFromMemory(g_pd3dDevice, A15090910186, sizeof(A15090910186), &info, pump, &DA15090910186, 0);
+    D3DX11CreateShaderResourceViewFromMemory(g_pd3dDevice, A15090910187, sizeof(A15090910187), &info, pump, &DA15090910187, 0);
+    D3DX11CreateShaderResourceViewFromMemory(g_pd3dDevice, A15090910188, sizeof(A15090910188), &info, pump, &DA15090910188, 0);
+    D3DX11CreateShaderResourceViewFromMemory(g_pd3dDevice, A15090910189, sizeof(A15090910189), &info, pump, &DA15090910189, 0);
+    D3DX11CreateShaderResourceViewFromMemory(g_pd3dDevice, A15090910190, sizeof(A15090910190), &info, pump, &DA15090910190, 0);
+    D3DX11CreateShaderResourceViewFromMemory(g_pd3dDevice, A15090910191, sizeof(A15090910191), &info, pump, &DA15090910191, 0);
+    D3DX11CreateShaderResourceViewFromMemory(g_pd3dDevice, A15090910192, sizeof(A15090910192), &info, pump, &DA15090910192, 0);
+    D3DX11CreateShaderResourceViewFromMemory(g_pd3dDevice, A15090910193, sizeof(A15090910193), &info, pump, &DA15090910193, 0);
+    D3DX11CreateShaderResourceViewFromMemory(g_pd3dDevice, A15090910194, sizeof(A15090910194), &info, pump, &DA15090910194, 0);
+    D3DX11CreateShaderResourceViewFromMemory(g_pd3dDevice, A15090910195, sizeof(A15090910195), &info, pump, &DA15090910195, 0);
+    D3DX11CreateShaderResourceViewFromMemory(g_pd3dDevice, A15090910197, sizeof(A15090910197), &info, pump, &DA15090910197, 0);
+    D3DX11CreateShaderResourceViewFromMemory(g_pd3dDevice, A15090910198, sizeof(A15090910198), &info, pump, &DA15090910198, 0);
+    D3DX11CreateShaderResourceViewFromMemory(g_pd3dDevice, A15090910199, sizeof(A15090910199), &info, pump, &DA15090910199, 0);
+    D3DX11CreateShaderResourceViewFromMemory(g_pd3dDevice, A15090910200, sizeof(A15090910200), &info, pump, &DA15090910200, 0);
+    D3DX11CreateShaderResourceViewFromMemory(g_pd3dDevice, A15090910201, sizeof(A15090910201), &info, pump, &DA15090910201, 0);
+    D3DX11CreateShaderResourceViewFromMemory(g_pd3dDevice, A15090910202, sizeof(A15090910202), &info, pump, &DA15090910202, 0);
+    D3DX11CreateShaderResourceViewFromMemory(g_pd3dDevice, A15090910203, sizeof(A15090910203), &info, pump, &DA15090910203, 0);
+    D3DX11CreateShaderResourceViewFromMemory(g_pd3dDevice, A15090910204, sizeof(A15090910204), &info, pump, &DA15090910204, 0);
+    D3DX11CreateShaderResourceViewFromMemory(g_pd3dDevice, A15090910205, sizeof(A15090910205), &info, pump, &DA15090910205, 0);
+    D3DX11CreateShaderResourceViewFromMemory(g_pd3dDevice, A15090910206, sizeof(A15090910206), &info, pump, &DA15090910206, 0);
+    D3DX11CreateShaderResourceViewFromMemory(g_pd3dDevice, A15090910207, sizeof(A15090910207), &info, pump, &DA15090910207, 0);
+    D3DX11CreateShaderResourceViewFromMemory(g_pd3dDevice, A15090910208, sizeof(A15090910208), &info, pump, &DA15090910208, 0);
+    D3DX11CreateShaderResourceViewFromMemory(g_pd3dDevice, A15090910209, sizeof(A15090910209), &info, pump, &DA15090910209, 0);
+    D3DX11CreateShaderResourceViewFromMemory(g_pd3dDevice, A15090910210, sizeof(A15090910210), &info, pump, &DA15090910210, 0);
+    D3DX11CreateShaderResourceViewFromMemory(g_pd3dDevice, A15090910211, sizeof(A15090910211), &info, pump, &DA15090910211, 0);
+    D3DX11CreateShaderResourceViewFromMemory(g_pd3dDevice, A15090910212, sizeof(A15090910212), &info, pump, &DA15090910212, 0);
+    D3DX11CreateShaderResourceViewFromMemory(g_pd3dDevice, A15090910213, sizeof(A15090910213), &info, pump, &DA15090910213, 0);
+    D3DX11CreateShaderResourceViewFromMemory(g_pd3dDevice, A15090910214, sizeof(A15090910214), &info, pump, &DA15090910214, 0);
+    D3DX11CreateShaderResourceViewFromMemory(g_pd3dDevice, A15090910215, sizeof(A15090910215), &info, pump, &DA15090910215, 0);
+    D3DX11CreateShaderResourceViewFromMemory(g_pd3dDevice, A15090910216, sizeof(A15090910216), &info, pump, &DA15090910216, 0);
+    D3DX11CreateShaderResourceViewFromMemory(g_pd3dDevice, A15090910217, sizeof(A15090910217), &info, pump, &DA15090910217, 0);
+    D3DX11CreateShaderResourceViewFromMemory(g_pd3dDevice, A15090910218, sizeof(A15090910218), &info, pump, &DA15090910218, 0);
+    D3DX11CreateShaderResourceViewFromMemory(g_pd3dDevice, A15090910219, sizeof(A15090910219), &info, pump, &DA15090910219, 0);
+    D3DX11CreateShaderResourceViewFromMemory(g_pd3dDevice, A15090910220, sizeof(A15090910220), &info, pump, &DA15090910220, 0);
+    D3DX11CreateShaderResourceViewFromMemory(g_pd3dDevice, A15090910221, sizeof(A15090910221), &info, pump, &DA15090910221, 0);
+    D3DX11CreateShaderResourceViewFromMemory(g_pd3dDevice, A15090910222, sizeof(A15090910222), &info, pump, &DA15090910222, 0);
+    D3DX11CreateShaderResourceViewFromMemory(g_pd3dDevice, A15090910223, sizeof(A15090910223), &info, pump, &DA15090910223, 0);
+    D3DX11CreateShaderResourceViewFromMemory(g_pd3dDevice, A15090910224, sizeof(A15090910224), &info, pump, &DA15090910224, 0);
+    D3DX11CreateShaderResourceViewFromMemory(g_pd3dDevice, A15090910225, sizeof(A15090910225), &info, pump, &DA15090910225, 0);
+    D3DX11CreateShaderResourceViewFromMemory(g_pd3dDevice, A15090910226, sizeof(A15090910226), &info, pump, &DA15090910226, 0);
+    D3DX11CreateShaderResourceViewFromMemory(g_pd3dDevice, A15090910227, sizeof(A15090910227), &info, pump, &DA15090910227, 0);
+    D3DX11CreateShaderResourceViewFromMemory(g_pd3dDevice, A15090910228, sizeof(A15090910228), &info, pump, &DA15090910228, 0);
+    D3DX11CreateShaderResourceViewFromMemory(g_pd3dDevice, A15090910229, sizeof(A15090910229), &info, pump, &DA15090910229, 0);
+    D3DX11CreateShaderResourceViewFromMemory(g_pd3dDevice, A15090910230, sizeof(A15090910230), &info, pump, &DA15090910230, 0);
+    D3DX11CreateShaderResourceViewFromMemory(g_pd3dDevice, A15090910231, sizeof(A15090910231), &info, pump, &DA15090910231, 0);
+    D3DX11CreateShaderResourceViewFromMemory(g_pd3dDevice, A15090910232, sizeof(A15090910232), &info, pump, &DA15090910232, 0);
+    D3DX11CreateShaderResourceViewFromMemory(g_pd3dDevice, A15090910233, sizeof(A15090910233), &info, pump, &DA15090910233, 0);
+    D3DX11CreateShaderResourceViewFromMemory(g_pd3dDevice, A15090910234, sizeof(A15090910234), &info, pump, &DA15090910234, 0);
+    D3DX11CreateShaderResourceViewFromMemory(g_pd3dDevice, A15090910235, sizeof(A15090910235), &info, pump, &DA15090910235, 0);
+    D3DX11CreateShaderResourceViewFromMemory(g_pd3dDevice, A15090910236, sizeof(A15090910236), &info, pump, &DA15090910236, 0);
+    D3DX11CreateShaderResourceViewFromMemory(g_pd3dDevice, A15090910237, sizeof(A15090910237), &info, pump, &DA15090910237, 0);
+    D3DX11CreateShaderResourceViewFromMemory(g_pd3dDevice, A15090910238, sizeof(A15090910238), &info, pump, &DA15090910238, 0);
+    D3DX11CreateShaderResourceViewFromMemory(g_pd3dDevice, A15090910239, sizeof(A15090910239), &info, pump, &DA15090910239, 0);
+    D3DX11CreateShaderResourceViewFromMemory(g_pd3dDevice, A15090910240, sizeof(A15090910240), &info, pump, &DA15090910240, 0);
+    D3DX11CreateShaderResourceViewFromMemory(g_pd3dDevice, A15090910241, sizeof(A15090910241), &info, pump, &DA15090910241, 0);
+    D3DX11CreateShaderResourceViewFromMemory(g_pd3dDevice, A15090910242, sizeof(A15090910242), &info, pump, &DA15090910242, 0);
+    D3DX11CreateShaderResourceViewFromMemory(g_pd3dDevice, A15090910243, sizeof(A15090910243), &info, pump, &DA15090910243, 0);
+    D3DX11CreateShaderResourceViewFromMemory(g_pd3dDevice, A15090910244, sizeof(A15090910244), &info, pump, &DA15090910244, 0);
+    D3DX11CreateShaderResourceViewFromMemory(g_pd3dDevice, A15090910245, sizeof(A15090910245), &info, pump, &DA15090910245, 0);
+    D3DX11CreateShaderResourceViewFromMemory(g_pd3dDevice, A15090910246, sizeof(A15090910246), &info, pump, &DA15090910246, 0);
+    D3DX11CreateShaderResourceViewFromMemory(g_pd3dDevice, A15090910247, sizeof(A15090910247), &info, pump, &DA15090910247, 0);
+    D3DX11CreateShaderResourceViewFromMemory(g_pd3dDevice, A15090910248, sizeof(A15090910248), &info, pump, &DA15090910248, 0);
+    D3DX11CreateShaderResourceViewFromMemory(g_pd3dDevice, A15090910249, sizeof(A15090910249), &info, pump, &DA15090910249, 0);
+    D3DX11CreateShaderResourceViewFromMemory(g_pd3dDevice, A15090910250, sizeof(A15090910250), &info, pump, &DA15090910250, 0);
+    D3DX11CreateShaderResourceViewFromMemory(g_pd3dDevice, A15090910252, sizeof(A15090910252), &info, pump, &DA15090910252, 0);
+    D3DX11CreateShaderResourceViewFromMemory(g_pd3dDevice, A15090910253, sizeof(A15090910253), &info, pump, &DA15090910253, 0);
+    D3DX11CreateShaderResourceViewFromMemory(g_pd3dDevice, A15090910254, sizeof(A15090910254), &info, pump, &DA15090910254, 0);
+    D3DX11CreateShaderResourceViewFromMemory(g_pd3dDevice, A15090910255, sizeof(A15090910255), &info, pump, &DA15090910255, 0);
+    D3DX11CreateShaderResourceViewFromMemory(g_pd3dDevice, A15090910256, sizeof(A15090910256), &info, pump, &DA15090910256, 0);
+    D3DX11CreateShaderResourceViewFromMemory(g_pd3dDevice, A15090910257, sizeof(A15090910257), &info, pump, &DA15090910257, 0);
+    D3DX11CreateShaderResourceViewFromMemory(g_pd3dDevice, A15090910258, sizeof(A15090910258), &info, pump, &DA15090910258, 0);
+    D3DX11CreateShaderResourceViewFromMemory(g_pd3dDevice, A15090910259, sizeof(A15090910259), &info, pump, &DA15090910259, 0);
+    D3DX11CreateShaderResourceViewFromMemory(g_pd3dDevice, A15090910260, sizeof(A15090910260), &info, pump, &DA15090910260, 0);
+    D3DX11CreateShaderResourceViewFromMemory(g_pd3dDevice, A15090910261, sizeof(A15090910261), &info, pump, &DA15090910261, 0);
+    D3DX11CreateShaderResourceViewFromMemory(g_pd3dDevice, A15090910262, sizeof(A15090910262), &info, pump, &DA15090910262, 0);
+    D3DX11CreateShaderResourceViewFromMemory(g_pd3dDevice, A15090910263, sizeof(A15090910263), &info, pump, &DA15090910263, 0);
+    D3DX11CreateShaderResourceViewFromMemory(g_pd3dDevice, A15090910264, sizeof(A15090910264), &info, pump, &DA15090910264, 0);
+    D3DX11CreateShaderResourceViewFromMemory(g_pd3dDevice, A15090910265, sizeof(A15090910265), &info, pump, &DA15090910265, 0);
+    D3DX11CreateShaderResourceViewFromMemory(g_pd3dDevice, A15090910266, sizeof(A15090910266), &info, pump, &DA15090910266, 0);
+    D3DX11CreateShaderResourceViewFromMemory(g_pd3dDevice, A15090910267, sizeof(A15090910267), &info, pump, &DA15090910267, 0);
+    D3DX11CreateShaderResourceViewFromMemory(g_pd3dDevice, A15090910268, sizeof(A15090910268), &info, pump, &DA15090910268, 0);
+    D3DX11CreateShaderResourceViewFromMemory(g_pd3dDevice, A15090910270, sizeof(A15090910270), &info, pump, &DA15090910270, 0);
+    D3DX11CreateShaderResourceViewFromMemory(g_pd3dDevice, A15090910271, sizeof(A15090910271), &info, pump, &DA15090910271, 0);
+    D3DX11CreateShaderResourceViewFromMemory(g_pd3dDevice, A15090910272, sizeof(A15090910272), &info, pump, &DA15090910272, 0);
+    D3DX11CreateShaderResourceViewFromMemory(g_pd3dDevice, A15090910273, sizeof(A15090910273), &info, pump, &DA15090910273, 0);
+    D3DX11CreateShaderResourceViewFromMemory(g_pd3dDevice, A15090910274, sizeof(A15090910274), &info, pump, &DA15090910274, 0);
+    D3DX11CreateShaderResourceViewFromMemory(g_pd3dDevice, A15090910275, sizeof(A15090910275), &info, pump, &DA15090910275, 0);
+    D3DX11CreateShaderResourceViewFromMemory(g_pd3dDevice, A15090910276, sizeof(A15090910276), &info, pump, &DA15090910276, 0);
+    D3DX11CreateShaderResourceViewFromMemory(g_pd3dDevice, A15090910277, sizeof(A15090910277), &info, pump, &DA15090910277, 0);
+    D3DX11CreateShaderResourceViewFromMemory(g_pd3dDevice, A15090910278, sizeof(A15090910278), &info, pump, &DA15090910278, 0);
+    D3DX11CreateShaderResourceViewFromMemory(g_pd3dDevice, A15090910279, sizeof(A15090910279), &info, pump, &DA15090910279, 0);
+    D3DX11CreateShaderResourceViewFromMemory(g_pd3dDevice, A15090910280, sizeof(A15090910280), &info, pump, &DA15090910280, 0);
+    D3DX11CreateShaderResourceViewFromMemory(g_pd3dDevice, A15090910281, sizeof(A15090910281), &info, pump, &DA15090910281, 0);
+    D3DX11CreateShaderResourceViewFromMemory(g_pd3dDevice, A15090910282, sizeof(A15090910282), &info, pump, &DA15090910282, 0);
+    D3DX11CreateShaderResourceViewFromMemory(g_pd3dDevice, A15090910283, sizeof(A15090910283), &info, pump, &DA15090910283, 0);
+    D3DX11CreateShaderResourceViewFromMemory(g_pd3dDevice, A15090910284, sizeof(A15090910284), &info, pump, &DA15090910284, 0);
+    D3DX11CreateShaderResourceViewFromMemory(g_pd3dDevice, A15090910288, sizeof(A15090910288), &info, pump, &DA15090910288, 0);
+    D3DX11CreateShaderResourceViewFromMemory(g_pd3dDevice, A15090910289, sizeof(A15090910289), &info, pump, &DA15090910289, 0);
+    D3DX11CreateShaderResourceViewFromMemory(g_pd3dDevice, A15090910290, sizeof(A15090910290), &info, pump, &DA15090910290, 0);
+    D3DX11CreateShaderResourceViewFromMemory(g_pd3dDevice, A15090910291, sizeof(A15090910291), &info, pump, &DA15090910291, 0);
+    D3DX11CreateShaderResourceViewFromMemory(g_pd3dDevice, A15090910292, sizeof(A15090910292), &info, pump, &DA15090910292, 0);
+    D3DX11CreateShaderResourceViewFromMemory(g_pd3dDevice, A15090910293, sizeof(A15090910293), &info, pump, &DA15090910293, 0);
+    D3DX11CreateShaderResourceViewFromMemory(g_pd3dDevice, A15090910294, sizeof(A15090910294), &info, pump, &DA15090910294, 0);
+    D3DX11CreateShaderResourceViewFromMemory(g_pd3dDevice, A15090910295, sizeof(A15090910295), &info, pump, &DA15090910295, 0);
+    D3DX11CreateShaderResourceViewFromMemory(g_pd3dDevice, A15090910296, sizeof(A15090910296), &info, pump, &DA15090910296, 0);
+    D3DX11CreateShaderResourceViewFromMemory(g_pd3dDevice, A15090910297, sizeof(A15090910297), &info, pump, &DA15090910297, 0);
+    D3DX11CreateShaderResourceViewFromMemory(g_pd3dDevice, A15090910298, sizeof(A15090910298), &info, pump, &DA15090910298, 0);
+    D3DX11CreateShaderResourceViewFromMemory(g_pd3dDevice, A15090910299, sizeof(A15090910299), &info, pump, &DA15090910299, 0);
+    D3DX11CreateShaderResourceViewFromMemory(g_pd3dDevice, A15090910300, sizeof(A15090910300), &info, pump, &DA15090910300, 0);
+    D3DX11CreateShaderResourceViewFromMemory(g_pd3dDevice, A15090910301, sizeof(A15090910301), &info, pump, &DA15090910301, 0);
+    D3DX11CreateShaderResourceViewFromMemory(g_pd3dDevice, A15090910302, sizeof(A15090910302), &info, pump, &DA15090910302, 0);
+    D3DX11CreateShaderResourceViewFromMemory(g_pd3dDevice, A15090910303, sizeof(A15090910303), &info, pump, &DA15090910303, 0);
+    D3DX11CreateShaderResourceViewFromMemory(g_pd3dDevice, A15090910304, sizeof(A15090910304), &info, pump, &DA15090910304, 0);
+    D3DX11CreateShaderResourceViewFromMemory(g_pd3dDevice, A15090910305, sizeof(A15090910305), &info, pump, &DA15090910305, 0);
+    D3DX11CreateShaderResourceViewFromMemory(g_pd3dDevice, A15090910306, sizeof(A15090910306), &info, pump, &DA15090910306, 0);
+    D3DX11CreateShaderResourceViewFromMemory(g_pd3dDevice, A15090910307, sizeof(A15090910307), &info, pump, &DA15090910307, 0);
+    D3DX11CreateShaderResourceViewFromMemory(g_pd3dDevice, A15090910308, sizeof(A15090910308), &info, pump, &DA15090910308, 0);
+    D3DX11CreateShaderResourceViewFromMemory(g_pd3dDevice, A15090910309, sizeof(A15090910309), &info, pump, &DA15090910309, 0);
+    D3DX11CreateShaderResourceViewFromMemory(g_pd3dDevice, A15090910310, sizeof(A15090910310), &info, pump, &DA15090910310, 0);
+    D3DX11CreateShaderResourceViewFromMemory(g_pd3dDevice, A15090910311, sizeof(A15090910311), &info, pump, &DA15090910311, 0);
+    D3DX11CreateShaderResourceViewFromMemory(g_pd3dDevice, A15090910312, sizeof(A15090910312), &info, pump, &DA15090910312, 0);
+    D3DX11CreateShaderResourceViewFromMemory(g_pd3dDevice, A15090910313, sizeof(A15090910313), &info, pump, &DA15090910313, 0);
+    D3DX11CreateShaderResourceViewFromMemory(g_pd3dDevice, A15090910314, sizeof(A15090910314), &info, pump, &DA15090910314, 0);
+    D3DX11CreateShaderResourceViewFromMemory(g_pd3dDevice, A15090910315, sizeof(A15090910315), &info, pump, &DA15090910315, 0);
+    D3DX11CreateShaderResourceViewFromMemory(g_pd3dDevice, A15090910316, sizeof(A15090910316), &info, pump, &DA15090910316, 0);
+    D3DX11CreateShaderResourceViewFromMemory(g_pd3dDevice, A15090910317, sizeof(A15090910317), &info, pump, &DA15090910317, 0);
+    D3DX11CreateShaderResourceViewFromMemory(g_pd3dDevice, A15090910318, sizeof(A15090910318), &info, pump, &DA15090910318, 0);
+    D3DX11CreateShaderResourceViewFromMemory(g_pd3dDevice, A15090910319, sizeof(A15090910319), &info, pump, &DA15090910319, 0);
+    D3DX11CreateShaderResourceViewFromMemory(g_pd3dDevice, A15090910320, sizeof(A15090910320), &info, pump, &DA15090910320, 0);
+    D3DX11CreateShaderResourceViewFromMemory(g_pd3dDevice, A15090910321, sizeof(A15090910321), &info, pump, &DA15090910321, 0);
+    D3DX11CreateShaderResourceViewFromMemory(g_pd3dDevice, A15090910322, sizeof(A15090910322), &info, pump, &DA15090910322, 0);
+    D3DX11CreateShaderResourceViewFromMemory(g_pd3dDevice, A15090910323, sizeof(A15090910323), &info, pump, &DA15090910323, 0);
+    D3DX11CreateShaderResourceViewFromMemory(g_pd3dDevice, A15090910324, sizeof(A15090910324), &info, pump, &DA15090910324, 0);
+    D3DX11CreateShaderResourceViewFromMemory(g_pd3dDevice, A15090910325, sizeof(A15090910325), &info, pump, &DA15090910325, 0);
+    D3DX11CreateShaderResourceViewFromMemory(g_pd3dDevice, A15090910326, sizeof(A15090910326), &info, pump, &DA15090910326, 0);
+    D3DX11CreateShaderResourceViewFromMemory(g_pd3dDevice, A15090910327, sizeof(A15090910327), &info, pump, &DA15090910327, 0);
+    D3DX11CreateShaderResourceViewFromMemory(g_pd3dDevice, A15090910328, sizeof(A15090910328), &info, pump, &DA15090910328, 0);
+    D3DX11CreateShaderResourceViewFromMemory(g_pd3dDevice, A15090910329, sizeof(A15090910329), &info, pump, &DA15090910329, 0);
+    D3DX11CreateShaderResourceViewFromMemory(g_pd3dDevice, A15090910330, sizeof(A15090910330), &info, pump, &DA15090910330, 0);
+    D3DX11CreateShaderResourceViewFromMemory(g_pd3dDevice, A15090910331, sizeof(A15090910331), &info, pump, &DA15090910331, 0);
+    D3DX11CreateShaderResourceViewFromMemory(g_pd3dDevice, A15090910332, sizeof(A15090910332), &info, pump, &DA15090910332, 0);
+    D3DX11CreateShaderResourceViewFromMemory(g_pd3dDevice, A15090990001, sizeof(A15090990001), &info, pump, &DA15090990001, 0);
+    D3DX11CreateShaderResourceViewFromMemory(g_pd3dDevice, A15090990002, sizeof(A15090990002), &info, pump, &DA15090990002, 0);
+    D3DX11CreateShaderResourceViewFromMemory(g_pd3dDevice, A15090990003, sizeof(A15090990003), &info, pump, &DA15090990003, 0);
+    D3DX11CreateShaderResourceViewFromMemory(g_pd3dDevice, A15090990004, sizeof(A15090990004), &info, pump, &DA15090990004, 0);
+    D3DX11CreateShaderResourceViewFromMemory(g_pd3dDevice, A15090990005, sizeof(A15090990005), &info, pump, &DA15090990005, 0);
+    D3DX11CreateShaderResourceViewFromMemory(g_pd3dDevice, A15090990006, sizeof(A15090990006), &info, pump, &DA15090990006, 0);
+    D3DX11CreateShaderResourceViewFromMemory(g_pd3dDevice, A15090990007, sizeof(A15090990007), &info, pump, &DA15090990007, 0);
+    D3DX11CreateShaderResourceViewFromMemory(g_pd3dDevice, A15090990008, sizeof(A15090990008), &info, pump, &DA15090990008, 0);
+    D3DX11CreateShaderResourceViewFromMemory(g_pd3dDevice, A15090990009, sizeof(A15090990009), &info, pump, &DA15090990009, 0);
+    D3DX11CreateShaderResourceViewFromMemory(g_pd3dDevice, A15090990010, sizeof(A15090990010), &info, pump, &DA15090990010, 0);
+    D3DX11CreateShaderResourceViewFromMemory(g_pd3dDevice, A15090990011, sizeof(A15090990011), &info, pump, &DA15090990011, 0);
+    D3DX11CreateShaderResourceViewFromMemory(g_pd3dDevice, A15090990012, sizeof(A15090990012), &info, pump, &DA15090990012, 0);
+    D3DX11CreateShaderResourceViewFromMemory(g_pd3dDevice, A15090990013, sizeof(A15090990013), &info, pump, &DA15090990013, 0);
+    D3DX11CreateShaderResourceViewFromMemory(g_pd3dDevice, A15090990014, sizeof(A15090990014), &info, pump, &DA15090990014, 0);
+    D3DX11CreateShaderResourceViewFromMemory(g_pd3dDevice, A15090990015, sizeof(A15090990015), &info, pump, &DA15090990015, 0);
+    D3DX11CreateShaderResourceViewFromMemory(g_pd3dDevice, A15090990017, sizeof(A15090990017), &info, pump, &DA15090990017, 0);
+    D3DX11CreateShaderResourceViewFromMemory(g_pd3dDevice, A15090990018, sizeof(A15090990018), &info, pump, &DA15090990018, 0);
+    D3DX11CreateShaderResourceViewFromMemory(g_pd3dDevice, A15090990019, sizeof(A15090990019), &info, pump, &DA15090990019, 0);
+    D3DX11CreateShaderResourceViewFromMemory(g_pd3dDevice, A15090990020, sizeof(A15090990020), &info, pump, &DA15090990020, 0);
+    D3DX11CreateShaderResourceViewFromMemory(g_pd3dDevice, A15090990021, sizeof(A15090990021), &info, pump, &DA15090990021, 0);
+    D3DX11CreateShaderResourceViewFromMemory(g_pd3dDevice, A15090990022, sizeof(A15090990022), &info, pump, &DA15090990022, 0);
+    D3DX11CreateShaderResourceViewFromMemory(g_pd3dDevice, A15090990023, sizeof(A15090990023), &info, pump, &DA15090990023, 0);
+    D3DX11CreateShaderResourceViewFromMemory(g_pd3dDevice, A15100040002, sizeof(A15100040002), &info, pump, &DA15100040002, 0);
+    D3DX11CreateShaderResourceViewFromMemory(g_pd3dDevice, A15100040003, sizeof(A15100040003), &info, pump, &DA15100040003, 0);
+    D3DX11CreateShaderResourceViewFromMemory(g_pd3dDevice, A15100040004, sizeof(A15100040004), &info, pump, &DA15100040004, 0);
+    D3DX11CreateShaderResourceViewFromMemory(g_pd3dDevice, A15100040005, sizeof(A15100040005), &info, pump, &DA15100040005, 0);
+    D3DX11CreateShaderResourceViewFromMemory(g_pd3dDevice, A15110010001, sizeof(A15110010001), &info, pump, &DA15110010001, 0);
+    D3DX11CreateShaderResourceViewFromMemory(g_pd3dDevice, A15110010002, sizeof(A15110010002), &info, pump, &DA15110010002, 0);
+    D3DX11CreateShaderResourceViewFromMemory(g_pd3dDevice, A15110010003, sizeof(A15110010003), &info, pump, &DA15110010003, 0);
+    D3DX11CreateShaderResourceViewFromMemory(g_pd3dDevice, A15110400010, sizeof(A15110400010), &info, pump, &DA15110400010, 0);
+    D3DX11CreateShaderResourceViewFromMemory(g_pd3dDevice, A15110400011, sizeof(A15110400011), &info, pump, &DA15110400011, 0);
+    D3DX11CreateShaderResourceViewFromMemory(g_pd3dDevice, A15110400012, sizeof(A15110400012), &info, pump, &DA15110400012, 0);
+    D3DX11CreateShaderResourceViewFromMemory(g_pd3dDevice, A15110400013, sizeof(A15110400013), &info, pump, &DA15110400013, 0);
+    D3DX11CreateShaderResourceViewFromMemory(g_pd3dDevice, A15110400014, sizeof(A15110400014), &info, pump, &DA15110400014, 0);
+    D3DX11CreateShaderResourceViewFromMemory(g_pd3dDevice, A15110400015, sizeof(A15110400015), &info, pump, &DA15110400015, 0);
+    D3DX11CreateShaderResourceViewFromMemory(g_pd3dDevice, A15110400050, sizeof(A15110400050), &info, pump, &DA15110400050, 0);
+    D3DX11CreateShaderResourceViewFromMemory(g_pd3dDevice, A15110400051, sizeof(A15110400051), &info, pump, &DA15110400051, 0);
+    D3DX11CreateShaderResourceViewFromMemory(g_pd3dDevice, A15110400052, sizeof(A15110400052), &info, pump, &DA15110400052, 0);
+    D3DX11CreateShaderResourceViewFromMemory(g_pd3dDevice, A15200000001, sizeof(A15200000001), &info, pump, &DA15200000001, 0);
+    D3DX11CreateShaderResourceViewFromMemory(g_pd3dDevice, A15200000002, sizeof(A15200000002), &info, pump, &DA15200000002, 0);
+    D3DX11CreateShaderResourceViewFromMemory(g_pd3dDevice, A15200000003, sizeof(A15200000003), &info, pump, &DA15200000003, 0);
+    D3DX11CreateShaderResourceViewFromMemory(g_pd3dDevice, A15200000004, sizeof(A15200000004), &info, pump, &DA15200000004, 0);
+    D3DX11CreateShaderResourceViewFromMemory(g_pd3dDevice, A15200000005, sizeof(A15200000005), &info, pump, &DA15200000005, 0);
+    D3DX11CreateShaderResourceViewFromMemory(g_pd3dDevice, A15200000006, sizeof(A15200000006), &info, pump, &DA15200000006, 0);
+    D3DX11CreateShaderResourceViewFromMemory(g_pd3dDevice, A15200000007, sizeof(A15200000007), &info, pump, &DA15200000007, 0);
+    D3DX11CreateShaderResourceViewFromMemory(g_pd3dDevice, A15200000008, sizeof(A15200000008), &info, pump, &DA15200000008, 0);
+    D3DX11CreateShaderResourceViewFromMemory(g_pd3dDevice, A15200000009, sizeof(A15200000009), &info, pump, &DA15200000009, 0);
+    D3DX11CreateShaderResourceViewFromMemory(g_pd3dDevice, A15200000010, sizeof(A15200000010), &info, pump, &DA15200000010, 0);
+    D3DX11CreateShaderResourceViewFromMemory(g_pd3dDevice, A15200000011, sizeof(A15200000011), &info, pump, &DA15200000011, 0);
+    D3DX11CreateShaderResourceViewFromMemory(g_pd3dDevice, A15200000012, sizeof(A15200000012), &info, pump, &DA15200000012, 0);
+    D3DX11CreateShaderResourceViewFromMemory(g_pd3dDevice, A15200000013, sizeof(A15200000013), &info, pump, &DA15200000013, 0);
+    D3DX11CreateShaderResourceViewFromMemory(g_pd3dDevice, A15200000014, sizeof(A15200000014), &info, pump, &DA15200000014, 0);
+    D3DX11CreateShaderResourceViewFromMemory(g_pd3dDevice, A15200000015, sizeof(A15200000015), &info, pump, &DA15200000015, 0);
+    D3DX11CreateShaderResourceViewFromMemory(g_pd3dDevice, A15200000016, sizeof(A15200000016), &info, pump, &DA15200000016, 0);
+    D3DX11CreateShaderResourceViewFromMemory(g_pd3dDevice, A15200000017, sizeof(A15200000017), &info, pump, &DA15200000017, 0);
+    D3DX11CreateShaderResourceViewFromMemory(g_pd3dDevice, A15200000018, sizeof(A15200000018), &info, pump, &DA15200000018, 0);
+    D3DX11CreateShaderResourceViewFromMemory(g_pd3dDevice, A15200000019, sizeof(A15200000019), &info, pump, &DA15200000019, 0);
+    D3DX11CreateShaderResourceViewFromMemory(g_pd3dDevice, A15200000020, sizeof(A15200000020), &info, pump, &DA15200000020, 0);
+    D3DX11CreateShaderResourceViewFromMemory(g_pd3dDevice, A15200000021, sizeof(A15200000021), &info, pump, &DA15200000021, 0);
+    D3DX11CreateShaderResourceViewFromMemory(g_pd3dDevice, A15200000022, sizeof(A15200000022), &info, pump, &DA15200000022, 0);
+    D3DX11CreateShaderResourceViewFromMemory(g_pd3dDevice, A15200000023, sizeof(A15200000023), &info, pump, &DA15200000023, 0);
+    D3DX11CreateShaderResourceViewFromMemory(g_pd3dDevice, A15200000024, sizeof(A15200000024), &info, pump, &DA15200000024, 0);
+    D3DX11CreateShaderResourceViewFromMemory(g_pd3dDevice, A15200000025, sizeof(A15200000025), &info, pump, &DA15200000025, 0);
+    D3DX11CreateShaderResourceViewFromMemory(g_pd3dDevice, A15200000026, sizeof(A15200000026), &info, pump, &DA15200000026, 0);
+    D3DX11CreateShaderResourceViewFromMemory(g_pd3dDevice, A15200000027, sizeof(A15200000027), &info, pump, &DA15200000027, 0);
+    D3DX11CreateShaderResourceViewFromMemory(g_pd3dDevice, A15200000028, sizeof(A15200000028), &info, pump, &DA15200000028, 0);
+    D3DX11CreateShaderResourceViewFromMemory(g_pd3dDevice, A15200000029, sizeof(A15200000029), &info, pump, &DA15200000029, 0);
+    D3DX11CreateShaderResourceViewFromMemory(g_pd3dDevice, A15200000033, sizeof(A15200000033), &info, pump, &DA15200000033, 0);
+    D3DX11CreateShaderResourceViewFromMemory(g_pd3dDevice, A15200000035, sizeof(A15200000035), &info, pump, &DA15200000035, 0);
+    D3DX11CreateShaderResourceViewFromMemory(g_pd3dDevice, A15200000036, sizeof(A15200000036), &info, pump, &DA15200000036, 0);
+    D3DX11CreateShaderResourceViewFromMemory(g_pd3dDevice, A15200000037, sizeof(A15200000037), &info, pump, &DA15200000037, 0);
+    D3DX11CreateShaderResourceViewFromMemory(g_pd3dDevice, A15200000038, sizeof(A15200000038), &info, pump, &DA15200000038, 0);
+    D3DX11CreateShaderResourceViewFromMemory(g_pd3dDevice, A15200000039, sizeof(A15200000039), &info, pump, &DA15200000039, 0);
+    D3DX11CreateShaderResourceViewFromMemory(g_pd3dDevice, A15200000040, sizeof(A15200000040), &info, pump, &DA15200000040, 0);
+    D3DX11CreateShaderResourceViewFromMemory(g_pd3dDevice, A15200000041, sizeof(A15200000041), &info, pump, &DA15200000041, 0);
+    D3DX11CreateShaderResourceViewFromMemory(g_pd3dDevice, A15200000042, sizeof(A15200000042), &info, pump, &DA15200000042, 0);
+    D3DX11CreateShaderResourceViewFromMemory(g_pd3dDevice, A15200000043, sizeof(A15200000043), &info, pump, &DA15200000043, 0);
+    D3DX11CreateShaderResourceViewFromMemory(g_pd3dDevice, A15200000045, sizeof(A15200000045), &info, pump, &DA15200000045, 0);
+    D3DX11CreateShaderResourceViewFromMemory(g_pd3dDevice, A15200000046, sizeof(A15200000046), &info, pump, &DA15200000046, 0);
+    D3DX11CreateShaderResourceViewFromMemory(g_pd3dDevice, A15200000047, sizeof(A15200000047), &info, pump, &DA15200000047, 0);
+    D3DX11CreateShaderResourceViewFromMemory(g_pd3dDevice, A15200000050, sizeof(A15200000050), &info, pump, &DA15200000050, 0);
+    D3DX11CreateShaderResourceViewFromMemory(g_pd3dDevice, A15200000051, sizeof(A15200000051), &info, pump, &DA15200000051, 0);
+    D3DX11CreateShaderResourceViewFromMemory(g_pd3dDevice, A15200000052, sizeof(A15200000052), &info, pump, &DA15200000052, 0);
+    D3DX11CreateShaderResourceViewFromMemory(g_pd3dDevice, A15200000053, sizeof(A15200000053), &info, pump, &DA15200000053, 0);
+    D3DX11CreateShaderResourceViewFromMemory(g_pd3dDevice, A15200000054, sizeof(A15200000054), &info, pump, &DA15200000054, 0);
+    D3DX11CreateShaderResourceViewFromMemory(g_pd3dDevice, A15200000055, sizeof(A15200000055), &info, pump, &DA15200000055, 0);
+    D3DX11CreateShaderResourceViewFromMemory(g_pd3dDevice, A15200000056, sizeof(A15200000056), &info, pump, &DA15200000056, 0);
+    D3DX11CreateShaderResourceViewFromMemory(g_pd3dDevice, A15200000057, sizeof(A15200000057), &info, pump, &DA15200000057, 0);
+    D3DX11CreateShaderResourceViewFromMemory(g_pd3dDevice, A15200000060, sizeof(A15200000060), &info, pump, &DA15200000060, 0);
+    D3DX11CreateShaderResourceViewFromMemory(g_pd3dDevice, A15200000062, sizeof(A15200000062), &info, pump, &DA15200000062, 0);
+    D3DX11CreateShaderResourceViewFromMemory(g_pd3dDevice, A15200000063, sizeof(A15200000063), &info, pump, &DA15200000063, 0);
+    D3DX11CreateShaderResourceViewFromMemory(g_pd3dDevice, A15200000064, sizeof(A15200000064), &info, pump, &DA15200000064, 0);
+    D3DX11CreateShaderResourceViewFromMemory(g_pd3dDevice, A15200000065, sizeof(A15200000065), &info, pump, &DA15200000065, 0);
+    D3DX11CreateShaderResourceViewFromMemory(g_pd3dDevice, A15200000066, sizeof(A15200000066), &info, pump, &DA15200000066, 0);
+    D3DX11CreateShaderResourceViewFromMemory(g_pd3dDevice, A15200000067, sizeof(A15200000067), &info, pump, &DA15200000067, 0);
+    D3DX11CreateShaderResourceViewFromMemory(g_pd3dDevice, A15200000079, sizeof(A15200000079), &info, pump, &DA15200000079, 0);
+    D3DX11CreateShaderResourceViewFromMemory(g_pd3dDevice, A15200000080, sizeof(A15200000080), &info, pump, &DA15200000080, 0);
+    D3DX11CreateShaderResourceViewFromMemory(g_pd3dDevice, A15200000081, sizeof(A15200000081), &info, pump, &DA15200000081, 0);
+    D3DX11CreateShaderResourceViewFromMemory(g_pd3dDevice, A15200000082, sizeof(A15200000082), &info, pump, &DA15200000082, 0);
+    D3DX11CreateShaderResourceViewFromMemory(g_pd3dDevice, A15200000083, sizeof(A15200000083), &info, pump, &DA15200000083, 0);
+    D3DX11CreateShaderResourceViewFromMemory(g_pd3dDevice, A15200000084, sizeof(A15200000084), &info, pump, &DA15200000084, 0);
+    D3DX11CreateShaderResourceViewFromMemory(g_pd3dDevice, A15200000085, sizeof(A15200000085), &info, pump, &DA15200000085, 0);
+    D3DX11CreateShaderResourceViewFromMemory(g_pd3dDevice, A15200000086, sizeof(A15200000086), &info, pump, &DA15200000086, 0);
+    D3DX11CreateShaderResourceViewFromMemory(g_pd3dDevice, A15200000087, sizeof(A15200000087), &info, pump, &DA15200000087, 0);
+    D3DX11CreateShaderResourceViewFromMemory(g_pd3dDevice, A15200000088, sizeof(A15200000088), &info, pump, &DA15200000088, 0);
+    D3DX11CreateShaderResourceViewFromMemory(g_pd3dDevice, A15200000089, sizeof(A15200000089), &info, pump, &DA15200000089, 0);
+    D3DX11CreateShaderResourceViewFromMemory(g_pd3dDevice, A15200000090, sizeof(A15200000090), &info, pump, &DA15200000090, 0);
+    D3DX11CreateShaderResourceViewFromMemory(g_pd3dDevice, A15200000091, sizeof(A15200000091), &info, pump, &DA15200000091, 0);
+    D3DX11CreateShaderResourceViewFromMemory(g_pd3dDevice, A15200000092, sizeof(A15200000092), &info, pump, &DA15200000092, 0);
+    D3DX11CreateShaderResourceViewFromMemory(g_pd3dDevice, A15200000093, sizeof(A15200000093), &info, pump, &DA15200000093, 0);
+    D3DX11CreateShaderResourceViewFromMemory(g_pd3dDevice, A15200000094, sizeof(A15200000094), &info, pump, &DA15200000094, 0);
+    D3DX11CreateShaderResourceViewFromMemory(g_pd3dDevice, A15200000095, sizeof(A15200000095), &info, pump, &DA15200000095, 0);
+    D3DX11CreateShaderResourceViewFromMemory(g_pd3dDevice, A15200000096, sizeof(A15200000096), &info, pump, &DA15200000096, 0);
+    D3DX11CreateShaderResourceViewFromMemory(g_pd3dDevice, A15200000097, sizeof(A15200000097), &info, pump, &DA15200000097, 0);
+    D3DX11CreateShaderResourceViewFromMemory(g_pd3dDevice, A15200000098, sizeof(A15200000098), &info, pump, &DA15200000098, 0);
+    D3DX11CreateShaderResourceViewFromMemory(g_pd3dDevice, A15200000099, sizeof(A15200000099), &info, pump, &DA15200000099, 0);
+    D3DX11CreateShaderResourceViewFromMemory(g_pd3dDevice, A15200000100, sizeof(A15200000100), &info, pump, &DA15200000100, 0);
+    D3DX11CreateShaderResourceViewFromMemory(g_pd3dDevice, A15200000101, sizeof(A15200000101), &info, pump, &DA15200000101, 0);
+    D3DX11CreateShaderResourceViewFromMemory(g_pd3dDevice, A15200000102, sizeof(A15200000102), &info, pump, &DA15200000102, 0);
+    D3DX11CreateShaderResourceViewFromMemory(g_pd3dDevice, A15200000103, sizeof(A15200000103), &info, pump, &DA15200000103, 0);
+    D3DX11CreateShaderResourceViewFromMemory(g_pd3dDevice, A15200000104, sizeof(A15200000104), &info, pump, &DA15200000104, 0);
+    D3DX11CreateShaderResourceViewFromMemory(g_pd3dDevice, A15200000105, sizeof(A15200000105), &info, pump, &DA15200000105, 0);
+    D3DX11CreateShaderResourceViewFromMemory(g_pd3dDevice, A15200000106, sizeof(A15200000106), &info, pump, &DA15200000106, 0);
+    D3DX11CreateShaderResourceViewFromMemory(g_pd3dDevice, A15200000107, sizeof(A15200000107), &info, pump, &DA15200000107, 0);
+    D3DX11CreateShaderResourceViewFromMemory(g_pd3dDevice, A15200000108, sizeof(A15200000108), &info, pump, &DA15200000108, 0);
+    D3DX11CreateShaderResourceViewFromMemory(g_pd3dDevice, A15200000109, sizeof(A15200000109), &info, pump, &DA15200000109, 0);
+    D3DX11CreateShaderResourceViewFromMemory(g_pd3dDevice, A15200000110, sizeof(A15200000110), &info, pump, &DA15200000110, 0);
+    D3DX11CreateShaderResourceViewFromMemory(g_pd3dDevice, A15200000111, sizeof(A15200000111), &info, pump, &DA15200000111, 0);
+    D3DX11CreateShaderResourceViewFromMemory(g_pd3dDevice, A15200000112, sizeof(A15200000112), &info, pump, &DA15200000112, 0);
+    D3DX11CreateShaderResourceViewFromMemory(g_pd3dDevice, A15200000113, sizeof(A15200000113), &info, pump, &DA15200000113, 0);
+    D3DX11CreateShaderResourceViewFromMemory(g_pd3dDevice, A15200000114, sizeof(A15200000114), &info, pump, &DA15200000114, 0);
+    D3DX11CreateShaderResourceViewFromMemory(g_pd3dDevice, A15200000115, sizeof(A15200000115), &info, pump, &DA15200000115, 0);
+    D3DX11CreateShaderResourceViewFromMemory(g_pd3dDevice, A15200000116, sizeof(A15200000116), &info, pump, &DA15200000116, 0);
+    D3DX11CreateShaderResourceViewFromMemory(g_pd3dDevice, A15200000117, sizeof(A15200000117), &info, pump, &DA15200000117, 0);
+    D3DX11CreateShaderResourceViewFromMemory(g_pd3dDevice, A15200000118, sizeof(A15200000118), &info, pump, &DA15200000118, 0);
+    D3DX11CreateShaderResourceViewFromMemory(g_pd3dDevice, A15200000119, sizeof(A15200000119), &info, pump, &DA15200000119, 0);
+    D3DX11CreateShaderResourceViewFromMemory(g_pd3dDevice, A15200000120, sizeof(A15200000120), &info, pump, &DA15200000120, 0);
+    D3DX11CreateShaderResourceViewFromMemory(g_pd3dDevice, A15200000121, sizeof(A15200000121), &info, pump, &DA15200000121, 0);
+    D3DX11CreateShaderResourceViewFromMemory(g_pd3dDevice, A15200000122, sizeof(A15200000122), &info, pump, &DA15200000122, 0);
+    D3DX11CreateShaderResourceViewFromMemory(g_pd3dDevice, A15200000123, sizeof(A15200000123), &info, pump, &DA15200000123, 0);
+    D3DX11CreateShaderResourceViewFromMemory(g_pd3dDevice, A15200000124, sizeof(A15200000124), &info, pump, &DA15200000124, 0);
+    D3DX11CreateShaderResourceViewFromMemory(g_pd3dDevice, A15200000125, sizeof(A15200000125), &info, pump, &DA15200000125, 0);
+    D3DX11CreateShaderResourceViewFromMemory(g_pd3dDevice, A15200000126, sizeof(A15200000126), &info, pump, &DA15200000126, 0);
+    D3DX11CreateShaderResourceViewFromMemory(g_pd3dDevice, A15200000127, sizeof(A15200000127), &info, pump, &DA15200000127, 0);
+    D3DX11CreateShaderResourceViewFromMemory(g_pd3dDevice, A15200000128, sizeof(A15200000128), &info, pump, &DA15200000128, 0);
+    D3DX11CreateShaderResourceViewFromMemory(g_pd3dDevice, A15200000129, sizeof(A15200000129), &info, pump, &DA15200000129, 0);
+    D3DX11CreateShaderResourceViewFromMemory(g_pd3dDevice, A15200000130, sizeof(A15200000130), &info, pump, &DA15200000130, 0);
+    D3DX11CreateShaderResourceViewFromMemory(g_pd3dDevice, A15200000131, sizeof(A15200000131), &info, pump, &DA15200000131, 0);
+    D3DX11CreateShaderResourceViewFromMemory(g_pd3dDevice, A15200000132, sizeof(A15200000132), &info, pump, &DA15200000132, 0);
+    D3DX11CreateShaderResourceViewFromMemory(g_pd3dDevice, A15200000133, sizeof(A15200000133), &info, pump, &DA15200000133, 0);
+    D3DX11CreateShaderResourceViewFromMemory(g_pd3dDevice, A15200000134, sizeof(A15200000134), &info, pump, &DA15200000134, 0);
+    D3DX11CreateShaderResourceViewFromMemory(g_pd3dDevice, A15200000135, sizeof(A15200000135), &info, pump, &DA15200000135, 0);
+    D3DX11CreateShaderResourceViewFromMemory(g_pd3dDevice, A15200000136, sizeof(A15200000136), &info, pump, &DA15200000136, 0);
+    D3DX11CreateShaderResourceViewFromMemory(g_pd3dDevice, A15200000137, sizeof(A15200000137), &info, pump, &DA15200000137, 0);
+    D3DX11CreateShaderResourceViewFromMemory(g_pd3dDevice, A15200000138, sizeof(A15200000138), &info, pump, &DA15200000138, 0);
+    D3DX11CreateShaderResourceViewFromMemory(g_pd3dDevice, A15200000139, sizeof(A15200000139), &info, pump, &DA15200000139, 0);
+    D3DX11CreateShaderResourceViewFromMemory(g_pd3dDevice, A15200000140, sizeof(A15200000140), &info, pump, &DA15200000140, 0);
+    D3DX11CreateShaderResourceViewFromMemory(g_pd3dDevice, A15200000141, sizeof(A15200000141), &info, pump, &DA15200000141, 0);
+    D3DX11CreateShaderResourceViewFromMemory(g_pd3dDevice, A15200000142, sizeof(A15200000142), &info, pump, &DA15200000142, 0);
+    D3DX11CreateShaderResourceViewFromMemory(g_pd3dDevice, A15200000143, sizeof(A15200000143), &info, pump, &DA15200000143, 0);
+    D3DX11CreateShaderResourceViewFromMemory(g_pd3dDevice, A15200000144, sizeof(A15200000144), &info, pump, &DA15200000144, 0);
+    D3DX11CreateShaderResourceViewFromMemory(g_pd3dDevice, A15200000145, sizeof(A15200000145), &info, pump, &DA15200000145, 0);
+    D3DX11CreateShaderResourceViewFromMemory(g_pd3dDevice, A15200000146, sizeof(A15200000146), &info, pump, &DA15200000146, 0);
+    D3DX11CreateShaderResourceViewFromMemory(g_pd3dDevice, A15200000147, sizeof(A15200000147), &info, pump, &DA15200000147, 0);
+    D3DX11CreateShaderResourceViewFromMemory(g_pd3dDevice, A15200000148, sizeof(A15200000148), &info, pump, &DA15200000148, 0);
+    D3DX11CreateShaderResourceViewFromMemory(g_pd3dDevice, A15200000149, sizeof(A15200000149), &info, pump, &DA15200000149, 0);
+    D3DX11CreateShaderResourceViewFromMemory(g_pd3dDevice, A15200000150, sizeof(A15200000150), &info, pump, &DA15200000150, 0);
+    D3DX11CreateShaderResourceViewFromMemory(g_pd3dDevice, A15200000151, sizeof(A15200000151), &info, pump, &DA15200000151, 0);
+    D3DX11CreateShaderResourceViewFromMemory(g_pd3dDevice, A15200000152, sizeof(A15200000152), &info, pump, &DA15200000152, 0);
+    D3DX11CreateShaderResourceViewFromMemory(g_pd3dDevice, A15200000153, sizeof(A15200000153), &info, pump, &DA15200000153, 0);
+    D3DX11CreateShaderResourceViewFromMemory(g_pd3dDevice, A15200000154, sizeof(A15200000154), &info, pump, &DA15200000154, 0);
+    D3DX11CreateShaderResourceViewFromMemory(g_pd3dDevice, A15200000155, sizeof(A15200000155), &info, pump, &DA15200000155, 0);
+    D3DX11CreateShaderResourceViewFromMemory(g_pd3dDevice, A15200000156, sizeof(A15200000156), &info, pump, &DA15200000156, 0);
+    D3DX11CreateShaderResourceViewFromMemory(g_pd3dDevice, A15200000157, sizeof(A15200000157), &info, pump, &DA15200000157, 0);
+    D3DX11CreateShaderResourceViewFromMemory(g_pd3dDevice, A15200000158, sizeof(A15200000158), &info, pump, &DA15200000158, 0);
+    D3DX11CreateShaderResourceViewFromMemory(g_pd3dDevice, A15200000159, sizeof(A15200000159), &info, pump, &DA15200000159, 0);
+    D3DX11CreateShaderResourceViewFromMemory(g_pd3dDevice, A15200000160, sizeof(A15200000160), &info, pump, &DA15200000160, 0);
+    D3DX11CreateShaderResourceViewFromMemory(g_pd3dDevice, A15200000161, sizeof(A15200000161), &info, pump, &DA15200000161, 0);
+    D3DX11CreateShaderResourceViewFromMemory(g_pd3dDevice, A15200000162, sizeof(A15200000162), &info, pump, &DA15200000162, 0);
+    D3DX11CreateShaderResourceViewFromMemory(g_pd3dDevice, A15200000163, sizeof(A15200000163), &info, pump, &DA15200000163, 0);
+    D3DX11CreateShaderResourceViewFromMemory(g_pd3dDevice, A15200000164, sizeof(A15200000164), &info, pump, &DA15200000164, 0);
+    D3DX11CreateShaderResourceViewFromMemory(g_pd3dDevice, A15200000165, sizeof(A15200000165), &info, pump, &DA15200000165, 0);
+    D3DX11CreateShaderResourceViewFromMemory(g_pd3dDevice, A15200000166, sizeof(A15200000166), &info, pump, &DA15200000166, 0);
+    D3DX11CreateShaderResourceViewFromMemory(g_pd3dDevice, A15200000167, sizeof(A15200000167), &info, pump, &DA15200000167, 0);
+    D3DX11CreateShaderResourceViewFromMemory(g_pd3dDevice, A15200000168, sizeof(A15200000168), &info, pump, &DA15200000168, 0);
+    D3DX11CreateShaderResourceViewFromMemory(g_pd3dDevice, A15200000171, sizeof(A15200000171), &info, pump, &DA15200000171, 0);
+    D3DX11CreateShaderResourceViewFromMemory(g_pd3dDevice, A15200000174, sizeof(A15200000174), &info, pump, &DA15200000174, 0);
+    D3DX11CreateShaderResourceViewFromMemory(g_pd3dDevice, A15200000175, sizeof(A15200000175), &info, pump, &DA15200000175, 0);
+    D3DX11CreateShaderResourceViewFromMemory(g_pd3dDevice, A15200000176, sizeof(A15200000176), &info, pump, &DA15200000176, 0);
+    D3DX11CreateShaderResourceViewFromMemory(g_pd3dDevice, A15200000177, sizeof(A15200000177), &info, pump, &DA15200000177, 0);
+    D3DX11CreateShaderResourceViewFromMemory(g_pd3dDevice, A15200000178, sizeof(A15200000178), &info, pump, &DA15200000178, 0);
+    D3DX11CreateShaderResourceViewFromMemory(g_pd3dDevice, A15200000179, sizeof(A15200000179), &info, pump, &DA15200000179, 0);
+    D3DX11CreateShaderResourceViewFromMemory(g_pd3dDevice, A15200000180, sizeof(A15200000180), &info, pump, &DA15200000180, 0);
+    D3DX11CreateShaderResourceViewFromMemory(g_pd3dDevice, A15200000181, sizeof(A15200000181), &info, pump, &DA15200000181, 0);
+    D3DX11CreateShaderResourceViewFromMemory(g_pd3dDevice, A15200000183, sizeof(A15200000183), &info, pump, &DA15200000183, 0);
+    D3DX11CreateShaderResourceViewFromMemory(g_pd3dDevice, A15200000184, sizeof(A15200000184), &info, pump, &DA15200000184, 0);
+    D3DX11CreateShaderResourceViewFromMemory(g_pd3dDevice, A15200000185, sizeof(A15200000185), &info, pump, &DA15200000185, 0);
+    D3DX11CreateShaderResourceViewFromMemory(g_pd3dDevice, A15200000186, sizeof(A15200000186), &info, pump, &DA15200000186, 0);
+    D3DX11CreateShaderResourceViewFromMemory(g_pd3dDevice, A15200000187, sizeof(A15200000187), &info, pump, &DA15200000187, 0);
+    D3DX11CreateShaderResourceViewFromMemory(g_pd3dDevice, A15200000188, sizeof(A15200000188), &info, pump, &DA15200000188, 0);
+    D3DX11CreateShaderResourceViewFromMemory(g_pd3dDevice, A15200000189, sizeof(A15200000189), &info, pump, &DA15200000189, 0);
+    D3DX11CreateShaderResourceViewFromMemory(g_pd3dDevice, A15200000190, sizeof(A15200000190), &info, pump, &DA15200000190, 0);
+    D3DX11CreateShaderResourceViewFromMemory(g_pd3dDevice, A15200000191, sizeof(A15200000191), &info, pump, &DA15200000191, 0);
+    D3DX11CreateShaderResourceViewFromMemory(g_pd3dDevice, A15200000192, sizeof(A15200000192), &info, pump, &DA15200000192, 0);
+    D3DX11CreateShaderResourceViewFromMemory(g_pd3dDevice, A15200000193, sizeof(A15200000193), &info, pump, &DA15200000193, 0);
+    D3DX11CreateShaderResourceViewFromMemory(g_pd3dDevice, A15200000194, sizeof(A15200000194), &info, pump, &DA15200000194, 0);
+    D3DX11CreateShaderResourceViewFromMemory(g_pd3dDevice, A15200000195, sizeof(A15200000195), &info, pump, &DA15200000195, 0);
+    D3DX11CreateShaderResourceViewFromMemory(g_pd3dDevice, A15200000196, sizeof(A15200000196), &info, pump, &DA15200000196, 0);
+    D3DX11CreateShaderResourceViewFromMemory(g_pd3dDevice, A15200000197, sizeof(A15200000197), &info, pump, &DA15200000197, 0);
+    D3DX11CreateShaderResourceViewFromMemory(g_pd3dDevice, A15200000198, sizeof(A15200000198), &info, pump, &DA15200000198, 0);
+    D3DX11CreateShaderResourceViewFromMemory(g_pd3dDevice, A15200000200, sizeof(A15200000200), &info, pump, &DA15200000200, 0);
+    D3DX11CreateShaderResourceViewFromMemory(g_pd3dDevice, A15200000201, sizeof(A15200000201), &info, pump, &DA15200000201, 0);
+    D3DX11CreateShaderResourceViewFromMemory(g_pd3dDevice, A15200000205, sizeof(A15200000205), &info, pump, &DA15200000205, 0);
+    D3DX11CreateShaderResourceViewFromMemory(g_pd3dDevice, A15200000206, sizeof(A15200000206), &info, pump, &DA15200000206, 0);
+    D3DX11CreateShaderResourceViewFromMemory(g_pd3dDevice, A15200000207, sizeof(A15200000207), &info, pump, &DA15200000207, 0);
+    D3DX11CreateShaderResourceViewFromMemory(g_pd3dDevice, A15200000209, sizeof(A15200000209), &info, pump, &DA15200000209, 0);
+    D3DX11CreateShaderResourceViewFromMemory(g_pd3dDevice, A15200000212, sizeof(A15200000212), &info, pump, &DA15200000212, 0);
+    D3DX11CreateShaderResourceViewFromMemory(g_pd3dDevice, A15200000213, sizeof(A15200000213), &info, pump, &DA15200000213, 0);
+    D3DX11CreateShaderResourceViewFromMemory(g_pd3dDevice, A15200000217, sizeof(A15200000217), &info, pump, &DA15200000217, 0);
+    D3DX11CreateShaderResourceViewFromMemory(g_pd3dDevice, A15200000218, sizeof(A15200000218), &info, pump, &DA15200000218, 0);
+    D3DX11CreateShaderResourceViewFromMemory(g_pd3dDevice, A15200000219, sizeof(A15200000219), &info, pump, &DA15200000219, 0);
+    D3DX11CreateShaderResourceViewFromMemory(g_pd3dDevice, A15200000220, sizeof(A15200000220), &info, pump, &DA15200000220, 0);
+    D3DX11CreateShaderResourceViewFromMemory(g_pd3dDevice, A15200000221, sizeof(A15200000221), &info, pump, &DA15200000221, 0);
+    D3DX11CreateShaderResourceViewFromMemory(g_pd3dDevice, A15200000222, sizeof(A15200000222), &info, pump, &DA15200000222, 0);
+    D3DX11CreateShaderResourceViewFromMemory(g_pd3dDevice, A15200000223, sizeof(A15200000223), &info, pump, &DA15200000223, 0);
+    D3DX11CreateShaderResourceViewFromMemory(g_pd3dDevice, A15200000224, sizeof(A15200000224), &info, pump, &DA15200000224, 0);
+    D3DX11CreateShaderResourceViewFromMemory(g_pd3dDevice, A15200000225, sizeof(A15200000225), &info, pump, &DA15200000225, 0);
+    D3DX11CreateShaderResourceViewFromMemory(g_pd3dDevice, A15200000226, sizeof(A15200000226), &info, pump, &DA15200000226, 0);
+    D3DX11CreateShaderResourceViewFromMemory(g_pd3dDevice, A15200000227, sizeof(A15200000227), &info, pump, &DA15200000227, 0);
+    D3DX11CreateShaderResourceViewFromMemory(g_pd3dDevice, A15200000228, sizeof(A15200000228), &info, pump, &DA15200000228, 0);
+    D3DX11CreateShaderResourceViewFromMemory(g_pd3dDevice, A15200000229, sizeof(A15200000229), &info, pump, &DA15200000229, 0);
+    D3DX11CreateShaderResourceViewFromMemory(g_pd3dDevice, A15200000230, sizeof(A15200000230), &info, pump, &DA15200000230, 0);
+    D3DX11CreateShaderResourceViewFromMemory(g_pd3dDevice, A15200000231, sizeof(A15200000231), &info, pump, &DA15200000231, 0);
+    D3DX11CreateShaderResourceViewFromMemory(g_pd3dDevice, A15200000232, sizeof(A15200000232), &info, pump, &DA15200000232, 0);
+    D3DX11CreateShaderResourceViewFromMemory(g_pd3dDevice, A15200000233, sizeof(A15200000233), &info, pump, &DA15200000233, 0);
+    D3DX11CreateShaderResourceViewFromMemory(g_pd3dDevice, A15200000234, sizeof(A15200000234), &info, pump, &DA15200000234, 0);
+    D3DX11CreateShaderResourceViewFromMemory(g_pd3dDevice, A15200000235, sizeof(A15200000235), &info, pump, &DA15200000235, 0);
+    D3DX11CreateShaderResourceViewFromMemory(g_pd3dDevice, A15200000236, sizeof(A15200000236), &info, pump, &DA15200000236, 0);
+    D3DX11CreateShaderResourceViewFromMemory(g_pd3dDevice, A15200000237, sizeof(A15200000237), &info, pump, &DA15200000237, 0);
+    D3DX11CreateShaderResourceViewFromMemory(g_pd3dDevice, A15200000238, sizeof(A15200000238), &info, pump, &DA15200000238, 0);
+    D3DX11CreateShaderResourceViewFromMemory(g_pd3dDevice, A15200000239, sizeof(A15200000239), &info, pump, &DA15200000239, 0);
+    D3DX11CreateShaderResourceViewFromMemory(g_pd3dDevice, A15200000240, sizeof(A15200000240), &info, pump, &DA15200000240, 0);
+    D3DX11CreateShaderResourceViewFromMemory(g_pd3dDevice, A15200000241, sizeof(A15200000241), &info, pump, &DA15200000241, 0);
+    D3DX11CreateShaderResourceViewFromMemory(g_pd3dDevice, A15200000242, sizeof(A15200000242), &info, pump, &DA15200000242, 0);
+    D3DX11CreateShaderResourceViewFromMemory(g_pd3dDevice, A15200000243, sizeof(A15200000243), &info, pump, &DA15200000243, 0);
+    D3DX11CreateShaderResourceViewFromMemory(g_pd3dDevice, A15200000244, sizeof(A15200000244), &info, pump, &DA15200000244, 0);
+    D3DX11CreateShaderResourceViewFromMemory(g_pd3dDevice, A15200000245, sizeof(A15200000245), &info, pump, &DA15200000245, 0);
+    D3DX11CreateShaderResourceViewFromMemory(g_pd3dDevice, A15200000246, sizeof(A15200000246), &info, pump, &DA15200000246, 0);
+    D3DX11CreateShaderResourceViewFromMemory(g_pd3dDevice, A15200000247, sizeof(A15200000247), &info, pump, &DA15200000247, 0);
+    D3DX11CreateShaderResourceViewFromMemory(g_pd3dDevice, A15200000248, sizeof(A15200000248), &info, pump, &DA15200000248, 0);
+    D3DX11CreateShaderResourceViewFromMemory(g_pd3dDevice, A15200000249, sizeof(A15200000249), &info, pump, &DA15200000249, 0);
+    D3DX11CreateShaderResourceViewFromMemory(g_pd3dDevice, A15200000250, sizeof(A15200000250), &info, pump, &DA15200000250, 0);
+    D3DX11CreateShaderResourceViewFromMemory(g_pd3dDevice, A15200000251, sizeof(A15200000251), &info, pump, &DA15200000251, 0);
+    D3DX11CreateShaderResourceViewFromMemory(g_pd3dDevice, A15200000252, sizeof(A15200000252), &info, pump, &DA15200000252, 0);
+    D3DX11CreateShaderResourceViewFromMemory(g_pd3dDevice, A15200000253, sizeof(A15200000253), &info, pump, &DA15200000253, 0);
+    D3DX11CreateShaderResourceViewFromMemory(g_pd3dDevice, A15200000254, sizeof(A15200000254), &info, pump, &DA15200000254, 0);
+    D3DX11CreateShaderResourceViewFromMemory(g_pd3dDevice, A15200000255, sizeof(A15200000255), &info, pump, &DA15200000255, 0);
+    D3DX11CreateShaderResourceViewFromMemory(g_pd3dDevice, A15200000256, sizeof(A15200000256), &info, pump, &DA15200000256, 0);
+    D3DX11CreateShaderResourceViewFromMemory(g_pd3dDevice, A15200000257, sizeof(A15200000257), &info, pump, &DA15200000257, 0);
+    D3DX11CreateShaderResourceViewFromMemory(g_pd3dDevice, A15200000258, sizeof(A15200000258), &info, pump, &DA15200000258, 0);
+    D3DX11CreateShaderResourceViewFromMemory(g_pd3dDevice, A15200000259, sizeof(A15200000259), &info, pump, &DA15200000259, 0);
+    D3DX11CreateShaderResourceViewFromMemory(g_pd3dDevice, A15200000260, sizeof(A15200000260), &info, pump, &DA15200000260, 0);
+    D3DX11CreateShaderResourceViewFromMemory(g_pd3dDevice, A15200000261, sizeof(A15200000261), &info, pump, &DA15200000261, 0);
+    D3DX11CreateShaderResourceViewFromMemory(g_pd3dDevice, A15200000262, sizeof(A15200000262), &info, pump, &DA15200000262, 0);
+    D3DX11CreateShaderResourceViewFromMemory(g_pd3dDevice, A15200000263, sizeof(A15200000263), &info, pump, &DA15200000263, 0);
+    D3DX11CreateShaderResourceViewFromMemory(g_pd3dDevice, A15200000264, sizeof(A15200000264), &info, pump, &DA15200000264, 0);
+    D3DX11CreateShaderResourceViewFromMemory(g_pd3dDevice, A15200000265, sizeof(A15200000265), &info, pump, &DA15200000265, 0);
+    D3DX11CreateShaderResourceViewFromMemory(g_pd3dDevice, A15200000266, sizeof(A15200000266), &info, pump, &DA15200000266, 0);
+    D3DX11CreateShaderResourceViewFromMemory(g_pd3dDevice, A15200000267, sizeof(A15200000267), &info, pump, &DA15200000267, 0);
+    D3DX11CreateShaderResourceViewFromMemory(g_pd3dDevice, A15200000268, sizeof(A15200000268), &info, pump, &DA15200000268, 0);
+    D3DX11CreateShaderResourceViewFromMemory(g_pd3dDevice, A15200000269, sizeof(A15200000269), &info, pump, &DA15200000269, 0);
+    D3DX11CreateShaderResourceViewFromMemory(g_pd3dDevice, A15200000270, sizeof(A15200000270), &info, pump, &DA15200000270, 0);
+    D3DX11CreateShaderResourceViewFromMemory(g_pd3dDevice, A15200000271, sizeof(A15200000271), &info, pump, &DA15200000271, 0);
+    D3DX11CreateShaderResourceViewFromMemory(g_pd3dDevice, A15200000272, sizeof(A15200000272), &info, pump, &DA15200000272, 0);
+    D3DX11CreateShaderResourceViewFromMemory(g_pd3dDevice, A15200000273, sizeof(A15200000273), &info, pump, &DA15200000273, 0);
+    D3DX11CreateShaderResourceViewFromMemory(g_pd3dDevice, A15200000274, sizeof(A15200000274), &info, pump, &DA15200000274, 0);
+    D3DX11CreateShaderResourceViewFromMemory(g_pd3dDevice, A15200000275, sizeof(A15200000275), &info, pump, &DA15200000275, 0);
+    D3DX11CreateShaderResourceViewFromMemory(g_pd3dDevice, A15200000276, sizeof(A15200000276), &info, pump, &DA15200000276, 0);
+    D3DX11CreateShaderResourceViewFromMemory(g_pd3dDevice, A15200000277, sizeof(A15200000277), &info, pump, &DA15200000277, 0);
+    D3DX11CreateShaderResourceViewFromMemory(g_pd3dDevice, A15200000278, sizeof(A15200000278), &info, pump, &DA15200000278, 0);
+    D3DX11CreateShaderResourceViewFromMemory(g_pd3dDevice, A15200000279, sizeof(A15200000279), &info, pump, &DA15200000279, 0);
+    D3DX11CreateShaderResourceViewFromMemory(g_pd3dDevice, A15200000280, sizeof(A15200000280), &info, pump, &DA15200000280, 0);
+    D3DX11CreateShaderResourceViewFromMemory(g_pd3dDevice, A15200000281, sizeof(A15200000281), &info, pump, &DA15200000281, 0);
+    D3DX11CreateShaderResourceViewFromMemory(g_pd3dDevice, A15200000282, sizeof(A15200000282), &info, pump, &DA15200000282, 0);
+    D3DX11CreateShaderResourceViewFromMemory(g_pd3dDevice, A15200000283, sizeof(A15200000283), &info, pump, &DA15200000283, 0);
+    D3DX11CreateShaderResourceViewFromMemory(g_pd3dDevice, A15200000284, sizeof(A15200000284), &info, pump, &DA15200000284, 0);
+    D3DX11CreateShaderResourceViewFromMemory(g_pd3dDevice, A15200000285, sizeof(A15200000285), &info, pump, &DA15200000285, 0);
+    D3DX11CreateShaderResourceViewFromMemory(g_pd3dDevice, A15200000287, sizeof(A15200000287), &info, pump, &DA15200000287, 0);
+    D3DX11CreateShaderResourceViewFromMemory(g_pd3dDevice, A15200000288, sizeof(A15200000288), &info, pump, &DA15200000288, 0);
+    D3DX11CreateShaderResourceViewFromMemory(g_pd3dDevice, A15200000291, sizeof(A15200000291), &info, pump, &DA15200000291, 0);
+    D3DX11CreateShaderResourceViewFromMemory(g_pd3dDevice, A15200000292, sizeof(A15200000292), &info, pump, &DA15200000292, 0);
+    D3DX11CreateShaderResourceViewFromMemory(g_pd3dDevice, A15200000293, sizeof(A15200000293), &info, pump, &DA15200000293, 0);
+    D3DX11CreateShaderResourceViewFromMemory(g_pd3dDevice, A15200000294, sizeof(A15200000294), &info, pump, &DA15200000294, 0);
+    D3DX11CreateShaderResourceViewFromMemory(g_pd3dDevice, A15200000295, sizeof(A15200000295), &info, pump, &DA15200000295, 0);
+    D3DX11CreateShaderResourceViewFromMemory(g_pd3dDevice, A15200000296, sizeof(A15200000296), &info, pump, &DA15200000296, 0);
+    D3DX11CreateShaderResourceViewFromMemory(g_pd3dDevice, A15200000297, sizeof(A15200000297), &info, pump, &DA15200000297, 0);
+    D3DX11CreateShaderResourceViewFromMemory(g_pd3dDevice, A15200000298, sizeof(A15200000298), &info, pump, &DA15200000298, 0);
+    D3DX11CreateShaderResourceViewFromMemory(g_pd3dDevice, A15200000299, sizeof(A15200000299), &info, pump, &DA15200000299, 0);
+    D3DX11CreateShaderResourceViewFromMemory(g_pd3dDevice, A15200000300, sizeof(A15200000300), &info, pump, &DA15200000300, 0);
+    D3DX11CreateShaderResourceViewFromMemory(g_pd3dDevice, A15200000301, sizeof(A15200000301), &info, pump, &DA15200000301, 0);
+    D3DX11CreateShaderResourceViewFromMemory(g_pd3dDevice, A15200000302, sizeof(A15200000302), &info, pump, &DA15200000302, 0);
+    D3DX11CreateShaderResourceViewFromMemory(g_pd3dDevice, A15200000303, sizeof(A15200000303), &info, pump, &DA15200000303, 0);
+    D3DX11CreateShaderResourceViewFromMemory(g_pd3dDevice, A15200000304, sizeof(A15200000304), &info, pump, &DA15200000304, 0);
+    D3DX11CreateShaderResourceViewFromMemory(g_pd3dDevice, A15200000320, sizeof(A15200000320), &info, pump, &DA15200000320, 0);
+    D3DX11CreateShaderResourceViewFromMemory(g_pd3dDevice, A15200000321, sizeof(A15200000321), &info, pump, &DA15200000321, 0);
+    D3DX11CreateShaderResourceViewFromMemory(g_pd3dDevice, A15200000322, sizeof(A15200000322), &info, pump, &DA15200000322, 0);
+    D3DX11CreateShaderResourceViewFromMemory(g_pd3dDevice, A15200000323, sizeof(A15200000323), &info, pump, &DA15200000323, 0);
+    D3DX11CreateShaderResourceViewFromMemory(g_pd3dDevice, A15200000324, sizeof(A15200000324), &info, pump, &DA15200000324, 0);
+    D3DX11CreateShaderResourceViewFromMemory(g_pd3dDevice, A15200000325, sizeof(A15200000325), &info, pump, &DA15200000325, 0);
+    D3DX11CreateShaderResourceViewFromMemory(g_pd3dDevice, A15200000326, sizeof(A15200000326), &info, pump, &DA15200000326, 0);
+    D3DX11CreateShaderResourceViewFromMemory(g_pd3dDevice, A15200000335, sizeof(A15200000335), &info, pump, &DA15200000335, 0);
+    D3DX11CreateShaderResourceViewFromMemory(g_pd3dDevice, A15200000336, sizeof(A15200000336), &info, pump, &DA15200000336, 0);
+    D3DX11CreateShaderResourceViewFromMemory(g_pd3dDevice, A15200000337, sizeof(A15200000337), &info, pump, &DA15200000337, 0);
+    D3DX11CreateShaderResourceViewFromMemory(g_pd3dDevice, A15200000338, sizeof(A15200000338), &info, pump, &DA15200000338, 0);
+    D3DX11CreateShaderResourceViewFromMemory(g_pd3dDevice, A15200000339, sizeof(A15200000339), &info, pump, &DA15200000339, 0);
+    D3DX11CreateShaderResourceViewFromMemory(g_pd3dDevice, A15200000348, sizeof(A15200000348), &info, pump, &DA15200000348, 0);
+    D3DX11CreateShaderResourceViewFromMemory(g_pd3dDevice, A15200000349, sizeof(A15200000349), &info, pump, &DA15200000349, 0);
+    D3DX11CreateShaderResourceViewFromMemory(g_pd3dDevice, A15200000350, sizeof(A15200000350), &info, pump, &DA15200000350, 0);
+    D3DX11CreateShaderResourceViewFromMemory(g_pd3dDevice, A15200000351, sizeof(A15200000351), &info, pump, &DA15200000351, 0);
+    D3DX11CreateShaderResourceViewFromMemory(g_pd3dDevice, A15200000352, sizeof(A15200000352), &info, pump, &DA15200000352, 0);
+    D3DX11CreateShaderResourceViewFromMemory(g_pd3dDevice, A15200000353, sizeof(A15200000353), &info, pump, &DA15200000353, 0);
+    D3DX11CreateShaderResourceViewFromMemory(g_pd3dDevice, A15200000354, sizeof(A15200000354), &info, pump, &DA15200000354, 0);
+    D3DX11CreateShaderResourceViewFromMemory(g_pd3dDevice, A15200000355, sizeof(A15200000355), &info, pump, &DA15200000355, 0);
+    D3DX11CreateShaderResourceViewFromMemory(g_pd3dDevice, A15200000356, sizeof(A15200000356), &info, pump, &DA15200000356, 0);
+    D3DX11CreateShaderResourceViewFromMemory(g_pd3dDevice, A15200000357, sizeof(A15200000357), &info, pump, &DA15200000357, 0);
+    D3DX11CreateShaderResourceViewFromMemory(g_pd3dDevice, A15200000358, sizeof(A15200000358), &info, pump, &DA15200000358, 0);
+    D3DX11CreateShaderResourceViewFromMemory(g_pd3dDevice, A15200000359, sizeof(A15200000359), &info, pump, &DA15200000359, 0);
+    D3DX11CreateShaderResourceViewFromMemory(g_pd3dDevice, A15209100001, sizeof(A15209100001), &info, pump, &DA15209100001, 0);
+    D3DX11CreateShaderResourceViewFromMemory(g_pd3dDevice, A15209100002, sizeof(A15209100002), &info, pump, &DA15209100002, 0);
+    D3DX11CreateShaderResourceViewFromMemory(g_pd3dDevice, A15209100003, sizeof(A15209100003), &info, pump, &DA15209100003, 0);
+    D3DX11CreateShaderResourceViewFromMemory(g_pd3dDevice, A15209100004, sizeof(A15209100004), &info, pump, &DA15209100004, 0);
+    D3DX11CreateShaderResourceViewFromMemory(g_pd3dDevice, A15209100005, sizeof(A15209100005), &info, pump, &DA15209100005, 0);
+    D3DX11CreateShaderResourceViewFromMemory(g_pd3dDevice, A15209100006, sizeof(A15209100006), &info, pump, &DA15209100006, 0);
+    D3DX11CreateShaderResourceViewFromMemory(g_pd3dDevice, A15209100007, sizeof(A15209100007), &info, pump, &DA15209100007, 0);
+    D3DX11CreateShaderResourceViewFromMemory(g_pd3dDevice, A15209100008, sizeof(A15209100008), &info, pump, &DA15209100008, 0);
+    D3DX11CreateShaderResourceViewFromMemory(g_pd3dDevice, A15209100009, sizeof(A15209100009), &info, pump, &DA15209100009, 0);
+    D3DX11CreateShaderResourceViewFromMemory(g_pd3dDevice, A15209100010, sizeof(A15209100010), &info, pump, &DA15209100010, 0);
+    D3DX11CreateShaderResourceViewFromMemory(g_pd3dDevice, A15209100011, sizeof(A15209100011), &info, pump, &DA15209100011, 0);
+    D3DX11CreateShaderResourceViewFromMemory(g_pd3dDevice, A15209100012, sizeof(A15209100012), &info, pump, &DA15209100012, 0);
+    D3DX11CreateShaderResourceViewFromMemory(g_pd3dDevice, A15209100013, sizeof(A15209100013), &info, pump, &DA15209100013, 0);
+    D3DX11CreateShaderResourceViewFromMemory(g_pd3dDevice, A15209100014, sizeof(A15209100014), &info, pump, &DA15209100014, 0);
+    D3DX11CreateShaderResourceViewFromMemory(g_pd3dDevice, A15209100015, sizeof(A15209100015), &info, pump, &DA15209100015, 0);
+    D3DX11CreateShaderResourceViewFromMemory(g_pd3dDevice, A15209100016, sizeof(A15209100016), &info, pump, &DA15209100016, 0);
+    D3DX11CreateShaderResourceViewFromMemory(g_pd3dDevice, A15209100017, sizeof(A15209100017), &info, pump, &DA15209100017, 0);
+    D3DX11CreateShaderResourceViewFromMemory(g_pd3dDevice, A15209100018, sizeof(A15209100018), &info, pump, &DA15209100018, 0);
+    D3DX11CreateShaderResourceViewFromMemory(g_pd3dDevice, A15209100019, sizeof(A15209100019), &info, pump, &DA15209100019, 0);
+    D3DX11CreateShaderResourceViewFromMemory(g_pd3dDevice, A15209100020, sizeof(A15209100020), &info, pump, &DA15209100020, 0);
+    D3DX11CreateShaderResourceViewFromMemory(g_pd3dDevice, A15209100021, sizeof(A15209100021), &info, pump, &DA15209100021, 0);
+    D3DX11CreateShaderResourceViewFromMemory(g_pd3dDevice, A15209100022, sizeof(A15209100022), &info, pump, &DA15209100022, 0);
+    D3DX11CreateShaderResourceViewFromMemory(g_pd3dDevice, A15209100023, sizeof(A15209100023), &info, pump, &DA15209100023, 0);
+    D3DX11CreateShaderResourceViewFromMemory(g_pd3dDevice, A15209100024, sizeof(A15209100024), &info, pump, &DA15209100024, 0);
+    D3DX11CreateShaderResourceViewFromMemory(g_pd3dDevice, A15209100025, sizeof(A15209100025), &info, pump, &DA15209100025, 0);
+    D3DX11CreateShaderResourceViewFromMemory(g_pd3dDevice, A15209100026, sizeof(A15209100026), &info, pump, &DA15209100026, 0);
+    D3DX11CreateShaderResourceViewFromMemory(g_pd3dDevice, A15209100027, sizeof(A15209100027), &info, pump, &DA15209100027, 0);
+    D3DX11CreateShaderResourceViewFromMemory(g_pd3dDevice, A15209100028, sizeof(A15209100028), &info, pump, &DA15209100028, 0);
+    D3DX11CreateShaderResourceViewFromMemory(g_pd3dDevice, A15209100029, sizeof(A15209100029), &info, pump, &DA15209100029, 0);
+    D3DX11CreateShaderResourceViewFromMemory(g_pd3dDevice, A15209100030, sizeof(A15209100030), &info, pump, &DA15209100030, 0);
+    D3DX11CreateShaderResourceViewFromMemory(g_pd3dDevice, A15209100031, sizeof(A15209100031), &info, pump, &DA15209100031, 0);
+    D3DX11CreateShaderResourceViewFromMemory(g_pd3dDevice, A15209100032, sizeof(A15209100032), &info, pump, &DA15209100032, 0);
+    D3DX11CreateShaderResourceViewFromMemory(g_pd3dDevice, A15209100033, sizeof(A15209100033), &info, pump, &DA15209100033, 0);
+    D3DX11CreateShaderResourceViewFromMemory(g_pd3dDevice, A15209100034, sizeof(A15209100034), &info, pump, &DA15209100034, 0);
+    D3DX11CreateShaderResourceViewFromMemory(g_pd3dDevice, A15209100035, sizeof(A15209100035), &info, pump, &DA15209100035, 0);
+    D3DX11CreateShaderResourceViewFromMemory(g_pd3dDevice, A15209100036, sizeof(A15209100036), &info, pump, &DA15209100036, 0);
+    D3DX11CreateShaderResourceViewFromMemory(g_pd3dDevice, A15209100037, sizeof(A15209100037), &info, pump, &DA15209100037, 0);
+    D3DX11CreateShaderResourceViewFromMemory(g_pd3dDevice, A15209100038, sizeof(A15209100038), &info, pump, &DA15209100038, 0);
+    D3DX11CreateShaderResourceViewFromMemory(g_pd3dDevice, A15209100039, sizeof(A15209100039), &info, pump, &DA15209100039, 0);
+    D3DX11CreateShaderResourceViewFromMemory(g_pd3dDevice, A15209100040, sizeof(A15209100040), &info, pump, &DA15209100040, 0);
+    D3DX11CreateShaderResourceViewFromMemory(g_pd3dDevice, A15209100041, sizeof(A15209100041), &info, pump, &DA15209100041, 0);
+    D3DX11CreateShaderResourceViewFromMemory(g_pd3dDevice, A15209100042, sizeof(A15209100042), &info, pump, &DA15209100042, 0);
+    D3DX11CreateShaderResourceViewFromMemory(g_pd3dDevice, A15209100043, sizeof(A15209100043), &info, pump, &DA15209100043, 0);
+    D3DX11CreateShaderResourceViewFromMemory(g_pd3dDevice, A15209100044, sizeof(A15209100044), &info, pump, &DA15209100044, 0);
+    D3DX11CreateShaderResourceViewFromMemory(g_pd3dDevice, A15209100045, sizeof(A15209100045), &info, pump, &DA15209100045, 0);
+    D3DX11CreateShaderResourceViewFromMemory(g_pd3dDevice, A15209100046, sizeof(A15209100046), &info, pump, &DA15209100046, 0);
+    D3DX11CreateShaderResourceViewFromMemory(g_pd3dDevice, A15209100047, sizeof(A15209100047), &info, pump, &DA15209100047, 0);
+    D3DX11CreateShaderResourceViewFromMemory(g_pd3dDevice, A15209100048, sizeof(A15209100048), &info, pump, &DA15209100048, 0);
+    D3DX11CreateShaderResourceViewFromMemory(g_pd3dDevice, A15209100049, sizeof(A15209100049), &info, pump, &DA15209100049, 0);
+    D3DX11CreateShaderResourceViewFromMemory(g_pd3dDevice, A15209100050, sizeof(A15209100050), &info, pump, &DA15209100050, 0);
+    D3DX11CreateShaderResourceViewFromMemory(g_pd3dDevice, A15209100051, sizeof(A15209100051), &info, pump, &DA15209100051, 0);
+    D3DX11CreateShaderResourceViewFromMemory(g_pd3dDevice, A15209100052, sizeof(A15209100052), &info, pump, &DA15209100052, 0);
+    D3DX11CreateShaderResourceViewFromMemory(g_pd3dDevice, A15209100053, sizeof(A15209100053), &info, pump, &DA15209100053, 0);
+    D3DX11CreateShaderResourceViewFromMemory(g_pd3dDevice, A15209100054, sizeof(A15209100054), &info, pump, &DA15209100054, 0);
+    D3DX11CreateShaderResourceViewFromMemory(g_pd3dDevice, A15209100055, sizeof(A15209100055), &info, pump, &DA15209100055, 0);
+    D3DX11CreateShaderResourceViewFromMemory(g_pd3dDevice, A15209215115, sizeof(A15209215115), &info, pump, &DA15209215115, 0);
+    D3DX11CreateShaderResourceViewFromMemory(g_pd3dDevice, A15209222006, sizeof(A15209222006), &info, pump, &DA15209222006, 0);
+    D3DX11CreateShaderResourceViewFromMemory(g_pd3dDevice, A15209222007, sizeof(A15209222007), &info, pump, &DA15209222007, 0);
+    D3DX11CreateShaderResourceViewFromMemory(g_pd3dDevice, A15209222008, sizeof(A15209222008), &info, pump, &DA15209222008, 0);
+    D3DX11CreateShaderResourceViewFromMemory(g_pd3dDevice, A15209222009, sizeof(A15209222009), &info, pump, &DA15209222009, 0);
+    D3DX11CreateShaderResourceViewFromMemory(g_pd3dDevice, A15209223006, sizeof(A15209223006), &info, pump, &DA15209223006, 0);
+    D3DX11CreateShaderResourceViewFromMemory(g_pd3dDevice, A15209223007, sizeof(A15209223007), &info, pump, &DA15209223007, 0);
+    D3DX11CreateShaderResourceViewFromMemory(g_pd3dDevice, A15209223008, sizeof(A15209223008), &info, pump, &DA15209223008, 0);
+    D3DX11CreateShaderResourceViewFromMemory(g_pd3dDevice, A15209223009, sizeof(A15209223009), &info, pump, &DA15209223009, 0);
+    D3DX11CreateShaderResourceViewFromMemory(g_pd3dDevice, A15209223013, sizeof(A15209223013), &info, pump, &DA15209223013, 0);
+    D3DX11CreateShaderResourceViewFromMemory(g_pd3dDevice, A15209223014, sizeof(A15209223014), &info, pump, &DA15209223014, 0);
+    D3DX11CreateShaderResourceViewFromMemory(g_pd3dDevice, A15209223101, sizeof(A15209223101), &info, pump, &DA15209223101, 0);
+    D3DX11CreateShaderResourceViewFromMemory(g_pd3dDevice, A15209224016, sizeof(A15209224016), &info, pump, &DA15209224016, 0);
+    D3DX11CreateShaderResourceViewFromMemory(g_pd3dDevice, A15209224017, sizeof(A15209224017), &info, pump, &DA15209224017, 0);
+    D3DX11CreateShaderResourceViewFromMemory(g_pd3dDevice, A15209224104, sizeof(A15209224104), &info, pump, &DA15209224104, 0);
+    D3DX11CreateShaderResourceViewFromMemory(g_pd3dDevice, A15209224111, sizeof(A15209224111), &info, pump, &DA15209224111, 0);
+    D3DX11CreateShaderResourceViewFromMemory(g_pd3dDevice, A15209225023, sizeof(A15209225023), &info, pump, &DA15209225023, 0);
+    D3DX11CreateShaderResourceViewFromMemory(g_pd3dDevice, A15209225026, sizeof(A15209225026), &info, pump, &DA15209225026, 0);
+    D3DX11CreateShaderResourceViewFromMemory(g_pd3dDevice, A15209226022, sizeof(A15209226022), &info, pump, &DA15209226022, 0);
+    D3DX11CreateShaderResourceViewFromMemory(g_pd3dDevice, A15209234019, sizeof(A15209234019), &info, pump, &DA15209234019, 0);
+    D3DX11CreateShaderResourceViewFromMemory(g_pd3dDevice, A15209234020, sizeof(A15209234020), &info, pump, &DA15209234020, 0);
+    D3DX11CreateShaderResourceViewFromMemory(g_pd3dDevice, A15209234106, sizeof(A15209234106), &info, pump, &DA15209234106, 0);
+    D3DX11CreateShaderResourceViewFromMemory(g_pd3dDevice, A15209234107, sizeof(A15209234107), &info, pump, &DA15209234107, 0);
+    D3DX11CreateShaderResourceViewFromMemory(g_pd3dDevice, A15209234108, sizeof(A15209234108), &info, pump, &DA15209234108, 0);
+    D3DX11CreateShaderResourceViewFromMemory(g_pd3dDevice, A15209234109, sizeof(A15209234109), &info, pump, &DA15209234109, 0);
+    D3DX11CreateShaderResourceViewFromMemory(g_pd3dDevice, A15209234113, sizeof(A15209234113), &info, pump, &DA15209234113, 0);
+    D3DX11CreateShaderResourceViewFromMemory(g_pd3dDevice, A15209234114, sizeof(A15209234114), &info, pump, &DA15209234114, 0);
+    D3DX11CreateShaderResourceViewFromMemory(g_pd3dDevice, A15209235024, sizeof(A15209235024), &info, pump, &DA15209235024, 0);
+    D3DX11CreateShaderResourceViewFromMemory(g_pd3dDevice, A15209235025, sizeof(A15209235025), &info, pump, &DA15209235025, 0);
+    D3DX11CreateShaderResourceViewFromMemory(g_pd3dDevice, A15209235116, sizeof(A15209235116), &info, pump, &DA15209235116, 0);
+    D3DX11CreateShaderResourceViewFromMemory(g_pd3dDevice, A15209235117, sizeof(A15209235117), &info, pump, &DA15209235117, 0);
+    D3DX11CreateShaderResourceViewFromMemory(g_pd3dDevice, A15209235119, sizeof(A15209235119), &info, pump, &DA15209235119, 0);
+    D3DX11CreateShaderResourceViewFromMemory(g_pd3dDevice, A15209235120, sizeof(A15209235120), &info, pump, &DA15209235120, 0);
+    D3DX11CreateShaderResourceViewFromMemory(g_pd3dDevice, A15209236027, sizeof(A15209236027), &info, pump, &DA15209236027, 0);
+    D3DX11CreateShaderResourceViewFromMemory(g_pd3dDevice, A15209236122, sizeof(A15209236122), &info, pump, &DA15209236122, 0);
+    D3DX11CreateShaderResourceViewFromMemory(g_pd3dDevice, A15209236123, sizeof(A15209236123), &info, pump, &DA15209236123, 0);
+    D3DX11CreateShaderResourceViewFromMemory(g_pd3dDevice, A15209236124, sizeof(A15209236124), &info, pump, &DA15209236124, 0);
+    D3DX11CreateShaderResourceViewFromMemory(g_pd3dDevice, A15209236125, sizeof(A15209236125), &info, pump, &DA15209236125, 0);
+    D3DX11CreateShaderResourceViewFromMemory(g_pd3dDevice, A15209236126, sizeof(A15209236126), &info, pump, &DA15209236126, 0);
+    D3DX11CreateShaderResourceViewFromMemory(g_pd3dDevice, A15209236127, sizeof(A15209236127), &info, pump, &DA15209236127, 0);
+    D3DX11CreateShaderResourceViewFromMemory(g_pd3dDevice, A15209311001, sizeof(A15209311001), &info, pump, &DA15209311001, 0);
+    D3DX11CreateShaderResourceViewFromMemory(g_pd3dDevice, A15209312001, sizeof(A15209312001), &info, pump, &DA15209312001, 0);
+    D3DX11CreateShaderResourceViewFromMemory(g_pd3dDevice, A15209312004, sizeof(A15209312004), &info, pump, &DA15209312004, 0);
+    D3DX11CreateShaderResourceViewFromMemory(g_pd3dDevice, A15209313004, sizeof(A15209313004), &info, pump, &DA15209313004, 0);
+    D3DX11CreateShaderResourceViewFromMemory(g_pd3dDevice, A15209313011, sizeof(A15209313011), &info, pump, &DA15209313011, 0);
+    D3DX11CreateShaderResourceViewFromMemory(g_pd3dDevice, A15209314015, sizeof(A15209314015), &info, pump, &DA15209314015, 0);
+    D3DX11CreateShaderResourceViewFromMemory(g_pd3dDevice, A15209411002, sizeof(A15209411002), &info, pump, &DA15209411002, 0);
+    D3DX11CreateShaderResourceViewFromMemory(g_pd3dDevice, A15209412002, sizeof(A15209412002), &info, pump, &DA15209412002, 0);
+    D3DX11CreateShaderResourceViewFromMemory(g_pd3dDevice, A15209412003, sizeof(A15209412003), &info, pump, &DA15209412003, 0);
+    D3DX11CreateShaderResourceViewFromMemory(g_pd3dDevice, A15209413003, sizeof(A15209413003), &info, pump, &DA15209413003, 0);
+    D3DX11CreateShaderResourceViewFromMemory(g_pd3dDevice, A15209414010, sizeof(A15209414010), &info, pump, &DA15209414010, 0);
+    D3DX11CreateShaderResourceViewFromMemory(g_pd3dDevice, A15209414012, sizeof(A15209414012), &info, pump, &DA15209414012, 0);
+    D3DX11CreateShaderResourceViewFromMemory(g_pd3dDevice, A15209414018, sizeof(A15209414018), &info, pump, &DA15209414018, 0);
+    D3DX11CreateShaderResourceViewFromMemory(g_pd3dDevice, A15209415010, sizeof(A15209415010), &info, pump, &DA15209415010, 0);
+    D3DX11CreateShaderResourceViewFromMemory(g_pd3dDevice, A15209415012, sizeof(A15209415012), &info, pump, &DA15209415012, 0);
+    D3DX11CreateShaderResourceViewFromMemory(g_pd3dDevice, A15209415018, sizeof(A15209415018), &info, pump, &DA15209415018, 0);
+    D3DX11CreateShaderResourceViewFromMemory(g_pd3dDevice, A15209416021, sizeof(A15209416021), &info, pump, &DA15209416021, 0);
+    D3DX11CreateShaderResourceViewFromMemory(g_pd3dDevice, A15209416028, sizeof(A15209416028), &info, pump, &DA15209416028, 0);
+    D3DX11CreateShaderResourceViewFromMemory(g_pd3dDevice, A15209422005, sizeof(A15209422005), &info, pump, &DA15209422005, 0);
+    D3DX11CreateShaderResourceViewFromMemory(g_pd3dDevice, A15209423005, sizeof(A15209423005), &info, pump, &DA15209423005, 0);
+    D3DX11CreateShaderResourceViewFromMemory(g_pd3dDevice, A15209500001, sizeof(A15209500001), &info, pump, &DA15209500001, 0);
+    D3DX11CreateShaderResourceViewFromMemory(g_pd3dDevice, A15209500002, sizeof(A15209500002), &info, pump, &DA15209500002, 0);
+    D3DX11CreateShaderResourceViewFromMemory(g_pd3dDevice, A15209500003, sizeof(A15209500003), &info, pump, &DA15209500003, 0);
+    D3DX11CreateShaderResourceViewFromMemory(g_pd3dDevice, A15209500004, sizeof(A15209500004), &info, pump, &DA15209500004, 0);
+    D3DX11CreateShaderResourceViewFromMemory(g_pd3dDevice, A15209500005, sizeof(A15209500005), &info, pump, &DA15209500005, 0);
+    D3DX11CreateShaderResourceViewFromMemory(g_pd3dDevice, A15209500006, sizeof(A15209500006), &info, pump, &DA15209500006, 0);
+    D3DX11CreateShaderResourceViewFromMemory(g_pd3dDevice, A15209500007, sizeof(A15209500007), &info, pump, &DA15209500007, 0);
+    D3DX11CreateShaderResourceViewFromMemory(g_pd3dDevice, A15209500008, sizeof(A15209500008), &info, pump, &DA15209500008, 0);
+    D3DX11CreateShaderResourceViewFromMemory(g_pd3dDevice, A15209500009, sizeof(A15209500009), &info, pump, &DA15209500009, 0);
+    D3DX11CreateShaderResourceViewFromMemory(g_pd3dDevice, A15209500010, sizeof(A15209500010), &info, pump, &DA15209500010, 0);
+    D3DX11CreateShaderResourceViewFromMemory(g_pd3dDevice, A15209500011, sizeof(A15209500011), &info, pump, &DA15209500011, 0);
+    D3DX11CreateShaderResourceViewFromMemory(g_pd3dDevice, A15209500012, sizeof(A15209500012), &info, pump, &DA15209500012, 0);
+    D3DX11CreateShaderResourceViewFromMemory(g_pd3dDevice, A15209500013, sizeof(A15209500013), &info, pump, &DA15209500013, 0);
+    D3DX11CreateShaderResourceViewFromMemory(g_pd3dDevice, A15209500014, sizeof(A15209500014), &info, pump, &DA15209500014, 0);
+    D3DX11CreateShaderResourceViewFromMemory(g_pd3dDevice, A15209500015, sizeof(A15209500015), &info, pump, &DA15209500015, 0);
+    D3DX11CreateShaderResourceViewFromMemory(g_pd3dDevice, A15209500016, sizeof(A15209500016), &info, pump, &DA15209500016, 0);
+    D3DX11CreateShaderResourceViewFromMemory(g_pd3dDevice, A15209500017, sizeof(A15209500017), &info, pump, &DA15209500017, 0);
+    D3DX11CreateShaderResourceViewFromMemory(g_pd3dDevice, A15209500018, sizeof(A15209500018), &info, pump, &DA15209500018, 0);
+    D3DX11CreateShaderResourceViewFromMemory(g_pd3dDevice, A15209500019, sizeof(A15209500019), &info, pump, &DA15209500019, 0);
+    D3DX11CreateShaderResourceViewFromMemory(g_pd3dDevice, A15209500020, sizeof(A15209500020), &info, pump, &DA15209500020, 0);
+    D3DX11CreateShaderResourceViewFromMemory(g_pd3dDevice, A15209500021, sizeof(A15209500021), &info, pump, &DA15209500021, 0);
+    D3DX11CreateShaderResourceViewFromMemory(g_pd3dDevice, A15209500022, sizeof(A15209500022), &info, pump, &DA15209500022, 0);
+    D3DX11CreateShaderResourceViewFromMemory(g_pd3dDevice, A15209500023, sizeof(A15209500023), &info, pump, &DA15209500023, 0);
+    D3DX11CreateShaderResourceViewFromMemory(g_pd3dDevice, A15209500024, sizeof(A15209500024), &info, pump, &DA15209500024, 0);
+    D3DX11CreateShaderResourceViewFromMemory(g_pd3dDevice, A15209500025, sizeof(A15209500025), &info, pump, &DA15209500025, 0);
+    D3DX11CreateShaderResourceViewFromMemory(g_pd3dDevice, A15209500026, sizeof(A15209500026), &info, pump, &DA15209500026, 0);
+    D3DX11CreateShaderResourceViewFromMemory(g_pd3dDevice, A15209500027, sizeof(A15209500027), &info, pump, &DA15209500027, 0);
+    D3DX11CreateShaderResourceViewFromMemory(g_pd3dDevice, A15209500028, sizeof(A15209500028), &info, pump, &DA15209500028, 0);
+    D3DX11CreateShaderResourceViewFromMemory(g_pd3dDevice, A15209500029, sizeof(A15209500029), &info, pump, &DA15209500029, 0);
+    D3DX11CreateShaderResourceViewFromMemory(g_pd3dDevice, A15209500030, sizeof(A15209500030), &info, pump, &DA15209500030, 0);
+    D3DX11CreateShaderResourceViewFromMemory(g_pd3dDevice, A15209500031, sizeof(A15209500031), &info, pump, &DA15209500031, 0);
+    D3DX11CreateShaderResourceViewFromMemory(g_pd3dDevice, A15209500032, sizeof(A15209500032), &info, pump, &DA15209500032, 0);
+    D3DX11CreateShaderResourceViewFromMemory(g_pd3dDevice, A15209500033, sizeof(A15209500033), &info, pump, &DA15209500033, 0);
+    D3DX11CreateShaderResourceViewFromMemory(g_pd3dDevice, A15209500034, sizeof(A15209500034), &info, pump, &DA15209500034, 0);
+    D3DX11CreateShaderResourceViewFromMemory(g_pd3dDevice, A15209500035, sizeof(A15209500035), &info, pump, &DA15209500035, 0);
+    D3DX11CreateShaderResourceViewFromMemory(g_pd3dDevice, A15209500036, sizeof(A15209500036), &info, pump, &DA15209500036, 0);
+    D3DX11CreateShaderResourceViewFromMemory(g_pd3dDevice, A15209500037, sizeof(A15209500037), &info, pump, &DA15209500037, 0);
+    D3DX11CreateShaderResourceViewFromMemory(g_pd3dDevice, A15209500038, sizeof(A15209500038), &info, pump, &DA15209500038, 0);
+    D3DX11CreateShaderResourceViewFromMemory(g_pd3dDevice, A15209500039, sizeof(A15209500039), &info, pump, &DA15209500039, 0);
+    D3DX11CreateShaderResourceViewFromMemory(g_pd3dDevice, A15209500040, sizeof(A15209500040), &info, pump, &DA15209500040, 0);
+    D3DX11CreateShaderResourceViewFromMemory(g_pd3dDevice, A15209500041, sizeof(A15209500041), &info, pump, &DA15209500041, 0);
+    D3DX11CreateShaderResourceViewFromMemory(g_pd3dDevice, A15209500042, sizeof(A15209500042), &info, pump, &DA15209500042, 0);
+    D3DX11CreateShaderResourceViewFromMemory(g_pd3dDevice, A15209500043, sizeof(A15209500043), &info, pump, &DA15209500043, 0);
+    D3DX11CreateShaderResourceViewFromMemory(g_pd3dDevice, A15209500044, sizeof(A15209500044), &info, pump, &DA15209500044, 0);
+    D3DX11CreateShaderResourceViewFromMemory(g_pd3dDevice, A15209500045, sizeof(A15209500045), &info, pump, &DA15209500045, 0);
+    D3DX11CreateShaderResourceViewFromMemory(g_pd3dDevice, A15209500046, sizeof(A15209500046), &info, pump, &DA15209500046, 0);
+    D3DX11CreateShaderResourceViewFromMemory(g_pd3dDevice, A15209500047, sizeof(A15209500047), &info, pump, &DA15209500047, 0);
+    D3DX11CreateShaderResourceViewFromMemory(g_pd3dDevice, A15209500048, sizeof(A15209500048), &info, pump, &DA15209500048, 0);
+    D3DX11CreateShaderResourceViewFromMemory(g_pd3dDevice, A15209500049, sizeof(A15209500049), &info, pump, &DA15209500049, 0);
+    D3DX11CreateShaderResourceViewFromMemory(g_pd3dDevice, A15209500050, sizeof(A15209500050), &info, pump, &DA15209500050, 0);
+    D3DX11CreateShaderResourceViewFromMemory(g_pd3dDevice, A15209500051, sizeof(A15209500051), &info, pump, &DA15209500051, 0);
+    D3DX11CreateShaderResourceViewFromMemory(g_pd3dDevice, A15209500052, sizeof(A15209500052), &info, pump, &DA15209500052, 0);
+    D3DX11CreateShaderResourceViewFromMemory(g_pd3dDevice, A15209500053, sizeof(A15209500053), &info, pump, &DA15209500053, 0);
+    D3DX11CreateShaderResourceViewFromMemory(g_pd3dDevice, A15209500054, sizeof(A15209500054), &info, pump, &DA15209500054, 0);
+    D3DX11CreateShaderResourceViewFromMemory(g_pd3dDevice, A15209500055, sizeof(A15209500055), &info, pump, &DA15209500055, 0);
+    D3DX11CreateShaderResourceViewFromMemory(g_pd3dDevice, A15209600001, sizeof(A15209600001), &info, pump, &DA15209600001, 0);
+    D3DX11CreateShaderResourceViewFromMemory(g_pd3dDevice, A15209600002, sizeof(A15209600002), &info, pump, &DA15209600002, 0);
+    D3DX11CreateShaderResourceViewFromMemory(g_pd3dDevice, A15209600003, sizeof(A15209600003), &info, pump, &DA15209600003, 0);
+    D3DX11CreateShaderResourceViewFromMemory(g_pd3dDevice, A15209600004, sizeof(A15209600004), &info, pump, &DA15209600004, 0);
+    D3DX11CreateShaderResourceViewFromMemory(g_pd3dDevice, A15209600005, sizeof(A15209600005), &info, pump, &DA15209600005, 0);
+    D3DX11CreateShaderResourceViewFromMemory(g_pd3dDevice, A15209600006, sizeof(A15209600006), &info, pump, &DA15209600006, 0);
+    D3DX11CreateShaderResourceViewFromMemory(g_pd3dDevice, A15209600007, sizeof(A15209600007), &info, pump, &DA15209600007, 0);
+    D3DX11CreateShaderResourceViewFromMemory(g_pd3dDevice, A15209600020, sizeof(A15209600020), &info, pump, &DA15209600020, 0);
+    D3DX11CreateShaderResourceViewFromMemory(g_pd3dDevice, A15209600021, sizeof(A15209600021), &info, pump, &DA15209600021, 0);
+    D3DX11CreateShaderResourceViewFromMemory(g_pd3dDevice, A15209600022, sizeof(A15209600022), &info, pump, &DA15209600022, 0);
+    D3DX11CreateShaderResourceViewFromMemory(g_pd3dDevice, A15209600023, sizeof(A15209600023), &info, pump, &DA15209600023, 0);
+    D3DX11CreateShaderResourceViewFromMemory(g_pd3dDevice, A15209700001, sizeof(A15209700001), &info, pump, &DA15209700001, 0);
+    D3DX11CreateShaderResourceViewFromMemory(g_pd3dDevice, A15209700002, sizeof(A15209700002), &info, pump, &DA15209700002, 0);
+    D3DX11CreateShaderResourceViewFromMemory(g_pd3dDevice, A15209700003, sizeof(A15209700003), &info, pump, &DA15209700003, 0);
+    D3DX11CreateShaderResourceViewFromMemory(g_pd3dDevice, A15209700004, sizeof(A15209700004), &info, pump, &DA15209700004, 0);
+    D3DX11CreateShaderResourceViewFromMemory(g_pd3dDevice, A15209700005, sizeof(A15209700005), &info, pump, &DA15209700005, 0);
+    D3DX11CreateShaderResourceViewFromMemory(g_pd3dDevice, A15209700006, sizeof(A15209700006), &info, pump, &DA15209700006, 0);
+    D3DX11CreateShaderResourceViewFromMemory(g_pd3dDevice, A15209800001, sizeof(A15209800001), &info, pump, &DA15209800001, 0);
+    D3DX11CreateShaderResourceViewFromMemory(g_pd3dDevice, A15209800002, sizeof(A15209800002), &info, pump, &DA15209800002, 0);
+    D3DX11CreateShaderResourceViewFromMemory(g_pd3dDevice, A15209800003, sizeof(A15209800003), &info, pump, &DA15209800003, 0);
+    D3DX11CreateShaderResourceViewFromMemory(g_pd3dDevice, A15209800004, sizeof(A15209800004), &info, pump, &DA15209800004, 0);
+    D3DX11CreateShaderResourceViewFromMemory(g_pd3dDevice, A15209800005, sizeof(A15209800005), &info, pump, &DA15209800005, 0);
+    D3DX11CreateShaderResourceViewFromMemory(g_pd3dDevice, A15209800006, sizeof(A15209800006), &info, pump, &DA15209800006, 0);
+    D3DX11CreateShaderResourceViewFromMemory(g_pd3dDevice, A15209800007, sizeof(A15209800007), &info, pump, &DA15209800007, 0);
+    D3DX11CreateShaderResourceViewFromMemory(g_pd3dDevice, A15209800008, sizeof(A15209800008), &info, pump, &DA15209800008, 0);
+    D3DX11CreateShaderResourceViewFromMemory(g_pd3dDevice, A15209800009, sizeof(A15209800009), &info, pump, &DA15209800009, 0);
+    D3DX11CreateShaderResourceViewFromMemory(g_pd3dDevice, A15209800010, sizeof(A15209800010), &info, pump, &DA15209800010, 0);
+    D3DX11CreateShaderResourceViewFromMemory(g_pd3dDevice, A15209800011, sizeof(A15209800011), &info, pump, &DA15209800011, 0);
+    D3DX11CreateShaderResourceViewFromMemory(g_pd3dDevice, A15209800012, sizeof(A15209800012), &info, pump, &DA15209800012, 0);
+    D3DX11CreateShaderResourceViewFromMemory(g_pd3dDevice, A15209800101, sizeof(A15209800101), &info, pump, &DA15209800101, 0);
+    D3DX11CreateShaderResourceViewFromMemory(g_pd3dDevice, A15209800102, sizeof(A15209800102), &info, pump, &DA15209800102, 0);
+    D3DX11CreateShaderResourceViewFromMemory(g_pd3dDevice, A15209800103, sizeof(A15209800103), &info, pump, &DA15209800103, 0);
+    D3DX11CreateShaderResourceViewFromMemory(g_pd3dDevice, A15209800104, sizeof(A15209800104), &info, pump, &DA15209800104, 0);
+    D3DX11CreateShaderResourceViewFromMemory(g_pd3dDevice, A15209800105, sizeof(A15209800105), &info, pump, &DA15209800105, 0);
+    D3DX11CreateShaderResourceViewFromMemory(g_pd3dDevice, A15209800106, sizeof(A15209800106), &info, pump, &DA15209800106, 0);
+    D3DX11CreateShaderResourceViewFromMemory(g_pd3dDevice, A15209800107, sizeof(A15209800107), &info, pump, &DA15209800107, 0);
+    D3DX11CreateShaderResourceViewFromMemory(g_pd3dDevice, A15209800108, sizeof(A15209800108), &info, pump, &DA15209800108, 0);
+    D3DX11CreateShaderResourceViewFromMemory(g_pd3dDevice, A15209800109, sizeof(A15209800109), &info, pump, &DA15209800109, 0);
+    D3DX11CreateShaderResourceViewFromMemory(g_pd3dDevice, A15209800110, sizeof(A15209800110), &info, pump, &DA15209800110, 0);
+    D3DX11CreateShaderResourceViewFromMemory(g_pd3dDevice, A15209800111, sizeof(A15209800111), &info, pump, &DA15209800111, 0);
+    D3DX11CreateShaderResourceViewFromMemory(g_pd3dDevice, A15209800112, sizeof(A15209800112), &info, pump, &DA15209800112, 0);
+    D3DX11CreateShaderResourceViewFromMemory(g_pd3dDevice, A15209800113, sizeof(A15209800113), &info, pump, &DA15209800113, 0);
+    D3DX11CreateShaderResourceViewFromMemory(g_pd3dDevice, A15209800114, sizeof(A15209800114), &info, pump, &DA15209800114, 0);
+    D3DX11CreateShaderResourceViewFromMemory(g_pd3dDevice, A15209800115, sizeof(A15209800115), &info, pump, &DA15209800115, 0);
+    D3DX11CreateShaderResourceViewFromMemory(g_pd3dDevice, A15209800116, sizeof(A15209800116), &info, pump, &DA15209800116, 0);
+    D3DX11CreateShaderResourceViewFromMemory(g_pd3dDevice, A15209800117, sizeof(A15209800117), &info, pump, &DA15209800117, 0);
+    D3DX11CreateShaderResourceViewFromMemory(g_pd3dDevice, A15209800118, sizeof(A15209800118), &info, pump, &DA15209800118, 0);
+    D3DX11CreateShaderResourceViewFromMemory(g_pd3dDevice, A15209800119, sizeof(A15209800119), &info, pump, &DA15209800119, 0);
+    D3DX11CreateShaderResourceViewFromMemory(g_pd3dDevice, A15209800120, sizeof(A15209800120), &info, pump, &DA15209800120, 0);
+    D3DX11CreateShaderResourceViewFromMemory(g_pd3dDevice, A15209800121, sizeof(A15209800121), &info, pump, &DA15209800121, 0);
+    D3DX11CreateShaderResourceViewFromMemory(g_pd3dDevice, A15209900001, sizeof(A15209900001), &info, pump, &DA15209900001, 0);
+    D3DX11CreateShaderResourceViewFromMemory(g_pd3dDevice, A15209900002, sizeof(A15209900002), &info, pump, &DA15209900002, 0);
+    D3DX11CreateShaderResourceViewFromMemory(g_pd3dDevice, A15209900003, sizeof(A15209900003), &info, pump, &DA15209900003, 0);
+    D3DX11CreateShaderResourceViewFromMemory(g_pd3dDevice, A15209900004, sizeof(A15209900004), &info, pump, &DA15209900004, 0);
+    D3DX11CreateShaderResourceViewFromMemory(g_pd3dDevice, A15209900005, sizeof(A15209900005), &info, pump, &DA15209900005, 0);
+    D3DX11CreateShaderResourceViewFromMemory(g_pd3dDevice, A15209900006, sizeof(A15209900006), &info, pump, &DA15209900006, 0);
+    D3DX11CreateShaderResourceViewFromMemory(g_pd3dDevice, A15209900007, sizeof(A15209900007), &info, pump, &DA15209900007, 0);
+    D3DX11CreateShaderResourceViewFromMemory(g_pd3dDevice, A15209900008, sizeof(A15209900008), &info, pump, &DA15209900008, 0);
+    D3DX11CreateShaderResourceViewFromMemory(g_pd3dDevice, A15209900009, sizeof(A15209900009), &info, pump, &DA15209900009, 0);
+    D3DX11CreateShaderResourceViewFromMemory(g_pd3dDevice, A15209900010, sizeof(A15209900010), &info, pump, &DA15209900010, 0);
+    D3DX11CreateShaderResourceViewFromMemory(g_pd3dDevice, A15209900021, sizeof(A15209900021), &info, pump, &DA15209900021, 0);
+    D3DX11CreateShaderResourceViewFromMemory(g_pd3dDevice, A15209900022, sizeof(A15209900022), &info, pump, &DA15209900022, 0);
+    D3DX11CreateShaderResourceViewFromMemory(g_pd3dDevice, A15209900023, sizeof(A15209900023), &info, pump, &DA15209900023, 0);
+    D3DX11CreateShaderResourceViewFromMemory(g_pd3dDevice, A15209900024, sizeof(A15209900024), &info, pump, &DA15209900024, 0);
+    D3DX11CreateShaderResourceViewFromMemory(g_pd3dDevice, A15300900011, sizeof(A15300900011), &info, pump, &DA15300900011, 0);
+    D3DX11CreateShaderResourceViewFromMemory(g_pd3dDevice, A16110000001, sizeof(A16110000001), &info, pump, &DA16110000001, 0);
+    D3DX11CreateShaderResourceViewFromMemory(g_pd3dDevice, A16110000002, sizeof(A16110000002), &info, pump, &DA16110000002, 0);
+    D3DX11CreateShaderResourceViewFromMemory(g_pd3dDevice, A16110000003, sizeof(A16110000003), &info, pump, &DA16110000003, 0);
+    D3DX11CreateShaderResourceViewFromMemory(g_pd3dDevice, A16110000004, sizeof(A16110000004), &info, pump, &DA16110000004, 0);
+    D3DX11CreateShaderResourceViewFromMemory(g_pd3dDevice, A16110000005, sizeof(A16110000005), &info, pump, &DA16110000005, 0);
+    D3DX11CreateShaderResourceViewFromMemory(g_pd3dDevice, A16110000006, sizeof(A16110000006), &info, pump, &DA16110000006, 0);
+    D3DX11CreateShaderResourceViewFromMemory(g_pd3dDevice, A16110000013, sizeof(A16110000013), &info, pump, &DA16110000013, 0);
+    D3DX11CreateShaderResourceViewFromMemory(g_pd3dDevice, A16110000015, sizeof(A16110000015), &info, pump, &DA16110000015, 0);
+    D3DX11CreateShaderResourceViewFromMemory(g_pd3dDevice, A16110000021, sizeof(A16110000021), &info, pump, &DA16110000021, 0);
+    D3DX11CreateShaderResourceViewFromMemory(g_pd3dDevice, A16110000022, sizeof(A16110000022), &info, pump, &DA16110000022, 0);
+    D3DX11CreateShaderResourceViewFromMemory(g_pd3dDevice, A16110000023, sizeof(A16110000023), &info, pump, &DA16110000023, 0);
+    D3DX11CreateShaderResourceViewFromMemory(g_pd3dDevice, A16110000024, sizeof(A16110000024), &info, pump, &DA16110000024, 0);
+    D3DX11CreateShaderResourceViewFromMemory(g_pd3dDevice, A16110000025, sizeof(A16110000025), &info, pump, &DA16110000025, 0);
+    D3DX11CreateShaderResourceViewFromMemory(g_pd3dDevice, A16110000026, sizeof(A16110000026), &info, pump, &DA16110000026, 0);
+    D3DX11CreateShaderResourceViewFromMemory(g_pd3dDevice, A16110000027, sizeof(A16110000027), &info, pump, &DA16110000027, 0);
+    D3DX11CreateShaderResourceViewFromMemory(g_pd3dDevice, A16110001001, sizeof(A16110001001), &info, pump, &DA16110001001, 0);
+    D3DX11CreateShaderResourceViewFromMemory(g_pd3dDevice, A16110001002, sizeof(A16110001002), &info, pump, &DA16110001002, 0);
+    D3DX11CreateShaderResourceViewFromMemory(g_pd3dDevice, A16110001003, sizeof(A16110001003), &info, pump, &DA16110001003, 0);
+    D3DX11CreateShaderResourceViewFromMemory(g_pd3dDevice, A16110001005, sizeof(A16110001005), &info, pump, &DA16110001005, 0);
+    D3DX11CreateShaderResourceViewFromMemory(g_pd3dDevice, A16110001006, sizeof(A16110001006), &info, pump, &DA16110001006, 0);
+    D3DX11CreateShaderResourceViewFromMemory(g_pd3dDevice, A16110001007, sizeof(A16110001007), &info, pump, &DA16110001007, 0);
+    D3DX11CreateShaderResourceViewFromMemory(g_pd3dDevice, A16110001008, sizeof(A16110001008), &info, pump, &DA16110001008, 0);
+    D3DX11CreateShaderResourceViewFromMemory(g_pd3dDevice, A16110001009, sizeof(A16110001009), &info, pump, &DA16110001009, 0);
+    D3DX11CreateShaderResourceViewFromMemory(g_pd3dDevice, A16110001010, sizeof(A16110001010), &info, pump, &DA16110001010, 0);
+    D3DX11CreateShaderResourceViewFromMemory(g_pd3dDevice, A16110003001, sizeof(A16110003001), &info, pump, &DA16110003001, 0);
+    D3DX11CreateShaderResourceViewFromMemory(g_pd3dDevice, A16110900002, sizeof(A16110900002), &info, pump, &DA16110900002, 0);
+    D3DX11CreateShaderResourceViewFromMemory(g_pd3dDevice, A16110900007, sizeof(A16110900007), &info, pump, &DA16110900007, 0);
+    D3DX11CreateShaderResourceViewFromMemory(g_pd3dDevice, A16110900018, sizeof(A16110900018), &info, pump, &DA16110900018, 0);
+    D3DX11CreateShaderResourceViewFromMemory(g_pd3dDevice, A16110900022, sizeof(A16110900022), &info, pump, &DA16110900022, 0);
+    D3DX11CreateShaderResourceViewFromMemory(g_pd3dDevice, A16110900024, sizeof(A16110900024), &info, pump, &DA16110900024, 0);
+    D3DX11CreateShaderResourceViewFromMemory(g_pd3dDevice, A16110900025, sizeof(A16110900025), &info, pump, &DA16110900025, 0);
+    D3DX11CreateShaderResourceViewFromMemory(g_pd3dDevice, A16110900032, sizeof(A16110900032), &info, pump, &DA16110900032, 0);
+    D3DX11CreateShaderResourceViewFromMemory(g_pd3dDevice, A16110900042, sizeof(A16110900042), &info, pump, &DA16110900042, 0);
+    D3DX11CreateShaderResourceViewFromMemory(g_pd3dDevice, A16110900043, sizeof(A16110900043), &info, pump, &DA16110900043, 0);
+    D3DX11CreateShaderResourceViewFromMemory(g_pd3dDevice, A16110900044, sizeof(A16110900044), &info, pump, &DA16110900044, 0);
+    D3DX11CreateShaderResourceViewFromMemory(g_pd3dDevice, A16110900045, sizeof(A16110900045), &info, pump, &DA16110900045, 0);
+    D3DX11CreateShaderResourceViewFromMemory(g_pd3dDevice, A16110900046, sizeof(A16110900046), &info, pump, &DA16110900046, 0);
+    D3DX11CreateShaderResourceViewFromMemory(g_pd3dDevice, A16110900047, sizeof(A16110900047), &info, pump, &DA16110900047, 0);
+    D3DX11CreateShaderResourceViewFromMemory(g_pd3dDevice, A16110900048, sizeof(A16110900048), &info, pump, &DA16110900048, 0);
+    D3DX11CreateShaderResourceViewFromMemory(g_pd3dDevice, A16110900049, sizeof(A16110900049), &info, pump, &DA16110900049, 0);
+    D3DX11CreateShaderResourceViewFromMemory(g_pd3dDevice, A16110900050, sizeof(A16110900050), &info, pump, &DA16110900050, 0);
+    D3DX11CreateShaderResourceViewFromMemory(g_pd3dDevice, A16110900056, sizeof(A16110900056), &info, pump, &DA16110900056, 0);
+    D3DX11CreateShaderResourceViewFromMemory(g_pd3dDevice, A16110900057, sizeof(A16110900057), &info, pump, &DA16110900057, 0);
+    D3DX11CreateShaderResourceViewFromMemory(g_pd3dDevice, A16110900058, sizeof(A16110900058), &info, pump, &DA16110900058, 0);
+    D3DX11CreateShaderResourceViewFromMemory(g_pd3dDevice, A16110900059, sizeof(A16110900059), &info, pump, &DA16110900059, 0);
+    D3DX11CreateShaderResourceViewFromMemory(g_pd3dDevice, A16110900060, sizeof(A16110900060), &info, pump, &DA16110900060, 0);
+    D3DX11CreateShaderResourceViewFromMemory(g_pd3dDevice, A16110900061, sizeof(A16110900061), &info, pump, &DA16110900061, 0);
+    D3DX11CreateShaderResourceViewFromMemory(g_pd3dDevice, A16110900062, sizeof(A16110900062), &info, pump, &DA16110900062, 0);
+    D3DX11CreateShaderResourceViewFromMemory(g_pd3dDevice, A16110900063, sizeof(A16110900063), &info, pump, &DA16110900063, 0);
+    D3DX11CreateShaderResourceViewFromMemory(g_pd3dDevice, A16110900064, sizeof(A16110900064), &info, pump, &DA16110900064, 0);
+    D3DX11CreateShaderResourceViewFromMemory(g_pd3dDevice, A16110900065, sizeof(A16110900065), &info, pump, &DA16110900065, 0);
+    D3DX11CreateShaderResourceViewFromMemory(g_pd3dDevice, A16110900066, sizeof(A16110900066), &info, pump, &DA16110900066, 0);
+    D3DX11CreateShaderResourceViewFromMemory(g_pd3dDevice, A16110900067, sizeof(A16110900067), &info, pump, &DA16110900067, 0);
+    D3DX11CreateShaderResourceViewFromMemory(g_pd3dDevice, A16110900068, sizeof(A16110900068), &info, pump, &DA16110900068, 0);
+    D3DX11CreateShaderResourceViewFromMemory(g_pd3dDevice, A16110900069, sizeof(A16110900069), &info, pump, &DA16110900069, 0);
+    D3DX11CreateShaderResourceViewFromMemory(g_pd3dDevice, A16110900070, sizeof(A16110900070), &info, pump, &DA16110900070, 0);
+    D3DX11CreateShaderResourceViewFromMemory(g_pd3dDevice, A16110900071, sizeof(A16110900071), &info, pump, &DA16110900071, 0);
+    D3DX11CreateShaderResourceViewFromMemory(g_pd3dDevice, A16110900072, sizeof(A16110900072), &info, pump, &DA16110900072, 0);
+    D3DX11CreateShaderResourceViewFromMemory(g_pd3dDevice, A16110900073, sizeof(A16110900073), &info, pump, &DA16110900073, 0);
+    D3DX11CreateShaderResourceViewFromMemory(g_pd3dDevice, A16110900074, sizeof(A16110900074), &info, pump, &DA16110900074, 0);
+    D3DX11CreateShaderResourceViewFromMemory(g_pd3dDevice, A16110900075, sizeof(A16110900075), &info, pump, &DA16110900075, 0);
+    D3DX11CreateShaderResourceViewFromMemory(g_pd3dDevice, A16110900076, sizeof(A16110900076), &info, pump, &DA16110900076, 0);
+    D3DX11CreateShaderResourceViewFromMemory(g_pd3dDevice, A16110900077, sizeof(A16110900077), &info, pump, &DA16110900077, 0);
+    D3DX11CreateShaderResourceViewFromMemory(g_pd3dDevice, A16110900078, sizeof(A16110900078), &info, pump, &DA16110900078, 0);
+    D3DX11CreateShaderResourceViewFromMemory(g_pd3dDevice, A16110900079, sizeof(A16110900079), &info, pump, &DA16110900079, 0);
+    D3DX11CreateShaderResourceViewFromMemory(g_pd3dDevice, A16110900080, sizeof(A16110900080), &info, pump, &DA16110900080, 0);
+    D3DX11CreateShaderResourceViewFromMemory(g_pd3dDevice, A16110900081, sizeof(A16110900081), &info, pump, &DA16110900081, 0);
+    D3DX11CreateShaderResourceViewFromMemory(g_pd3dDevice, A16110900082, sizeof(A16110900082), &info, pump, &DA16110900082, 0);
+    D3DX11CreateShaderResourceViewFromMemory(g_pd3dDevice, A16110900083, sizeof(A16110900083), &info, pump, &DA16110900083, 0);
+    D3DX11CreateShaderResourceViewFromMemory(g_pd3dDevice, A16110900084, sizeof(A16110900084), &info, pump, &DA16110900084, 0);
+    D3DX11CreateShaderResourceViewFromMemory(g_pd3dDevice, A16110900085, sizeof(A16110900085), &info, pump, &DA16110900085, 0);
+    D3DX11CreateShaderResourceViewFromMemory(g_pd3dDevice, A16110900086, sizeof(A16110900086), &info, pump, &DA16110900086, 0);
+    D3DX11CreateShaderResourceViewFromMemory(g_pd3dDevice, A16110900087, sizeof(A16110900087), &info, pump, &DA16110900087, 0);
+    D3DX11CreateShaderResourceViewFromMemory(g_pd3dDevice, A16110900088, sizeof(A16110900088), &info, pump, &DA16110900088, 0);
+    D3DX11CreateShaderResourceViewFromMemory(g_pd3dDevice, A16111000004, sizeof(A16111000004), &info, pump, &DA16111000004, 0);
+    D3DX11CreateShaderResourceViewFromMemory(g_pd3dDevice, A16111000005, sizeof(A16111000005), &info, pump, &DA16111000005, 0);
+    D3DX11CreateShaderResourceViewFromMemory(g_pd3dDevice, A16111000006, sizeof(A16111000006), &info, pump, &DA16111000006, 0);
+    D3DX11CreateShaderResourceViewFromMemory(g_pd3dDevice, A16111000007, sizeof(A16111000007), &info, pump, &DA16111000007, 0);
+    D3DX11CreateShaderResourceViewFromMemory(g_pd3dDevice, A16111000013, sizeof(A16111000013), &info, pump, &DA16111000013, 0);
+    D3DX11CreateShaderResourceViewFromMemory(g_pd3dDevice, A16111000014, sizeof(A16111000014), &info, pump, &DA16111000014, 0);
+    D3DX11CreateShaderResourceViewFromMemory(g_pd3dDevice, A16111000017, sizeof(A16111000017), &info, pump, &DA16111000017, 0);
+    D3DX11CreateShaderResourceViewFromMemory(g_pd3dDevice, A16111000018, sizeof(A16111000018), &info, pump, &DA16111000018, 0);
+    D3DX11CreateShaderResourceViewFromMemory(g_pd3dDevice, A16111000019, sizeof(A16111000019), &info, pump, &DA16111000019, 0);
+    D3DX11CreateShaderResourceViewFromMemory(g_pd3dDevice, A16111000020, sizeof(A16111000020), &info, pump, &DA16111000020, 0);
+    D3DX11CreateShaderResourceViewFromMemory(g_pd3dDevice, A16111000021, sizeof(A16111000021), &info, pump, &DA16111000021, 0);
+    D3DX11CreateShaderResourceViewFromMemory(g_pd3dDevice, A16111000022, sizeof(A16111000022), &info, pump, &DA16111000022, 0);
+    D3DX11CreateShaderResourceViewFromMemory(g_pd3dDevice, A16111000023, sizeof(A16111000023), &info, pump, &DA16111000023, 0);
+    D3DX11CreateShaderResourceViewFromMemory(g_pd3dDevice, A16111000024, sizeof(A16111000024), &info, pump, &DA16111000024, 0);
+    D3DX11CreateShaderResourceViewFromMemory(g_pd3dDevice, A16111000025, sizeof(A16111000025), &info, pump, &DA16111000025, 0);
+    D3DX11CreateShaderResourceViewFromMemory(g_pd3dDevice, A16111000026, sizeof(A16111000026), &info, pump, &DA16111000026, 0);
+    D3DX11CreateShaderResourceViewFromMemory(g_pd3dDevice, A16111000027, sizeof(A16111000027), &info, pump, &DA16111000027, 0);
+    D3DX11CreateShaderResourceViewFromMemory(g_pd3dDevice, A16112000004, sizeof(A16112000004), &info, pump, &DA16112000004, 0);
+    D3DX11CreateShaderResourceViewFromMemory(g_pd3dDevice, A16112000005, sizeof(A16112000005), &info, pump, &DA16112000005, 0);
+    D3DX11CreateShaderResourceViewFromMemory(g_pd3dDevice, A16112000006, sizeof(A16112000006), &info, pump, &DA16112000006, 0);
+    D3DX11CreateShaderResourceViewFromMemory(g_pd3dDevice, A16112000007, sizeof(A16112000007), &info, pump, &DA16112000007, 0);
+    D3DX11CreateShaderResourceViewFromMemory(g_pd3dDevice, A16112000013, sizeof(A16112000013), &info, pump, &DA16112000013, 0);
+    D3DX11CreateShaderResourceViewFromMemory(g_pd3dDevice, A16112000014, sizeof(A16112000014), &info, pump, &DA16112000014, 0);
+    D3DX11CreateShaderResourceViewFromMemory(g_pd3dDevice, A16112000015, sizeof(A16112000015), &info, pump, &DA16112000015, 0);
+    D3DX11CreateShaderResourceViewFromMemory(g_pd3dDevice, A16112000017, sizeof(A16112000017), &info, pump, &DA16112000017, 0);
+    D3DX11CreateShaderResourceViewFromMemory(g_pd3dDevice, A16112000018, sizeof(A16112000018), &info, pump, &DA16112000018, 0);
+    D3DX11CreateShaderResourceViewFromMemory(g_pd3dDevice, A16112000019, sizeof(A16112000019), &info, pump, &DA16112000019, 0);
+    D3DX11CreateShaderResourceViewFromMemory(g_pd3dDevice, A16112000020, sizeof(A16112000020), &info, pump, &DA16112000020, 0);
+    D3DX11CreateShaderResourceViewFromMemory(g_pd3dDevice, A16112000021, sizeof(A16112000021), &info, pump, &DA16112000021, 0);
+    D3DX11CreateShaderResourceViewFromMemory(g_pd3dDevice, A16112000022, sizeof(A16112000022), &info, pump, &DA16112000022, 0);
+    D3DX11CreateShaderResourceViewFromMemory(g_pd3dDevice, A16112000023, sizeof(A16112000023), &info, pump, &DA16112000023, 0);
+    D3DX11CreateShaderResourceViewFromMemory(g_pd3dDevice, A16112000024, sizeof(A16112000024), &info, pump, &DA16112000024, 0);
+    D3DX11CreateShaderResourceViewFromMemory(g_pd3dDevice, A16112000025, sizeof(A16112000025), &info, pump, &DA16112000025, 0);
+    D3DX11CreateShaderResourceViewFromMemory(g_pd3dDevice, A16112000026, sizeof(A16112000026), &info, pump, &DA16112000026, 0);
+    D3DX11CreateShaderResourceViewFromMemory(g_pd3dDevice, A16112000027, sizeof(A16112000027), &info, pump, &DA16112000027, 0);
+    D3DX11CreateShaderResourceViewFromMemory(g_pd3dDevice, A16112003001, sizeof(A16112003001), &info, pump, &DA16112003001, 0);
+    D3DX11CreateShaderResourceViewFromMemory(g_pd3dDevice, A16113003001, sizeof(A16113003001), &info, pump, &DA16113003001, 0);
+    D3DX11CreateShaderResourceViewFromMemory(g_pd3dDevice, A18010000011, sizeof(A18010000011), &info, pump, &DA18010000011, 0);
+    D3DX11CreateShaderResourceViewFromMemory(g_pd3dDevice, A18010000020, sizeof(A18010000020), &info, pump, &DA18010000020, 0);
+    D3DX11CreateShaderResourceViewFromMemory(g_pd3dDevice, A18010000022, sizeof(A18010000022), &info, pump, &DA18010000022, 0);
+    D3DX11CreateShaderResourceViewFromMemory(g_pd3dDevice, A18010000025, sizeof(A18010000025), &info, pump, &DA18010000025, 0);
+    D3DX11CreateShaderResourceViewFromMemory(g_pd3dDevice, A18010000041, sizeof(A18010000041), &info, pump, &DA18010000041, 0);
+    D3DX11CreateShaderResourceViewFromMemory(g_pd3dDevice, A18010000043, sizeof(A18010000043), &info, pump, &DA18010000043, 0);
+    D3DX11CreateShaderResourceViewFromMemory(g_pd3dDevice, A18010000044, sizeof(A18010000044), &info, pump, &DA18010000044, 0);
+    D3DX11CreateShaderResourceViewFromMemory(g_pd3dDevice, A18010000045, sizeof(A18010000045), &info, pump, &DA18010000045, 0);
+    D3DX11CreateShaderResourceViewFromMemory(g_pd3dDevice, A18010000046, sizeof(A18010000046), &info, pump, &DA18010000046, 0);
+    D3DX11CreateShaderResourceViewFromMemory(g_pd3dDevice, A18010000047, sizeof(A18010000047), &info, pump, &DA18010000047, 0);
+    D3DX11CreateShaderResourceViewFromMemory(g_pd3dDevice, A18010000048, sizeof(A18010000048), &info, pump, &DA18010000048, 0);
+    D3DX11CreateShaderResourceViewFromMemory(g_pd3dDevice, A18010000049, sizeof(A18010000049), &info, pump, &DA18010000049, 0);
+    D3DX11CreateShaderResourceViewFromMemory(g_pd3dDevice, A18010000051, sizeof(A18010000051), &info, pump, &DA18010000051, 0);
+    D3DX11CreateShaderResourceViewFromMemory(g_pd3dDevice, A18010000052, sizeof(A18010000052), &info, pump, &DA18010000052, 0);
+    D3DX11CreateShaderResourceViewFromMemory(g_pd3dDevice, A18020000012, sizeof(A18020000012), &info, pump, &DA18020000012, 0);
+    D3DX11CreateShaderResourceViewFromMemory(g_pd3dDevice, A18020000046, sizeof(A18020000046), &info, pump, &DA18020000046, 0);
+    D3DX11CreateShaderResourceViewFromMemory(g_pd3dDevice, A18030000006, sizeof(A18030000006), &info, pump, &DA18030000006, 0);
+    D3DX11CreateShaderResourceViewFromMemory(g_pd3dDevice, A18040000007, sizeof(A18040000007), &info, pump, &DA18040000007, 0);
+    D3DX11CreateShaderResourceViewFromMemory(g_pd3dDevice, A18040000020, sizeof(A18040000020), &info, pump, &DA18040000020, 0);
+    D3DX11CreateShaderResourceViewFromMemory(g_pd3dDevice, A18050000032, sizeof(A18050000032), &info, pump, &DA18050000032, 0);
+    D3DX11CreateShaderResourceViewFromMemory(g_pd3dDevice, A18050000033, sizeof(A18050000033), &info, pump, &DA18050000033, 0);
+    D3DX11CreateShaderResourceViewFromMemory(g_pd3dDevice, A18060000001, sizeof(A18060000001), &info, pump, &DA18060000001, 0);
+    D3DX11CreateShaderResourceViewFromMemory(g_pd3dDevice, A18060000030, sizeof(A18060000030), &info, pump, &DA18060000030, 0);
+    D3DX11CreateShaderResourceViewFromMemory(g_pd3dDevice, A18060000031, sizeof(A18060000031), &info, pump, &DA18060000031, 0);
+    D3DX11CreateShaderResourceViewFromMemory(g_pd3dDevice, A18060000033, sizeof(A18060000033), &info, pump, &DA18060000033, 0);
+    D3DX11CreateShaderResourceViewFromMemory(g_pd3dDevice, A18070000036, sizeof(A18070000036), &info, pump, &DA18070000036, 0);
+    D3DX11CreateShaderResourceViewFromMemory(g_pd3dDevice, A18070000037, sizeof(A18070000037), &info, pump, &DA18070000037, 0);
+    D3DX11CreateShaderResourceViewFromMemory(g_pd3dDevice, A18080000008, sizeof(A18080000008), &info, pump, &DA18080000008, 0);
+    D3DX11CreateShaderResourceViewFromMemory(g_pd3dDevice, A18100000018, sizeof(A18100000018), &info, pump, &DA18100000018, 0);
+    D3DX11CreateShaderResourceViewFromMemory(g_pd3dDevice, A18300000001, sizeof(A18300000001), &info, pump, &DA18300000001, 0);
+    D3DX11CreateShaderResourceViewFromMemory(g_pd3dDevice, A18300000002, sizeof(A18300000002), &info, pump, &DA18300000002, 0);
+    D3DX11CreateShaderResourceViewFromMemory(g_pd3dDevice, A18300000003, sizeof(A18300000003), &info, pump, &DA18300000003, 0);
+    D3DX11CreateShaderResourceViewFromMemory(g_pd3dDevice, A18300000004, sizeof(A18300000004), &info, pump, &DA18300000004, 0);
+    D3DX11CreateShaderResourceViewFromMemory(g_pd3dDevice, A18300000005, sizeof(A18300000005), &info, pump, &DA18300000005, 0);
+    D3DX11CreateShaderResourceViewFromMemory(g_pd3dDevice, A37100300002, sizeof(A37100300002), &info, pump, &DA37100300002, 0);
+    D3DX11CreateShaderResourceViewFromMemory(g_pd3dDevice, A37100400002, sizeof(A37100400002), &info, pump, &DA37100400002, 0);
+    D3DX11CreateShaderResourceViewFromMemory(g_pd3dDevice, A37100400003, sizeof(A37100400003), &info, pump, &DA37100400003, 0);
+    D3DX11CreateShaderResourceViewFromMemory(g_pd3dDevice, A37110400002, sizeof(A37110400002), &info, pump, &DA37110400002, 0);
+    D3DX11CreateShaderResourceViewFromMemory(g_pd3dDevice, A37110500002, sizeof(A37110500002), &info, pump, &DA37110500002, 0);
+    D3DX11CreateShaderResourceViewFromMemory(g_pd3dDevice, A37120400002, sizeof(A37120400002), &info, pump, &DA37120400002, 0);
+    D3DX11CreateShaderResourceViewFromMemory(g_pd3dDevice, A37120400003, sizeof(A37120400003), &info, pump, &DA37120400003, 0);
+    D3DX11CreateShaderResourceViewFromMemory(g_pd3dDevice, A37120400004, sizeof(A37120400004), &info, pump, &DA37120400004, 0);
+    D3DX11CreateShaderResourceViewFromMemory(g_pd3dDevice, A37120500002, sizeof(A37120500002), &info, pump, &DA37120500002, 0);
+    D3DX11CreateShaderResourceViewFromMemory(g_pd3dDevice, A37120500003, sizeof(A37120500003), &info, pump, &DA37120500003, 0);
+    D3DX11CreateShaderResourceViewFromMemory(g_pd3dDevice, A37130000001, sizeof(A37130000001), &info, pump, &DA37130000001, 0);
+    D3DX11CreateShaderResourceViewFromMemory(g_pd3dDevice, A37130400002, sizeof(A37130400002), &info, pump, &DA37130400002, 0);
+    D3DX11CreateShaderResourceViewFromMemory(g_pd3dDevice, A37130500002, sizeof(A37130500002), &info, pump, &DA37130500002, 0);
+    D3DX11CreateShaderResourceViewFromMemory(g_pd3dDevice, A37140300002, sizeof(A37140300002), &info, pump, &DA37140300002, 0);
+    D3DX11CreateShaderResourceViewFromMemory(g_pd3dDevice, A37140400002, sizeof(A37140400002), &info, pump, &DA37140400002, 0);
+    D3DX11CreateShaderResourceViewFromMemory(g_pd3dDevice, A37150300002, sizeof(A37150300002), &info, pump, &DA37150300002, 0);
+    D3DX11CreateShaderResourceViewFromMemory(g_pd3dDevice, A37150400002, sizeof(A37150400002), &info, pump, &DA37150400002, 0);
+    D3DX11CreateShaderResourceViewFromMemory(g_pd3dDevice, A37150500002, sizeof(A37150500002), &info, pump, &DA37150500002, 0);
+    D3DX11CreateShaderResourceViewFromMemory(g_pd3dDevice, A37170500002, sizeof(A37170500002), &info, pump, &DA37170500002, 0);
+    D3DX11CreateShaderResourceViewFromMemory(g_pd3dDevice, A37190000002, sizeof(A37190000002), &info, pump, &DA37190000002, 0);
+    D3DX11CreateShaderResourceViewFromMemory(g_pd3dDevice, A37190500001, sizeof(A37190500001), &info, pump, &DA37190500001, 0);
+    D3DX11CreateShaderResourceViewFromMemory(g_pd3dDevice, A37200000002, sizeof(A37200000002), &info, pump, &DA37200000002, 0);
+    D3DX11CreateShaderResourceViewFromMemory(g_pd3dDevice, A37200500001, sizeof(A37200500001), &info, pump, &DA37200500001, 0);
+    D3DX11CreateShaderResourceViewFromMemory(g_pd3dDevice, A37200500002, sizeof(A37200500002), &info, pump, &DA37200500002, 0);
+    D3DX11CreateShaderResourceViewFromMemory(g_pd3dDevice, A37210300002, sizeof(A37210300002), &info, pump, &DA37210300002, 0);
+    D3DX11CreateShaderResourceViewFromMemory(g_pd3dDevice, A37210400002, sizeof(A37210400002), &info, pump, &DA37210400002, 0);
+    D3DX11CreateShaderResourceViewFromMemory(g_pd3dDevice, A37230500001, sizeof(A37230500001), &info, pump, &DA37230500001, 0);
+    D3DX11CreateShaderResourceViewFromMemory(g_pd3dDevice, A37250400003, sizeof(A37250400003), &info, pump, &DA37250400003, 0);
+    D3DX11CreateShaderResourceViewFromMemory(g_pd3dDevice, A37250400004, sizeof(A37250400004), &info, pump, &DA37250400004, 0);
+    D3DX11CreateShaderResourceViewFromMemory(g_pd3dDevice, A37250400005, sizeof(A37250400005), &info, pump, &DA37250400005, 0);
+    D3DX11CreateShaderResourceViewFromMemory(g_pd3dDevice, A37250500002, sizeof(A37250500002), &info, pump, &DA37250500002, 0);
+    D3DX11CreateShaderResourceViewFromMemory(g_pd3dDevice, A37260000002, sizeof(A37260000002), &info, pump, &DA37260000002, 0);
+    D3DX11CreateShaderResourceViewFromMemory(g_pd3dDevice, A37260200001, sizeof(A37260200001), &info, pump, &DA37260200001, 0);
+    D3DX11CreateShaderResourceViewFromMemory(g_pd3dDevice, A37260400002, sizeof(A37260400002), &info, pump, &DA37260400002, 0);
+    D3DX11CreateShaderResourceViewFromMemory(g_pd3dDevice, A37260500002, sizeof(A37260500002), &info, pump, &DA37260500002, 0);
+    D3DX11CreateShaderResourceViewFromMemory(g_pd3dDevice, A37260600001, sizeof(A37260600001), &info, pump, &DA37260600001, 0);
+    D3DX11CreateShaderResourceViewFromMemory(g_pd3dDevice, A37270500002, sizeof(A37270500002), &info, pump, &DA37270500002, 0);
+    D3DX11CreateShaderResourceViewFromMemory(g_pd3dDevice, A37280300001, sizeof(A37280300001), &info, pump, &DA37280300001, 0);
+    D3DX11CreateShaderResourceViewFromMemory(g_pd3dDevice, A37280300002, sizeof(A37280300002), &info, pump, &DA37280300002, 0);
+    D3DX11CreateShaderResourceViewFromMemory(g_pd3dDevice, A37280400001, sizeof(A37280400001), &info, pump, &DA37280400001, 0);
+    D3DX11CreateShaderResourceViewFromMemory(g_pd3dDevice, A37280400002, sizeof(A37280400002), &info, pump, &DA37280400002, 0);
+    D3DX11CreateShaderResourceViewFromMemory(g_pd3dDevice, A37280400003, sizeof(A37280400003), &info, pump, &DA37280400003, 0);
+    D3DX11CreateShaderResourceViewFromMemory(g_pd3dDevice, A37280500001, sizeof(A37280500001), &info, pump, &DA37280500001, 0);
+    D3DX11CreateShaderResourceViewFromMemory(g_pd3dDevice, A37280500003, sizeof(A37280500003), &info, pump, &DA37280500003, 0);
+    D3DX11CreateShaderResourceViewFromMemory(g_pd3dDevice, A37290300001, sizeof(A37290300001), &info, pump, &DA37290300001, 0);
+    D3DX11CreateShaderResourceViewFromMemory(g_pd3dDevice, A37290400001, sizeof(A37290400001), &info, pump, &DA37290400001, 0);
+    D3DX11CreateShaderResourceViewFromMemory(g_pd3dDevice, A37290500001, sizeof(A37290500001), &info, pump, &DA37290500001, 0);
+    D3DX11CreateShaderResourceViewFromMemory(g_pd3dDevice, A37300600001, sizeof(A37300600001), &info, pump, &DA37300600001, 0);
+    D3DX11CreateShaderResourceViewFromMemory(g_pd3dDevice, A37300600002, sizeof(A37300600002), &info, pump, &DA37300600002, 0);
+    D3DX11CreateShaderResourceViewFromMemory(g_pd3dDevice, A37300700001, sizeof(A37300700001), &info, pump, &DA37300700001, 0);
+    D3DX11CreateShaderResourceViewFromMemory(g_pd3dDevice, A37310100001, sizeof(A37310100001), &info, pump, &DA37310100001, 0);
+    D3DX11CreateShaderResourceViewFromMemory(g_pd3dDevice, A37310200001, sizeof(A37310200001), &info, pump, &DA37310200001, 0);
+    D3DX11CreateShaderResourceViewFromMemory(g_pd3dDevice, A37310200002, sizeof(A37310200002), &info, pump, &DA37310200002, 0);
+    D3DX11CreateShaderResourceViewFromMemory(g_pd3dDevice, A37310300001, sizeof(A37310300001), &info, pump, &DA37310300001, 0);
+    D3DX11CreateShaderResourceViewFromMemory(g_pd3dDevice, A37310300002, sizeof(A37310300002), &info, pump, &DA37310300002, 0);
+    D3DX11CreateShaderResourceViewFromMemory(g_pd3dDevice, A37310400001, sizeof(A37310400001), &info, pump, &DA37310400001, 0);
+    D3DX11CreateShaderResourceViewFromMemory(g_pd3dDevice, A37310400002, sizeof(A37310400002), &info, pump, &DA37310400002, 0);
+    D3DX11CreateShaderResourceViewFromMemory(g_pd3dDevice, A37310500001, sizeof(A37310500001), &info, pump, &DA37310500001, 0);
+    D3DX11CreateShaderResourceViewFromMemory(g_pd3dDevice, A37310500002, sizeof(A37310500002), &info, pump, &DA37310500002, 0);
+    D3DX11CreateShaderResourceViewFromMemory(g_pd3dDevice, A37310600001, sizeof(A37310600001), &info, pump, &DA37310600001, 0);
+    D3DX11CreateShaderResourceViewFromMemory(g_pd3dDevice, A37320100001, sizeof(A37320100001), &info, pump, &DA37320100001, 0);
+    D3DX11CreateShaderResourceViewFromMemory(g_pd3dDevice, A37320300001, sizeof(A37320300001), &info, pump, &DA37320300001, 0);
+    D3DX11CreateShaderResourceViewFromMemory(g_pd3dDevice, A37320400001, sizeof(A37320400001), &info, pump, &DA37320400001, 0);
+    D3DX11CreateShaderResourceViewFromMemory(g_pd3dDevice, A37320500001, sizeof(A37320500001), &info, pump, &DA37320500001, 0);
+    D3DX11CreateShaderResourceViewFromMemory(g_pd3dDevice, A37320600001, sizeof(A37320600001), &info, pump, &DA37320600001, 0);
 }
 
 
 std::map<std::string, Item> initializeItem() {
     return {
 
-        {"15080050152", {u8"Relink脑机实验数据-雷恩",NULL, 3, 7269}},
-        {"15080050153", {u8"Relink脑机实验数据-老千", NULL,3, 9900}},
-        {"15080050154", {u8"Relink脑机实验数据-白老头", NULL,3, 8973}},
-        {"15080050155", {u8"Relink脑机实验数据-锤哥", NULL,4, 15735}},
-        {"15080050156", {u8"Relink脑机实验数据-加文", NULL,4, 15461}},
-        {"15080050157", {u8"Relink脑机实验数据-安迪", NULL,4, 19575}},
-        {"15080050158", {u8"Relink脑机实验数据-呐喊先生", NULL,4, 18320}},
-        {"15080050159", {u8"Relink2.0脑机实验数据-阿明长老", NULL,5, 60649}},
-        {"15080050160", {u8"Relink2.0脑机实验数据-准神", NULL,5, 55225}},
+        // 装备
+        {"11010001001", {u8"老式钢盔", DA11010001001, 1, 1481}},
+        {"11010001002", {u8"安保头盔", DA11010001002, 1, 1768}},
+        {"11010001003", {u8"奔尼帽", DA11010001003, 1, 2062}},
+        {"11010001004", {u8"户外棒球帽", DA11010001004, 1, 9190}},
+        {"11010001006", {u8"唐吉的幸运帽", DA11010001006, 1, 1481}},
+        {"11010002001", {u8"复古摩托头盔", DA11010002001, 2, 8349}},
+        {"11010002002", {u8"H01 战术头盔", DA11010002002, 2, 6627}},
+        {"11010002003", {u8"DRO 战术头盔", DA11010002003, 2, 7592}},
+        {"11010002004", {u8"MC 防弹头盔", DA11010002004, 2, 9998}},
+        {"11010002005", {u8"MC 夜视防弹头盔", DA11010002005, 2, 0}},
+        {"11010003001", {u8"防暴头盔", DA11010003001, 3, 17377}},
+        {"11010003002", {u8"H07 战术头盔", DA11010003002, 3, 17892}},
+        {"11010003003", {u8"DAS 防弹头盔", DA11010003003, 3, 28221}},
+        {"11010003004", {u8"MC201 防弹头盔", DA11010003004, 3, 29741}},
+        {"11010003005", {u8"哈夫克复合头盔", NULL, 3, 33314}},
+        {"11010003006", {u8"MC201 夜视防弹头盔", DA11010003006, 3, 0}},
+        {"11010004001", {u8"D6 战术头盔", DA11010004001, 4, 37273}},
+        {"11010004002", {u8"MHS 战术头盔", DA11010004002, 4, 50323}},
+        {"11010004003", {u8"DICH 训练头盔", DA11010004003, 4, 63744}},
+        {"11010004004", {u8"GT1 战术头盔", DA11010004004, 4, 62451}},
+        {"11010004005", {u8"蛟龙行动-战术头盔", DA11010004005, 4, 62451}},
+        {"11010004006", {u8"哈夫克特种头盔", NULL, 4, 126162}},
+        {"11010004007", {u8"DICH 夜视训练头盔", DA11010004007, 4, 0}},
+        {"11010004008", {u8"GT1 烽火战术头盔", DA11010004008, 4, 63744}},
+        {"11010005001", {u8"Mask-1铁壁头盔", DA11010005001, 5, 94389}},
+        {"11010005002", {u8"H09 防暴头盔", DA11010005002, 5, 118801}},
+        {"11010005003", {u8"DICH-1战术头盔", DA11010005003, 5, 140031}},
+        {"11010005004", {u8"GN 重型头盔", DA11010005004, 5, 130660}},
+        {"11010005005", {u8"全球力量装甲头盔", NULL, 5, 206759}},
+        {"11010005006", {u8"哈夫克装甲头盔", NULL, 5, 205597}},
+        {"11010005009", {u8"GN 重型夜视头盔", DA11010005009, 5, 261320}},
+        {"11010005010", {u8"GN 久战重型夜视头盔", DA11010005010, 5, 104528}},
+        {"11010005011", {u8"赤枭装甲防弹面具", DA11010005011, 5, 162384}},
+        {"11010005012", {u8"DICH-1 烽火战术头盔", DA11010005012, 5, 140031}},
+        {"11010005013", {u8"GT 战术头盔", DA11010005013, 4, 140031}},
+        {"11010006001", {u8"不上", DA11010006001, 6, 223011}},
+        {"11010006002", {u8"H70 精英头盔", DA11010006002, 6, 265981}},
+        {"11010006003", {u8"DICH-9重型头盔", DA11010006003, 6, 340706}},
+        {"11010006004", {u8"GT5 指挥官头盔", DA11010006004, 6, 327935}},
+        {"11010006005", {u8"幸运头盔", DA11010006005, 6, 1}},
+        {"11010006007", {u8"H70 夜视精英头盔", DA11010006007, 6, 531962}},
+        {"11050001001", {u8"摩托马甲", DA11050001001, 1, 1830}},
+        {"11050001002", {u8"安保防弹衣", DA11050001002, 1, 2170}},
+        {"11050001003", {u8"尼龙防弹衣", DA11050001003, 1, 2805}},
+        {"11050001004", {u8"轻型防弹衣", DA11050001004, 1, 3520}},
+        {"11050002001", {u8"简易防刺服", DA11050002001, 2, 5766}},
+        {"11050002002", {u8"HT战术背心", DA11050002002, 2, 7296}},
+        {"11050002003", {u8"TG战术防弹衣", DA11050002003, 2, 9509}},
+        {"11050002004", {u8"通用战术背心", DA11050002004, 2, 12686}},
+        {"11050003001", {u8"制式防弹背心", DA11050003001, 3, 22379}},
+        {"11050003002", {u8"Hvk快拆防弹衣", DA11050003002, 3, 25115}},
+        {"11050003003", {u8"TG-H防弹衣", DA11050003003, 3, 33359}},
+        {"11050003004", {u8"射手战术背心", DA11050003004, 3, 38267}},
+        {"11050004001", {u8"武士防弹背心", DA11050004001, 4, 54492}},
+        {"11050004002", {u8"突击手防弹背心", DA11050004002, 4, 70920}},
+        {"11050004003", {u8"DT-AVS防弹衣", DA11050004003, 4, 78391}},
+        {"11050004004", {u8"MK-2战术背心", DA11050004004, 4, 84491}},
+        {"11050004005", {u8"全球力量特种防弹衣", NULL, 4, 96552}},
+        {"11050004007", {u8"HMP特勤防弹衣", DA11050004007, 4, 52176}},
+        {"11050004008", {u8"蛟龙行动-战术背心", DA11050004008, 4, 84491}},
+        {"11050004009", {u8"DT-AVS 烽火防弹衣", DA11050004009, 4, 78391}},
+        {"11050005001", {u8"精英防弹背心", DA11050005001, 5, 143170}},
+        {"11050005002", {u8"Hvk-2防弹衣", DA11050005002, 5, 185249}},
+        {"11050005003", {u8"FS复合防弹衣", DA11050005003, 5, 186313}},
+        {"11050005004", {u8"重型突击背心", DA11050005004, 5, 210606}},
+        {"11050005007", {u8"赤枭重装突击背心", DA11050005007, 5, 179343}},
+        {"11050005008", {u8"FS 烽火复合防弹衣", DA11050005008, 5, 186313}},
+        {"11050005009", {u8"MK-1 防弹背心", DA11050005009, 4, 186313}},
+        {"11050006001", {u8"金刚防弹衣", DA11050006001, 6, 382878}},
+        {"11050006002", {u8"HA-2重型防弹衣", DA11050006002, 6, 337936}},
+        {"11050006003", {u8"特里克MAS2.0装甲", DA11050006003, 6, 381582}},
+        {"11050006004", {u8"泰坦防弹装甲", DA11050006004, 6, 426002}},
+        {"11070001001", {u8"便携胸包", DA11070001001, 1, 1750}},
+        {"11070001002", {u8"快速侦察胸挂", DA11070001002, 1, 1750}},
+        {"11070001003", {u8"轻型战术胸挂", DA11070001003, 1, 1875}},
+        {"11070001004", {u8"简易挂载包", DA11070001004, 1, 1875}},
+        {"11070002001", {u8"尼龙挎包", DA11070002001, 2, 2875}},
+        {"11070002002", {u8"HK3便携胸挂", DA11070002002, 2, 3000}},
+        {"11070002003", {u8"D01轻型胸挂", DA11070002003, 2, 3125}},
+        {"11070002004", {u8"通用战术胸挂", DA11070002004, 2, 3750}},
+        {"11070003001", {u8"简易携行弹挂", DA11070003001, 3, 4125}},
+        {"11070003002", {u8"HD3战术胸挂", DA11070003002, 3, 4629}},
+        {"11070003003", {u8"DSA战术胸挂", DA11070003003, 3, 5257}},
+        {"11070003004", {u8"G01战术弹挂", DA11070003004, 3, 6757}},
+        {"11070004001", {u8"强袭战术背心", DA11070004001, 4, 8600}},
+        {"11070004002", {u8"突击者战术背心", DA11070004002, 4, 20436}},
+        {"11070004003", {u8"DRC先进侦察胸挂", DA11070004003, 4, 32300}},
+        {"11070004004", {u8"GIR野战胸挂", DA11070004004, 4, 51733}},
+        {"11070004005", {u8"蛟龙行动-战术胸挂", DA11070004005, 4, 51733}},
+        {"11070005001", {u8"飓风战术胸挂", DA11070005001, 5, 60667}},
+        {"11070005002", {u8"指挥官战术背心", DA11070005002, 5, 24520}},
+        {"11070005003", {u8"黑鹰野战胸挂", DA11070005003, 5, 77228}},
+        {"11070005004", {u8"DAR突击手胸挂", DA11070005004, 5, 118318}},
+        {"11080001001", {u8"斜挎包", DA11080001001, 1, 2500}},
+        {"11080001002", {u8"运动背包", DA11080001002, 1, 3611}},
+        {"11080001003", {u8"旅行背包", DA11080001003, 1, 4722}},
+        {"11080001004", {u8"DG运动背包", DA11080001004, 1, 5833}},
+        {"11080001005", {u8"帆布背囊", DA11080001005, 1, 4722}},
+        {"11080002001", {u8"轻型户外背包", DA11080002001, 2, 5833}},
+        {"11080002002", {u8"战术快拆背包", DA11080002002, 2, 7500}},
+        {"11080002003", {u8"突袭战术背包", DA11080002003, 2, 7500}},
+        {"11080002004", {u8"露营背包", DA11080002004, 2, 7500}},
+        {"11080003001", {u8"大型登山包", DA11080003001, 3, 7720}},
+        {"11080003002", {u8"3H战术背包", DA11080003002, 3, 11400}},
+        {"11080003003", {u8"DASH战术背包", DA11080003003, 3, 13176}},
+        {"11080003004", {u8"GA野战背包", DA11080003004, 3, 15000}},
+        {"11080003005", {u8"雨林猎手背包", DA11080003005, 3, 17100}},
+        {"11080004001", {u8"MAP侦察背包", DA11080004001, 4, 22008}},
+        {"11080004002", {u8"野战徒步背包", DA11080004002, 4, 22440}},
+        {"11080004003", {u8"D2战术登山包", DA11080004003, 4, 24600}},
+        {"11080004004", {u8"GT1户外登山包", DA11080004004, 4, 27500}},
+        {"11080004005", {u8"生存战术背包", DA11080004005, 4, 30680}},
+        {"11080004006", {u8"蛟龙行动-战术背包", DA11080004006, 4, 30680}},
+        {"11080005001", {u8"ALS背负系统", DA11080005001, 5, 31800}},
+        {"11080005002", {u8"HLS-2重型背包", DA11080005002, 5, 32150}},
+        {"11080005003", {u8"D3战术登山包", DA11080005003, 5, 37400}},
+        {"11080005004", {u8"GT5野战背包", DA11080005004, 5, 45000}},
+        {"11080005005", {u8"GT5野战背包", DA11080005005, 5, 45000}},
+        {"11080006002", {u8"重型登山包", DA11080006002, 6, 85817}},
+        {"11080006003", {u8"D7战术背包", DA11080006003, 6, 63429}},
+        {"11080006004", {u8"GTO重型战术包", DA11080006004, 6, 145286}},
+        {"11090000001", {u8"基础安全箱", DA11090000001, 2, 0}},
+        {"11090000002", {u8"进阶安全箱", DA11090000002, 3, 0}},
+        {"11090000003", {u8"高级安全箱", DA11090000003, 4, 0}},
+        {"11090000004", {u8"顶级安全箱", DA11090000004, 5, 0}},
+        {"11090000012", {u8"进阶安全箱", DA11090000012, 3, 0}},
+        {"11090000013", {u8"高级安全箱", DA11090000013, 4, 0}},
+        {"11090000014", {u8"顶级安全箱", DA11090000014, 5, 0}},
+        {"11090000022", {u8"进阶安全箱", DA11090000022, 3, 0}},
+        {"11090000023", {u8"高级安全箱", DA11090000023, 4, 0}},
+        {"11090000024", {u8"顶级安全箱", DA11090000024, 5, 0}},
+        {"11090000032", {u8"进阶安全箱", DA11090000032, 3, 0}},
+        {"11090000033", {u8"高级安全箱", DA11090000033, 4, 0}},
+        {"11090000034", {u8"顶级安全箱", DA11090000034, 5, 0}},
+        {"11090000042", {u8"进阶安全箱", DA11090000042, 3, 0}},
+        {"11090000043", {u8"高级安全箱", DA11090000043, 4, 0}},
+        {"11090000044", {u8"顶级安全箱", DA11090000044, 5, 0}},
+        {"11090000052", {u8"进阶安全箱", DA11090000052, 3, 0}},
+        {"11090000053", {u8"高级安全箱", DA11090000053, 4, 0}},
+        {"11090000054", {u8"顶级安全箱", DA11090000054, 5, 0}},
+        {"11090000062", {u8"进阶安全箱", DA11090000062, 3, 0}},
+        {"11090000063", {u8"高级安全箱", DA11090000063, 4, 0}},
+        {"11090000064", {u8"顶级安全箱", DA11090000064, 5, 0}},
+        {"11090000072", {u8"进阶安全箱", DA11090000072, 3, 0}},
+        {"11090000073", {u8"高级安全箱", DA11090000073, 4, 0}},
+        {"11090000074", {u8"顶级安全箱", DA11090000074, 5, 0}},
+        {"11090000082", {u8"进阶安全箱", DA11090000082, 3, 0}},
+        {"11090000083", {u8"高级安全箱", DA11090000083, 4, 0}},
+        {"11090000084", {u8"顶级安全箱", DA11090000084, 5, 0}},
+        {"11090000092", {u8"进阶安全箱", DA11090000092, 3, 0}},
+        {"11090000093", {u8"高级安全箱", DA11090000093, 4, 0}},
+        {"11090000094", {u8"顶级安全箱", DA11090000094, 5, 0}},
+        {"11090000102", {u8"进阶安全箱", DA11090000102, 3, 0}},
+        {"11090000103", {u8"高级安全箱", DA11090000103, 4, 0}},
+        {"11090000104", {u8"顶级安全箱", DA11090000104, 5, 0}},
+        {"11090000112", {u8"进阶安全箱", DA11090000112, 3, 0}},
+        {"11090000113", {u8"高级安全箱", DA11090000113, 4, 0}},
+        {"11090000114", {u8"顶级安全箱", DA11090000114, 5, 0}},
+        {"11090000122", {u8"进阶安全箱", DA11090000122, 3, 0}},
+        {"11090000123", {u8"高级安全箱", DA11090000123, 4, 0}},
+        {"11090000124", {u8"顶级安全箱", DA11090000124, 5, 0}},
+        {"11090000993", {u8"黑鹰特权安全箱", DA11090000993, 4, 0}},
+        {"11100001001", {u8"头盔和护甲", DA11100001001, 1, 2500}},
+        {"11100001002", {u8"中型头甲组合", NULL, 1, 2500}},
+        {"11100001003", {u8"重型头甲组合", NULL, 1, 2500}},
+        {"11100200001", {u8"98式军用望远镜", DA11100200001, 4, 1}},
+        {"11120000001", {u8"基础门禁卡包", DA11120000001, 2, 0}},
+        {"11120000002", {u8"进阶门禁卡包", DA11120000002, 3, 0}},
+        {"11120000003", {u8"高级门禁卡包", DA11120000003, 4, 0}},
+        {"11120000004", {u8"顶级门禁卡包", DA11120000004, 5, 0}},
+        {"11120000005", {u8"特种门禁卡包", DA11120000005, 5, 0}},
+        {"11120000006", {u8"哈夫克中级门卡包", DA11120000006, 4, 0}},
+        {"11120000007", {u8"哈夫克高级门卡包", DA11120000007, 4, 0}},
+        {"11120000008", {u8"三角洲初级门卡包", DA11120000008, 5, 0}},
+        {"11120000009", {u8"内测专属限时门卡包", DA11120000009, 5, 0}},
+        {"11120000010", {u8"三角洲高级门卡包", NULL, 5, 0}},
+        {"11120000012", {u8"进阶门禁卡包", DA11120000012, 3, 0}},
+        {"11120000013", {u8"高级门禁卡包", DA11120000013, 4, 0}},
+        {"11120000014", {u8"顶级门禁卡包", DA11120000014, 5, 0}},
+        {"11120000015", {u8"特种门禁卡包", DA11120000015, 5, 0}},
+        {"11120000022", {u8"进阶门禁卡包", DA11120000022, 3, 0}},
+        {"11120000023", {u8"高级门禁卡包", DA11120000023, 4, 0}},
+        {"11120000024", {u8"顶级门禁卡包", DA11120000024, 5, 0}},
+        {"11120000025", {u8"特种门禁卡包", DA11120000025, 5, 0}},
+        {"11120000032", {u8"进阶门禁卡包", DA11120000032, 3, 0}},
+        {"11120000033", {u8"高级门禁卡包", DA11120000033, 4, 0}},
+        {"11120000034", {u8"顶级门禁卡包", DA11120000034, 5, 0}},
+        {"11120000035", {u8"特种门禁卡包", DA11120000035, 5, 0}},
+        {"11120000042", {u8"进阶门禁卡包", DA11120000042, 3, 0}},
+        {"11120000043", {u8"高级门禁卡包", DA11120000043, 4, 0}},
+        {"11120000044", {u8"顶级门禁卡包", DA11120000044, 5, 0}},
+        {"11120000045", {u8"特种门禁卡包", DA11120000045, 5, 0}},
 
-        //枪械大类
-        // 步枪
-        {"18010000001", {u8"M4A1突击步枪", DA18010000001, 0, 92637}}, // 步枪
-        {"18010000006", {u8"AKM突击步枪", DA18010000006, 0, 87652}}, // 步枪
-        {"18010000008", {u8"QBZ95-1突击步枪", DA18010000008, 0, 47311}}, // 步枪
-        {"18010000010", {u8"AKS-74U突击步枪", DA18010000010, 0, 11824}}, // 步枪
-        {"18010000012", {u8"ASh-12战斗步枪", DA18010000012, 0, 134213}}, // 步枪
-        {"18010000013", {u8"K416突击步枪", DA18010000013, 0, 127767}}, // 步枪
-        {"18010000014", {u8"M16A4突击步枪", DA18010000014, 0, 12055}}, // 步枪
-        {"18010000015", {u8"AUG突击步枪", DA18010000015, 0, 121721}}, // 步枪
-        {"18010000016", {u8"M7战斗步枪", DA18010000016, 0, 92842}}, // 步枪
-        {"18010000017", {u8"SG552突击步枪", DA18010000017, 0, 48971}}, // 步枪
-        {"18010000018", {u8"AK-12突击步枪", DA18010000018, 0, 87738}}, // 步枪
-        {"18010000021", {u8"SCAR-H战斗步枪", DA18010000021, 0, 116875}}, // 步枪
-        {"18010000023", {u8"G3战斗步枪", DA18010000023, 0, 50772}}, // 步枪
-        {"18010000024", {u8"PTR-32突击步枪", DA18010000024, 0, 48081}}, // 步枪
-        {"18010000031", {u8"CAR-15突击步枪", DA18010000031, 0, 12067}}, // 步枪
-        {"18010000037", {u8"AS Val突击步枪", DA18010000037, 0, 136326}}, // 步枪
-        {"18010000038", {u8"腾龙突击步枪", DA18010000038, 0, 109914}}, // 步枪
-        {"18010000040", {u8"K437突击步枪", DA18010000040, 0, 159745}}, // 步枪
-        {"18010000042", {u8"KC17突击步枪", DA18010000042, 0, 0}}, // 步枪
+        // 配件
+        {"13020000105", {u8"M16A4 A2长枪管2", NULL, 3, 5607}},
+        {"13020000106", {u8"M4A1长枪管", NULL, 3, 5607}},
+        {"13020000107", {u8"M4A1重枪管", NULL, 3, 5607}},
+        {"13020000108", {u8"M4A1轻枪管", NULL, 3, 5607}},
+        {"13020000117", {u8"QBZ-17长枪管", NULL, 2, 3790}},
+        {"13020000119", {u8"QBZ-17重枪管", NULL, 3, 10202}},
+        {"13020000122", {u8"QBZ-17轻枪管", NULL, 3, 8289}},
+        {"13020000124", {u8"QBZ-17短枪管", NULL, 3, 13602}},
+        {"13020000125", {u8"ASh-12长枪管", NULL, 3, 11310}},
+        {"13020000127", {u8"ASh-12重枪管", NULL, 2, 5113}},
+        {"13020000129", {u8"ASh-12短枪管", NULL, 3, 13158}},
+        {"13020000130", {u8"ASh-12轻枪管", NULL, 3, 6854}},
+        {"13020000137", {u8".45acp SMG超长枪管", NULL, 3, 12365}},
+        {"13020000138", {u8".45acp SMG长枪管", NULL, 3, 12365}},
+        {"13020000139", {u8".45acp SMG重枪管", NULL, 3, 12365}},
+        {"13020000140", {u8".45acp SMG轻枪管", NULL, 3, 12365}},
+        {"13020000141", {u8".45acp SMG短枪管", NULL, 3, 12365}},
+        {"13020000143", {u8"M1014长枪管", NULL, 3, 5568}},
+        {"13020000145", {u8"M1014重枪管", NULL, 3, 5568}},
+        {"13020000147", {u8"M1014轻枪管", NULL, 3, 5568}},
+        {"13020000148", {u8"M1014短枪管", NULL, 3, 5568}},
+        {"13020000149", {u8"S12K长枪管", NULL, 3, 12020}},
+        {"13020000152", {u8"S12K重枪管", NULL, 3, 12020}},
+        {"13020000153", {u8"S12K短枪管", NULL, 3, 12020}},
+        {"13020000154", {u8"S12K轻枪管", NULL, 3, 12020}},
+        {"13020000157", {u8"PKM轻枪管", NULL, 3, 16180}},
+        {"13020000158", {u8"PKM短枪管", NULL, 3, 16180}},
+        {"13020000159", {u8"PKM长枪管", NULL, 3, 16180}},
+        {"13020000160", {u8"PKM重枪管", NULL, 3, 16180}},
+        {"13020000161", {u8"沙漠之鹰长枪管", NULL, 2, 5220}},
+        {"13020000163", {u8"沙漠之鹰重枪管", NULL, 2, 5220}},
+        {"13020000165", {u8"沙漠之鹰轻枪管", NULL, 2, 5220}},
+        {"13020000166", {u8"沙漠之鹰短枪管", NULL, 2, 5220}},
+        {"13020000167", {u8".357口径左轮长枪管", DA13020000167, 2, 3027}},
+        {"13020000168", {u8".357口径左轮重枪管", NULL, 3, 6960}},
+        {"13020000169", {u8".357口径左轮长枪管2-Tactical", NULL, 3, 5627}},
+        {"13020000170", {u8".357口径左轮短枪管", NULL, 3, 6960}},
+        {"13020000171", {u8".357口径左轮轻枪管", NULL, 3, 7440}},
+        {"13020000172", {u8".357口径左轮长枪管2-Carbine", NULL, 3, 6134}},
+        {"13020000173", {u8"AR特勤一体消音组合", DA13020000173, 4, 51019}},
+        {"13020000174", {u8"R93长枪管", NULL, 3, 8525}},
+        {"13020000175", {u8"R93重枪管", NULL, 2, 7934}},
+        {"13020000176", {u8"R93轻枪管", NULL, 3, 8462}},
+        {"13020000177", {u8"R93短枪管", NULL, 3, 6854}},
+        {"13020000178", {u8"M1014长枪管2-XRail", NULL, 3, 8352}},
+        {"13020000184", {u8"M7长枪管", NULL, 3, 16487}},
+        {"13020000185", {u8"M7重枪管", NULL, 3, 16487}},
+        {"13020000196", {u8"M4A1短枪管", NULL, 3, 5607}},
+        {"13020000197", {u8"M4A1内置消音枪管", NULL, 3, 12020}},
+        {"13020000198", {u8"M7轻枪管", NULL, 3, 16487}},
+        {"13020000199", {u8"M7内置消音枪管", NULL, 4, 27520}},
+        {"13020000204", {u8"AK-74X超长枪管", NULL, 3, 8583}},
+        {"13020000205", {u8"AK-74X长枪管", NULL, 3, 8583}},
+        {"13020000206", {u8"AK-74X重枪管", NULL, 3, 8583}},
+        {"13020000207", {u8"AK-74X轻枪管", NULL, 3, 8583}},
+        {"13020000208", {u8"AK-74X短枪管", NULL, 3, 8583}},
+        {"13020000209", {u8"QBZ95-1长枪管", NULL, 2, 4176}},
+        {"13020000210", {u8"QBZ95-1重枪管", NULL, 2, 4176}},
+        {"13020000211", {u8"QBZ95-1轻枪管", NULL, 2, 4176}},
+        {"13020000212", {u8"QBZ95-1短枪管", NULL, 2, 4176}},
+        {"13020000213", {u8"P90长枪管", NULL, 3, 15168}},
+        {"13020000214", {u8"P90重枪管", NULL, 3, 15168}},
+        {"13020000215", {u8"P90短枪管", NULL, 3, 15168}},
+        {"13020000216", {u8"SVD超长枪管", NULL, 3, 18202}},
+        {"13020000217", {u8"SVD长枪管", NULL, 3, 18202}},
+        {"13020000218", {u8"SVD重枪管", NULL, 3, 18202}},
+        {"13020000219", {u8"M14超长枪管", NULL, 3, 12701}},
+        {"13020000220", {u8"M14重枪管", NULL, 3, 12701}},
+        {"13020000221", {u8"M14轻枪管", NULL, 3, 12701}},
+        {"13020000222", {u8"Mini-14超长枪管", NULL, 2, 5177}},
+        {"13020000223", {u8"Mini-14轻枪管", NULL, 3, 11913}},
+        {"13020000224", {u8"Mini-14短枪管改款", NULL, 3, 22800}},
+        {"13020000225", {u8"SKS超长枪管", NULL, 2, 6308}},
+        {"13020000226", {u8"SKS轻枪管", NULL, 2, 6308}},
+        {"13020000227", {u8"VSS重枪管", NULL, 4, 28300}},
+        {"13020000228", {u8"VSS轻枪管", NULL, 3, 15422}},
+        {"13020000229", {u8"VSS短枪管", NULL, 4, 30500}},
+        {"13020000230", {u8"SV98升华超长枪管", DA13020000230, 3, 19522}},
+        {"13020000231", {u8"SV98龙萤轻枪管", DA13020000231, 3, 19483}},
+        {"13020000232", {u8"M700超长枪管", NULL, 3, 14112}},
+        {"13020000233", {u8"M700长枪管", NULL, 3, 14112}},
+        {"13020000234", {u8"M700轻枪管", NULL, 3, 14112}},
+        {"13020000235", {u8"M700短枪管", NULL, 3, 14112}},
+        {"13020000236", {u8"CSLR5超长枪管", NULL, 3, 13491}},
+        {"13020000237", {u8"CSLR5轻枪管", NULL, 3, 22665}},
+        {"13020000238", {u8"M249重枪管", NULL, 4, 22720}},
+        {"13020000239", {u8"M249犀牛长枪管", DA13020000239, 3, 25752}},
+        {"13020000240", {u8"M870超长枪管", NULL, 2, 4427}},
+        {"13020000241", {u8"M870长枪管", NULL, 2, 4427}},
+        {"13020000242", {u8"M870轻枪管", NULL, 3, 11913}},
+        {"13020000243", {u8"QSZ92G长枪管", NULL, 2, 1351}},
+        {"13020000244", {u8"QSZ92G轻枪管", NULL, 3, 2702}},
+        {"13020000245", {u8"QSZ92G短枪管", NULL, 3, 3897}},
+        {"13020000246", {u8"G18长枪管", NULL, 3, 4176}},
+        {"13020000247", {u8"G18重枪管", NULL, 3, 4176}},
+        {"13020000248", {u8"G18短枪管", NULL, 3, 4176}},
+        {"13020000249", {u8"G18轻枪管", NULL, 3, 4176}},
+        {"13020000250", {u8"K416长枪管", NULL, 4, 24768}},
+        {"13020000251", {u8"K416重枪管", NULL, 4, 24768}},
+        {"13020000252", {u8"K416轻枪管", NULL, 4, 24768}},
+        {"13020000253", {u8"AUG长枪管", NULL, 2, 4176}},
+        {"13020000254", {u8"AUG重枪管", NULL, 3, 7144}},
+        {"13020000255", {u8"AUG轻枪管", NULL, 3, 6960}},
+        {"13020000256", {u8"9x19 SMG超长枪管", NULL, 3, 6960}},
+        {"13020000257", {u8"9x19 SMG长枪管", NULL, 3, 6960}},
+        {"13020000258", {u8"9x19 SMG重枪管", NULL, 3, 6960}},
+        {"13020000259", {u8"9x19 SMG轻枪管", NULL, 3, 6960}},
+        {"13020000260", {u8"9x19 SMG短枪管", NULL, 3, 6960}},
+        {"13020000276", {u8"AKM长枪管", NULL, 3, 6308}},
+        {"13020000277", {u8"AKM重枪管", NULL, 3, 6308}},
+        {"13020000278", {u8"AKM短枪管", NULL, 3, 6308}},
+        {"13020000279", {u8"AKM轻枪管", NULL, 3, 6308}},
+        {"13020000283", {u8"SVD轻枪管", NULL, 3, 18202}},
+        {"13020000284", {u8"SKS重枪管", NULL, 2, 6308}},
+        {"13020000285", {u8"SKS短枪管", NULL, 2, 6308}},
+        {"13020000286", {u8"M14短枪管", NULL, 3, 12701}},
+        {"13020000287", {u8"Mini-14短枪管", NULL, 2, 5555}},
+        {"13020000288", {u8"CSLR5重枪管", NULL, 2, 5555}},
+        {"13020000289", {u8"CSLR5短枪管", NULL, 2, 5555}},
+        {"13020000290", {u8"SV98重枪管", NULL, 2, 5555}},
+        {"13020000291", {u8"SV98灵巧短枪管", DA13020000291, 3, 19622}},
+        {"13020000292", {u8"K416短枪管", NULL, 4, 24768}},
+        {"13020000293", {u8"M7短枪管", NULL, 3, 12365}},
+        {"13020000294", {u8"M7长枪管2", NULL, 3, 5555}},
+        {"13020000295", {u8"P90轻枪管", NULL, 3, 15168}},
+        {"13020000296", {u8"K416轻枪管改款", NULL, 3, 5555}},
+        {"13020000297", {u8"K416轻枪管2", NULL, 3, 5555}},
+        {"13020000298", {u8"MP-45长枪管2", NULL, 3, 5555}},
+        {"13020000299", {u8"UZI重枪管2", NULL, 3, 5555}},
+        {"13020000300", {u8"P90短枪管2", NULL, 3, 5555}},
+        {"13020000301", {u8"M870短枪管", NULL, 3, 5555}},
+        {"13020000302", {u8"QSZ92G重枪管", NULL, 3, 5555}},
+        {"13020000303", {u8"G18自动枪管", NULL, 3, 8352}},
+        {"13020000304", {u8"G18自动长枪管", NULL, 3, 8352}},
+        {"13020000305", {u8"93R长枪管", NULL, 2, 2580}},
+        {"13020000306", {u8"93R重枪管", NULL, 2, 2580}},
+        {"13020000307", {u8"93R轻枪管", NULL, 2, 2580}},
+        {"13020000308", {u8"93R短枪管", NULL, 2, 2580}},
+        {"13020000309", {u8"93R三点发枪管", NULL, 3, 6720}},
+        {"13020000310", {u8"M249长枪管", NULL, 3, 5555}},
+        {"13020000311", {u8"M249海湾短枪管", DA13020000311, 3, 25630}},
+        {"13020000312", {u8"AUG短枪管", NULL, 3, 5555}},
+        {"13020000313", {u8"AUG重枪管2", NULL, 3, 5555}},
+        {"13020000314", {u8"AUG长枪管2", NULL, 3, 5555}},
+        {"13020000315", {u8"AUG消音枪管", NULL, 3, 5555}},
+        {"13020000316", {u8"QBZ95-1重枪管2", NULL, 3, 5555}},
+        {"13020000317", {u8"AKM重枪管2-LMG", NULL, 3, 5555}},
+        {"13020000318", {u8"AKS-74UX短枪管", NULL, 3, 5555}},
+        {"13020000319", {u8"SG552长枪管", NULL, 3, 5555}},
+        {"13020000320", {u8"SG552骑士重枪管", DA13020000320, 3, 16544}},
+        {"13020000321", {u8"SG552轻枪管", NULL, 3, 5555}},
+        {"13020000322", {u8"SG552短枪管", NULL, 3, 5555}},
+        {"13020000323", {u8"SG552轻枪管2", NULL, 3, 5555}},
+        {"13020000324", {u8"CZ805长枪管", NULL, 3, 5555}},
+        {"13020000325", {u8"CZ805重枪管", NULL, 3, 5555}},
+        {"13020000326", {u8"CZ805轻枪管", NULL, 3, 5555}},
+        {"13020000327", {u8"CZ805短枪管", NULL, 3, 5555}},
+        {"13020000328", {u8"SCAR-H长枪管", NULL, 3, 15168}},
+        {"13020000329", {u8"SCAR-H重枪管", NULL, 3, 15168}},
+        {"13020000330", {u8"SCAR-H轻枪管", NULL, 3, 15168}},
+        {"13020000331", {u8"SCAR-H短枪管", NULL, 3, 15168}},
+        {"13020000333", {u8"AWM长枪管", NULL, 4, 37840}},
+        {"13020000334", {u8"AWM短枪管", NULL, 4, 37840}},
+        {"13020000335", {u8"AWM轻枪管", NULL, 4, 37840}},
+        {"13020000336", {u8"AWM重枪管", NULL, 4, 37840}},
+        {"13020000337", {u8"大狙枪口", NULL, 1, 1}},
+        {"13020000338", {u8"G3枪管", NULL, 2, 4322}},
+        {"13020000339", {u8"SR25枪管", NULL, 2, 4322}},
+        {"13020000340", {u8"SR25CQB枪管", NULL, 6, 960000}},
+        {"13020000341", {u8"SR25410mm枪管", NULL, 6, 960000}},
+        {"13020000342", {u8"SR25369mm枪管", NULL, 6, 960000}},
+        {"13020000343", {u8"SR25610mm枪管", NULL, 6, 960000}},
+        {"13020000346", {u8"M4实用短枪管", NULL, 3, 15481}},
+        {"13020000347", {u8"AR碳纤维枪管组合", DA13020000347, 2, 11259}},
+        {"13020000348", {u8"AR标准枪管组合", DA13020000348, 2, 4599}},
+        {"13020000349", {u8"AR加百列长枪管组合", DA13020000349, 3, 25753}},
+        {"13020000350", {u8"AR战壕标准枪管组合", DA13020000350, 3, 25623}},
+        {"13020000351", {u8"AR特攻短枪管组合", DA13020000351, 3, 25543}},
+        {"13020000352", {u8"M4精英战斗枪管组合", NULL, 4, 40345}},
+        {"13020000354", {u8"AKM标准枪管组合", DA13020000354, 3, 17807}},
+        {"13020000355", {u8"AKM性能枪管组合", DA13020000355, 4, 29285}},
+        {"13020000356", {u8"AKM实用标准枪管组合", DA13020000356, 3, 14582}},
+        {"13020000357", {u8"AKM实用长枪管组合", DA13020000357, 3, 14576}},
+        {"13020000358", {u8"AKM超然长枪管组合", DA13020000358, 3, 25501}},
+        {"13020000360", {u8"K416精英重枪管组合", DA13020000360, 3, 20360}},
+        {"13020000361", {u8"K416精英重枪管组合", NULL, 4, 45736}},
+        {"13020000362", {u8"K416特勤短枪管组合", DA13020000362, 4, 35648}},
+        {"13020000364", {u8"AUG实用集成三倍镜枪管", DA13020000364, 3, 21912}},
+        {"13020000365", {u8"AUG尖兵标准枪管", DA13020000365, 3, 25649}},
+        {"13020000366", {u8"AUG晨零一体消音管", DA13020000366, 4, 51299}},
+        {"13020000367", {u8"AUG精英脚架长枪管", DA13020000367, 3, 25691}},
+        {"13020000369", {u8"AK12前线长枪管", DA13020000369, 3, 25574}},
+        {"13020000370", {u8"AK12精英脚架长枪管", DA13020000370, 3, 25583}},
+        {"13020000372", {u8"QBZ95-1实用短枪管", DA13020000372, 2, 9479}},
+        {"13020000373", {u8"QBZ95-1长弓枪管组合", DA13020000373, 3, 16509}},
+        {"13020000374", {u8"QBZ95-1精英脚架长枪管", NULL, 5, 59063}},
+        {"13020000377", {u8"ASh-12长枪管", DA13020000377, 4, 29260}},
+        {"13020000378", {u8"ASh-12 歼灭高精长枪管", DA13020000378, 4, 35642}},
+        {"13020000379", {u8"ASh-12 CQB短枪管", DA13020000379, 4, 35591}},
+        {"13020000381", {u8"M7实用长枪管组合", DA13020000381, 3, 35464}},
+        {"13020000382", {u8"M7精英内置消音枪管组合", NULL, 4, 47026}},
+        {"13020000383", {u8"M7堤风超长枪管组合", DA13020000383, 4, 74922}},
+        {"13020000385", {u8"M14标准枪管", NULL, 4, 27949}},
+        {"13020000386", {u8"M14漫游标准枪管", DA13020000386, 3, 35720}},
+        {"13020000387", {u8"M14轻语短枪管", DA13020000387, 3, 35511}},
+        {"13020000388", {u8"M14洞察超长枪管", DA13020000388, 3, 35770}},
+        {"13020000390", {u8"SCARH海狸长枪管", DA13020000390, 3, 25579}},
+        {"13020000391", {u8"SCARH实用标准枪管", DA13020000391, 3, 14616}},
+        {"13020000392", {u8"SCARH零式短枪管", DA13020000392, 3, 25579}},
+        {"13020000394", {u8"G3守卫标准枪管组合", DA13020000394, 3, 16431}},
+        {"13020000396", {u8"SR25新星超长枪管", DA13020000396, 4, 35691}},
+        {"13020000397", {u8"SR25追风长枪管", DA13020000397, 4, 35784}},
+        {"13020000398", {u8"SR25瞬息短枪管", DA13020000398, 4, 35616}},
+        {"13020000399", {u8"sr25实用内置消音枪管", NULL, 5, 64313}},
+        {"13020000401", {u8"svd标准枪管", NULL, 3, 9872}},
+        {"13020000402", {u8"svd实用长枪管", DA13020000402, 3, 13228}},
+        {"13020000403", {u8"SVD黑刺超长枪管", DA13020000403, 3, 23050}},
+        {"13020000405", {u8"sks实用标准枪管", NULL, 3, 14025}},
+        {"13020000406", {u8"SKS截断标准枪管", DA13020000406, 4, 37434}},
+        {"13020000407", {u8"SKS瞬息超长枪管", DA13020000407, 4, 37514}},
+        {"13020000410", {u8"VSS海啸长枪管组合", DA13020000410, 4, 71562}},
+        {"13020000414", {u8"PKM壕战短枪管", DA13020000414, 3, 25630}},
+        {"13020000415", {u8"PKM实用长枪管", DA13020000415, 4, 25512}},
+        {"13020000416", {u8"PKM地平线重枪管", DA13020000416, 3, 25692}},
+        {"13020000417", {u8"PKM精英长枪管", DA13020000417, 4, 30426}},
+        {"13020000419", {u8"Vector导轨枪管组合", DA13020000419, 3, 20263}},
+        {"13020000420", {u8"Vector堡垒重枪管组合", DA13020000420, 4, 71515}},
+        {"13020000421", {u8"Vector长剑超长枪管组合", DA13020000421, 4, 35525}},
+        {"13020000423", {u8"SMG45实用重枪管", DA13020000423, 2, 11114}},
+        {"13020000424", {u8"SMG长弩超长枪管", DA13020000424, 3, 19468}},
+        {"13020000425", {u8"SMG45竹鼠短枪管", DA13020000425, 3, 19476}},
+        {"13020000427", {u8"MP5性能枪管组合", DA13020000427, 3, 18899}},
+        {"13020000428", {u8"MP5战术枪管组合", DA13020000428, 3, 18913}},
+        {"13020000429", {u8"MP5隐蔽短枪管组合", DA13020000429, 3, 16501}},
+        {"13020000430", {u8"MP5斥候长枪管组合", DA13020000430, 3, 16575}},
+        {"13020000432", {u8"UZI竞赛性能长枪管", DA13020000432, 2, 8007}},
+        {"13020000433", {u8"UZI突击标准枪管", DA13020000433, 2, 8074}},
+        {"13020000434", {u8"UZI军需长枪管", DA13020000434, 2, 8058}},
+        {"13020000435", {u8"UZI实用超长枪管", NULL, 3, 10589}},
+        {"13020000437", {u8"野牛伞兵短枪管", DA13020000437, 3, 12232}},
+        {"13020000438", {u8"野牛打击者标准枪管", DA13020000438, 3, 12267}},
+        {"13020000439", {u8"野牛刀锋超长枪管", DA13020000439, 3, 12223}},
+        {"13020000441", {u8"AWM天际线长枪管", DA13020000441, 4, 35567}},
+        {"13020000443", {u8"M700一体消音管", DA13020000443, 4, 51019}},
+        {"13020000444", {u8"M700平流层长枪管", DA13020000444, 3, 25623}},
+        {"13020000446", {u8"CSLR5精英超长枪管", NULL, 5, 63113}},
+        {"13020000448", {u8"S12K实用短枪管组合", DA13020000448, 2, 11082}},
+        {"13020000449", {u8"S12K防御者短枪管组合", DA13020000449, 4, 27776}},
+        {"13020000450", {u8"S12K实用长枪管组合", DA13020000450, 2, 11091}},
+        {"13020000451", {u8"S12K破阵长枪管组合", DA13020000451, 4, 27702}},
+        {"13020000453", {u8"M1014断点枪管", DA13020000453, 3, 22999}},
+        {"13020000456", {u8"G18冲击长枪管", DA13020000456, 2, 7248}},
+        {"13020000458", {u8"左轮实用短管", DA13020000458, 2, 3025}},
+        {"13020000459", {u8"左轮实用长管", DA13020000459, 2, 3013}},
+        {"13020000461", {u8"沙鹰膛线长枪管", DA13020000461, 2, 6593}},
+        {"13020000462", {u8"沙鹰竞技枪管", DA13020000462, 2, 6574}},
+        {"13020000464", {u8"93R实用长枪管", DA13020000464, 2, 3383}},
+        {"13020000465", {u8"93R实用重枪管", DA13020000465, 2, 3397}},
+        {"13020000466", {u8"93R实用轻枪管", DA13020000466, 2, 3381}},
+        {"13020000467", {u8"93R远射超长枪管", DA13020000467, 2, 5968}},
+        {"13020000468", {u8"AKS-74U实用短枪管组合", DA13020000468, 2, 8052}},
+        {"13020000469", {u8"AKS-74U实用标准枪管组合", NULL, 2, 8824}},
+        {"13020000470", {u8"AKS-74U实用长枪管组合", NULL, 2, 8866}},
+        {"13020000472", {u8"P90重攻长枪管", DA13020000472, 3, 25733}},
+        {"13020000473", {u8"P90猎豹重枪管", DA13020000473, 3, 25614}},
+        {"13020000474", {u8"MP5SD特勤一体消音枪管", DA13020000474, 4, 32984}},
+        {"13020000476", {u8"G17轻量化枪管", DA13020000476, 2, 3202}},
+        {"13020000477", {u8"G17战术重枪管", DA13020000477, 2, 3211}},
+        {"13020000483", {u8"G3飓风短枪管组合", DA13020000483, 3, 16431}},
+        {"13020000484", {u8".357左轮逐风者枪管", DA13020000484, 2, 5294}},
+        {"13020000485", {u8".357左轮逐风者长枪管", DA13020000485, 2, 5276}},
+        {"13020000486", {u8"G3加强长枪管组合", DA13020000486, 3, 16431}},
+        {"13020000487", {u8"R93轻盈短枪管", DA13020000487, 3, 25510}},
+        {"13020000488", {u8"R93裂变长枪管", DA13020000488, 3, 25510}},
+        {"13020000489", {u8"Mini-14增强枪管", DA13020000489, 3, 14788}},
+        {"13020000490", {u8"AKM海狸枪管组合", DA13020000490, 3, 25507}},
+        {"13020000491", {u8"AKM海狸长枪管组合", DA13020000491, 3, 25507}},
+        {"13020000492", {u8"K416A8枪管组合", DA13020000492, 4, 35648}},
+        {"13020000493", {u8"K416A8长枪管组合", DA13020000493, 4, 35648}},
+        {"13020000494", {u8"M870扩容枪管", DA13020000494, 2, 3201}},
+        {"13020000496", {u8"G3导轨枪管", NULL, 1, 0}},
+        {"13020000498", {u8"MP7蜂刺长枪管组合", DA13020000498, 4, 35711}},
+        {"13020000499", {u8"MP7增强枪管组合", DA13020000499, 3, 20266}},
+        {"13020000500", {u8"MP7狼牙轻枪管", DA13020000500, 4, 35500}},
+        {"13020000503", {u8"SCAR-H射手枪管", NULL, 1, 0}},
+        {"13020000504", {u8"R93碳纤维枪管", NULL, 1, 0}},
+        {"13020000505", {u8"QBZ95战术枪管", DA13020000505, 2, 9397}},
+        {"13020000506", {u8"勇士战术枪管", DA13020000506, 3, 16460}},
+        {"13020000507", {u8"勇士海狸枪管", DA13020000507, 3, 16473}},
+        {"13020000508", {u8"93R战术枪管", DA13020000508, 2, 5918}},
+        {"13020000509", {u8"SG552战术长枪管", DA13020000509, 4, 0}},
+        {"13020000510", {u8"R93长枪管", NULL, 4, 0}},
+        {"13020000511", {u8"SCAR-H短枪管", NULL, 4, 0}},
+        {"13020000512", {u8"G3平台神射枪管组合", DA13020000512, 4, 35567}},
+        {"13020000513", {u8"新式雪豹短枪管", DA13020000513, 3, 19184}},
+        {"13020000514", {u8"新式蛟龙战术长枪管", DA13020000514, 3, 19184}},
+        {"13020000515", {u8"M700猎食军规枪管", DA13020000515, 3, 25510}},
+        {"13020000518", {u8"M7灵蜥短枪管", DA13020000518, 4, 35648}},
+        {"13020000519", {u8"M1911夜鹰战术枪管", DA13020000519, 2, 6593}},
+        {"13020000520", {u8"M250侍卫短枪管", DA13020000520, 4, 35618}},
+        {"13020000521", {u8"M249追击者短枪管", NULL, 4, 35457}},
+        {"13020000522", {u8"SR-3M铸钢战术枪管", DA13020000522, 3, 25523}},
+        {"13020000523", {u8"SMG45裂变长枪管", DA13020000523, 3, 20550}},
+        {"13020000524", {u8"M250钛金长枪管", DA13020000524, 4, 35642}},
+        {"13020000527", {u8"SR25短枪管", DA13020000527, 0, 2}},
+        {"13020000528", {u8"QSZ92G响尾蛇战术枪管", DA13020000528, 2, 3211}},
+        {"13020000529", {u8"QJB201新式獠牙短枪管", DA13020000529, 4, 25630}},
+        {"13020000530", {u8"QJB201新式重锤战术枪管", DA13020000530, 4, 25647}},
+        {"13020000531", {u8"QCQ171新式狡兔短枪管组合", DA13020000531, 4, 25630}},
+        {"13020000532", {u8"QCQ171新式红缨战术长枪管", DA13020000532, 4, 25647}},
+        {"13020000533", {u8"QCQ171新式渗透一体消音枪管", DA13020000533, 4, 51019}},
+        {"13020000539", {u8"725双管霰弹枪拦截者截短枪管", DA13020000539, 3, 20801}},
+        {"13020000541", {u8"K437断刃短枪管组合", DA13020000541, 4, 35618}},
+        {"13020000543", {u8"K437长矛手长枪管组合", DA13020000543, 4, 74848}},
+        {"13020000546", {u8"K437特攻一体消音枪管", DA13020000546, 4, 70902}},
+        {"13020000550", {u8"725双管霰弹枪鹰隼长枪管", DA13020000550, 4, 27753}},
+        {"13020000552", {u8"KC17长剑枪管", DA13020000552, 4, 25510}},
+        {"13020000553", {u8"KC17短刃枪管", DA13020000553, 4, 25647}},
+        {"13020000554", {u8"KC17影舞者消音", DA13020000554, 4, 51260}},
+        {"13020000556", {u8"杠杆式步枪猎鹿人枪管", DA13020000556, 4, 16431}},
+        {"13020000557", {u8"杠杆式步枪拓荒者枪管", DA13020000557, 4, 16520}},
+        {"13020000559", {u8"MK47余烬枪管", DA13020000559, 4, 71236}},
+        {"13020000560", {u8"MK47鏖战枪管", DA13020000560, 4, 71236}},
+        {"13020000561", {u8"AS Val刺客高级枪管", DA13020000561, 4, 71236}},
+        {"13020000563", {u8"MK4击剑手枪管", DA13020000563, 4, 25630}},
+        {"13020000564", {u8"MK4深空镀铬枪管", DA13020000564, 4, 25630}},
+        {"13020000568", {u8"MP7月影镀铬枪管", DA13020000568, 4, 35618}},
+        {"13020000569", {u8"ASh-12战斧重型枪管", DA13020000569, 4, 35618}},
+        {"13020000570", {u8"SG552猎犬轻型枪管", DA13020000570, 4, 16509}},
+        {"13020000572", {u8"MCX LT猎手枪管", DA13020000572, 3, 19223}},
+        {"13020000573", {u8"MCX LT焰魂枪管", DA13020000573, 4, 25630}},
+        {"13020000578", {u8"FS-12剑冢长枪管", DA13020000578, 3, 16158}},
+        {"13020000579", {u8"P90长弓精钢枪管", DA13020000579, 3, 51260}},
+        {"13020000581", {u8"AR战壕标准枪管组合", NULL, 0, 0}},
+        {"13020000582", {u8"AR加百列长枪管组合", NULL, 0, 0}},
+        {"13020000584", {u8"AR碳纤维枪管组合", NULL, 0, 0}},
+        {"13020000586", {u8"SCARH海狸长枪管", NULL, 0, 0}},
+        {"13020000590", {u8"HVK链锯套件", DA13020000590, 4, 76941}},
+        {"13020000591", {u8"短吻鳄枪管组合", DA13020000591, 4, 32056}},
+        {"13020000592", {u8"AR57激流超长枪管", DA13020000592, 3, 35642}},
+        {"13020000593", {u8"夜莺一体消音组合", DA13020000593, 4, 35618}},
+        {"13020000594", {u8"沙漠之鹰镂空竞赛套件", DA13020000594, 4, 6604}},
+        {"13020000595", {u8"HVK格斗套件", DA13020000595, 4, 106855}},
+        {"13020000599", {u8"SVCH碳纤长枪管", DA13020000599, 4, 35642}},
+        {"13020000600", {u8"SVCH精工短枪管", DA13020000600, 3, 35618}},
+        {"13020000601", {u8"RM277重型一体枪管", DA13020000601, 4, 51260}},
+        {"13020000602", {u8"RM277鲸鲨枪管组合", DA13020000602, 4, 32038}},
+        {"13020000603", {u8"HVK双发套件", DA13020000603, 4, 71236}},
+        {"13020000607", {u8"汤姆逊精工长枪管", DA13020000607, 4, 50464}},
+        {"13020000608", {u8"汤姆逊一体冲锋枪管", DA13020000608, 4, 32780}},
+        {"13020000615", {u8"MDR.308渗透者短枪管", DA13020000615, 3, 35618}},
+        {"13020000616", {u8"MDR.308对峙者长枪管", DA13020000616, 4, 35642}},
+        {"13020000625", {u8"HVK斗牛无托套件", NULL, 4, 51019}},
+        {"13020000627", {u8"HVK变膛压枪管套件", DA13020000627, 4, 0}},
+        {"13020000628", {u8"AN94突击步枪重载缓冲长枪管", NULL, 4, 25510}},
+        {"13020000629", {u8"AN94突击步枪速释短枪管", NULL, 4, 25647}},
+        {"13020000630", {u8"M3通用机枪异形重型枪管", DA13020000630, 4, 0}},
+        {"13020000631", {u8"M3通用机枪镂空轻型枪管", DA13020000631, 4, 0}},
+        {"13030000029", {u8"AR15骨架后握把1级", NULL, 3, 3661}},
+        {"13030000030", {u8"AR15骨架后握把2级", NULL, 4, 13440}},
+        {"13030000031", {u8"AR15平直后握把1级", NULL, 3, 3661}},
+        {"13030000032", {u8"AR15平直后握把2级", NULL, 4, 13440}},
+        {"13030000033", {u8"AR15人体工程后握把1级", NULL, 3, 3661}},
+        {"13030000034", {u8"AR15人体工程后握把2级", NULL, 4, 13440}},
+        {"13030000035", {u8"AR15狙击后握把1级", NULL, 3, 3661}},
+        {"13030000036", {u8"AR15狙击后握把2级", NULL, 4, 13440}},
+        {"13030000037", {u8"AK骨架后握把1级", NULL, 3, 2803}},
+        {"13030000038", {u8"AK骨架后握把2级", NULL, 3, 7812}},
+        {"13030000039", {u8"AK平直后握把1级", NULL, 3, 2803}},
+        {"13030000040", {u8"AK平直后握把2级", NULL, 3, 7812}},
+        {"13030000041", {u8"AK人体工程后握把1级", NULL, 3, 2803}},
+        {"13030000042", {u8"AK人体工程后握把2级", NULL, 3, 7812}},
+        {"13030000043", {u8"AK狙击后握把1级", NULL, 3, 2803}},
+        {"13030000044", {u8"AK狙击后握把2级", NULL, 3, 7812}},
+        {"13030000045", {u8"QSZ92G平直后握把1级", NULL, 2, 901}},
+        {"13030000046", {u8"QSZ92G平直后握把2级", NULL, 3, 2765}},
+        {"13030000047", {u8"QSZ92G人体工程后握把1级", NULL, 2, 901}},
+        {"13030000048", {u8"QSZ92G人体工程后握把2级", NULL, 3, 2765}},
+        {"13030000049", {u8"G18平直后握把Mk1", NULL, 2, 2016}},
+        {"13030000050", {u8"G18平直后握把Mk2", NULL, 3, 6696}},
+        {"13030000051", {u8"G18人体工程后握把Mk1", NULL, 2, 2016}},
+        {"13030000052", {u8"G18人体工程后握把Mk2", NULL, 3, 6696}},
+        {"13030000053", {u8"沙漠之鹰平直后握把Rate-1", NULL, 2, 2002}},
+        {"13030000054", {u8"沙漠之鹰平直后握把Rate-2", NULL, 3, 6437}},
+        {"13030000055", {u8"沙漠之鹰人体工程后握把Rate-1", NULL, 2, 2002}},
+        {"13030000056", {u8"沙漠之鹰人体工程后握把Rate-2", NULL, 3, 6437}},
+        {"13030000057", {u8"左轮人体工程后握把1级", NULL, 2, 968}},
+        {"13030000058", {u8"左轮人体工程后握把2级", NULL, 3, 3132}},
+        {"13030000059", {u8"左轮狙击后握把1级", NULL, 2, 968}},
+        {"13030000060", {u8"左轮狙击后握", DA13030000060, 2, 3011}},
+        {"13030000065", {u8"UZI平直后握把Mk1", NULL, 1, 856}},
+        {"13030000066", {u8"UZI平直后握把Mk2", NULL, 3, 2784}},
+        {"13030000067", {u8"UZI人体工程后握把Mk1", NULL, 1, 856}},
+        {"13030000068", {u8"UZI人体工程后握把Mk2", NULL, 3, 2784}},
+        {"13030000070", {u8"伯奈利M4一体式后握把", NULL, 2, 3080}},
+        {"13030000071", {u8"伯奈利M4无托后握把", NULL, 3, 4060}},
+        {"13030000077", {u8"SVD一体后握把", NULL, 3, 16896}},
+        {"13030000085", {u8"AUG骨架后握把", NULL, 3, 5555}},
+        {"13030000086", {u8"AUG平直后握把", NULL, 3, 5555}},
+        {"13030000087", {u8"AUG人体工程后握把", NULL, 3, 5555}},
+        {"13030000088", {u8"AUG狙击后握把", NULL, 3, 5555}},
+        {"13030000089", {u8"CZ805骨架后握把", NULL, 3, 5555}},
+        {"13030000090", {u8"CZ805平直后握把", NULL, 3, 5555}},
+        {"13030000091", {u8"CZ805人体工程后握把", NULL, 3, 5555}},
+        {"13030000092", {u8"CZ805狙击后握把", NULL, 3, 5555}},
+        {"13030000093", {u8"P90骨架后握把", NULL, 3, 3764}},
+        {"13030000094", {u8"P90平直后握把", NULL, 3, 3764}},
+        {"13030000095", {u8"P90人体工程后握把", NULL, 3, 3764}},
+        {"13030000096", {u8"P90狙击后握把", NULL, 3, 3764}},
+        {"13030000097", {u8"Vector骨架后握把", NULL, 3, 7213}},
+        {"13030000098", {u8"Vector平直后握把", NULL, 3, 7213}},
+        {"13030000099", {u8"Vector人体工程后握把", NULL, 3, 7213}},
+        {"13030000100", {u8"Vector狙击后握把", NULL, 3, 7213}},
+        {"13030000101", {u8"93R骨架后握把", NULL, 2, 1613}},
+        {"13030000102", {u8"93R平直后握把", NULL, 2, 1613}},
+        {"13030000103", {u8"93R人体工程后握把", NULL, 2, 1613}},
+        {"13030000104", {u8"93R狙击后握把", NULL, 2, 1613}},
+        {"13030000105", {u8"大狙后握把", NULL, 1, 1}},
+        {"13030000106", {u8"G3后握把", DA13030000106, 4, 17300}},
+        {"13030000107", {u8"SR25后握把", NULL, 2, 4322}},
+        {"13030000108", {u8"CQR一体后握枪托", NULL, 6, 960000}},
+        {"13030000109", {u8"416实用后握把", DA13030000109, 2, 3210}},
+        {"13030000110", {u8"M7稳定后握把", DA13030000110, 2, 3219}},
+        {"13030000111", {u8"幻影后握把", DA13030000111, 4, 35535}},
+        {"13030000112", {u8"侵袭后握把", DA13030000112, 4, 19288}},
+        {"13030000113", {u8"飓风D-1后握把", DA13030000113, 3, 9459}},
+        {"13030000114", {u8"射手D-2后握把", DA13030000114, 3, 9465}},
+        {"13030000115", {u8"禁区一体枪托", DA13030000115, 4, 51456}},
+        {"13030000116", {u8"稳定AK后握把", NULL, 4, 14238}},
+        {"13030000117", {u8"实用AK后握把", DA13030000117, 3, 9417}},
+        {"13030000118", {u8"精英AK后握把", NULL, 4, 11797}},
+        {"13030000119", {u8"战术AK后握把", NULL, 4, 22980}},
+        {"13030000120", {u8"勇士AK后握把", NULL, 4, 24800}},
+        {"13030000121", {u8"射手AK后握把", DA13030000121, 3, 9463}},
+        {"13030000122", {u8"稳定AK后握把", DA13030000122, 3, 9410}},
+        {"13030000123", {u8"svd木质一体", NULL, 3, 13000}},
+        {"13030000124", {u8"svd聚合物一体枪托", DA13030000124, 4, 26297}},
+        {"13030000125", {u8"VSS精英一体枪托", DA13030000125, 4, 71070}},
+        {"13030000126", {u8"SR3下沉桥接后握枪托", NULL, 5, 64248}},
+        {"13030000127", {u8"XK防滑纹后握", DA13030000127, 2, 5447}},
+        {"13030000128", {u8"XK橡胶套后握", DA13030000128, 2, 5453}},
+        {"13030000129", {u8"XK竞技后握", DA13030000129, 3, 7246}},
+        {"13030000130", {u8"沙鹰竞技后握", DA13030000130, 2, 4941}},
+        {"13030000131", {u8"M9黑色均衡后握", DA13030000131, 2, 4464}},
+        {"13030000132", {u8"M9木色稳定后握", DA13030000132, 2, 4458}},
+        {"13030000133", {u8"M9肉色操控后握", DA13030000133, 2, 4444}},
+        {"13030000157", {u8"AK一体后握", NULL, 5, 67982}},
+        {"13030000164", {u8"MP7平衡后握把", DA13030000164, 4, 35531}},
+        {"13030000165", {u8"MP7稳固后握把", DA13030000165, 4, 35538}},
+        {"13030000166", {u8"AR重塔握把", DA13030000166, 4, 17798}},
+        {"13030000167", {u8"AK重塔握把", DA13030000167, 4, 17765}},
+        {"13030000168", {u8"AK镂空握把", DA13030000168, 4, 35659}},
+        {"13030000169", {u8"RK3后握把", DA13030000169, 4, 19178}},
+        {"13030000170", {u8"天蝎座后握把", DA13030000170, 4, 35618}},
+        {"13030000171", {u8"PSG-1后握把", DA13030000171, 3, 12431}},
+        {"13030000172", {u8"G3镂空握把", DA13030000172, 4, 16469}},
+        {"13030000174", {u8".357左轮逐风者后握把", DA13030000174, 2, 5270}},
+        {"13030000178", {u8"共振二代一体枪托", DA13030000178, 4, 51141}},
+        {"13030000180", {u8"新式尖兵轻型握把", DA13030000180, 4, 19176}},
+        {"13030000181", {u8"新式侍剑重型握把", DA13030000181, 4, 19222}},
+        {"13030000184", {u8"SVD握把转接", DA13030000184, 2, 3295}},
+        {"13030000185", {u8"M1911夜鹰战术后握把", DA13030000185, 2, 4952}},
+        {"13030000187", {u8"AR MOE后握把", DA13030000187, 3, 19222}},
+        {"13030000189", {u8"兵锋新式握把", DA13030000189, 4, 19222}},
+        {"13030000191", {u8"模块化AR后握把", DA13030000191, 4, 22261}},
+        {"13030000194", {u8"侍卫稳固后握把", DA13030000194, 4, 16509}},
+        {"13030000198", {u8"M249蝎尾握把", DA13030000198, 4, 25572}},
+        {"13030000205", {u8"SVCH风影轻质握把", DA13030000205, 4, 35531}},
+        {"13030000207", {u8"SVCH星象稳固握把", DA13030000207, 4, 35508}},
+        {"13030000210", {u8"汤姆逊木制防滑纹后握", DA13030000210, 2, 9525}},
+        {"13030000212", {u8"汤姆逊聚合物后握把", DA13030000212, 3, 40391}},
+        {"13030000213", {u8"汤姆逊人体工学后握把", DA13030000213, 4, 40344}},
+        {"13040000003", {u8"狙击枪托2级", NULL, 3, 13522}},
+        {"13040000006", {u8"闪电导轨枪托", DA13040000006, 3, 19210}},
+        {"13040000007", {u8"影袭导轨枪托", DA13040000007, 4, 35713}},
+        {"13040000009", {u8"核心导轨枪托", DA13040000009, 2, 9431}},
+        {"13040000021", {u8"PKM骨架枪托2级", NULL, 3, 13522}},
+        {"13040000022", {u8"骨架枪托2级改款", NULL, 3, 12615}},
+        {"13040000023", {u8"稳固枪托3级", NULL, 4, 41040}},
+        {"13040000025", {u8"平衡枪托2级", NULL, 3, 13522}},
+        {"13040000038", {u8"M1014稳固枪托2级", DA13040000038, 3, 13522}},
+        {"13040000040", {u8"PKM平衡枪托3级", NULL, 4, 41040}},
+        {"13040000041", {u8"狙击枪托3级", NULL, 4, 41040}},
+        {"13040000042", {u8"稳固枪托2级风格款", NULL, 3, 12615}},
+        {"13040000043", {u8"狙击枪托2级改款", NULL, 3, 13522}},
+        {"13040000044", {u8"稳固枪托1级", NULL, 2, 4805}},
+        {"13040000045", {u8"狙击枪托1级", NULL, 2, 4578}},
+        {"13040000046", {u8"骨架枪托1级", NULL, 2, 4578}},
+        {"13040000047", {u8"平衡枪托2级风格款", NULL, 3, 12615}},
+        {"13040000048", {u8"QBZ-17平衡枪托3级", NULL, 4, 41040}},
+        {"13040000049", {u8"QBZ-17稳固枪托3级", NULL, 5, 60480}},
+        {"13040000050", {u8"平衡枪托2级改款", NULL, 3, 13522}},
+        {"13040000051", {u8"稳固枪托2级改款", NULL, 3, 12615}},
+        {"13040000055", {u8"平衡枪托3级", NULL, 4, 41040}},
+        {"13040000056", {u8"骨架枪托3级", NULL, 5, 60480}},
+        {"13040000063", {u8"QBZ95-1一体式枪托", NULL, 3, 13392}},
+        {"13040000064", {u8"MP5K折叠枪托", NULL, 3, 8352}},
+        {"13040000065", {u8"MP5伸缩枪托", NULL, 3, 8352}},
+        {"13040000066", {u8"AK Tabuk枪托", NULL, 3, 13522}},
+        {"13040000067", {u8"AK骨架枪托", NULL, 3, 13522}},
+        {"13040000069", {u8"VSS枪托", NULL, 3, 11000}},
+        {"13040000072", {u8"ASh-12骨架枪托", NULL, 4, 26725}},
+        {"13040000073", {u8"ASh-12狙击枪托", NULL, 3, 10010}},
+        {"13040000074", {u8"S12K撞火枪托", NULL, 3, 8237}},
+        {"13040000075", {u8"UZI木质枪托", NULL, 3, 5492}},
+        {"13040000087", {u8"QBZ95-1骨架枪托", NULL, 3, 3480}},
+        {"13040000088", {u8"QBZ95-1稳固枪托", NULL, 3, 3480}},
+        {"13040000089", {u8"QBZ95-1平衡枪托", NULL, 3, 3480}},
+        {"13040000090", {u8"QBZ95-1狙击枪托", NULL, 3, 3480}},
+        {"13040000091", {u8"SG552枪托尾盖", DA13040000091, 2, 3310}},
+        {"13040000092", {u8"SMG45枪托尾盖", DA13040000092, 2, 3298}},
+        {"13040000093", {u8"AUG平衡枪托", NULL, 3, 5555}},
+        {"13040000094", {u8"AUG狙击枪托", NULL, 3, 5555}},
+        {"13040000095", {u8"P90骨架枪托", NULL, 3, 8090}},
+        {"13040000096", {u8"P90稳固枪托", NULL, 3, 8090}},
+        {"13040000097", {u8"P90平衡枪托", NULL, 3, 8090}},
+        {"13040000098", {u8"P90狙击枪托", NULL, 3, 8090}},
+        {"13040000099", {u8"大狙枪托", NULL, 1, 1}},
+        {"13040000100", {u8"G3枪托", DA13040000100, 3, 13180}},
+        {"13040000101", {u8"SR25枪托", NULL, 2, 4322}},
+        {"13040000102", {u8"M1014收缩托", NULL, 6, 960000}},
+        {"13040000103", {u8"VectorSTRIKER一体枪托", NULL, 6, 960000}},
+        {"13040000104", {u8"实用稳定枪托", DA13040000104, 2, 3213}},
+        {"13040000105", {u8"实用战术枪托", DA13040000105, 2, 7225}},
+        {"13040000106", {u8"实用轻型枪托", DA13040000106, 2, 3202}},
+        {"13040000107", {u8"枢机稳固枪托", DA13040000107, 3, 19162}},
+        {"13040000108", {u8"侵掠核心枪托", DA13040000108, 3, 17932}},
+        {"13040000109", {u8"精英轻型枪托", DA13040000109, 3, 14161}},
+        {"13040000110", {u8"UR特种战术枪托", DA13040000110, 4, 35635}},
+        {"13040000111", {u8"416-C伸缩枪托", DA13040000111, 4, 35666}},
+        {"13040000112", {u8"416轻型枪托", DA13040000112, 3, 19269}},
+        {"13040000113", {u8"416稳固枪托", DA13040000113, 3, 19199}},
+        {"13040000114", {u8"M16A4稳定枪托", DA13040000114, 2, 9968}},
+        {"13040000115", {u8"AKS-74U标准木制枪托", NULL, 3, 13000}},
+        {"13040000116", {u8"AK聚合物枪托", DA13040000116, 2, 3213}},
+        {"13040000117", {u8"AK折叠枪托", DA13040000117, 2, 11776}},
+        {"13040000118", {u8"PT1特种枪托", DA13040000118, 4, 35680}},
+        {"13040000119", {u8"AK骨架枪托", DA13040000119, 2, 3204}},
+        {"13040000120", {u8"AKTabuk枪托", NULL, 3, 19582}},
+        {"13040000121", {u8"ASh-12骨架枪托", DA13040000121, 4, 71534}},
+        {"13040000122", {u8"ASh-12狙击枪托", DA13040000122, 4, 71488}},
+        {"13040000123", {u8"Vector共振一体式枪托", DA13040000123, 4, 71091}},
+        {"13040000124", {u8"狙击枪托2级", NULL, 4, 29750}},
+        {"13040000125", {u8"狙击枪托3级", NULL, 4, 29750}},
+        {"13040000126", {u8"SVM狙击托", NULL, 5, 59063}},
+        {"13040000127", {u8"MP5尾盖", DA13040000127, 2, 3295}},
+        {"13040000128", {u8"G3伸缩枪托", DA13040000128, 2, 3221}},
+        {"13040000129", {u8"MP5K折叠枪托", DA13040000129, 2, 11781}},
+        {"13040000130", {u8"UZI枪托", DA13040000130, 2, 4613}},
+        {"13040000131", {u8"迷你UZI枪托", NULL, 3, 5672}},
+        {"13040000132", {u8"1014伸缩托（展开）", DA13040000132, 3, 25403}},
+        {"13040000133", {u8"1014伸缩托（折叠）", DA13040000133, 3, 25467}},
+        {"13040000134", {u8"1014固定枪托", DA13040000134, 3, 17308}},
+        {"13040000135", {u8"S12K撞火枪托", DA13040000135, 3, 13894}},
+        {"13040000136", {u8"Vectorstriker套件", NULL, 4, 40000}},
+        {"13040000137", {u8"M249精英骨架枪托", DA13040000137, 4, 28832}},
+        {"13040000138", {u8"M249尾盖", DA13040000138, 2, 5147}},
+        {"13040000139", {u8"PKM泽宁特枪托", DA13040000139, 3, 25549}},
+        {"13040000152", {u8"QBZ95-1高级一体托", NULL, 5, 40000}},
+        {"13040000167", {u8"枢机先进战斗枪托", DA13040000167, 3, 25533}},
+        {"13040000172", {u8"AK枪托尾盖", DA13040000172, 2, 1614}},
+        {"13040000173", {u8"Vector枪托尾盖", DA13040000173, 3, 7115}},
+        {"13040000176", {u8"M14EBR枪托", DA13040000176, 3, 35506}},
+        {"13040000177", {u8"PRS3枪托", DA13040000177, 4, 19162}},
+        {"13040000178", {u8".357左轮逐风者枪托", DA13040000178, 2, 5272}},
+        {"13040000179", {u8"M4缓冲托芯", DA13040000179, 2, 5119}},
+        {"13040000181", {u8"PT3死士枪托", DA13040000181, 4, 35725}},
+        {"13040000182", {u8"AK19枪托", DA13040000182, 3, 19147}},
+        {"13040000183", {u8"MRGS镂空枪托", DA13040000183, 4, 35489}},
+        {"13040000184", {u8"影袭托芯枪托", DA13040000184, 4, 35598}},
+        {"13040000185", {u8"骨架狙击枪托", DA13040000185, 3, 17303}},
+        {"13040000186", {u8"CQR2代枪托", NULL, 1, 51456}},
+        {"13040000189", {u8"G3稳定枪托", DA13040000189, 2, 11763}},
+        {"13040000190", {u8"MP5伸缩枪托", DA13040000190, 2, 9433}},
+        {"13040000193", {u8"SCAR-H枪托尾盖", DA13040000193, 2, 5144}},
+        {"13040000194", {u8"AS Val枪托尾盖", DA13040000194, 3, 7149}},
+        {"13040000195", {u8"SR-3M枪托尾盖", DA13040000195, 2, 5144}},
+        {"13040000196", {u8"MP7枪托尾盖", DA13040000196, 3, 7149}},
+        {"13040000197", {u8"UZI枪托尾盖", DA13040000197, 2, 1614}},
+        {"13040000198", {u8"PKM枪托尾盖", DA13040000198, 2, 5144}},
+        {"13040000201", {u8"725双管霰弹枪州长短枪托", DA13040000201, 4, 15657}},
+        {"13040000202", {u8"725双管霰弹枪守望者枪托", DA13040000202, 4, 15657}},
+        {"13040000205", {u8"杠杆式步枪骨架枪托", DA13040000205, 4, 12435}},
+        {"13040000206", {u8"杠杆式步枪稳固狙击枪托", DA13040000206, 2, 12437}},
+        {"13040000207", {u8"杠杆式步枪无托后握把", DA13040000207, 2, 9478}},
+        {"13040000208", {u8"杠杆式步枪运动枪托", DA13040000208, 3, 16590}},
+        {"13040000209", {u8"杠杆式步枪战锤战术枪托", DA13040000209, 3, 16593}},
+        {"13040000219", {u8"KC17先进战斗枪托", DA13040000219, 4, 13917}},
+        {"13040000221", {u8"MK47主宰者后托", DA13040000221, 4, 35800}},
+        {"13040000224", {u8"CT增强型后托", DA13040000224, 4, 35800}},
+        {"13040000225", {u8"QR高性能后托", DA13040000225, 4, 35800}},
+        {"13040000233", {u8"AMR-HT镂空枪托", DA13040000233, 4, 42960}},
+        {"13040000234", {u8"锚点导轨后托", DA13040000234, 4, 25761}},
+        {"13040000235", {u8"SVCH支点后托", DA13040000235, 4, 35489}},
+        {"13040000247", {u8"汤姆逊弧光轻质枪托", DA13040000247, 4, 40351}},
+        {"13040000252", {u8"HVK双发后托套件", DA13040000252, 4, 56998}},
+        {"13050000003", {u8"AK长精英护木Lv3", NULL, 3, 8813}},
+        {"13050000005", {u8"AK短导轨护木Lv1", NULL, 2, 2616}},
+        {"13050000006", {u8"AK短精英护木Lv3", NULL, 5, 57888}},
+        {"13050000007", {u8"M4短性能护木Lv1", NULL, 2, 2568}},
+        {"13050000008", {u8"M4长导轨护木Lv1", NULL, 2, 2568}},
+        {"13050000009", {u8"M4短导轨护木Lv1", NULL, 2, 2568}},
+        {"13050000011", {u8"MP5短导轨护木Lv1", NULL, 2, 2568}},
+        {"13050000018", {u8"M1014短导轨护木Lv1", NULL, 2, 2580}},
+        {"13050000019", {u8"SKS长导轨护木Lv1", NULL, 3, 5376}},
+        {"13050000020", {u8"P90长导轨护木Lv1", NULL, 2, 4872}},
+        {"13050000027", {u8"QBZ-17短导轨护木Lv1", NULL, 2, 2526}},
+        {"13050000032", {u8"M4长性能护木Lv1", NULL, 2, 2568}},
+        {"13050000033", {u8"M4长性能护木Lv2", NULL, 3, 8410}},
+        {"13050000034", {u8"M4长精英护木Lv3改款", NULL, 5, 60480}},
+        {"13050000035", {u8"M4短精英护木Lv3", NULL, 5, 60480}},
+        {"13050000036", {u8"M4长精英护木Lv3", NULL, 5, 60480}},
+        {"13050000038", {u8"AUG短性能护木Lv2", NULL, 3, 5382}},
+        {"13050000040", {u8"AUG短导轨护木Lv1", NULL, 1, 861}},
+        {"13050000041", {u8"UZI长性能护木Lv2", NULL, 3, 8237}},
+        {"13050000042", {u8"UZI短性能护木Lv2", NULL, 3, 8237}},
+        {"13050000043", {u8"UZI短精英护木Lv3", NULL, 4, 25920}},
+        {"13050000044", {u8"UZI短导轨护木Lv1", NULL, 2, 4004}},
+        {"13050000045", {u8"野牛长性能护木Lv2", NULL, 3, 8410}},
+        {"13050000053", {u8"QBZ长精英护木Lv3", NULL, 3, 14040}},
+        {"13050000054", {u8"QBZ短导轨护木Lv1", NULL, 2, 1926}},
+        {"13050000056", {u8"MP5短性能护木Lv2", NULL, 3, 8352}},
+        {"13050000057", {u8"MP5长精英护木Lv3", NULL, 4, 28350}},
+        {"13050000058", {u8"AK长性能护木Lv2", NULL, 3, 13392}},
+        {"13050000059", {u8"AK短性能护木Lv2", NULL, 3, 13392}},
+        {"13050000063", {u8"QBZ-17长精英护木Lv3", NULL, 4, 23390}},
+        {"13050000064", {u8"QBZ-17短性能护木Lv2", NULL, 3, 11000}},
+        {"13050000065", {u8"ASh-12短性能护木Lv2", NULL, 4, 20625}},
+        {"13050000066", {u8"ASh-12短导轨护木Lv1", NULL, 2, 3158}},
+        {"13050000067", {u8"UZI黑帮消音器", NULL, 2, 4347}},
+        {"13050000070", {u8"M7长精英护木Lv3", NULL, 5, 66960}},
+        {"13050000071", {u8"M7短精英护木Lv3", NULL, 5, 66960}},
+        {"13050000074", {u8"M4短性能护木Lv2", NULL, 3, 8410}},
+        {"13050000075", {u8"QBZ短性能护木Lv2", NULL, 3, 6264}},
+        {"13050000076", {u8"AK长导轨护木Lv1", NULL, 2, 2616}},
+        {"13050000077", {u8"QBZ-17长导轨护木Lv1", NULL, 2, 2612}},
+        {"13050000078", {u8"QBZ-17长性能护木Lv2", NULL, 3, 11000}},
+        {"13050000079", {u8"QBZ-17短精英护木Lv3", NULL, 4, 23390}},
+        {"13050000080", {u8"AK-2035短导轨护木Lv1", NULL, 2, 4234}},
+        {"13050000081", {u8"AK-2035长导轨护木Lv1", NULL, 2, 4234}},
+        {"13050000082", {u8"AK-2035短性能护木Lv2", NULL, 3, 13911}},
+        {"13050000083", {u8"AK-2035长性能护木Lv2", NULL, 3, 13911}},
+        {"13050000084", {u8"AK-2035长精英护木Lv3", NULL, 5, 69552}},
+        {"13050000085", {u8"MP5长性能护木Lv2-sd", NULL, 3, 8352}},
+        {"13050000086", {u8"Vector短导轨护木Lv1", NULL, 1, 772}},
+        {"13050000087", {u8"SVD长导轨护木Lv1", NULL, 3, 5568}},
+        {"13050000088", {u8"SVD短性能护木Lv2", NULL, 3, 13652}},
+        {"13050000089", {u8"M14长导轨护木Lv1", NULL, 3, 5568}},
+        {"13050000090", {u8"M14短性能护木Lv2", NULL, 3, 13652}},
+        {"13050000091", {u8"M14短精英护木Lv3", NULL, 5, 63072}},
+        {"13050000092", {u8"Mini-14长导轨护木Lv1", NULL, 1, 1090}},
+        {"13050000093", {u8"Mini-14短性能护木Lv2", NULL, 3, 11913}},
+        {"13050000094", {u8"Mini-14短精英护木Lv3", NULL, 4, 27321}},
+        {"13050000095", {u8"SKS短性能护木Lv2", NULL, 4, 23472}},
+        {"13050000096", {u8"SKS短精英护木Lv3", NULL, 5, 60480}},
+        {"13050000097", {u8"PKM短导轨护木Lv1", NULL, 2, 4119}},
+        {"13050000098", {u8"M249短导轨护木Lv1", NULL, 3, 10276}},
+        {"13050000099", {u8"M1014短性能护木Lv2", NULL, 3, 8352}},
+        {"13050000100", {u8"M1014长性能护木Lv2", NULL, 3, 8352}},
+        {"13050000101", {u8"M1014长精英护木Lv3", NULL, 4, 28350}},
+        {"13050000102", {u8"M870短导轨护木Lv1", NULL, 1, 772}},
+        {"13050000103", {u8"M870短性能护木Lv2", NULL, 3, 11000}},
+        {"13050000104", {u8"M870短精英护木Lv3", NULL, 4, 30699}},
+        {"13050000106", {u8"M700尼龙护木", NULL, 3, 8468}},
+        {"13050000116", {u8"SCAR-H导轨护木", NULL, 3, 13652}},
+        {"13050000117", {u8"SCAR-H性能护木", NULL, 3, 13652}},
+        {"13050000118", {u8"SCAR-H加长导轨护木", NULL, 3, 13652}},
+        {"13050000119", {u8"SCAR-H加长性能护木", NULL, 3, 13652}},
+        {"13050000120", {u8"K416导轨护木", NULL, 4, 24768}},
+        {"13050000121", {u8"K416性能护木", NULL, 4, 24768}},
+        {"13050000122", {u8"K416加长导轨护木", NULL, 4, 24768}},
+        {"13050000123", {u8"K416加长性能护木", NULL, 4, 24768}},
+        {"13050000124", {u8"CZ805导轨护木", NULL, 3, 5555}},
+        {"13050000125", {u8"CZ805性能护木", NULL, 3, 5555}},
+        {"13050000126", {u8"CZ805加长导轨护木", NULL, 3, 5555}},
+        {"13050000127", {u8"CZ805加长性能护木", NULL, 3, 5555}},
+        {"13050000128", {u8"SG552导轨护木", NULL, 3, 5555}},
+        {"13050000129", {u8"SG552性能护木", NULL, 3, 5555}},
+        {"13050000130", {u8"SG552加长导轨护木", NULL, 3, 5555}},
+        {"13050000131", {u8"SG552加长性能护木", NULL, 3, 5555}},
+        {"13050000132", {u8"SMG45导轨护木", NULL, 3, 5555}},
+        {"13050000133", {u8"SMG45性能护木", NULL, 3, 5555}},
+        {"13050000134", {u8"SMG45加长导轨护木", NULL, 3, 5555}},
+        {"13050000135", {u8"SMG45加长性能护木", NULL, 3, 5555}},
+        {"13050000136", {u8"Vector导轨护木", NULL, 4, 24768}},
+        {"13050000137", {u8"Vector性能护木", NULL, 4, 24768}},
+        {"13050000138", {u8"Vector加长导轨护木", NULL, 4, 24768}},
+        {"13050000139", {u8"Vector加长性能护木", NULL, 4, 24768}},
+        {"13050000140", {u8"SVD导轨护木", NULL, 4, 23904}},
+        {"13050000141", {u8"SVD加长性能护木", NULL, 4, 23904}},
+        {"13050000142", {u8"M700加长导轨护木", NULL, 3, 8468}},
+        {"13050000143", {u8"M700加长性能护木", NULL, 3, 8468}},
+        {"13050000144", {u8"R93导轨护木", NULL, 3, 5555}},
+        {"13050000145", {u8"R93性能护木", NULL, 3, 5555}},
+        {"13050000146", {u8"R93加长导轨护木", NULL, 3, 5555}},
+        {"13050000147", {u8"R93加长性能护木", NULL, 3, 5555}},
+        {"13050000148", {u8"AWM导轨护木", NULL, 3, 15456}},
+        {"13050000149", {u8"AWM性能护木", NULL, 3, 15456}},
+        {"13050000150", {u8"AWM加长导轨护木", NULL, 3, 15456}},
+        {"13050000151", {u8"AWM加长性能护木", NULL, 3, 15456}},
+        {"13050000152", {u8"SV98导轨护木", NULL, 3, 5555}},
+        {"13050000153", {u8"SV98性能护木", NULL, 3, 5555}},
+        {"13050000154", {u8"SV98加长导轨护木", NULL, 3, 5555}},
+        {"13050000155", {u8"SV98加长性能护木", NULL, 3, 5555}},
+        {"13050000160", {u8"CSLR5导轨护木", NULL, 3, 5555}},
+        {"13050000161", {u8"CSLR5性能护木", NULL, 3, 5555}},
+        {"13050000162", {u8"CSLR5加长导轨护木", NULL, 3, 5555}},
+        {"13050000163", {u8"CSLR5加长性能护木", NULL, 3, 5555}},
+        {"13050000164", {u8"PKM导轨护木", NULL, 3, 12135}},
+        {"13050000165", {u8"PKM性能护木", NULL, 3, 12135}},
+        {"13050000166", {u8"PKM加长导轨护木", NULL, 3, 12135}},
+        {"13050000167", {u8"PKM加长性能护木", NULL, 3, 12135}},
+        {"13050000168", {u8"M249性能护木", NULL, 3, 5555}},
+        {"13050000169", {u8"M249加长导轨护木", NULL, 3, 5555}},
+        {"13050000170", {u8"M249加长性能护木", NULL, 3, 5555}},
+        {"13050000171", {u8"G3护木", NULL, 2, 4322}},
+        {"13050000172", {u8"SR25护木", NULL, 2, 4322}},
+        {"13050000173", {u8"SR25CQB护木", NULL, 6, 960000}},
+        {"13050000174", {u8"SKS竞赛护木", NULL, 6, 960000}},
+        {"13050000175", {u8"SKS先进护木", NULL, 6, 960000}},
+        {"13050000176", {u8"sks导轨护木", NULL, 6, 960000}},
+        {"13050000177", {u8"SKSUTGSOCOM", NULL, 6, 960000}},
+        {"13050000178", {u8"SR25精英护木", DA13050000178, 3, 20443}},
+        {"13050000180", {u8"Mini-14聚合物枪托", DA13050000180, 2, 8486}},
+        {"13050000181", {u8"Mini-14聚合物一体枪托", DA13050000181, 2, 8458}},
+        {"13050000182", {u8"Mini-14先进枪身系统", DA13050000182, 3, 14785}},
+        {"13050000183", {u8"M14先进枪身系统", DA13050000183, 3, 35624}},
+        {"13050000185", {u8"M249性能护木", NULL, 5, 53552}},
+        {"13050000186", {u8"M249导轨护木", DA13050000186, 3, 25705}},
+        {"13050000187", {u8"MP5精英护木", NULL, 3, 17686}},
+        {"13050000188", {u8"M1014导轨护木", DA13050000188, 2, 5538}},
+        {"13050000191", {u8"M870导轨护木", DA13050000191, 1, 916}},
+        {"13050000233", {u8"M14聚合物一体枪托", DA13050000233, 3, 20319}},
+        {"13050000234", {u8"M14导轨一体枪托", DA13050000234, 3, 26798}},
+        {"13050000249", {u8"svd聚合物护木", DA13050000249, 3, 13235}},
+        {"13050000250", {u8"SVD导轨护木", DA13050000250, 3, 22953}},
+        {"13050000253", {u8"SKS竞赛护木", DA13050000253, 1, 0}},
+        {"13050000254", {u8"SKS先进护木", DA13050000254, 4, 37611}},
+        {"13050000255", {u8"SKS导轨护木", NULL, 1, 0}},
+        {"13050000280", {u8"UZI性能护木", DA13050000280, 3, 16051}},
+        {"13050000281", {u8"UZI导轨护木", DA13050000281, 2, 8039}},
+        {"13050000285", {u8"野牛碳纤维护木", DA13050000285, 2, 8026}},
+        {"13050000306", {u8"M700黑色一体枪托", DA13050000306, 3, 14618}},
+        {"13050000307", {u8"M700稳定一体枪托", DA13050000307, 3, 14650}},
+        {"13050000308", {u8"M700先进枪身系统", DA13050000308, 3, 25623}},
+        {"13050000325", {u8"M249脚架护木", DA13050000325, 4, 14702}},
+        {"13050000328", {u8"AKS74U导轨下护木", DA13050000328, 3, 8077}},
+        {"13050000334", {u8"M700军规护木", DA13050000334, 3, 14618}},
+        {"13050000338", {u8"M249军规导轨护木", DA13050000338, 3, 25705}},
+        {"13050000370", {u8"SR-25主宰者护木", DA13050000370, 3, 35722}},
+        {"13050000381", {u8"FS-12人体工学护木", DA13050000381, 3, 10041}},
+        {"13050000402", {u8"SVCH突袭短护木", DA13050000402, 4, 26578}},
+        {"13050000403", {u8"SVCH一体式护木", DA13050000403, 3, 79748}},
+        {"13050000410", {u8"汤姆逊先进枪身系统", DA13050000410, 4, 70257}},
+        {"13050000423", {u8"汤姆逊拓展型护木", DA13050000423, 3, 18819}},
+        {"13050000425", {u8"HVK旋风枪身系统", DA13050000425, 4, 53165}},
+        {"13050000427", {u8"HVK鼬鼠冲锋枪套件", DA13050000427, 4, 40807}},
+        {"13110000001", {u8"佣兵复合瞄具", NULL, 5, 26400}},
+        {"13110000002", {u8"DP紧凑反射式瞄具", NULL, 3, 8260}},
+        {"13110000003", {u8"HYP狙击瞄具", NULL, 4, 45500}},
+        {"13110000004", {u8"CHWS3 全息瞄具", NULL, 4, 19950}},
+        {"13110000005", {u8"SRS内红点瞄具", NULL, 3, 8260}},
+        {"13110000006", {u8"KP反射式瞄具", NULL, 3, 8260}},
+        {"13110000007", {u8"PSO侦察瞄具", NULL, 3, 18200}},
+        {"13110000011", {u8"SLX5瞄具", NULL, 5, 26400}},
+        {"13110000012", {u8"ACSS瞄具", NULL, 4, 34125}},
+        {"13110000013", {u8"COMPM4瞄具", NULL, 4, 19950}},
+        {"13110000014", {u8"精密瞄具", NULL, 5, 35200}},
+        {"13110000015", {u8"MH1瞄具", NULL, 4, 19950}},
+        {"13110000016", {u8"俄制准直", NULL, 5, 35200}},
+        {"13110000017", {u8"数码瞄具", NULL, 5, 35200}},
+        {"13110000018", {u8"CMORE瞄准镜", DA13110000018, 3, 8260}},
+        {"13110000019", {u8"ACOG突击瞄准镜", NULL, 5, 35200}},
+        {"13110000020", {u8"全景红点瞄具", NULL, 3, 8260}},
+        {"13110000021", {u8"PSO-1加长瞄具", DA13110000021, 3, 9188}},
+        {"13110000022", {u8"SeeAll开放瞄具", NULL, 3, 4224}},
+        {"13110000023", {u8"UH1全息瞄具", NULL, 4, 19950}},
+        {"13110000024", {u8"翻折红点瞄具", DA13110000024, 3, 8260}},
+        {"13110000025", {u8"AUG 3x瞄具", DA13110000025, 3, 26950}},
+        {"13110000026", {u8"M700瞄准镜6x", NULL, 3, 21611}},
+        {"13110000028", {u8"RMR红点", DA13110000028, 3, 4956}},
+        {"13110000029", {u8"TJC电子瞄具", NULL, 5, 38500}},
+        {"13110000030", {u8"Vortex Venom红点", DA13110000030, 3, 4956}},
+        {"13110000031", {u8"Burris Fastfire 3", DA13110000031, 3, 5782}},
+        {"13110000032", {u8"AGM多功能瞄具", NULL, 5, 46875}},
+        {"13110000033", {u8"Leupold DeltaPoint", DA13110000033, 3, 6608}},
+        {"13110000034", {u8"激素枪瞄具", DA13110000034, 3, 5555}},
+        {"13110000035", {u8"大狙瞄具", NULL, 1, 1}},
+        {"13110000039", {u8"弓箭瞄具", DA13110000039, 1, 1}},
+        {"13110000040", {u8"全息瞄准镜", DA13110000040, 2, 5144}},
+        {"13110000041", {u8"7XNFcompetition", NULL, 6, 960000}},
+        {"13110000042", {u8"俄式准直二倍瞄准镜", DA13110000042, 2, 5145}},
+        {"13110000043", {u8"全景红点瞄准镜", DA13110000043, 3, 10239}},
+        {"13110000044", {u8"XRO快速反应瞄准镜", DA13110000044, 3, 10223}},
+        {"13110000045", {u8"UH1全息瞄具", NULL, 4, 23961}},
+        {"13110000046", {u8"反射式瞄准镜", DA13110000046, 2, 5145}},
+        {"13110000047", {u8"SLX5", NULL, 5, 56500}},
+        {"13110000048", {u8"TJC", NULL, 5, 56500}},
+        {"13110000049", {u8"PSO战斗2.5倍瞄准镜", DA13110000049, 3, 13672}},
+        {"13110000050", {u8"ACSS瞄具", NULL, 5, 56500}},
+        {"13110000051", {u8"HAMR组合瞄准镜", DA13110000051, 4, 28858}},
+        {"13110000052", {u8"侦察1.5/5可调瞄准镜", DA13110000052, 4, 31011}},
+        {"13110000053", {u8"XCOG突击3.5倍瞄准镜", DA13110000053, 3, 25501}},
+        {"13110000054", {u8"M700原厂瞄具", NULL, 5, 88594}},
+        {"13110000055", {u8"NF竞赛7倍镜", NULL, 5, 88594}},
+        {"13110000056", {u8"光学狙击8倍瞄准镜", DA13110000056, 4, 35683}},
+        {"13110000057", {u8"3/7可调倍率狙击镜", DA13110000057, 4, 44484}},
+        {"13110000061", {u8"okp-7反射瞄准镜", DA13110000061, 3, 10287}},
+        {"13110000062", {u8"微型红点瞄准镜", DA13110000062, 3, 10237}},
+        {"13110000063", {u8"战斗红点瞄准镜", DA13110000063, 3, 10239}},
+        {"13110000064", {u8"Cobra准直式瞄准镜", DA13110000064, 3, 10223}},
+        {"13110000065", {u8"全息二型瞄准镜", DA13110000065, 2, 5132}},
+        {"13110000066", {u8"先进热融合全息瞄准镜", DA13110000066, 6, 93542}},
+        {"13110000067", {u8"先进白热成像战斗瞄准镜", DA13110000067, 6, 213898}},
+        {"13110000068", {u8"八倍先进热成像狙击镜", DA13110000068, 6, 160490}},
+        {"13110000069", {u8"LPVO多倍率战斗瞄具", DA13110000069, 4, 26579}},
+        {"13110000070", {u8"6/12神射手变倍狙击镜", DA13110000070, 4, 44604}},
+        {"13110000071", {u8"3/7 先进热成像狙击镜", DA13110000071, 6, 107038}},
+        {"13110000072", {u8"1p-29俄制3倍瞄准镜", DA13110000072, 4, 25725}},
+        {"13110000073", {u8"视点3倍瞄准镜", DA13110000073, 4, 25725}},
+        {"13110000074", {u8"g33瞄具", NULL, 6, 255421}},
+        {"13110000076", {u8"侧置全景红点瞄准镜", DA13110000076, 4, 15989}},
+        {"13110000077", {u8"侧置XRO快速反应瞄准镜", DA13110000077, 4, 16014}},
+        {"13110000078", {u8"侧置微型红点瞄准镜", DA13110000078, 4, 16035}},
+        {"13110000079", {u8"侧置战斗红点瞄准镜", DA13110000079, 4, 16086}},
+        {"13110000080", {u8"固定机枪-红点", NULL, 5, 27145}},
+        {"13110000081", {u8"PSO狙击8倍瞄准镜", DA13110000081, 2, 10421}},
+        {"13110000082", {u8"M157火控光学系统", DA13110000082, 4, 39869}},
+        {"13110000085", {u8"AP5000反射式瞄准镜", DA13110000085, 2, 5148}},
+        {"13110000087", {u8"Osight微型瞄准镜", DA13110000087, 3, 10237}},
+        {"13110000088", {u8"侧置Osight微型瞄准镜", DA13110000088, 4, 16086}},
+        {"13110000089", {u8"ACOG精准六倍镜", DA13110000089, 3, 17783}},
+        {"13110000090", {u8"M3狙击镜", DA13110000090, 3, 25677}},
+        {"13110000091", {u8"灵眼3/7弹道计算狙击镜", DA13110000091, 4, 48042}},
+        {"13110000092", {u8"灵眼6/12弹道计算狙击镜", DA13110000092, 4, 48172}},
+        {"13110000093", {u8"棱镜通用二倍光学瞄具", DA13110000093, 4, 28798}},
+        {"13110000094", {u8"复合弓智能红点", DA13110000094, 4, 0}},
+        {"13110000095", {u8"复合弓智能倍镜", DA13110000095, 4, 20478}},
+        {"13110000096", {u8"杠杆式步枪守望者狙击镜", DA13110000096, 2, 4711}},
+        {"13110000098", {u8"UHX全息瞄准镜", DA13110000098, 4, 8890}},
+        {"13110000099", {u8"1p33 2/4倍瞄准镜", DA13110000099, 4, 31103}},
+        {"13110000102", {u8"VMX无框瞄具", DA13110000102, 4, 14229}},
+        {"13110000104", {u8"复合弓无框瞄具", DA13110000104, 4, 10239}},
+        {"13110000105", {u8"APX组合瞄具", NULL, 4, 25651}},
+        {"13110000106", {u8"SMS智能威胁瞄具", NULL, 4, 0}},
+        {"13120000030", {u8"5.56*45 30发聚合物弹匣", DA13120000030, 2, 4604}},
+        {"13120000031", {u8"5.56*45 42发扩容弹匣", NULL, 3, 14880}},
+        {"13120000032", {u8"SG552扩容弹匣", NULL, 4, 31500}},
+        {"13120000033", {u8"5.56mm口径75发重型扩容弹匣", NULL, 4, 52500}},
+        {"13120000034", {u8"5.56mm口径100发重型扩容弹匣", NULL, 4, 84000}},
+        {"13120000035", {u8"Mini-14 20发弹匣", DA13120000035, 2, 5940}},
+        {"13120000036", {u8"5.56*45 30发铝匣", DA13120000036, 2, 3209}},
+        {"13120000037", {u8"5.56mm口径25发精确弹匣Lv2", NULL, 4, 15360}},
+        {"13120000038", {u8"5.45mm口径30发快速弹匣Lv1", NULL, 3, 3528}},
+        {"13120000040", {u8"5.45mm口径40发扩容弹匣", NULL, 3, 8468}},
+        {"13120000041", {u8"5.45mm口径45发扩容弹匣", NULL, 3, 13911}},
+        {"13120000042", {u8"5.45mm口径50发扩容弹匣", NULL, 4, 33760}},
+        {"13120000044", {u8"5.45mm口径60发重型扩容弹匣", NULL, 3, 32490}},
+        {"13120000045", {u8"5.45mm口径75发重型扩容弹匣", NULL, 4, 63300}},
+        {"13120000046", {u8"5.45mm口径20发精确弹匣Lv1", NULL, 3, 4234}},
+        {"13120000047", {u8"5.45mm口径25发精确弹匣Lv2", NULL, 4, 12384}},
+        {"13120000048", {u8"7.62x39mm口径30发快速弹匣Lv1", NULL, 3, 3584}},
+        {"13120000049", {u8"M14 30发弹匣", DA13120000049, 4, 26727}},
+        {"13120000050", {u8"7.62x39mm口径34发扩容弹匣", NULL, 2, 3584}},
+        {"13120000051", {u8"7.62x39mm口径38发扩容弹匣", NULL, 3, 8640}},
+        {"13120000052", {u8"AKM刚制弹匣30发", NULL, 2, 10302}},
+        {"13120000053", {u8"M14 50发弹鼓", DA13120000053, 3, 35467}},
+        {"13120000054", {u8"G3 50发弹鼓", DA13120000054, 2, 16551}},
+        {"13120000055", {u8"7.62x39mm口径75发重型扩容弹匣", NULL, 4, 52500}},
+        {"13120000056", {u8"7.62x39mm口径20发精确弹匣Lv1", NULL, 2, 2580}},
+        {"13120000057", {u8"7.62x39mm口径25发精确弹匣Lv2", NULL, 3, 9600}},
+        {"13120000058", {u8"QSZ92G 20发快速弹匣Lv1", NULL, 2, 1351}},
+        {"13120000060", {u8"QSZ92G 21发扩容弹匣", NULL, 2, 1802}},
+        {"13120000061", {u8"QSZ92G 26发扩容弹匣", NULL, 3, 3686}},
+        {"13120000064", {u8"QSZ92G 40发重型扩容弹匣", NULL, 3, 8016}},
+        {"13120000068", {u8"ASh-12 24发扩容弹匣", NULL, 2, 5113}},
+        {"13120000069", {u8"ASh-12 28发扩容弹匣", NULL, 3, 15079}},
+        {"13120000070", {u8"ASh-12 32发扩容弹匣", NULL, 4, 33131}},
+        {"13120000074", {u8"ASh-12 10发精确弹药弹匣", NULL, 2, 3266}},
+        {"13120000075", {u8"ASh-12 12发精确弹药弹匣", NULL, 3, 13750}},
+        {"13120000076", {u8"MP5 30发快速弹匣Lv1", NULL, 2, 1926}},
+        {"13120000078", {u8"MP5 36发扩容弹匣", NULL, 2, 1926}},
+        {"13120000079", {u8"MP5 42发扩容弹匣", NULL, 3, 5568}},
+        {"13120000080", {u8"MP5 48发扩容弹匣", NULL, 3, 12135}},
+        {"13120000082", {u8"MP5 60发重型扩容弹匣", NULL, 3, 24269}},
+        {"13120000086", {u8"S12M 6发快速弹匣Lv1", NULL, 3, 6308}},
+        {"13120000088", {u8"S12M 8发扩容弹匣", NULL, 2, 3225}},
+        {"13120000089", {u8"S12M 10发扩容弹匣", NULL, 3, 8410}},
+        {"13120000093", {u8"S12M 18发重型扩容弹匣", NULL, 4, 29400}},
+        {"13120000100", {u8"PKM 125发重型扩容弹匣", NULL, 3, 21168}},
+        {"13120000101", {u8"PKM 175发重型扩容弹匣", NULL, 3, 39424}},
+        {"13120000104", {u8"SG50 6发扩容弹匣", NULL, 3, 17897}},
+        {"13120000105", {u8"SG50 10发重型扩容弹匣", NULL, 4, 78040}},
+        {"13120000107", {u8"SG50 15发精确弹匣Lv1", NULL, 2, 7604}},
+        {"13120000108", {u8"SG50 20发精确弹匣Lv2", NULL, 3, 50003}},
+        {"13120000111", {u8"SVM 6发扩容弹匣", NULL, 4, 16189}},
+        {"13120000112", {u8"SVM 8发扩容弹匣", NULL, 5, 45233}},
+        {"13120000114", {u8"SVM 4发精确弹匣Lv1", NULL, 3, 5733}},
+        {"13120000115", {u8"SVM 5发精确弹匣Lv2", NULL, 5, 45233}},
+        {"13120000122", {u8"沙漠之鹰 10发扩容弹匣", NULL, 3, 2784}},
+        {"13120000123", {u8"沙漠之鹰 12发扩容弹匣", NULL, 3, 6826}},
+        {"13120000124", {u8"沙漠之鹰 14发扩容弹匣", NULL, 5, 25704}},
+        {"13120000125", {u8"沙漠之鹰 7发精确弹匣Lv1", NULL, 3, 6696}},
+        {"13120000126", {u8"UZI 32发快速弹匣Lv1", NULL, 2, 2640}},
+        {"13120000128", {u8"UZI 36发扩容弹匣", NULL, 2, 2640}},
+        {"13120000129", {u8"UZI 42发扩容弹匣", NULL, 3, 5568}},
+        {"13120000130", {u8"UZI 48发扩容弹匣", NULL, 3, 8352}},
+        {"13120000131", {u8"UZI 60发重型扩容弹匣", NULL, 3, 12701}},
+        {"13120000134", {u8"野牛 64发扩容弹匣", NULL, 1, 1290}},
+        {"13120000135", {u8"野牛 81发重型扩容弹匣", NULL, 2, 5967}},
+        {"13120000136", {u8"野牛 45发快速弹匣Lv1", NULL, 2, 4205}},
+        {"13120000137", {u8"野牛 45发快速弹匣Lv2", NULL, 3, 8410}},
+        {"13120000138", {u8"野牛 45发快速弹匣Lv3", NULL, 3, 14688}},
+        {"13120000142", {u8"AMT45 25发快速弹匣Lv1", NULL, 2, 5204}},
+        {"13120000144", {u8"AMT45 30发扩容弹匣", NULL, 3, 6939}},
+        {"13120000145", {u8"AMT45 35发扩容弹匣", NULL, 3, 17382}},
+        {"13120000148", {u8"AMT45 20发精确弹匣Lv1", NULL, 2, 5204}},
+        {"13120000149", {u8"AMT45 25发精确弹匣Lv2", NULL, 3, 7243}},
+        {"13120000150", {u8"SR25 20发弹匣", DA13120000150, 4, 19218}},
+        {"13120000151", {u8"R93 6发快速弹匣A等", NULL, 3, 6889}},
+        {"13120000152", {u8"R93 8发扩容弹匣", NULL, 3, 6444}},
+        {"13120000153", {u8"R93 10发扩容弹匣", NULL, 3, 6889}},
+        {"13120000154", {u8"R93 5发精确弹匣", NULL, 3, 6444}},
+        {"13120000155", {u8"R93 6发精确弹匣A等", NULL, 3, 6889}},
+        {"13120000157", {u8"AK胶布双弹匣", NULL, 3, 6684}},
+        {"13120000159", {u8"VSS 10发快速弹匣Lv1", NULL, 3, 5204}},
+        {"13120000164", {u8"VSS 25发扩容弹匣", NULL, 3, 7243}},
+        {"13120000165", {u8"VSS 30发扩容弹匣", NULL, 4, 20664}},
+        {"13120000166", {u8"VSS 10发精确弹匣Lv1", NULL, 3, 5204}},
+        {"13120000167", {u8"VSS 15发精确弹匣Lv2", NULL, 3, 6939}},
+        {"13120000168", {u8"7.62x51mm口径24发扩容弹匣", NULL, 3, 5568}},
+        {"13120000169", {u8"7.62x51mm口径28发扩容弹匣", NULL, 3, 15927}},
+        {"13120000170", {u8"7.62x51mm口径32发扩容弹匣", NULL, 4, 32928}},
+        {"13120000171", {u8"7.62x51mm口径50发重型扩容弹匣", NULL, 4, 64680}},
+        {"13120000172", {u8"7.62x51mm口径快速弹匣Lv1", NULL, 2, 2640}},
+        {"13120000173", {u8"G3 30发弹匣", DA13120000173, 3, 12335}},
+        {"13120000174", {u8"SCARH 50发弹鼓", DA13120000174, 3, 25546}},
+        {"13120000175", {u8"7.62x51mm口径8发狙击扩容弹匣", NULL, 4, 13675}},
+        {"13120000176", {u8"7.62x51mm口径10发狙击扩容弹匣", NULL, 5, 54245}},
+        {"13120000177", {u8"7.62x51mm口径狙击快速弹匣Lv1", NULL, 4, 13854}},
+        {"13120000178", {u8"7.62x51mm口径6发狙击精确弹匣Lv1", NULL, 3, 3757}},
+        {"13120000179", {u8"SVD 15发扩容弹匣", NULL, 3, 7056}},
+        {"13120000180", {u8"SVD 20发扩容弹匣", NULL, 3, 15600}},
+        {"13120000181", {u8"SVD 5发快速弹匣Lv1", NULL, 2, 3330}},
+        {"13120000182", {u8"SVD 6发精确弹匣Lv1", NULL, 3, 8640}},
+        {"13120000183", {u8"P90 50发快速弹匣Lv1", NULL, 2, 4060}},
+        {"13120000184", {u8"P90 50发快速弹匣Lv3", NULL, 3, 8468}},
+        {"13120000185", {u8"M249 150发重型扩容弹匣", NULL, 3, 35465}},
+        {"13120000186", {u8"M249 200发重型扩容弹匣", NULL, 4, 65812}},
+        {"13120000187", {u8".357口径左轮6发快速弹匣Lv1", NULL, 2, 1730}},
+        {"13120000188", {u8".357口径左轮6发精确弹匣Lv1", NULL, 3, 5629}},
+        {"13120000189", {u8".357口径左轮6发精确弹匣Lv2", NULL, 3, 10020}},
+        {"13120000190", {u8"G18 21发扩容弹匣", NULL, 3, 2784}},
+        {"13120000191", {u8"G18 25发扩容弹匣", NULL, 3, 4116}},
+        {"13120000192", {u8"G18 32发扩容弹匣", NULL, 3, 5763}},
+        {"13120000193", {u8"G18 40发重型扩容弹匣", NULL, 3, 10618}},
+        {"13120000194", {u8"G18 50发重型扩容弹匣", NULL, 3, 17696}},
+        {"13120000195", {u8"QBZ95-1 36发扩容弹匣", NULL, 2, 1760}},
+        {"13120000196", {u8"QBZ95-1 42发扩容弹匣", NULL, 2, 3108}},
+        {"13120000197", {u8"QBZ95-1 70发重型扩容弹匣", NULL, 2, 6750}},
+        {"13120000198", {u8"QBZ95-1 90发重型扩容弹匣", NULL, 3, 10800}},
+        {"13120000199", {u8"QBZ95-1 35发快速弹匣Lv1", NULL, 2, 1760}},
+        {"13120000200", {u8"QBZ95-1 20发精确弹匣Lv1", NULL, 2, 2640}},
+        {"13120000201", {u8"QBZ95-1 25发精确弹匣Lv2", NULL, 2, 3108}},
+        {"13120000202", {u8"Vector 32发扩容弹匣", NULL, 3, 5880}},
+        {"13120000203", {u8"Vector 40发扩容弹匣", NULL, 3, 15456}},
+        {"13120000204", {u8"Vector 50发扩容弹匣", NULL, 4, 42200}},
+        {"13120000205", {u8"Vector 24发快速弹匣Lv1", NULL, 3, 5880}},
+        {"13120000216", {u8"M700快速弹匣", NULL, 3, 4640}},
+        {"13120000217", {u8"M700扩容弹匣", NULL, 3, 4640}},
+        {"13120000218", {u8"M700扩容弹匣2级", NULL, 4, 15936}},
+        {"13120000219", {u8"M700重型扩容弹匣", NULL, 5, 48640}},
+        {"13120000220", {u8"AWM快速弹匣", NULL, 3, 7584}},
+        {"13120000221", {u8"AWM扩容弹匣", NULL, 4, 13280}},
+        {"13120000222", {u8"AWM扩容弹匣2级", NULL, 5, 40260}},
+        {"13120000223", {u8"AWM重型扩容弹匣", NULL, 5, 85250}},
+        {"13120000224", {u8"93R快速弹匣", NULL, 2, 1856}},
+        {"13120000225", {u8"93R扩容弹匣", NULL, 2, 1856}},
+        {"13120000226", {u8"93R扩容弹匣2级", NULL, 3, 2823}},
+        {"13120000227", {u8"93R重型扩容弹匣", NULL, 3, 3764}},
+        {"13120000231", {u8"SR25弹匣", NULL, 3, 4322}},
+        {"13120000234", {u8"M4扩容45发弹匣", DA13120000234, 3, 19196}},
+        {"13120000235", {u8"M4弹鼓60发", DA13120000235, 3, 25530}},
+        {"13120000236", {u8"M4超大容量弹鼓", NULL, 1, 0}},
+        {"13120000239", {u8"AKM延长匣40发", DA13120000239, 3, 19157}},
+        {"13120000240", {u8"AK762弹匣30发（木色）", DA13120000240, 2, 6606}},
+        {"13120000241", {u8"AKM大弹鼓70发", DA13120000241, 3, 25576}},
+        {"13120000243", {u8"AK545口径30发弹匣", DA13120000243, 2, 3202}},
+        {"13120000245", {u8"AKS-74U延长弹匣45发", DA13120000245, 3, 19153}},
+        {"13120000246", {u8"AK12聚合物30发弹匣", DA13120000246, 2, 3229}},
+        {"13120000247", {u8"AKS-74U聚合物弹鼓75发", DA13120000247, 3, 25616}},
+        {"13120000249", {u8"M14 20发弹匣", DA13120000249, 3, 20329}},
+        {"13120000250", {u8"SCARH 30发弹匣", DA13120000250, 3, 26642}},
+        {"13120000251", {u8"762x51口径50发弹鼓", NULL, 5, 52500}},
+        {"13120000253", {u8"VSS30发弹匣", DA13120000253, 3, 13624}},
+        {"13120000254", {u8"VSS 45发弹匣", DA13120000254, 4, 35511}},
+        {"13120000256", {u8"AUG60发弹鼓", DA13120000256, 3, 25534}},
+        {"13120000258", {u8"5.8新式60发弹鼓", DA13120000258, 2, 16499}},
+        {"13120000260", {u8"ASh-12扩容30发弹匣", DA13120000260, 4, 35698}},
+        {"13120000262", {u8"M7 30发6.8弹匣", DA13120000262, 3, 20401}},
+        {"13120000263", {u8"M7 45发6.8弹鼓", DA13120000263, 4, 35599}},
+        {"13120000267", {u8"Mini-14 30发弹匣", DA13120000267, 3, 14913}},
+        {"13120000271", {u8"Vector扩容30发弹匣", DA13120000271, 3, 14272}},
+        {"13120000272", {u8"Vector扩容40发弹匣", DA13120000272, 4, 26759}},
+        {"13120000273", {u8"Vector扩容CMAG70发", DA13120000273, 3, 35523}},
+        {"13120000277", {u8"MP5 50发弹鼓", DA13120000277, 4, 35463}},
+        {"13120000279", {u8"UZI 35发弹匣", DA13120000279, 2, 4590}},
+        {"13120000280", {u8"UZI 45发弹匣", DA13120000280, 2, 6035}},
+        {"13120000282", {u8"野牛 64发弹筒", DA13120000282, 2, 6023}},
+        {"13120000284", {u8"AWM 7发弹匣", NULL, 5, 59063}},
+        {"13120000286", {u8"M700 10发弹匣", DA13120000286, 3, 25687}},
+        {"13120000289", {u8"S12K扩容10发弹匣", DA13120000289, 2, 5565}},
+        {"13120000290", {u8"S12K扩容15发弹匣", NULL, 1, 0}},
+        {"13120000291", {u8"S12K扩容24发弹鼓", DA13120000291, 3, 13851}},
+        {"13120000293", {u8"G系手枪25发弹匣", DA13120000293, 2, 4170}},
+        {"13120000294", {u8"G系手枪33发弹匣", DA13120000294, 2, 5442}},
+        {"13120000296", {u8"沙鹰13发弹匣", DA13120000296, 2, 4944}},
+        {"13120000298", {u8"93R 18发弹匣", DA13120000298, 2, 3386}},
+        {"13120000299", {u8"93R 24发弹匣", DA13120000299, 2, 4442}},
+        {"13120000300", {u8"SVD 20发弹匣", DA13120000300, 3, 17322}},
+        {"13120000301", {u8"PKM扩容弹箱", DA13120000301, 3, 25564}},
+        {"13120000304", {u8"P90 50发弹匣", NULL, 4, 30190}},
+        {"13120000306", {u8"勇士30发弹匣", NULL, 3, 3561}},
+        {"13120000307", {u8"勇士45发扩容弹匣", DA13120000307, 4, 16578}},
+        {"13120000308", {u8"兵种发射器弹药", DA13120000308, 6, 255421}},
+        {"13120000313", {u8"AKM30发聚合物弹匣", DA13120000313, 2, 3215}},
+        {"13120000314", {u8"R93 15发弹匣", DA13120000314, 4, 25616}},
+        {"13120000315", {u8"SG552 30发弹匣", DA13120000315, 2, 3287}},
+        {"13120000317", {u8"SG552 45发扩容弹匣", DA13120000317, 3, 16500}},
+        {"13120000318", {u8"SMG45 40发扩容弹匣", DA13120000318, 3, 16500}},
+        {"13120000319", {u8"MP7 30发弹匣", DA13120000319, 4, 14272}},
+        {"13120000320", {u8"MP7 40发弹匣", DA13120000320, 4, 26795}},
+        {"13120000321", {u8"MP7 60发弹鼓", DA13120000321, 4, 35523}},
+        {"13120000323", {u8"K33 30发弹匣", DA13120000323, 1, 0}},
+        {"13120000324", {u8"K33 40发扩容弹匣", DA13120000324, 1, 0}},
+        {"13120000327", {u8"AKS74U 30发弹匣", DA13120000327, 2, 3202}},
+        {"13120000329", {u8"5.8新式30发弹匣", DA13120000329, 2, 6606}},
+        {"13120000330", {u8"PSG 20发扩容弹匣", DA13120000330, 3, 17322}},
+        {"13120000331", {u8"SR25 30发扩容弹匣", DA13120000331, 4, 35457}},
+        {"13120000332", {u8"M250 75发弹链", DA13120000332, 2, 35507}},
+        {"13120000333", {u8"AR 60发扩容弹匣", DA13120000333, 4, 35474}},
+        {"13120000334", {u8"M1911 11发扩容弹匣", DA13120000334, 2, 3762}},
+        {"13120000340", {u8"霰弹枪快速装填器", DA13120000340, 2, 6573}},
+        {"13120000341", {u8"新式45发扩容弹匣", DA13120000341, 4, 19124}},
+        {"13120000342", {u8"AR聚合物30发 弹匣", DA13120000342, 2, 4569}},
+        {"13120000343", {u8"5.8新式45发 扩容弹匣", DA13120000343, 3, 16407}},
+        {"13120000344", {u8"新式75发扩容弹鼓", DA13120000344, 4, 25459}},
+        {"13120000345", {u8"45发 K437扩容弹匣", DA13120000345, 4, 35399}},
+        {"13120000348", {u8"K437 60发弹鼓", DA13120000348, 4, 35474}},
+        {"13120000359", {u8"MK4730发弹匣", DA13120000359, 3, 35474}},
+        {"13120000361", {u8"MK4 48发弹匣", DA13120000361, 4, 15316}},
+        {"13120000363", {u8"FS-12短弹匣", DA13120000363, 3, 9190}},
+        {"13120000364", {u8"FS-12加长弹匣", DA13120000364, 3, 12061}},
+        {"13120000365", {u8"FS-12扩容弹鼓", DA13120000365, 3, 16082}},
+        {"13120000371", {u8"M82扩容弹鼓", DA13120000371, 3, 35474}},
+        {"13120000372", {u8"AUG45发扩容弹匣", DA13120000372, 3, 25526}},
+        {"13120000378", {u8"SVCH扩容弹匣", DA13120000378, 3, 26606}},
+        {"13120000379", {u8"SVCH凌风并联弹匣", DA13120000379, 4, 35474}},
+        {"13120000380", {u8"HVK风怒供弹套件", DA13120000380, 4, 38343}},
+        {"13120000381", {u8"HVK速射箭匣", DA13120000381, 4, 25526}},
+        {"13120000389", {u8"汤姆逊加长弹匣", DA13120000389, 3, 30351}},
+        {"13120000392", {u8"MDR.308扩容弹匣", DA13120000392, 4, 35599}},
+        {"13120000394", {u8"M3通用机枪硬质弹箱", DA13120000394, 3, 0}},
+        {"13120000395", {u8"M3通用机枪平衡弹箱", DA13120000395, 4, 0}},
+        {"13120000400", {u8"HVK磐石供弹弹舱", NULL, 4, 53261}},
+        {"13130000101", {u8"消焰器Lv1", NULL, 2, 2669}},
+        {"13130000102", {u8"制退器Lv1", NULL, 2, 2669}},
+        {"13130000103", {u8"制退器Lv2", NULL, 4, 11520}},
+        {"13130000104", {u8"补偿器Lv1", NULL, 2, 2669}},
+        {"13130000105", {u8"补偿器Lv2", NULL, 4, 11520}},
+        {"13130000106", {u8"消音器Lv1", NULL, 2, 2568}},
+        {"13130000107", {u8"消音器Lv2", NULL, 3, 8352}},
+        {"13130000108", {u8"消音器Lv3", NULL, 5, 57888}},
+        {"13130000109", {u8"重型消音器Lv1", NULL, 2, 2568}},
+        {"13130000110", {u8"重型消音器Lv2", NULL, 3, 8352}},
+        {"13130000111", {u8"大口径消焰器Lv1", NULL, 3, 4576}},
+        {"13130000112", {u8"大口径制退器Lv1", NULL, 3, 4576}},
+        {"13130000113", {u8"大口径制退器Lv2", NULL, 4, 24360}},
+        {"13130000114", {u8"大口径制退器Lv3", NULL, 5, 79920}},
+        {"13130000115", {u8"大口径补偿器Lv1", NULL, 3, 4576}},
+        {"13130000116", {u8"大口径补偿器Lv2", NULL, 4, 24360}},
+        {"13130000117", {u8"大口径补偿器Lv3", NULL, 5, 79920}},
+        {"13130000118", {u8"大口径消音器Lv1", NULL, 2, 4576}},
+        {"13130000119", {u8"大口径消音器Lv2", NULL, 3, 13272}},
+        {"13130000120", {u8"大口径重型消音器Lv1", NULL, 2, 4576}},
+        {"13130000121", {u8"大口径重型消音器Lv2", NULL, 3, 13272}},
+        {"13130000122", {u8"霰弹消焰器Lv1", NULL, 3, 2688}},
+        {"13130000123", {u8"霰弹制退器Lv1", NULL, 3, 2688}},
+        {"13130000124", {u8"霰弹制退器Lv2", NULL, 4, 11520}},
+        {"13130000125", {u8"霰弹补偿器Lv1", NULL, 3, 2688}},
+        {"13130000126", {u8"霰弹补偿器Lv2", NULL, 4, 11520}},
+        {"13130000127", {u8"霰弹消音器Lv1", NULL, 2, 2580}},
+        {"13130000128", {u8"霰弹消音器Lv2", NULL, 3, 8352}},
+        {"13130000129", {u8"霰弹重型消音器Lv1", NULL, 2, 2580}},
+        {"13130000130", {u8"霰弹重型消音器Lv2", NULL, 3, 8352}},
+        {"13130000131", {u8"霰弹喉缩Lv1", NULL, 3, 2688}},
+        {"13130000132", {u8"霰弹喉缩Lv2", NULL, 4, 11520}},
+        {"13130000133", {u8"AK机枪延长管枪口T3", NULL, 4, 38400}},
+        {"13130000134", {u8"AK狙击延长管枪口T3", NULL, 4, 38400}},
+        {"13130000135", {u8"Vector重型消音器枪口Mk3", NULL, 4, 74240}},
+        {"13130000136", {u8"12.7口径重型消音器枪口T3", NULL, 4, 36439}},
+        {"13130000137", {u8"M1014重型消音器枪口Rate-3", NULL, 2, 7580}},
+        {"13130000138", {u8"S12M喉缩枪口Rate-3", NULL, 5, 55680}},
+        {"13130000139", {u8"Russian9mm消音器", NULL, 2, 1160}},
+        {"13130000140", {u8"MP5 SD一体式消音器", NULL, 3, 14560}},
+        {"13130000141", {u8"AK DMR延长管", NULL, 4, 22288}},
+        {"13130000142", {u8"AK LMG延长管", NULL, 4, 20608}},
+        {"13130000143", {u8"VKS消音器", NULL, 3, 13750}},
+        {"13130000144", {u8"ASh-12消音器", NULL, 4, 13750}},
+        {"13130000145", {u8"M14消焰器", NULL, 3, 6889}},
+        {"13130000146", {u8"M7消音器", NULL, 3, 6889}},
+        {"13130000147", {u8"M7内置消音器", NULL, 3, 6889}},
+        {"13130000148", {u8"M7消焰器", DA13130000148, 3, 6889}},
+        {"13130000149", {u8"M700枪口", NULL, 4, 21611}},
+        {"13130000153", {u8"AWM枪口", NULL, 3, 5555}},
+        {"13130000154", {u8"SR25消音器", NULL, 6, 960000}},
+        {"13130000155", {u8"实用消焰器", DA13130000155, 2, 3205}},
+        {"13130000156", {u8"四孔消焰器", NULL, 4, 13000}},
+        {"13130000157", {u8"实用消音器", DA13130000157, 3, 9454}},
+        {"13130000158", {u8"钢制膛口制退器", DA13130000158, 3, 9404}},
+        {"13130000159", {u8"炽火抑制器", DA13130000159, 4, 19153}},
+        {"13130000160", {u8"钛金竞赛制退器", DA13130000160, 4, 35697}},
+        {"13130000161", {u8"3级水平补偿器", NULL, 4, 23807}},
+        {"13130000162", {u8"涡流消音器", NULL, 4, 24707}},
+        {"13130000163", {u8"3级垂直补偿器", NULL, 4, 23807}},
+        {"13130000164", {u8"轻语战术消音器", DA13130000164, 4, 35698}},
+        {"13130000165", {u8"海神消焰器", DA13130000165, 4, 32979}},
+        {"13130000166", {u8"泰坦补偿器", DA13130000166, 4, 35579}},
+        {"13130000167", {u8"堡垒水平补偿器", DA13130000167, 4, 33132}},
+        {"13130000168", {u8"沙暴垂直补偿器", DA13130000168, 4, 33153}},
+        {"13130000169", {u8"死寂消音器", DA13130000169, 4, 33079}},
+        {"13130000170", {u8"4级hive消音器附加隔热罩", NULL, 4, 12655}},
+        {"13130000171", {u8"蜂巢消音器", NULL, 5, 51822}},
+        {"13130000172", {u8"冲锋枪回声消音器", DA13130000172, 4, 35486}},
+        {"13130000173", {u8"PBS俄式消音器", DA13130000173, 4, 19247}},
+        {"13130000174", {u8"喇叭口消焰器", DA13130000174, 2, 4845}},
+        {"13130000175", {u8"AK实用补偿器", DA13130000175, 3, 9456}},
+        {"13130000176", {u8"AK勇火消音器", DA13130000176, 4, 23623}},
+        {"13130000177", {u8"俄系冲锋枪精密消音器", DA13130000177, 4, 19201}},
+        {"13130000178", {u8"鸟笼消焰器", DA13130000178, 2, 4807}},
+        {"13130000179", {u8"4级重型556消音器", NULL, 5, 40000}},
+        {"13130000180", {u8"漩涡消焰器", DA13130000180, 4, 19169}},
+        {"13130000181", {u8"共鸣狙击枪消音器", DA13130000181, 4, 35760}},
+        {"13130000182", {u8"余烬消音器", DA13130000182, 4, 35611}},
+        {"13130000183", {u8"泰坦消音器", DA13130000183, 4, 35644}},
+        {"13130000184", {u8"实用霰弹收束器", DA13130000184, 2, 1281}},
+        {"13130000185", {u8"钢制霰弹枪制退器", NULL, 4, 23843}},
+        {"13130000186", {u8"霰弹枪精密消音器", DA13130000186, 4, 13265}},
+        {"13130000187", {u8"霰弹枪囚笼补偿器", DA13130000187, 4, 13263}},
+        {"13130000188", {u8"霰弹枪巨炮制退器", DA13130000188, 4, 27815}},
+        {"13130000189", {u8"霰弹枪涡流收束器", DA13130000189, 4, 27866}},
+        {"13130000190", {u8"霰弹枪回声消音器", DA13130000190, 4, 20697}},
+        {"13130000192", {u8"实用手枪消焰器", DA13130000192, 2, 3587}},
+        {"13130000193", {u8"精英手枪制退器", DA13130000193, 2, 5757}},
+        {"13130000194", {u8"精英手枪消焰器", NULL, 3, 5579}},
+        {"13130000195", {u8"净化手枪消音器", DA13130000195, 2, 5746}},
+        {"13130000196", {u8"M7实用消音器", DA13130000196, 4, 19208}},
+        {"13130000197", {u8"M7精英菱形消音", NULL, 4, 45483}},
+        {"13130000198", {u8"P90钢火消音器", DA13130000198, 4, 25634}},
+        {"13130000199", {u8"黑帮消音器", NULL, 3, 18869}},
+        {"13130000201", {u8"OPS消音器", DA13130000201, 3, 8031}},
+        {"13130000202", {u8"DTK制退器", DA13130000202, 4, 25597}},
+        {"13130000204", {u8"烛火消焰器", DA13130000204, 4, 35457}},
+        {"13130000208", {u8"先进多口径消音器", DA13130000208, 4, 35486}},
+        {"13130000209", {u8"薪火螺旋消焰器", DA13130000209, 4, 24734}},
+        {"13130000210", {u8"军规消焰器", DA13130000210, 4, 35457}},
+        {"13130000211", {u8"SR-3M隐击消音器", DA13130000211, 4, 25625}},
+        {"13130000214", {u8"通用消焰器（可选）", DA13130000214, 3, 0}},
+        {"13130000215", {u8"通用消音器（可选）", DA13130000215, 3, 0}},
+        {"13130000216", {u8"725双管霰弹枪牛仔消音器", DA13130000216, 4, 31046}},
+        {"13130000217", {u8"亚音速消音器", DA13130000217, 4, 0}},
+        {"13130000224", {u8"FFC双流制退器", DA13130000224, 4, 44086}},
+        {"13130000227", {u8"杠杆式步枪守望者钢制制退器", DA13130000227, 4, 20434}},
+        {"13130000229", {u8"蛛网钛制制退器", DA13130000229, 4, 22207}},
+        {"13130000235", {u8"RM277断流消音器", DA13130000235, 4, 25379}},
+        {"13140000001", {u8"三角握把3级", NULL, 5, 33750}},
+        {"13140000002", {u8"垂直握把1级", NULL, 2, 2060}},
+        {"13140000003", {u8"镂空握把1级", NULL, 2, 2060}},
+        {"13140000004", {u8"三角握把2级改款", NULL, 3, 6761}},
+        {"13140000006", {u8"特型握把3级", NULL, 3, 17550}},
+        {"13140000007", {u8"阻手器1级改款", NULL, 2, 2060}},
+        {"13140000008", {u8"阻手器2级", NULL, 3, 6761}},
+        {"13140000010", {u8"镂空握把2级", NULL, 3, 6761}},
+        {"13140000011", {u8"垂直握把2级改款", NULL, 3, 6761}},
+        {"13140000012", {u8"斜侧握把3级", NULL, 5, 33750}},
+        {"13140000013", {u8"三角握把2级", NULL, 3, 6761}},
+        {"13140000014", {u8"镂空握把3级", NULL, 5, 33750}},
+        {"13140000015", {u8"三角握把1级", NULL, 2, 2060}},
+        {"13140000016", {u8"垂直握把2级风格款", NULL, 3, 6761}},
+        {"13140000017", {u8"垂直握把2级", NULL, 3, 6761}},
+        {"13140000018", {u8"垂直握把3级", NULL, 5, 33750}},
+        {"13140000019", {u8"阻手器1级", NULL, 2, 2060}},
+        {"13140000020", {u8"阻手器3级", NULL, 5, 33750}},
+        {"13140000021", {u8"实用垂直握把", DA13140000021, 2, 3224}},
+        {"13140000022", {u8"相位战斗前握把", DA13140000022, 4, 35646}},
+        {"13140000023", {u8"迷你阻手器", DA13140000023, 2, 3227}},
+        {"13140000024", {u8"竞赛阻手器", DA13140000024, 4, 19287}},
+        {"13140000025", {u8"VFG骑士前握把", DA13140000025, 3, 9432}},
+        {"13140000026", {u8"斜角阻手器", DA13140000026, 4, 19138}},
+        {"13140000027", {u8"战术三角握把", DA13140000027, 4, 19241}},
+        {"13140000028", {u8"ZFSG战术握把", DA13140000028, 2, 3224}},
+        {"13140000029", {u8"RK-0前握把", DA13140000029, 4, 19137}},
+        {"13140000030", {u8"密令斜角握把", DA13140000030, 4, 35771}},
+        {"13140000031", {u8"脚架握把", NULL, 4, 21894}},
+        {"13140000032", {u8"战术垂直握把", DA13140000032, 4, 19161}},
+        {"13140000033", {u8"幻影垂直握把", DA13140000033, 4, 35503}},
+        {"13140000034", {u8"共振人体工程握把", DA13140000034, 4, 35709}},
+        {"13140000035", {u8"X25U斜侧战斗握把", DA13140000035, 4, 19294}},
+        {"13140000036", {u8"K1精英斜角握把", DA13140000036, 4, 19237}},
+        {"13140000037", {u8"折叠握把", DA13140000037, 3, 9391}},
+        {"13140000038", {u8"伸缩脚架握把", DA13140000038, 4, 19260}},
+        {"13140000039", {u8"共振二代前握把", DA13140000039, 4, 35789}},
+        {"13140000040", {u8"CR棱镜阻手器", DA13140000040, 4, 19305}},
+        {"13140000041", {u8"破晓垂直手电握把", DA13140000041, 4, 19158}},
+        {"13140000042", {u8"黎明三角手电握把", DA13140000042, 4, 35578}},
+        {"13140000043", {u8"EC通用前阻手", DA13140000043, 4, 35459}},
+        {"13140000044", {u8"共振三代握把", DA13140000044, 4, 35459}},
+        {"13150000001", {u8"M203下挂榴弹发射器", NULL, 1, 0}},
+        {"13150000002", {u8"OLIGHT Baldr Pro R多功能手电", NULL, 1, 0}},
+        {"13160000001", {u8"激光手电1级", NULL, 2, 2060}},
+        {"13160000002", {u8"激光手电2级", NULL, 3, 6761}},
+        {"13160000003", {u8"手电1级", NULL, 2, 2060}},
+        {"13160000004", {u8"激光1级", NULL, 2, 2060}},
+        {"13160000005", {u8"PEQ-2红色激光镭指", DA13160000005, 4, 19141}},
+        {"13160000006", {u8"LA-3C绿色激光镭指", DA13160000006, 4, 19290}},
+        {"13160000007", {u8"耀斑战术手电", DA13160000007, 4, 41667}},
+        {"13160000008", {u8"实用枪灯", DA13160000008, 3, 8730}},
+        {"13160000009", {u8"PERST-7蓝色激光镭指", DA13160000009, 4, 19212}},
+        {"13160000010", {u8"DBAL-X2紫色激光镭指", DA13160000010, 4, 19160}},
+        {"13160000011", {u8"PEQ-2激光指示器", NULL, 1, 0}},
+        {"13160000012", {u8"DBAL-X2激光指示器", NULL, 1, 0}},
+        {"13160000013", {u8"CAR15绑手电", DA13160000013, 2, 2294}},
+        {"13160000014", {u8"OLIGHT Baldr Pro R多功能手电", DA13160000014, 4, 25521}},
+        {"13160000015", {u8"下挂手枪灯", DA13160000015, 3, 9389}},
+        {"13160000016", {u8"OLIGHT Odin S战术手电", DA13160000016, 4, 41667}},
+        {"13160000017", {u8"德穆兰激光", DA13160000017, 4, 0}},
+        {"13160000018", {u8"OLIGHT WARRIOR 3S战术手电", DA13160000018, 4, 47619}},
+        {"13160000020", {u8"JAD下挂激光", DA13160000020, 4, 19160}},
+        {"13170000001", {u8"AWM两脚架", DA13170000001, 3, 20324}},
+        {"13170000002", {u8"PKM两脚架", DA13170000002, 3, 8534}},
+        {"13170000003", {u8"SV98两脚架", DA13170000003, 2, 4893}},
+        {"13170000004", {u8"实用两脚架", DA13170000004, 3, 13857}},
+        {"13170000005", {u8"AUG脚架", DA13170000005, 3, 9073}},
+        {"13170000006", {u8"QBZ95-1枪管脚架", NULL, 3, 3561}},
+        {"13170000007", {u8"AKM枪管脚架", NULL, 3, 3561}},
+        {"13170000008", {u8"AK12脚架", DA13170000008, 3, 8792}},
+        {"13170000011", {u8"QJB201脚架", DA13170000011, 4, 20324}},
+        {"13170000013", {u8"巨像稳定器", DA13170000013, 4, 42602}},
+        {"13200000002", {u8"斥候转换套件", NULL, 4, 34134}},
+        {"13200000003", {u8"Vector客制化导轨护木", NULL, 3, 15240}},
+        {"13200000005", {u8"AK无托套件", NULL, 3, 8888}},
+        {"13200000006", {u8"AWM穹顶套件", DA13200000006, 4, 20292}},
+        {"13200000007", {u8"勇士弹匣井", NULL, 1, 0}},
+        {"13200000008", {u8"X85战斗测距仪", DA13200000008, 5, 76211}},
+        {"13210000012", {u8"微型瞄具增高架", DA13210000012, 3, 6435}},
+        {"13210000013", {u8"多用途战术增高架", DA13210000013, 3, 6435}},
+        {"13210000014", {u8"MEO微型瞄具增高架", DA13210000014, 3, 7354}},
+        {"13220000001", {u8"95长弓平台套件", DA13220000001, 4, 16432}},
+        {"13240000002", {u8"P90枪托垫", DA13240000002, 4, 38615}},
+        {"13240000005", {u8"AUG枪托垫", DA13240000005, 3, 25739}},
+        {"13240000006", {u8"AK枪托缓冲垫", DA13240000006, 2, 2069}},
+        {"13240000009", {u8"RM277托垫", DA13240000009, 4, 12870}},
+        {"13240000017", {u8"MDR.308缓冲托垫", DA13240000017, 4, 26828}},
+        {"13250000005", {u8"PSG-1精确扳机", DA13250000005, 4, 23104}},
+        {"13250000006", {u8"M1911夜鹰战术扳机", DA13250000006, 3, 6614}},
+        {"13250000008", {u8"725双动扳机", DA13250000008, 4, 0}},
+        {"13250000009", {u8"725双发扳机", DA13250000009, 4, 0}},
+        {"13260000003", {u8"通用后握贴片", NULL, 4, 13000}},
+        {"13270000001", {u8"燃烧罐", DA13270000001, 4, 14448}},
+        {"13270000002", {u8"液氮罐", DA13270000002, 4, 14000}},
+        {"13270000003", {u8"维修装置虚拟配件", DA13270000003, 4, 14000}},
+        {"13280000001", {u8"连接器", DA13280000001, 3, 5714}},
+        {"13290000001", {u8"通用托腮板", DA13290000001, 3, 9455}},
+        {"13290000002", {u8"M700托腮板", DA13290000002, 4, 14590}},
+        {"13290000003", {u8"QBZ托腮板", DA13290000003, 3, 18557}},
+        {"13290000006", {u8"RM277托腮板", DA13290000006, 4, 12804}},
+        {"13290000014", {u8"MDR.308托腮板", DA13290000014, 4, 26691}},
+        {"13320000001", {u8"游侠护木片", DA13320000001, 2, 5119}},
+        {"13320000002", {u8"IWRC风格护木片", NULL, 3, 3561}},
+        {"13320000003", {u8"KAC护木片1", DA13320000003, 1, 0}},
+        {"13320000004", {u8"KAC护木片2", DA13320000004, 1, 0}},
+        {"13320000005", {u8"KC猎犬护木片", DA13320000005, 2, 5119}},
+        {"13320000006", {u8"KAC护木片4", DA13320000006, 1, 0}},
+        {"13320000007", {u8"KAC护木片5", DA13320000007, 1, 0}},
+        {"13320000008", {u8"DD护木片1", DA13320000008, 1, 0}},
+        {"13320000009", {u8"DD护木片2", DA13320000009, 1, 0}},
+        {"13320000010", {u8"DD蟒蛇护木片", DA13320000010, 2, 5119}},
+        {"13320000011", {u8"DD护木片4", DA13320000011, 1, 0}},
+        {"13320000012", {u8"DD护木片5", DA13320000012, 1, 0}},
+        {"13320000013", {u8"蜂网护木片1", DA13320000013, 1, 0}},
+        {"13320000014", {u8"蜂网护木片2", DA13320000014, 1, 0}},
+        {"13320000015", {u8"狂蜂护木片", DA13320000015, 2, 5119}},
+        {"13320000016", {u8"蜂网护木片4", DA13320000016, 1, 0}},
+        {"13320000017", {u8"蜂网护木片5", DA13320000017, 1, 0}},
+        {"13320000018", {u8"组合式护木片1", DA13320000018, 1, 0}},
+        {"13320000019", {u8"组合式护木片2", DA13320000019, 1, 0}},
+        {"13320000020", {u8"组合式护木片", DA13320000020, 2, 5142}},
+        {"13320000021", {u8"组合式护木片4", DA13320000021, 1, 0}},
+        {"13320000022", {u8"组合式护木片5", DA13320000022, 1, 0}},
+        {"13320000023", {u8"游侠护木片1", DA13320000023, 4, 35457}},
+        {"13320000024", {u8"游侠护木片2", DA13320000024, 4, 35457}},
+        {"13320000025", {u8"游侠护木片4", DA13320000025, 4, 35457}},
+        {"13320000026", {u8"游侠护木片5", DA13320000026, 4, 35457}},
+        {"13330000001", {u8"稳固握把底座", DA13330000001, 4, 17769}},
+        {"13330000002", {u8"平衡握把底座", DA13330000002, 4, 17765}},
+        {"13340000001", {u8"蜜獾小口径快拔套(黑)", DA13340000001, 2, 5119}},
+        {"13340000002", {u8"野蜂冲锋枪快拔套(黑)", DA13340000002, 2, 5119}},
+        {"13340000003", {u8"郊狼中间威力口径快拔套(黑)", DA13340000003, 2, 5119}},
+        {"13340000004", {u8"灰熊全威力口径快拔套(黑)", DA13340000004, 2, 5119}},
+        {"13340000005", {u8"蜜獾小口径快拔套(绿)", DA13340000005, 2, 5119}},
+        {"13340000006", {u8"野蜂冲锋枪快拔套(绿)", DA13340000006, 2, 5119}},
+        {"13340000007", {u8"郊狼中间威力快拔套(绿)", DA13340000007, 2, 5119}},
+        {"13340000008", {u8"灰熊全威力快拔套(绿)", DA13340000008, 2, 5119}},
+        {"13340000009", {u8"蜜獾小口径快拔套(沙)", DA13340000009, 2, 5119}},
+        {"13340000010", {u8"野蜂冲锋枪快拔套(沙)", DA13340000010, 2, 5119}},
+        {"13340000011", {u8"郊狼中间威力快拔套(沙)", DA13340000011, 2, 5119}},
+        {"13340000012", {u8"灰熊全威力快拔套(沙)", DA13340000012, 2, 5119}},
+        {"13350000001", {u8"实用侧机瞄", DA13350000001, 2, 3539}},
+        {"13370000001", {u8"蜂网遮光罩", DA13370000001, 4, 14227}},
+        {"13380000002", {u8"M1911夜鹰战术击锤", DA13380000002, 3, 6614}},
+        {"13390000002", {u8"新式腾龙高速导气箍", DA13390000002, 4, 38506}},
+        {"13390000003", {u8"新式腾龙稳固导气箍", DA13390000003, 4, 19253}},
+        {"13390000006", {u8"QJB201新式高速导气箍", DA13390000006, 3, 19253}},
+        {"13390000007", {u8"QJB201新式稳固导气箍", DA13390000007, 3, 6418}},
+        {"13390000008", {u8"K437增程导气", NULL, 4, 0}},
+        {"13400000002", {u8"AKS74U导轨上护木", DA13400000002, 3, 8048}},
+        {"13410000001", {u8"R93枪管隔热网", DA13410000001, 2, 5116}},
+        {"13410000002", {u8"SUR隔热外罩", DA13410000002, 4, 25546}},
+        {"13420000002", {u8"QCQ171新式高射速化枪机", DA13420000002, 3, 19253}},
+        {"13420000003", {u8"QCQ171新式稳固枪机", DA13420000003, 3, 19253}},
+        {"13420000005", {u8"SVCH镀铬爆发枪机", DA13420000005, 4, 26756}},
+        {"13430000001", {u8"泽宁特拉机柄帽", DA13430000001, 2, 1606}},
+        {"13440000002", {u8"复合弓轻型弓臂", DA13440000002, 4, 25671}},
+        {"13440000003", {u8"复合弓重型弓臂", DA13440000003, 4, 25671}},
+        {"13450000002", {u8"复合弓均衡握把片", DA13450000002, 4, 15402}},
+        {"13450000003", {u8"复合弓增强握把片", DA13450000003, 4, 15356}},
+        {"13460030001", {u8"挂饰-激素枪", DA13460030001, 4, 0}},
+        {"13460030002", {u8"挂饰-复合弓", DA13460030002, 4, 0}},
+        {"13460030003", {u8"挂饰-三联装手炮", DA13460030003, 4, 0}},
+        {"13460030004", {u8"挂饰-无人机", DA13460030004, 4, 0}},
+        {"13460030005", {u8"挂饰-信号破译器", DA13460030005, 4, 0}},
+        {"13460030006", {u8"挂饰-磁吸炸弹", DA13460030006, 4, 0}},
+        {"13460030007", {u8"挂饰-书本", DA13460030007, 4, 0}},
+        {"13460030008", {u8"挂饰-摩托车头盔", DA13460030008, 4, 0}},
+        {"13460030009", {u8"挂饰-纸牌", DA13460030009, 4, 0}},
+        {"13460030010", {u8"挂饰-白玫瑰", DA13460030010, 4, 0}},
+        {"13460030011", {u8"挂饰-巡飞弹发射器", DA13460030011, 4, 0}},
+        {"13460030012", {u8"挂饰-尖峰行动", DA13460030012, 4, 0}},
+        {"13460030013", {u8"挂饰-曼德尔砖", DA13460030013, 4, 0}},
+        {"13460030014", {u8"挂饰-牧羊人行动", DA13460030014, 4, 0}},
+        {"13460030015", {u8"挂饰-飓风行动", DA13460030015, 4, 0}},
+        {"13460030016", {u8"挂饰-赤枭", DA13460030016, 5, 0}},
+        {"13460030017", {u8"挂饰-突围行动", DA13460030017, 4, 0}},
+        {"13460030018", {u8"挂饰-黑暗力量", DA13460030018, 5, 0}},
+        {"13460030019", {u8"挂饰-零度协议", DA13460030019, 4, 0}},
+        {"13460030020", {u8"挂饰-惊魂之夜", DA13460030020, 4, 0}},
+        {"13460030021", {u8"挂饰-黄金坦克", DA13460030021, 5, 0}},
+        {"13460030022", {u8"挂饰-坦克", DA13460030022, 4, 0}},
+        {"13460030023", {u8"挂饰-猎鳄行动", DA13460030023, 4, 0}},
+        {"13460030024", {u8"挂饰-白鹰军团", DA13460030024, 4, 0}},
+        {"13460030025", {u8"挂饰-保持专注", DA13460030025, 4, 0}},
+        {"13460030026", {u8"挂饰-蚀金玫瑰", DA13460030026, 5, 0}},
+        {"13460030027", {u8"挂饰-全球攻势", DA13460030027, 4, 0}},
+        {"13460030028", {u8"挂饰-枪匠", DA13460030028, 4, 250000}},
+        {"13460030029", {u8"阿萨拉卫士", DA13460030029, 4, 0}},
+        {"13460030030", {u8"挂饰-集群装置", DA13460030030, 4, 0}},
+        {"13460030031", {u8"挂饰-地下交易", DA13460030031, 4, 0}},
+        {"13460030032", {u8"挂饰-哈夫克工业", DA13460030032, 4, 0}},
+        {"13460030033", {u8"挂饰-Relink", DA13460030033, 4, 0}},
+        {"13460030034", {u8"挂饰-维京", DA13460030034, 4, 0}},
+        {"13460030035", {u8"挂饰-R病毒", DA13460030035, 4, 0}},
+        {"13460030036", {u8"挂饰-怜悯", DA13460030036, 5, 0}},
+        {"13460030037", {u8"挂饰-动力风潮", DA13460030037, 4, 0}},
+        {"13460030038", {u8"挂饰-水墨阴阳", DA13460030038, 5, 0}},
+        {"13460030039", {u8"挂饰-先驱者", DA13460030039, 4, 0}},
+        {"13460030040", {u8"挂饰-机动小队", DA13460030040, 4, 0}},
+        {"13460030041", {u8"挂饰-战争之王", DA13460030041, 4, 0}},
+        {"13460030042", {u8"挂饰-王牌座驾", DA13460030042, 4, 0}},
+        {"13460030043", {u8"挂饰-创益工坊", DA13460030043, 4, 0}},
+        {"13460030044", {u8"挂饰-特勤物资", DA13460030044, 4, 0}},
+        {"13460030045", {u8"挂饰-黑鹰坠落", DA13460030045, 4, 0}},
+        {"13460030046", {u8"挂饰-水墨云图", DA13460030046, 5, 0}},
+        {"13460030047", {u8"挂饰-钢铁意志", DA13460030047, 4, 0}},
+        {"13460030048", {u8"挂饰-巳蛇", DA13460030048, 4, 0}},
+        {"13460030049", {u8"挂饰-深海", DA13460030049, 4, 0}},
+        {"13460030050", {u8"挂饰-风林火山", DA13460030050, 4, 0}},
+        {"13460030051", {u8"挂饰-影锋", DA13460030051, 5, 0}},
+        {"13460030052", {u8"挂饰-盾牌", DA13460030052, 4, 0}},
+        {"13460030053", {u8"挂饰-春结", DA13460030053, 4, 0}},
+        {"13460030054", {u8"挂饰-井盖", DA13460030054, 4, 0}},
+        {"13460030055", {u8"挂饰-鸟窝", DA13460030055, 4, 0}},
+        {"13460030056", {u8"挂饰-留声机", DA13460030056, 4, 0}},
+        {"13460030065", {u8"挂饰-深海传说", DA13460030065, 5, 0}},
+        {"13460030066", {u8"挂饰-彩蛋", DA13460030066, 4, 0}},
+        {"13460030067", {u8"挂饰-旋刃飞行器", DA13460030067, 4, 0}},
+        {"13460030068", {u8"挂饰-幻想曲", DA13460030068, 4, 0}},
+        {"13460030069", {u8"挂饰-极速狂飙", DA13460030069, 4, 0}},
+        {"13460030070", {u8"挂饰-流光铂影", DA13460030070, 4, 0}},
+        {"13460030071", {u8"挂饰-秘银工艺", DA13460030071, 4, 0}},
+        {"13460030072", {u8"挂饰-深空威胁", DA13460030072, 4, 0}},
+        {"13460030073", {u8"挂饰-小羊", DA13460030073, 4, 0}},
+        {"13460030074", {u8"挂饰-黑海", DA13460030074, 5, 0}},
+        {"13460030075", {u8"挂饰-黎明警戒", DA13460030075, 4, 0}},
+        {"13460030076", {u8"挂饰-工业审判", DA13460030076, 4, 0}},
+        {"13460030077", {u8"挂饰-游乐场", DA13460030077, 4, 0}},
+        {"13460030079", {u8"挂饰-深海传说", DA13460030079, 5, 0}},
+        {"13460030088", {u8"挂饰-电击钻", DA13460030088, 4, 0}},
+        {"13460030089", {u8"挂饰-狩猎时刻", DA13460030089, 4, 0}},
+        {"13460030090", {u8"挂饰-零重力", DA13460030090, 4, 0}},
+        {"13460030091", {u8"挂饰-黑金恶犬", DA13460030091, 4, 0}},
+        {"13460030092", {u8"挂饰-黑", DA13460030092, 5, 0}},
+        {"13460030094", {u8"挂饰-龙门币", DA13460030094, 4, 0}},
+        {"13460030095", {u8"挂饰-特斯拉线圈", DA13460030095, 4, 0}},
+        {"13460030097", {u8"挂饰-黑·天际线", DA13460030097, 5, 0}},
+        {"13460030098", {u8"挂饰-阿米娅", DA13460030098, 4, 0}},
+        {"13460030099", {u8"挂饰-来点薯条", DA13460030099, 4, 0}},
+        {"13460030100", {u8"挂饰-快乐时间", DA13460030100, 4, 0}},
+        {"13460030101", {u8"挂饰-悬赏令", DA13460030101, 4, 0}},
+        {"13460030102", {u8"挂饰-北极星", DA13460030102, 5, 0}},
+        {"13460030103", {u8"挂饰-小肥柴", DA13460030103, 4, 0}},
+        {"13460030104", {u8"挂饰-狂徒子弹", DA13460030104, 4, 0}},
+        {"13460030105", {u8"挂饰-几何解构", DA13460030105, 4, 0}},
+        {"13460030106", {u8"挂饰-StoryBoard", DA13460030106, 4, 0}},
+        {"13460030107", {u8"挂饰-无机神经元", DA13460030107, 4, 0}},
+        {"13460030108", {u8"挂饰-晶石幻想", DA13460030108, 4, 0}},
+        {"13460030117", {u8"挂饰-仪典匕首", DA13460030117, 4, 0}},
+        {"13460030118", {u8"挂饰-骑士之心", DA13460030118, 4, 0}},
+        {"13460030119", {u8"挂饰-牛角", DA13460030119, 4, 0}},
+        {"13460030120", {u8"挂饰-阿萨拉狂热", DA13460030120, 4, 0}},
+        {"13460030121", {u8"挂饰-密钥", DA13460030121, 4, 0}},
+        {"13460030122", {u8"挂饰-大白鹅", DA13460030122, 4, 0}},
+        {"13460030123", {u8"挂饰-起舞的女郎", DA13460030123, 3, 0}},
+        {"13460030124", {u8"挂饰-关山难越", DA13460030124, 4, 0}},
+        {"13460030125", {u8"挂饰-启程", DA13460030125, 4, 0}},
+        {"13460030126", {u8"挂饰-指引星", DA13460030126, 4, 0}},
+        {"13460030127", {u8"挂饰-非洲之心", DA13460030127, 6, 0}},
+        {"13460030128", {u8"挂饰-死神玫瑰", DA13460030128, 4, 0}},
+        {"13460030130", {u8"挂饰-哈夫克工业", DA13460030130, 4, 0}},
+        {"13460030134", {u8"挂饰-能天使", DA13460030134, 5, 0}},
+        {"13460030145", {u8"挂饰-猎鹰无人机", DA13460030145, 4, 0}},
+        {"13460030146", {u8"挂饰-朋克摇滚", DA13460030146, 4, 0}},
+        {"13460030148", {u8"挂饰-纵横", DA13460030148, 4, 0}},
+        {"13460030149", {u8"挂饰-雪人", DA13460030149, 4, 0}},
+        {"13460030150", {u8"挂饰-雪花", DA13460030150, 4, 0}},
+        {"13460030151", {u8"挂饰-趣味文化", DA13460030151, 4, 0}},
+        {"13460030152", {u8"挂饰-金属生命", DA13460030152, 4, 0}},
+        {"13460030153", {u8"挂饰-冰封协议", DA13460030153, 4, 0}},
+        {"13460030154", {u8"挂饰-狐狸", DA13460030154, 4, 0}},
+        {"13460030155", {u8"挂饰-榫卯千机", DA13460030155, 4, 0}},
+        {"13460030156", {u8"挂饰-绝对零度", DA13460030156, 4, 0}},
+        {"13460040059", {u8"挂饰-星锁", DA13460040059, 4, 0}},
+        {"13460040060", {u8"挂饰-洲洲荣光", DA13460040060, 4, 0}},
+        {"13460040061", {u8"挂饰-深海探险", DA13460040061, 4, 0}},
+        {"13460040062", {u8"挂饰-机械工程", DA13460040062, 4, 0}},
+        {"13460040063", {u8"挂饰-咒厄魔龙", DA13460040063, 4, 0}},
+        {"13460040078", {u8"挂饰-旧日密辛", DA13460040078, 4, 0}},
+        {"13460040080", {u8"挂饰-猛火强攻", DA13460040080, 4, 0}},
+        {"13460040081", {u8"挂饰-卓雅凶兽", DA13460040081, 4, 0}},
+        {"13460040082", {u8"挂饰-死神玫瑰Mk.II", DA13460040082, 4, 0}},
+        {"13460040083", {u8"挂饰-频段弧闪", DA13460040083, 4, 0}},
+        {"13460040085", {u8"挂饰-南瓜收割者", DA13460040085, 4, 0}},
+        {"13460040086", {u8"挂饰-骇客少女", DA13460040086, 4, 0}},
+        {"13460040087", {u8"挂饰-周年庆", DA13460040087, 4, 0}},
+        {"13460040096", {u8"挂饰-捣蛋鬼", DA13460040096, 4, 0}},
+        {"13460040109", {u8"挂饰-刺激性烟雾弹", DA13460040109, 4, 0}},
+        {"13460040157", {u8"挂饰-锦绣", DA13460040157, 4, 0}},
+        {"13460040158", {u8"挂饰-Q版机器人", DA13460040158, 4, 0}},
+        {"13460040159", {u8"挂饰-雪松", DA13460040159, 4, 0}},
+        {"13460040160", {u8"挂饰-白鹰兵势", DA13460040160, 4, 0}},
+        {"13460040161", {u8"挂饰-哈夫克精工", DA13460040161, 4, 0}},
+        {"13460040162", {u8"挂饰-冥夜蔷薇", DA13460040162, 4, 0}},
+        {"13460040178", {u8"挂饰-暗星", NULL, 4, 0}},
+        {"13460040180", {u8"挂饰-序列新生", DA13460040180, 4, 0}},
+        {"13460040181", {u8"挂饰-微缩蒸汽", DA13460040181, 4, 0}},
+        {"13460040182", {u8"挂饰-激流狂欢", DA13460040182, 4, 0}},
+        {"13460040183", {u8"挂饰-阿萨拉宣章", DA13460040183, 4, 0}},
+        {"13460040184", {u8"挂饰-哈夫克科技", DA13460040184, 4, 0}},
+        {"13460040185", {u8"挂饰-小狗“D-Woof”", DA13460040185, 4, 0}},
+        {"13460040186", {u8"挂饰-罪棘铁冠", DA13460040186, 4, 0}},
+        {"13460040187", {u8"挂饰-全域特勤", DA13460040187, 4, 0}},
+        {"13460040188", {u8"挂饰-猎犬", DA13460040188, 4, 0}},
+        {"13460040189", {u8"挂饰-幸运岩", DA13460040189, 4, 0}},
+        {"13460040190", {u8"挂饰-玩转GTI", DA13460040190, 4, 0}},
+        {"13460040191", {u8"挂饰-礼帽", DA13460040191, 4, 0}},
+        {"13460040192", {u8"挂饰-集装箱", DA13460040192, 4, 0}},
+        {"13460040193", {u8"挂饰-箭袋", DA13460040193, 4, 0}},
+        {"13460040197", {u8"挂饰-烽火主宰", DA13460040197, 4, 0}},
+        {"13460040198", {u8"挂饰-烽火主宰", DA13460040198, 4, 0}},
+        {"13460040210", {u8"挂饰-阿萨拉精粹", DA13460040210, 4, 0}},
+        {"13460040211", {u8"挂饰-神经漫游", DA13460040211, 4, 0}},
+        {"13460040212", {u8"挂饰-铭艺", DA13460040212, 4, 0}},
+        {"13460040213", {u8"挂饰-游园惊梦", DA13460040213, 4, 0}},
+        {"13460040214", {u8"挂饰-苔藓", DA13460040214, 4, 0}},
+        {"13460040215", {u8"挂饰-拾花", DA13460040215, 4, 0}},
+        {"13460040216", {u8"挂饰-机械觉醒", DA13460040216, 4, 0}},
+        {"13460040217", {u8"挂饰-竞无止境", DA13460040217, 4, 0}},
+        {"13460040218", {u8"挂饰-夏日派对", DA13460040218, 4, 0}},
+        {"13460040219", {u8"挂饰-三足炉", DA13460040219, 4, 0}},
+        {"13460040220", {u8"挂饰-青花", DA13460040220, 4, 0}},
+        {"13460040223", {u8"挂饰-王牌竞技", DA13460040223, 4, 0}},
+        {"13460040224", {u8"挂饰-拆弹专家", DA13460040224, 4, 0}},
+        {"13460040225", {u8"挂饰-风滚草", DA13460040225, 4, 0}},
+        {"13460040226", {u8"挂饰-彩虹六号", DA13460040226, 4, 0}},
+        {"13460040227", {u8"挂饰-无人机", DA13460040227, 4, 0}},
+        {"13460040228", {u8"挂饰-阿尔法包", DA13460040228, 4, 0}},
+        {"13460040229", {u8"挂饰-平安果", DA13460040229, 4, 0}},
+        {"13460040230", {u8"挂饰-液氮", DA13460040230, 4, 0}},
+        {"13460040231", {u8"挂饰-一包水泥", DA13460040231, 4, 0}},
+        {"13460040232", {u8"挂饰-电动车电池", DA13460040232, 4, 0}},
+        {"13460040233", {u8"挂饰-后妃耳环", DA13460040233, 4, 0}},
+        {"13460040234", {u8"挂饰-马赛克灯台", DA13460040234, 4, 0}},
+        {"13460040235", {u8"挂饰-靴子", DA13460040235, 4, 0}},
+        {"13460040252", {u8"挂饰-破译器", DA13460040252, 4, 0}},
+        {"13460040253", {u8"挂饰-巫蛊", DA13460040253, 4, 0}},
+        {"13460040254", {u8"挂饰-开饭", DA13460040254, 4, 0}},
+        {"13460040256", {u8"挂饰-天圆地方", DA13460040256, 4, 0}},
+        {"13460040260", {u8"挂饰-白赤练", DA13460040260, 4, 0}},
+        {"13460040262", {u8"挂饰-石溃新生", DA13460040262, 4, 0}},
+        {"13460040263", {u8"挂饰-冰封颂歌", DA13460040263, 4, 0}},
+        {"13460040265", {u8"挂饰-热浪信标", DA13460040265, 4, 0}},
+        {"13460040266", {u8"挂饰-极夜烽火", DA13460040266, 4, 0}},
+        {"13460040267", {u8"挂饰-星引", DA13460040267, 4, 0}},
+        {"13460040269", {u8"挂饰-盾破手", DA13460040269, 4, 0}},
+        {"13460040270", {u8"挂饰-追猎者", DA13460040270, 4, 0}},
+        {"13460040271", {u8"挂饰-烈焰狮头", DA13460040271, 4, 0}},
+        {"13460040272", {u8"挂饰-麋鹿", DA13460040272, 4, 0}},
+        {"13460040273", {u8"挂饰-鸟雕", DA13460040273, 4, 0}},
+        {"13460040274", {u8"挂饰-图腾箭矢", DA13460040274, 4, 0}},
+        {"13460040275", {u8"挂饰-黄金饰章", DA13460040275, 4, 0}},
+        {"13460040276", {u8"挂饰-太阳能板", DA13460040276, 4, 0}},
+        {"13460040277", {u8"挂饰-炸弹", DA13460040277, 4, 0}},
+        {"13460040287", {u8"挂饰-猎狐犬", DA13460040287, 4, 0}},
+        {"13460050057", {u8"挂饰-安魂", DA13460050057, 5, 0}},
+        {"13460050058", {u8"挂饰-世界", NULL, 5, 0}},
+        {"13460050156", {u8"挂饰-信条", DA13460050156, 5, 0}},
+        {"13460050157", {u8"挂饰-悠然茶歇", DA13460050157, 4, 0}},
+        {"13460050158", {u8"挂饰-汤圆", DA13460050158, 4, 0}},
+        {"13460050159", {u8"挂饰-北非蛋", DA13460050159, 4, 0}},
+        {"13460050160", {u8"挂饰-饺子", DA13460050160, 4, 0}},
+        {"13460050161", {u8"挂饰-卡皮巴拉", DA13460050161, 4, 0}},
+        {"13460050162", {u8"挂饰-荼蘼", DA13460050162, 4, 0}},
+        {"13460050163", {u8"挂饰-马到成功", DA13460050163, 4, 0}},
+        {"13460050164", {u8"挂饰-植物温室", DA13460050164, 4, 0}},
+        {"13460050165", {u8"挂饰-锦鲤", DA13460050165, 4, 0}},
+        {"13460050166", {u8"挂饰-锦绣", DA13460050166, 4, 0}},
+        {"13460050167", {u8"挂饰-点翠", DA13460050167, 4, 0}},
+        {"13460050169", {u8"挂饰-贪吃鬼", DA13460050169, 4, 0}},
+        {"13460050170", {u8"挂饰-缄花", DA13460050170, 4, 0}},
+        {"13460050171", {u8"挂饰-腾驹驰春", DA13460050171, 4, 0}},
+        {"13460050172", {u8"挂饰-像素风潮", DA13460050172, 4, 0}},
+        {"13460050173", {u8"挂饰-夜莺", DA13460050173, 4, 0}},
+        {"13460050174", {u8"挂饰-万金泪冠", DA13460050174, 4, 0}},
+        {"13460050175", {u8"挂饰-年年有鱼", DA13460050175, 4, 0}},
+        {"13460050176", {u8"挂饰-不羁人生", DA13460050176, 4, 0}},
+        {"13460050177", {u8"挂饰-信风", DA13460050177, 4, 0}},
+        {"13460050178", {u8"挂饰-暗星", DA13460050178, 5, 0}},
+        {"13460050195", {u8"挂饰-坠星者", DA13460050195, 5, 0}},
+        {"13460050196", {u8"挂饰-次声波干扰器", DA13460050196, 5, 0}},
+        {"13460050207", {u8"挂饰-狂怒", DA13460050207, 5, 0}},
+        {"13460050208", {u8"挂饰-挽歌", DA13460050208, 5, 0}},
+        {"13460050209", {u8"挂饰-海洋之泪", DA13460050209, 6, 0}},
+        {"13460050255", {u8"挂饰-重塑", DA13460050255, 5, 0}},
+        {"13460050258", {u8"挂饰-雷霆之息", DA13460050258, 5, 0}},
+        {"13460050259", {u8"挂饰-铃铛", DA13460050259, 5, 0}},
+        {"13460050286", {u8"挂饰-裸蛇", DA13460050286, 5, 0}},
+        {"13460060257", {u8"挂饰-钻石鱼子酱", DA13460060257, 6, 0}},
+        {"13466430006", {u8"雄狮之盾", DA13466430006, 3, 0}},
+        {"13466430108", {u8"乐队纪念", DA13466430108, 3, 0}},
+        {"13466430116", {u8"阿萨拉徽章", DA13466430116, 3, 0}},
+        {"13466430137", {u8"紧急会议", DA13466430137, 3, 0}},
+        {"13466430158", {u8"紧急撤离", DA13466430158, 3, 0}},
+        {"13466430166", {u8"麻将", DA13466430166, 3, 0}},
+        {"13466430173", {u8"星象仪", DA13466430173, 3, 0}},
+        {"13466430205", {u8"时间陀螺", DA13466430205, 3, 0}},
+        {"13466430236", {u8"洲年蛋糕", DA13466430236, 3, 0}},
+        {"13466430251", {u8"卢恩符石", DA13466430251, 3, 0}},
+        {"13466440004", {u8"持剑者", DA13466440004, 4, 0}},
+        {"13466440005", {u8"持盾者", DA13466440005, 4, 0}},
+        {"13466440106", {u8"重装记者", DA13466440106, 4, 0}},
+        {"13466440107", {u8"演出导演", DA13466440107, 4, 0}},
+        {"13466440114", {u8"阿萨拉狙击兵", DA13466440114, 4, 0}},
+        {"13466440115", {u8"阿萨拉霰弹兵", DA13466440115, 4, 0}},
+        {"13466440136", {u8"诡影狙击兵", DA13466440136, 4, 0}},
+        {"13466440140", {u8"诡影喷火兵", DA13466440140, 4, 0}},
+        {"13466440156", {u8"暗行哨兵", DA13466440156, 4, 0}},
+        {"13466440157", {u8"崩岩重炮", DA13466440157, 4, 0}},
+        {"13466440164", {u8"福禄", DA13466440164, 4, 0}},
+        {"13466440165", {u8"聚宝盆", DA13466440165, 4, 0}},
+        {"13466440171", {u8"审判", DA13466440171, 4, 0}},
+        {"13466440172", {u8"隐者", DA13466440172, 4, 0}},
+        {"13466440203", {u8"时之书", DA13466440203, 4, 0}},
+        {"13466440204", {u8"时间溶解", DA13466440204, 4, 0}},
+        {"13466440237", {u8"洲小礼-牧羊人", DA13466440237, 4, 0}},
+        {"13466440238", {u8"洲小礼-深蓝", DA13466440238, 4, 0}},
+        {"13466440249", {u8"萨克斯短刀", DA13466440249, 4, 0}},
+        {"13466440250", {u8"维京斧", DA13466440250, 4, 0}},
+        {"13466450001", {u8"慵懒魔女", DA13466450001, 5, 0}},
+        {"13466450002", {u8"王国之杖", DA13466450002, 5, 0}},
+        {"13466450003", {u8"白王后", DA13466450003, 5, 0}},
+        {"13466450008", {u8"王国利刃", DA13466450008, 5, 0}},
+        {"13466450102", {u8"低音艺术家", DA13466450102, 5, 0}},
+        {"13466450104", {u8"灵魂摇滚", DA13466450104, 5, 0}},
+        {"13466450105", {u8"爆裂鼓声", DA13466450105, 5, 0}},
+        {"13466450111", {u8"阿萨拉盾兵", DA13466450111, 5, 0}},
+        {"13466450112", {u8"阿萨拉喷火兵", DA13466450112, 5, 0}},
+        {"13466450113", {u8"阿萨拉机枪兵", DA13466450113, 5, 0}},
+        {"13466450135", {u8"火箭玫瑰", DA13466450135, 5, 0}},
+        {"13466450139", {u8"牛角威龙", DA13466450139, 5, 0}},
+        {"13466450141", {u8"麦小鼠", DA13466450141, 5, 0}},
+        {"13466450153", {u8"窃风密探", DA13466450153, 5, 0}},
+        {"13466450154", {u8"赤霄游龙", DA13466450154, 5, 0}},
+        {"13466450155", {u8"黄金视野", DA13466450155, 5, 0}},
+        {"13466450160", {u8"摇钱树", DA13466450160, 5, 0}},
+        {"13466450161", {u8"三足蟾", DA13466450161, 5, 0}},
+        {"13466450162", {u8"狻猊", DA13466450162, 5, 0}},
+        {"13466450163", {u8"祥龙", DA13466450163, 5, 0}},
+        {"13466450168", {u8"星", DA13466450168, 5, 0}},
+        {"13466450169", {u8"战车", DA13466450169, 5, 0}},
+        {"13466450170", {u8"魔术师", DA13466450170, 5, 0}},
+        {"13466450174", {u8"死神", DA13466450174, 5, 0}},
+        {"13466450200", {u8"时间穿梭", DA13466450200, 5, 0}},
+        {"13466450201", {u8"时间守护者", DA13466450201, 5, 0}},
+        {"13466450202", {u8"时间牢笼", DA13466450202, 5, 0}},
+        {"13466450206", {u8"时间沙漏", DA13466450206, 5, 0}},
+        {"13466450239", {u8"洲小礼-银翼", DA13466450239, 5, 0}},
+        {"13466450240", {u8"洲小礼-蝶", DA13466450240, 5, 0}},
+        {"13466450241", {u8"洲小礼-蛊", DA13466450241, 5, 0}},
+        {"13466450242", {u8"洲小礼-比特", DA13466450242, 5, 0}},
+        {"13466450245", {u8"黄昏灾剑", DA13466450245, 5, 0}},
+        {"13466450246", {u8"英灵归途", DA13466450246, 5, 0}},
+        {"13466450247", {u8"众生庇障", DA13466450247, 5, 0}},
+        {"13466450248", {u8"粉碎者", DA13466450248, 5, 0}},
+        {"13466460007", {u8"毁灭之源", DA13466460007, 5, 0}},
+        {"13466460101", {u8"骇客纪元", DA13466460101, 5, 0}},
+        {"13466460103", {u8"黑暗摇滚", DA13466460103, 5, 0}},
+        {"13466460109", {u8"余烬之影", DA13466460109, 5, 0}},
+        {"13466460110", {u8"幸运鼠鼠", DA13466460110, 5, 0}},
+        {"13466460138", {u8"肘击王", DA13466460138, 5, 0}},
+        {"13466460142", {u8"统统拿走", DA13466460142, 5, 0}},
+        {"13466460152", {u8"黑夜猎手", DA13466460152, 5, 0}},
+        {"13466460159", {u8"财神到", DA13466460159, 5, 0}},
+        {"13466460167", {u8"命运之轮", DA13466460167, 5, 0}},
+        {"13466460199", {u8"时间罗盘", DA13466460199, 5, 0}},
+        {"13466460243", {u8"洲年惊喜盒", DA13466460243, 5, 0}},
+        {"13466460244", {u8"芬里尔", DA13466460244, 5, 0}},
+        {"13470000002", {u8"复合弓增强弓弦", DA13470000002, 4, 30712}},
+        {"13480000002", {u8"竞赛级撒放器", NULL, 4, 19224}},
+        {"13500000002", {u8"复合弓竞赛箭台", DA13500000002, 4, 25671}},
+        {"13510000001", {u8"复合弓竞赛平衡杆", DA13510000001, 4, 11735}},
+        {"13510000002", {u8"复合弓稳定平衡杆", DA13510000002, 4, 11700}},
+        {"13520000002", {u8"杠杆式步枪蜂鸟杠杆", DA13520000002, 4, 9921}},
+        {"13520000003", {u8"杠杆式步枪犀牛杠杆", DA13520000003, 4, 9921}},
+        {"13530000001", {u8"杠杆式步枪子弹袋", DA13530000001, 2, 5291}},
+        {"13540000002", {u8"AR重型握把片", DA13540000002, 4, 33311}},
+        {"13540000003", {u8"AR轻薄握把片", DA13540000003, 4, 33261}},
+        {"13550000001", {u8"12 Gauge 龙息弹", NULL, 4, 0}},
+        {"13550000002", {u8"12 Gauge 独头 AP-20", NULL, 4, 0}},
+        {"13550000003", {u8".300 BLK TIV", NULL, 4, 0}},
+        {"13550000004", {u8"5.56x45mm CINDER", NULL, 4, 0}},
+        {"13560000002", {u8"HVK旋风强化导气", DA13560000002, 4, 25671}},
+        {"13570000002", {u8"灰标鱼线", DA13570000002, 2, 0}},
+        {"13570000003", {u8"25磅鱼线", DA13570000003, 3, 0}},
+        {"13570000004", {u8"40磅鱼线", DA13570000004, 4, 0}},
+        {"13570000005", {u8"60镑鱼线", DA13570000005, 5, 0}},
+        {"13570000006", {u8"琥珀鱼线", DA13570000006, 6, 0}},
+        {"13580000002", {u8"2000H高速纺车轮", DA13580000002, 2, 0}},
+        {"13580000003", {u8"2500D强刹纺车轮", DA13580000003, 3, 0}},
+        {"13580000004", {u8"3000XH极速纺车轮", DA13580000004, 4, 0}},
+        {"13580000005", {u8"4000D重刹纺车轮", DA13580000005, 5, 0}},
+        {"13990900000", {u8"RPG火箭弹", NULL, 4, 1}},
 
-        // 冲锋枪
-        {"18020000001", {u8"MP5冲锋枪", DA18020000001, 0, 58266}}, // 冲锋枪
-        {"18020000002", {u8"P90冲锋枪", DA18020000002, 0, 91951}}, // 冲锋枪
-        {"18020000003", {u8"Vector冲锋枪", DA18020000003, 0, 126544}}, // 冲锋枪
-        {"18020000004", {u8"UZI冲锋枪", DA18020000004, 0, 11777}}, // 冲锋枪
-        {"18020000005", {u8"野牛冲锋枪", DA18020000005, 0, 11841}}, // 冲锋枪
-        {"18020000006", {u8"SMG-45冲锋枪", DA18020000006, 0, 57328}}, // 冲锋枪
-        {"18020000008", {u8"SR-3M紧凑突击步枪", DA18020000008, 0, 126170}}, // 冲锋枪
-        {"18020000009", {u8"勇士冲锋枪", DA18020000009, 0, 52679}}, // 冲锋枪
-        {"18020000010", {u8"MP7冲锋枪", DA18020000010, 0, 136039}}, // 冲锋枪
-        {"18020000011", {u8"QCQ171冲锋枪", DA18020000011, 0, 107972}}, // 冲锋枪
+        // 药品与消耗品
+        {"14020000001", {u8"简易注射器", DA14020000001, 1, 1513}},
+        {"14020000002", {u8"车载急救包", DA14020000002, 1, 2917}},
+        {"14020000003", {u8"强效注射器", DA14020000003, 2, 5505}},
+        {"14020000004", {u8"野战急救包", DA14020000004, 3, 8986}},
+        {"14020000005", {u8"户外医疗箱", DA14020000005, 4, 22905}},
+        {"14020000006", {u8"战地医疗箱", DA14020000006, 5, 56601}},
+        {"14030000001", {u8"简易手术包", DA14030000001, 1, 2250}},
+        {"14030000002", {u8"战术快拆手术包", DA14030000002, 2, 7143}},
+        {"14030000003", {u8"DEK野战手术包", DA14030000003, 4, 17500}},
+        {"14040000001", {u8"CAT止血带", DA14040000001, 1, 2400}},
+        {"14040000002", {u8"弹力绷带", DA14040000002, 1, 1000}},
+        {"14050000001", {u8"缓释止痛片", DA14050000001, 1, 1875}},
+        {"14050000002", {u8"瓶装抗生素", DA14050000002, 2, 6070}},
+        {"14050000003", {u8"DVE止疼片", DA14050000003, 4, 15691}},
+        {"14060000001", {u8"精密头盔维修包", DA14060000001, 5, 65775}},
+        {"14060000002", {u8"精密护甲维修包", DA14060000002, 5, 125280}},
+        {"14060000003", {u8"高级头盔维修组合", DA14060000003, 6, 188200}},
+        {"14060000004", {u8"高级护甲维修组合", DA14060000004, 6, 226600}},
+        {"14060000005", {u8"标准头盔维修包", DA14060000005, 4, 28900}},
+        {"14060000006", {u8"标准护甲维修包", DA14060000006, 4, 42375}},
+        {"14060000007", {u8"自制头盔维修包", DA14060000007, 3, 14067}},
+        {"14060000008", {u8"自制护甲维修包", DA14060000008, 3, 17730}},
+        {"14070000001", {u8"M1肌肉强化针", DA14070000001, 3, 7500}},
+        {"14070000002", {u8"兵种加速针剂", NULL, 4, 19039}},
+        {"14070000003", {u8"M2肌肉注射剂", DA14070000003, 4, 12500}},
+        {"14070000004", {u8"感知激活针", DA14070000004, 3, 9000}},
+        {"14070000005", {u8"感知强化剂", DA14070000005, 4, 15000}},
+        {"14070000006", {u8"体能激活针", DA14070000006, 3, 11250}},
+        {"14070000007", {u8"体能强化剂", DA14070000007, 4, 24375}},
+        {"14070000008", {u8"OE2战斗兴奋剂", DA14070000008, 3, 9563}},
+        {"14070000009", {u8"去甲肾上腺素", DA14070000009, 3, 5500}},
+        {"14070000010", {u8"神秘针剂", DA14070000010, 6, 5500}},
+        {"14070000011", {u8"强心针", NULL, 3, 5500}},
+        {"14070000013", {u8"实验型铁幕神经催化剂", DA14070000013, 5, 15000}},
+        {"14070000014", {u8"渡鸦之影混合萃取物", DA14070000014, 5, 15000}},
+        {"14070000015", {u8"试制疯狂化合物", DA14070000015, 5, 15000}},
+        {"14070000016", {u8"普罗透斯干扰器", DA14070000016, 4, 24300}},
+        {"14070000017", {u8"特殊装备补给", DA14070000017, 4, 90000}},
+        {"14070000018", {u8"哈夫克脑机液-“超体”", DA14070000018, 5, 15000}},
+        {"14070000019", {u8"哈夫克端脑止疼剂", DA14070000019, 5, 15000}},
+        {"14070000020", {u8"阿萨拉劣化管损药剂", NULL, 3, 6616}},
+        {"14110000001", {u8"薯薯牌烟花", DA14110000001, 5, 12800}},
+        {"14110000002", {u8"布豪导弹", DA14110000002, 4, 8000}},
+        {"14110000003", {u8"好运爆红烟花", DA14110000003, 5, 12800}},
+        {"14990000001", {u8"Relink脑机", DA14990000001, 5, 5000}},
+        {"14990000005", {u8"怦然心动", DA14990000005, 5, 1000}},
+        {"14990000006", {u8"空岛", DA14990000006, 5, 1000}},
+        {"14990000007", {u8"星光熠熠", DA14990000007, 5, 1000}},
+        {"14990000008", {u8"漫长告别", DA14990000008, 5, 1000}},
+        {"14990000009", {u8"空山灵雨", DA14990000009, 5, 1000}},
+        {"14990000010", {u8"郁金香", DA14990000010, 5, 1000}},
+        {"14990000011", {u8"关山难越", DA14990000011, 5, 1000}},
+        {"14990000012", {u8"嗨棒", DA14990000012, 5, 1000}},
+        {"14990000013", {u8"野玫瑰", DA14990000013, 5, 1000}},
+        {"14990000014", {u8"迷雾晨", DA14990000014, 5, 1000}},
+        {"14990000015", {u8"阿萨拉风情", DA14990000015, 5, 1000}},
+        {"14990000016", {u8"雷斯舞步", DA14990000016, 5, 1000}},
+        {"14990000017", {u8"金色清爽", DA14990000017, 4, 750}},
+        {"14990000018", {u8"清晨露珠", DA14990000018, 4, 750}},
+        {"14990000019", {u8"清风", DA14990000019, 4, 750}},
+        {"14990000020", {u8"和风", DA14990000020, 4, 750}},
+        {"14990000021", {u8"醇甜交响", DA14990000021, 4, 750}},
+        {"14990000022", {u8"清雅甘露", DA14990000022, 4, 750}},
+        {"14990000023", {u8"细腻芬芳", DA14990000023, 4, 750}},
+        {"14990000024", {u8"迷人甘露", DA14990000024, 4, 750}},
+        {"14990000025", {u8"清雅柠韵", DA14990000025, 4, 750}},
+        {"14990000026", {u8"气泡轻盈", DA14990000026, 4, 750}},
+        {"14990000027", {u8"清爽醇逸", DA14990000027, 4, 750}},
+        {"14990000028", {u8"醇泡交融", DA14990000028, 4, 750}},
+        {"14990000029", {u8"杜松特调", DA14990000029, 3, 500}},
+        {"14990000030", {u8"杜松特调", DA14990000030, 3, 500}},
+        {"14990000031", {u8"杜松特调", DA14990000031, 3, 500}},
+        {"14990000032", {u8"杜松特调", DA14990000032, 3, 500}},
+        {"14990000033", {u8"杜松特调", DA14990000033, 3, 500}},
+        {"14990000034", {u8"杜松特调", DA14990000034, 3, 500}},
+        {"14990000035", {u8"杜松蔓越莓特调", DA14990000035, 3, 500}},
+        {"14990000036", {u8"杜松橙汁特调", DA14990000036, 3, 500}},
+        {"14990000037", {u8"杜松可乐特调", DA14990000037, 3, 500}},
+        {"14990000038", {u8"杜松蔓越莓特调", DA14990000038, 3, 500}},
+        {"14990000039", {u8"杜松蔓越莓特调", DA14990000039, 3, 500}},
+        {"14990000040", {u8"杜松橙汁特调", DA14990000040, 3, 500}},
+        {"14990000041", {u8"杜松橙汁特调", DA14990000041, 3, 500}},
+        {"14990000042", {u8"杜松可乐特调", DA14990000042, 3, 500}},
+        {"14990000043", {u8"杜松可乐特调", DA14990000043, 3, 500}},
+        {"14990000044", {u8"启程", DA14990000044, 4, 750}},
+        {"14990000045", {u8"晨曦", DA14990000045, 4, 750}},
+        {"14990000046", {u8"红色梦境", DA14990000046, 4, 750}},
+        {"14990000047", {u8"黄昏", DA14990000047, 4, 750}},
+        {"14990000048", {u8"醇厚红韵", DA14990000048, 4, 750}},
+        {"14990000049", {u8"红叶纷飞", DA14990000049, 4, 750}},
+        {"14990000050", {u8"赤焰", DA14990000050, 4, 750}},
+        {"14990000051", {u8"余晖", DA14990000051, 4, 750}},
+        {"14990000052", {u8"柑橘晨露", DA14990000052, 4, 750}},
+        {"14990000053", {u8"甜蜜微风", DA14990000053, 4, 750}},
+        {"14990000054", {u8"幻境", DA14990000054, 4, 750}},
+        {"14990000055", {u8"泡影", DA14990000055, 4, 750}},
+        {"14990000056", {u8"琥珀特调", DA14990000056, 3, 500}},
+        {"14990000057", {u8"琥珀特调", DA14990000057, 3, 500}},
+        {"14990000058", {u8"琥珀可乐特调", DA14990000058, 3, 500}},
+        {"14990000059", {u8"琥珀蔓越莓特调", DA14990000059, 3, 500}},
+        {"14990000060", {u8"琥珀橙汁特调", DA14990000060, 3, 500}},
+        {"14990000061", {u8"琥珀柠檬特调", DA14990000061, 3, 500}},
+        {"14990000062", {u8"琥珀气泡特调", DA14990000062, 3, 500}},
+        {"14990000063", {u8"琥珀蔓越莓特调", DA14990000063, 3, 500}},
+        {"14990000064", {u8"琥珀橙汁特调", DA14990000064, 3, 500}},
+        {"14990000065", {u8"琥珀可乐特调", DA14990000065, 3, 500}},
+        {"14990000066", {u8"琥珀可乐特调", DA14990000066, 3, 500}},
+        {"14990000067", {u8"琥珀气泡特调", DA14990000067, 3, 500}},
+        {"14990000068", {u8"琥珀气泡特调", DA14990000068, 3, 500}},
+        {"14990000069", {u8"琥珀柠檬特调", DA14990000069, 3, 500}},
+        {"14990000070", {u8"红色狂欢", DA14990000070, 4, 750}},
+        {"14990000071", {u8"酸甜交织", DA14990000071, 4, 750}},
+        {"14990000072", {u8"黑色魅力", DA14990000072, 4, 750}},
+        {"14990000073", {u8"莓果乐", DA14990000073, 4, 750}},
+        {"14990000074", {u8"繁星", DA14990000074, 4, 750}},
+        {"14990000075", {u8"可乐风暴", DA14990000075, 4, 750}},
+        {"14990000076", {u8"柠檬之吻", DA14990000076, 4, 750}},
+        {"14990000077", {u8"甜蜜旋律", DA14990000077, 4, 750}},
+        {"14990000078", {u8"蜜语", DA14990000078, 4, 750}},
+        {"14990000079", {u8"薄荷清橙", DA14990000079, 4, 750}},
+        {"14990000080", {u8"碳酸狂欢", DA14990000080, 4, 750}},
+        {"14990000081", {u8"柠乐缤纷", DA14990000081, 4, 750}},
+        {"14990000082", {u8"清逸特调", DA14990000082, 3, 500}},
+        {"14990000083", {u8"清逸特调", DA14990000083, 3, 500}},
+        {"14990000084", {u8"清逸特调", DA14990000084, 3, 500}},
+        {"14990000085", {u8"清逸特调", DA14990000085, 3, 500}},
+        {"14990000086", {u8"清逸特调", DA14990000086, 3, 500}},
+        {"14990000087", {u8"清逸特调", DA14990000087, 3, 500}},
+        {"14990000088", {u8"清逸柠檬特调", DA14990000088, 3, 500}},
+        {"14990000089", {u8"清逸柠檬特调", DA14990000089, 3, 500}},
+        {"14990000090", {u8"清逸蔓越莓特调", DA14990000090, 3, 500}},
+        {"14990000091", {u8"清逸橙汁特调", DA14990000091, 3, 500}},
+        {"14990000092", {u8"清逸橙汁特调", DA14990000092, 3, 500}},
+        {"14990000093", {u8"清逸可乐特调", DA14990000093, 3, 500}},
+        {"14990000094", {u8"清逸糖浆特调", DA14990000094, 3, 500}},
+        {"14990000095", {u8"清逸糖浆特调", DA14990000095, 3, 500}},
+        {"14990000096", {u8"清逸糖浆特调", DA14990000096, 3, 500}},
+        {"14990000097", {u8"清逸柠檬特调", DA14990000097, 3, 500}},
+        {"14990000098", {u8"清逸气泡特调", DA14990000098, 3, 500}},
+        {"14990000099", {u8"活力四溢", DA14990000099, 4, 750}},
+        {"14990000100", {u8"清雅柠味", DA14990000100, 4, 750}},
+        {"14990000101", {u8"轻盈柠香", DA14990000101, 4, 750}},
+        {"14990000102", {u8"醇香柠韵", DA14990000102, 4, 750}},
+        {"14990000103", {u8"甜蜜时光", DA14990000103, 4, 750}},
+        {"14990000104", {u8"经典交响", DA14990000104, 4, 750}},
+        {"14990000105", {u8"醇香晨露", DA14990000105, 4, 750}},
+        {"14990000106", {u8"甜蜜海韵", DA14990000106, 4, 750}},
+        {"14990000107", {u8"柔情岁月", DA14990000107, 4, 750}},
+        {"14990000108", {u8"柠香海韵", DA14990000108, 4, 750}},
+        {"14990000109", {u8"夏韵", DA14990000109, 4, 750}},
+        {"14990000110", {u8"清逸风情", DA14990000110, 4, 750}},
+        {"14990000111", {u8"糖蜜特调", DA14990000111, 3, 500}},
+        {"14990000112", {u8"糖蜜特调", DA14990000112, 3, 500}},
+        {"14990000113", {u8"糖蜜特调", DA14990000113, 3, 500}},
+        {"14990000114", {u8"糖蜜特调", DA14990000114, 3, 500}},
+        {"14990000115", {u8"糖蜜蔓越莓特调", DA14990000115, 3, 500}},
+        {"14990000116", {u8"糖蜜橙汁特调", DA14990000116, 3, 500}},
+        {"14990000117", {u8"糖蜜可乐特调", DA14990000117, 3, 500}},
+        {"14990000118", {u8"糖蜜气泡特调", DA14990000118, 3, 500}},
+        {"14990000119", {u8"糖蜜蔓越莓特调", DA14990000119, 3, 500}},
+        {"14990000120", {u8"糖蜜橙汁特调", DA14990000120, 3, 500}},
+        {"14990000121", {u8"糖蜜橙汁特调", DA14990000121, 3, 500}},
+        {"14990000122", {u8"糖蜜气泡特调", DA14990000122, 3, 500}},
+        {"14990000123", {u8"糖蜜气泡特调", DA14990000123, 3, 500}},
+        {"14990000124", {u8"清逸柠檬特调", DA14990000124, 6, 88888}},
+        {"14990000125", {u8"清逸柠檬特调", DA14990000125, 6, 88888}},
+        {"14990000126", {u8"清逸柠檬特调", DA14990000126, 6, 88888}},
+        {"14990000127", {u8"清逸蔓越莓特调", DA14990000127, 6, 88888}},
+        {"14990000128", {u8"清逸蔓越莓特调", DA14990000128, 6, 88888}},
+        {"14990000129", {u8"清逸蔓越莓特调", DA14990000129, 6, 88888}},
+        {"14990000130", {u8"清逸橙汁特调", DA14990000130, 6, 88888}},
+        {"14990000131", {u8"清逸橙汁特调", DA14990000131, 6, 88888}},
+        {"14990000132", {u8"清逸橙汁特调", DA14990000132, 6, 88888}},
+        {"14990000133", {u8"清逸可乐特调", DA14990000133, 6, 88888}},
+        {"14990000134", {u8"清逸可乐特调", DA14990000134, 6, 88888}},
+        {"14990000135", {u8"清逸糖浆特调", DA14990000135, 6, 88888}},
+        {"14990000136", {u8"清逸糖浆特调", DA14990000136, 6, 88888}},
+        {"14990000137", {u8"清逸糖浆特调", DA14990000137, 6, 88888}},
+        {"14990000138", {u8"清逸糖浆特调", DA14990000138, 6, 88888}},
+        {"14990000139", {u8"清逸柠檬特调", DA14990000139, 6, 88888}},
+        {"14990000140", {u8"清逸柠檬特调", DA14990000140, 6, 88888}},
+        {"14990000141", {u8"清逸柠檬特调", DA14990000141, 6, 88888}},
+        {"14990000142", {u8"清逸气泡特调", DA14990000142, 6, 88888}},
+        {"14990000143", {u8"清逸气泡特调", DA14990000143, 6, 88888}},
+        {"14990000144", {u8"清逸气泡特调", DA14990000144, 6, 88888}},
+        {"14990000145", {u8"杜松蔓越莓特调", DA14990000145, 6, 88888}},
+        {"14990000146", {u8"杜松橙汁特调", DA14990000146, 6, 88888}},
+        {"14990000147", {u8"杜松可乐特调", DA14990000147, 6, 88888}},
+        {"14990000148", {u8"杜松蔓越莓特调", DA14990000148, 6, 88888}},
+        {"14990000149", {u8"杜松蔓越莓特调", DA14990000149, 6, 88888}},
+        {"14990000150", {u8"杜松可乐特调", DA14990000150, 6, 88888}},
+        {"14990000151", {u8"杜松蔓越莓特调", DA14990000151, 6, 88888}},
+        {"14990000152", {u8"杜松蔓越莓特调", DA14990000152, 6, 88888}},
+        {"14990000153", {u8"杜松蔓越莓特调", DA14990000153, 6, 88888}},
+        {"14990000154", {u8"杜松蔓越莓特调", DA14990000154, 6, 88888}},
+        {"14990000155", {u8"杜松蔓越莓特调", DA14990000155, 6, 88888}},
+        {"14990000156", {u8"杜松橙汁特调", DA14990000156, 6, 88888}},
+        {"14990000157", {u8"杜松橙汁特调", DA14990000157, 6, 88888}},
+        {"14990000158", {u8"杜松橙汁特调", DA14990000158, 6, 88888}},
+        {"14990000159", {u8"杜松橙汁特调", DA14990000159, 6, 88888}},
+        {"14990000160", {u8"杜松橙汁特调", DA14990000160, 6, 88888}},
+        {"14990000161", {u8"杜松可乐特调", DA14990000161, 6, 88888}},
+        {"14990000162", {u8"杜松可乐特调", DA14990000162, 6, 88888}},
+        {"14990000163", {u8"杜松可乐特调", DA14990000163, 6, 88888}},
+        {"14990000164", {u8"杜松可乐特调", DA14990000164, 6, 88888}},
+        {"14990000165", {u8"杜松可乐特调", DA14990000165, 6, 88888}},
+        {"14990000166", {u8"琥珀可乐特调", DA14990000166, 6, 88888}},
+        {"14990000167", {u8"琥珀蔓越莓特调", DA14990000167, 6, 88888}},
+        {"14990000168", {u8"琥珀橙汁特调", DA14990000168, 6, 88888}},
+        {"14990000169", {u8"琥珀柠檬特调", DA14990000169, 6, 88888}},
+        {"14990000170", {u8"琥珀气泡特调", DA14990000170, 6, 88888}},
+        {"14990000171", {u8"琥珀蔓越莓特调", DA14990000171, 6, 88888}},
+        {"14990000172", {u8"琥珀气泡特调", DA14990000172, 6, 88888}},
+        {"14990000173", {u8"琥珀橙汁特调", DA14990000173, 6, 88888}},
+        {"14990000174", {u8"琥珀气泡特调", DA14990000174, 6, 88888}},
+        {"14990000175", {u8"琥珀可乐特调", DA14990000175, 6, 88888}},
+        {"14990000176", {u8"琥珀可乐特调", DA14990000176, 6, 88888}},
+        {"14990000177", {u8"琥珀可乐特调", DA14990000177, 6, 88888}},
+        {"14990000178", {u8"琥珀可乐特调", DA14990000178, 6, 88888}},
+        {"14990000179", {u8"琥珀可乐特调", DA14990000179, 6, 88888}},
+        {"14990000180", {u8"琥珀柠檬特调", DA14990000180, 6, 88888}},
+        {"14990000181", {u8"琥珀气泡特调", DA14990000181, 6, 88888}},
+        {"14990000182", {u8"琥珀柠檬特调", DA14990000182, 6, 88888}},
+        {"14990000183", {u8"琥珀气泡特调", DA14990000183, 6, 88888}},
+        {"14990000184", {u8"琥珀气泡特调", DA14990000184, 6, 88888}},
+        {"14990000185", {u8"琥珀气泡特调", DA14990000185, 6, 88888}},
+        {"14990000186", {u8"琥珀气泡特调", DA14990000186, 6, 88888}},
+        {"14990000187", {u8"糖蜜蔓越莓特调", DA14990000187, 6, 88888}},
+        {"14990000188", {u8"糖蜜橙汁特调", DA14990000188, 6, 88888}},
+        {"14990000189", {u8"糖蜜蔓越莓特调", DA14990000189, 6, 88888}},
+        {"14990000190", {u8"糖蜜蔓越莓特调", DA14990000190, 6, 88888}},
+        {"14990000191", {u8"糖蜜可乐特调", DA14990000191, 6, 88888}},
+        {"14990000192", {u8"糖蜜气泡特调", DA14990000192, 6, 88888}},
+        {"14990000193", {u8"糖蜜蔓越莓特调", DA14990000193, 6, 88888}},
+        {"14990000194", {u8"糖蜜蔓越莓特调", DA14990000194, 6, 88888}},
+        {"14990000195", {u8"糖蜜蔓越莓特调", DA14990000195, 6, 88888}},
+        {"14990000196", {u8"糖蜜蔓越莓特调", DA14990000196, 6, 88888}},
+        {"14990000197", {u8"糖蜜蔓越莓特调", DA14990000197, 6, 88888}},
+        {"14990000198", {u8"糖蜜橙汁特调", DA14990000198, 6, 88888}},
+        {"14990000199", {u8"糖蜜橙汁特调", DA14990000199, 6, 88888}},
+        {"14990000200", {u8"糖蜜橙汁特调", DA14990000200, 6, 88888}},
+        {"14990000201", {u8"糖蜜橙汁特调", DA14990000201, 6, 88888}},
+        {"14990000202", {u8"糖蜜橙汁特调", DA14990000202, 6, 88888}},
+        {"14990000203", {u8"糖蜜可乐特调", DA14990000203, 6, 88888}},
+        {"14990000204", {u8"糖蜜气泡特调", DA14990000204, 6, 88888}},
+        {"14990000205", {u8"糖蜜气泡特调", DA14990000205, 6, 88888}},
+        {"14990000206", {u8"糖蜜气泡特调", DA14990000206, 6, 88888}},
+        {"14990000207", {u8"糖蜜气泡特调", DA14990000207, 6, 88888}},
+        {"14990000208", {u8"清逸特调", DA14990000208, 3, 500}},
+        {"14990000209", {u8"清逸特调", DA14990000209, 3, 500}},
+        {"14990000210", {u8"清逸特调", DA14990000210, 3, 500}},
+        {"14990000211", {u8"清逸柠檬特调", DA14990000211, 3, 500}},
+        {"14990000212", {u8"清逸蔓越莓特调", DA14990000212, 3, 500}},
+        {"14990000213", {u8"清逸蔓越莓特调", DA14990000213, 3, 500}},
+        {"14990000214", {u8"清逸橙汁特调", DA14990000214, 3, 500}},
+        {"14990000215", {u8"清逸可乐特调", DA14990000215, 3, 500}},
+        {"14990000216", {u8"清逸糖浆特调", DA14990000216, 3, 500}},
+        {"14990000217", {u8"清逸柠檬特调", DA14990000217, 3, 500}},
+        {"14990000218", {u8"清逸柠檬特调", DA14990000218, 3, 500}},
+        {"14990000219", {u8"清逸气泡特调", DA14990000219, 3, 500}},
+        {"14990000220", {u8"清逸气泡特调", DA14990000220, 3, 500}},
+        {"14990000221", {u8"杜松特调", DA14990000221, 3, 500}},
+        {"14990000222", {u8"杜松特调", DA14990000222, 3, 500}},
+        {"14990000223", {u8"杜松特调", DA14990000223, 3, 500}},
+        {"14990000224", {u8"杜松蔓越莓特调", DA14990000224, 3, 500}},
+        {"14990000225", {u8"杜松蔓越莓特调", DA14990000225, 3, 500}},
+        {"14990000226", {u8"杜松蔓越莓特调", DA14990000226, 3, 500}},
+        {"14990000227", {u8"杜松蔓越莓特调", DA14990000227, 3, 500}},
+        {"14990000228", {u8"杜松蔓越莓特调", DA14990000228, 3, 500}},
+        {"14990000229", {u8"杜松橙汁特调", DA14990000229, 3, 500}},
+        {"14990000230", {u8"杜松橙汁特调", DA14990000230, 3, 500}},
+        {"14990000231", {u8"杜松橙汁特调", DA14990000231, 3, 500}},
+        {"14990000232", {u8"杜松可乐特调", DA14990000232, 3, 500}},
+        {"14990000233", {u8"杜松可乐特调", DA14990000233, 3, 500}},
+        {"14990000234", {u8"杜松可乐特调", DA14990000234, 3, 500}},
+        {"14990000235", {u8"杜松可乐特调", DA14990000235, 3, 500}},
+        {"14990000236", {u8"琥珀特调", DA14990000236, 3, 500}},
+        {"14990000237", {u8"琥珀特调", DA14990000237, 3, 500}},
+        {"14990000238", {u8"琥珀特调", DA14990000238, 3, 500}},
+        {"14990000239", {u8"琥珀特调", DA14990000239, 3, 500}},
+        {"14990000240", {u8"琥珀特调", DA14990000240, 3, 500}},
+        {"14990000241", {u8"琥珀特调", DA14990000241, 3, 500}},
+        {"14990000242", {u8"琥珀特调", DA14990000242, 3, 500}},
+        {"14990000243", {u8"琥珀可乐特调", DA14990000243, 3, 500}},
+        {"14990000244", {u8"琥珀可乐特调", DA14990000244, 3, 500}},
+        {"14990000245", {u8"琥珀可乐特调", DA14990000245, 3, 500}},
+        {"14990000246", {u8"琥珀柠檬特调", DA14990000246, 3, 500}},
+        {"14990000247", {u8"琥珀气泡特调", DA14990000247, 3, 500}},
+        {"14990000248", {u8"琥珀气泡特调", DA14990000248, 3, 500}},
+        {"14990000249", {u8"琥珀气泡特调", DA14990000249, 3, 500}},
+        {"14990000250", {u8"琥珀气泡特调", DA14990000250, 3, 500}},
+        {"14990000251", {u8"琥珀气泡特调", DA14990000251, 3, 500}},
+        {"14990000252", {u8"糖蜜特调", DA14990000252, 3, 500}},
+        {"14990000253", {u8"糖蜜特调", DA14990000253, 3, 500}},
+        {"14990000254", {u8"糖蜜特调", DA14990000254, 3, 500}},
+        {"14990000255", {u8"糖蜜特调", DA14990000255, 3, 500}},
+        {"14990000256", {u8"糖蜜特调", DA14990000256, 3, 500}},
+        {"14990000257", {u8"糖蜜橙汁特调", DA14990000257, 3, 500}},
+        {"14990000258", {u8"糖蜜可乐特调", DA14990000258, 3, 500}},
+        {"14990000259", {u8"糖蜜气泡特调", DA14990000259, 3, 500}},
+        {"14990000260", {u8"糖蜜蔓越莓特调", DA14990000260, 3, 500}},
+        {"14990000261", {u8"糖蜜蔓越莓特调", DA14990000261, 3, 500}},
+        {"14990000262", {u8"糖蜜蔓越莓特调", DA14990000262, 3, 500}},
+        {"14990000263", {u8"糖蜜蔓越莓特调", DA14990000263, 3, 500}},
+        {"14990000264", {u8"糖蜜蔓越莓特调", DA14990000264, 3, 500}},
+        {"14990000265", {u8"糖蜜蔓越莓特调", DA14990000265, 3, 500}},
+        {"14990000266", {u8"糖蜜橙汁特调", DA14990000266, 3, 500}},
+        {"14990000267", {u8"糖蜜橙汁特调", DA14990000267, 3, 500}},
+        {"14990000268", {u8"糖蜜气泡特调", DA14990000268, 3, 500}},
+        {"14990000269", {u8"怦然心动", DA14990000269, 6, 1500}},
+        {"14990000270", {u8"空岛", DA14990000270, 6, 1500}},
+        {"14990000271", {u8"星光熠熠", DA14990000271, 6, 1500}},
+        {"14990000272", {u8"漫长告别", DA14990000272, 6, 1500}},
+        {"14990000273", {u8"空山灵雨", DA14990000273, 6, 1500}},
+        {"14990000274", {u8"郁金香", DA14990000274, 6, 1500}},
+        {"14990000275", {u8"关山难越", DA14990000275, 6, 1500}},
+        {"14990000276", {u8"嗨棒", DA14990000276, 6, 1500}},
+        {"14990000277", {u8"野玫瑰", DA14990000277, 6, 1500}},
+        {"14990000278", {u8"迷雾晨", DA14990000278, 6, 1500}},
+        {"14990000279", {u8"阿萨拉风情", DA14990000279, 6, 1500}},
+        {"14990000280", {u8"雷斯舞步", DA14990000280, 6, 1500}},
+        {"14990000281", {u8"神秘脑机Ⅰ型", DA14990000281, 5, 12500}},
+        {"14990000282", {u8"神秘脑机Ⅱ型", DA14990000282, 5, 5000}},
+        {"14990000283", {u8"天才少年", DA14990000283, 6, 1500}},
+        {"14990000284", {u8"天才少年", DA14990000284, 5, 1000}},
+        {"14990000285", {u8"溪露", DA14990000285, 4, 750}},
+        {"14990000286", {u8"银松雪语", DA14990000286, 4, 750}},
+        {"14990000287", {u8"松涧清泉", DA14990000287, 4, 750}},
+        {"14990000288", {u8"晨露", DA14990000288, 4, 750}},
+        {"14990000289", {u8"阿萨拉机枪兵特调", DA14990000289, 3, 500}},
+        {"14990000290", {u8"阿萨拉机枪兵特调", DA14990000290, 3, 500}},
+        {"14990000291", {u8"阿萨拉机枪兵特调", DA14990000291, 3, 500}},
+        {"14990000292", {u8"阿萨拉机枪兵特调", DA14990000292, 3, 500}},
+        {"14990000293", {u8"阿萨拉机枪兵特调", DA14990000293, 3, 500}},
+        {"14990000294", {u8"阿萨拉机枪兵特调", DA14990000294, 3, 500}},
+        {"14990000295", {u8"阿萨拉机枪兵特调", DA14990000295, 3, 500}},
+        {"14990000296", {u8"阿萨拉机枪兵特调", DA14990000296, 3, 500}},
+        {"14990000297", {u8"阿萨拉机枪兵特调", DA14990000297, 3, 500}},
+        {"14990000298", {u8"阿萨拉机枪兵特调", DA14990000298, 3, 500}},
+        {"14990000299", {u8"不朽", DA14990000299, 6, 1500}},
+        {"14990000300", {u8"不朽", DA14990000300, 5, 1000}},
+        {"14990000301", {u8"焦糖潮汐", DA14990000301, 4, 750}},
+        {"14990000302", {u8"阳光号", DA14990000302, 4, 750}},
+        {"14990000303", {u8"甘蔗林", DA14990000303, 4, 750}},
+        {"14990000304", {u8"夕照珊瑚海", DA14990000304, 4, 750}},
+        {"14990000305", {u8"阿萨拉盾兵特调", DA14990000305, 3, 500}},
+        {"14990000306", {u8"阿萨拉盾兵特调", DA14990000306, 3, 500}},
+        {"14990000307", {u8"阿萨拉盾兵特调", DA14990000307, 3, 500}},
+        {"14990000308", {u8"阿萨拉盾兵特调", DA14990000308, 3, 500}},
+        {"14990000309", {u8"阿萨拉盾兵特调", DA14990000309, 3, 500}},
+        {"14990000310", {u8"阿萨拉盾兵特调", DA14990000310, 3, 500}},
+        {"14990000311", {u8"阿萨拉盾兵特调", DA14990000311, 3, 500}},
+        {"14990000312", {u8"阿萨拉盾兵特调", DA14990000312, 3, 500}},
+        {"14990000313", {u8"阿萨拉盾兵特调", DA14990000313, 3, 500}},
+        {"14990000314", {u8"阿萨拉盾兵特调", DA14990000314, 3, 500}},
+        {"14990000315", {u8"好戏开场", DA14990000315, 6, 1500}},
+        {"14990000316", {u8"好戏开场", DA14990000316, 5, 1000}},
+        {"14990000317", {u8"北境极光", DA14990000317, 4, 750}},
+        {"14990000318", {u8"林间晨釉", DA14990000318, 4, 750}},
+        {"14990000319", {u8"雪柠絮语", DA14990000319, 4, 750}},
+        {"14990000320", {u8"绯色霞雾", DA14990000320, 4, 750}},
+        {"14990000321", {u8"阿萨拉喷火兵特调", DA14990000321, 3, 500}},
+        {"14990000322", {u8"阿萨拉喷火兵特调", DA14990000322, 3, 500}},
+        {"14990000323", {u8"阿萨拉喷火兵特调", DA14990000323, 3, 500}},
+        {"14990000324", {u8"阿萨拉喷火兵特调", DA14990000324, 3, 500}},
+        {"14990000325", {u8"阿萨拉喷火兵特调", DA14990000325, 3, 500}},
+        {"14990000326", {u8"阿萨拉喷火兵特调", DA14990000326, 3, 500}},
+        {"14990000327", {u8"阿萨拉喷火兵特调", DA14990000327, 3, 500}},
+        {"14990000328", {u8"阿萨拉喷火兵特调", DA14990000328, 3, 500}},
+        {"14990000329", {u8"阿萨拉喷火兵特调", DA14990000329, 3, 500}},
+        {"14990000330", {u8"阿萨拉喷火兵特调", DA14990000330, 3, 500}},
+        {"14990000331", {u8"暮色四合", DA14990000331, 6, 1500}},
+        {"14990000332", {u8"暮色四合", DA14990000332, 5, 1000}},
+        {"14990000333", {u8"雪林星尘", DA14990000333, 4, 750}},
+        {"14990000334", {u8"暮色熔金", DA14990000334, 4, 750}},
+        {"14990000335", {u8"霜柠蜜露", DA14990000335, 4, 750}},
+        {"14990000336", {u8"莓园霜蜜", DA14990000336, 4, 750}},
+        {"14990000337", {u8"阿萨拉火箭兵特调", DA14990000337, 3, 500}},
+        {"14990000338", {u8"阿萨拉火箭兵特调", DA14990000338, 3, 500}},
+        {"14990000339", {u8"阿萨拉火箭兵特调", DA14990000339, 3, 500}},
+        {"14990000340", {u8"阿萨拉火箭兵特调", DA14990000340, 3, 500}},
+        {"14990000341", {u8"阿萨拉火箭兵特调", DA14990000341, 3, 500}},
+        {"14990000342", {u8"阿萨拉火箭兵特调", DA14990000342, 3, 500}},
+        {"14990000343", {u8"阿萨拉火箭兵特调", DA14990000343, 3, 500}},
+        {"14990000344", {u8"阿萨拉火箭兵特调", DA14990000344, 3, 500}},
+        {"14990000345", {u8"阿萨拉火箭兵特调", DA14990000345, 3, 500}},
+        {"14990000346", {u8"阿萨拉火箭兵特调", DA14990000346, 3, 500}},
+        {"14990000347", {u8"群星归位", DA14990000347, 6, 1500}},
+        {"14990000348", {u8"群星归位", DA14990000348, 5, 1000}},
+        {"14990000349", {u8"落日橙光", DA14990000349, 4, 750}},
+        {"14990000350", {u8"薄荷橙屿", DA14990000350, 4, 750}},
+        {"14990000351", {u8"烬光邮驿", DA14990000351, 4, 750}},
+        {"14990000352", {u8"墨夜", DA14990000352, 4, 750}},
+        {"14990000353", {u8"阿萨拉狙击兵特调", DA14990000353, 3, 500}},
+        {"14990000354", {u8"阿萨拉狙击兵特调", DA14990000354, 3, 500}},
+        {"14990000355", {u8"阿萨拉狙击兵特调", DA14990000355, 3, 500}},
+        {"14990000356", {u8"阿萨拉狙击兵特调", DA14990000356, 3, 500}},
+        {"14990000357", {u8"阿萨拉狙击兵特调", DA14990000357, 3, 500}},
+        {"14990000358", {u8"阿萨拉狙击兵特调", DA14990000358, 3, 500}},
+        {"14990000359", {u8"阿萨拉狙击兵特调", DA14990000359, 3, 500}},
+        {"14990000360", {u8"阿萨拉狙击兵特调", DA14990000360, 3, 500}},
+        {"14990000361", {u8"阿萨拉狙击兵特调", DA14990000361, 3, 500}},
+        {"14990000362", {u8"阿萨拉狙击兵特调", DA14990000362, 3, 500}},
+        {"14990000363", {u8"鳄鱼之泪", DA14990000363, 6, 1500}},
+        {"14990000364", {u8"鳄鱼之泪", DA14990000364, 5, 1000}},
+        {"14990000365", {u8"沉礁秘语", DA14990000365, 4, 750}},
+        {"14990000366", {u8"绿浪私语", DA14990000366, 4, 750}},
+        {"14990000367", {u8"淘金潮", DA14990000367, 4, 750}},
+        {"14990000368", {u8"盗梦凉舟", DA14990000368, 4, 750}},
+        {"14990000369", {u8"鳄鱼特调", DA14990000369, 3, 500}},
+        {"14990000370", {u8"鳄鱼特调", DA14990000370, 3, 500}},
+        {"14990000371", {u8"鳄鱼特调", DA14990000371, 3, 500}},
+        {"14990000372", {u8"鳄鱼特调", DA14990000372, 3, 500}},
+        {"14990000373", {u8"鳄鱼特调", DA14990000373, 3, 500}},
+        {"14990000374", {u8"鳄鱼特调", DA14990000374, 3, 500}},
+        {"14990000375", {u8"鳄鱼特调", DA14990000375, 3, 500}},
+        {"14990000376", {u8"鳄鱼特调", DA14990000376, 3, 500}},
+        {"14990000377", {u8"鳄鱼特调", DA14990000377, 3, 500}},
+        {"14990000378", {u8"鳄鱼特调", DA14990000378, 3, 500}},
+        {"14990000379", {u8"肘击狂欢", DA14990000379, 6, 1500}},
+        {"14990000380", {u8"肘击狂欢", DA14990000380, 5, 1000}},
+        {"14990000381", {u8"琥珀冬青", DA14990000381, 4, 750}},
+        {"14990000382", {u8"琥珀晨霜", DA14990000382, 4, 750}},
+        {"14990000383", {u8"瓷窑霁色", DA14990000383, 4, 750}},
+        {"14990000384", {u8"古堡余晖", DA14990000384, 4, 750}},
+        {"14990000385", {u8"雷斯特调", DA14990000385, 3, 500}},
+        {"14990000386", {u8"雷斯特调", DA14990000386, 3, 500}},
+        {"14990000387", {u8"雷斯特调", DA14990000387, 3, 500}},
+        {"14990000388", {u8"雷斯特调", DA14990000388, 3, 500}},
+        {"14990000389", {u8"雷斯特调", DA14990000389, 3, 500}},
+        {"14990000390", {u8"雷斯特调", DA14990000390, 3, 500}},
+        {"14990000391", {u8"雷斯特调", DA14990000391, 3, 500}},
+        {"14990000392", {u8"雷斯特调", DA14990000392, 3, 500}},
+        {"14990000393", {u8"雷斯特调", DA14990000393, 3, 500}},
+        {"14990000394", {u8"雷斯特调", DA14990000394, 3, 500}},
+        {"14990000395", {u8"赤枭之舞", DA14990000395, 6, 1500}},
+        {"14990000396", {u8"赤枭之舞", DA14990000396, 5, 1000}},
+        {"14990000397", {u8"青屿溯光", DA14990000397, 4, 750}},
+        {"14990000398", {u8"青庭韶光", DA14990000398, 4, 750}},
+        {"14990000399", {u8"剧场回声", DA14990000399, 4, 750}},
+        {"14990000400", {u8"暮光情书", DA14990000400, 4, 750}},
+        {"14990000401", {u8"塞伊德特调", DA14990000401, 3, 500}},
+        {"14990000402", {u8"塞伊德特调", DA14990000402, 3, 500}},
+        {"14990000403", {u8"塞伊德特调", DA14990000403, 3, 500}},
+        {"14990000404", {u8"塞伊德特调", DA14990000404, 3, 500}},
+        {"14990000405", {u8"塞伊德特调", DA14990000405, 3, 500}},
+        {"14990000406", {u8"塞伊德特调", DA14990000406, 3, 500}},
+        {"14990000407", {u8"塞伊德特调", DA14990000407, 3, 500}},
+        {"14990000408", {u8"塞伊德特调", DA14990000408, 3, 500}},
+        {"14990000409", {u8"塞伊德特调", DA14990000409, 3, 500}},
+        {"14990000410", {u8"塞伊德特调", DA14990000410, 3, 500}},
+        {"14990000414", {u8"玫语冰魄", DA14990000414, 4, 750}},
+        {"14990000415", {u8"枣甜薄凉", DA14990000415, 4, 750}},
+        {"14990000416", {u8"梅尔赫特调", DA14990000416, 3, 500}},
+        {"14990000417", {u8"梅尔赫特调", DA14990000417, 3, 500}},
+        {"14990000418", {u8"梅尔赫特调", DA14990000418, 3, 500}},
+        {"14990000419", {u8"梅尔赫特调", DA14990000419, 3, 500}},
+        {"14990000420", {u8"拂晓", DA14990000420, 6, 1500}},
+        {"14990000421", {u8"拂晓", DA14990000421, 6, 1500}},
+        {"14990000422", {u8"拂晓", DA14990000422, 5, 1000}},
+        {"14990000423", {u8"椰风凉露", DA14990000423, 4, 750}},
+        {"14990000424", {u8"柠苦之约", DA14990000424, 4, 750}},
+        {"14990000425", {u8"梅尔赫特调", DA14990000425, 3, 500}},
+        {"14990000426", {u8"梅尔赫特调", DA14990000426, 3, 500}},
+        {"14990000427", {u8"梅尔赫特调", DA14990000427, 3, 500}},
+        {"14990000428", {u8"梅尔赫特调", DA14990000428, 3, 500}},
+        {"14990000429", {u8"苦旅", DA14990000429, 6, 1500}},
+        {"14990000430", {u8"苦旅", DA14990000430, 6, 1500}},
+        {"14990000431", {u8"苦旅", DA14990000431, 5, 1000}},
+        {"14990000432", {u8"苦枣绝响", DA14990000432, 4, 750}},
+        {"14990000433", {u8"椰苦沉金", DA14990000433, 4, 750}},
+        {"14990000434", {u8"梅尔赫特调", DA14990000434, 3, 500}},
+        {"14990000435", {u8"梅尔赫特调", DA14990000435, 3, 500}},
+        {"14990000436", {u8"梅尔赫特调", DA14990000436, 3, 500}},
+        {"14990000437", {u8"梅尔赫特调", DA14990000437, 3, 500}},
+        {"14990000438", {u8"琥珀珠", DA14990000438, 6, 1500}},
+        {"14990000439", {u8"琥珀珠", DA14990000439, 6, 1500}},
+        {"14990000440", {u8"琥珀珠", DA14990000440, 5, 1000}},
+        {"14990000441", {u8"柠椰伯爵", DA14990000441, 4, 750}},
+        {"14990000442", {u8"玫椰絮语", DA14990000442, 4, 750}},
+        {"14990000443", {u8"伯爵特调", DA14990000443, 3, 500}},
+        {"14990000444", {u8"伯爵特调", DA14990000444, 3, 500}},
+        {"14990000445", {u8"伯爵特调", DA14990000445, 3, 500}},
+        {"14990000446", {u8"伯爵特调", DA14990000446, 3, 500}},
+        {"14990000447", {u8"热带假期", DA14990000447, 6, 1500}},
+        {"14990000448", {u8"热带假期", DA14990000448, 6, 1500}},
+        {"14990000449", {u8"热带假期", DA14990000449, 5, 1000}},
+        {"14990000450", {u8"枣玫流金", DA14990000450, 4, 750}},
+        {"14990000451", {u8"柠枣和鸣", DA14990000451, 4, 750}},
+        {"14990000452", {u8"伯爵特调", DA14990000452, 3, 500}},
+        {"14990000453", {u8"伯爵特调", DA14990000453, 3, 500}},
+        {"14990000454", {u8"伯爵特调", DA14990000454, 3, 500}},
+        {"14990000455", {u8"伯爵特调", DA14990000455, 3, 500}},
+        {"14990000456", {u8"霜脂", DA14990000456, 6, 1500}},
+        {"14990000457", {u8"霜脂", DA14990000457, 6, 1500}},
+        {"14990000458", {u8"霜脂", DA14990000458, 6, 1500}},
+        {"14990000459", {u8"霜脂", DA14990000459, 5, 1000}},
+        {"14990000460", {u8"苦椰沉爵", DA14990000460, 4, 750}},
+        {"14990000461", {u8"枣风徐来", DA14990000461, 4, 750}},
+        {"14990000462", {u8"伯爵特调", DA14990000462, 3, 500}},
+        {"14990000463", {u8"伯爵特调", DA14990000463, 3, 500}},
+        {"14990000464", {u8"伯爵特调", DA14990000464, 3, 500}},
+        {"14990000465", {u8"伯爵特调", DA14990000465, 3, 500}},
+        {"14990000466", {u8"阿萨拉花园", DA14990000466, 6, 1500}},
+        {"14990000467", {u8"阿萨拉花园", DA14990000467, 6, 1500}},
+        {"14990000468", {u8"阿萨拉花园", DA14990000468, 5, 1000}},
+        {"14990000469", {u8"玫紫柠光", DA14990000469, 4, 750}},
+        {"14990000470", {u8"紫薄柠语", DA14990000470, 4, 750}},
+        {"14990000471", {u8"暮山紫特调", DA14990000471, 3, 500}},
+        {"14990000472", {u8"暮山紫特调", DA14990000472, 3, 500}},
+        {"14990000473", {u8"暮山紫特调", DA14990000473, 3, 500}},
+        {"14990000474", {u8"暮山紫特调", DA14990000474, 3, 500}},
+        {"14990000475", {u8"短途飞行", DA14990000475, 6, 1500}},
+        {"14990000476", {u8"短途飞行", DA14990000476, 6, 1500}},
+        {"14990000477", {u8"短途飞行", DA14990000477, 5, 1000}},
+        {"14990000478", {u8"紫玫蜜语", DA14990000478, 4, 750}},
+        {"14990000479", {u8"椰枣紫露", DA14990000479, 4, 750}},
+        {"14990000480", {u8"暮山紫特调", DA14990000480, 3, 500}},
+        {"14990000481", {u8"暮山紫特调", DA14990000481, 3, 500}},
+        {"14990000482", {u8"暮山紫特调", DA14990000482, 3, 500}},
+        {"14990000483", {u8"暮山紫特调", DA14990000483, 3, 500}},
+        {"14990000484", {u8"女郎的面纱", DA14990000484, 6, 1500}},
+        {"14990000485", {u8"女郎的面纱", DA14990000485, 6, 1500}},
+        {"14990000486", {u8"女郎的面纱", DA14990000486, 5, 1000}},
+        {"14990000487", {u8"玫椰紫梦", DA14990000487, 4, 750}},
+        {"14990000488", {u8"紫柠苦韵", DA14990000488, 4, 750}},
+        {"14990000489", {u8"暮山紫特调", DA14990000489, 3, 500}},
+        {"14990000490", {u8"暮山紫特调", DA14990000490, 3, 500}},
+        {"14990000491", {u8"暮山紫特调", DA14990000491, 3, 500}},
+        {"14990000492", {u8"暮山紫特调", DA14990000492, 3, 500}},
 
-        // 霰弹枪
-        {"18030000001", {u8"M1014霰弹枪", DA18030000001, 0, 37432}}, // 霰弹枪
-        {"18030000002", {u8"S12K霰弹枪", DA18030000002, 0, 49256}}, // 霰弹枪
-        {"18030000004", {u8"M870霰弹枪", DA18030000004, 0, 4757}}, // 霰弹枪
-        {"18030000005", {u8"725双管霰弹枪", DA18030000005, 0, 43092}}, // 霰弹枪
+        // 收集品与钥匙
+        {"15010010001", {u8"洗衣粉", DA15010010001, 1, 1035}},
+        {"15010010002", {u8"肥皂", DA15010010002, 1, 857}},
+        {"15010010003", {u8"水杯", DA15010010003, 1, 1023}},
+        {"15010010004", {u8"含氟牙膏", DA15010010004, 1, 2054}},
+        {"15010010005", {u8"净澈洗发水", DA15010010005, 2, 3578}},
+        {"15010010007", {u8"便捷抽纸", DA15010010007, 1, 868}},
+        {"15010010008", {u8"火柴", DA15010010008, 1, 969}},
+        {"15010010010", {u8"蚊香", DA15010010010, 1, 1054}},
+        {"15010010011", {u8"洗洁精", DA15010010011, 1, 1254}},
+        {"15010010012", {u8"花露水", DA15010010012, 2, 1871}},
+        {"15010010013", {u8"电火机", DA15010010013, 2, 2208}},
+        {"15010010014", {u8"不粘平底锅", DA15010010014, 2, 3560}},
+        {"15010010015", {u8"迷你氢电池", DA15010010015, 2, 2322}},
+        {"15010010017", {u8"洁厕剂", DA15010010017, 1, 2384}},
+        {"15010010018", {u8"阿甘油", DA15010010018, 2, 2208}},
+        {"15010040001", {u8"剃须刀", DA15010040001, 2, 3648}},
+        {"15010040003", {u8"电水壶", DA15010040003, 1, 889}},
+        {"15010040004", {u8"电动牙刷", DA15010040004, 2, 3892}},
+        {"15010040005", {u8"电吹风", DA15010040005, 2, 3318}},
+        {"15010050001", {u8"黄金瞪羚", DA15010050001, 6, 455560}},
+        {"15020010001", {u8"精密工具组", DA15020010001, 1, 1031}},
+        {"15020010002", {u8"防水胶布", DA15020010002, 1, 1022}},
+        {"15020010003", {u8"布基胶带", DA15020010003, 1, 1156}},
+        {"15020010004", {u8"油漆刷", DA15020010004, 1, 1238}},
+        {"15020010005", {u8"螺丝刀", DA15020010005, 2, 2381}},
+        {"15020010006", {u8"工具刀", DA15020010006, 1, 2183}},
+        {"15020010007", {u8"电动爆破锤", DA15020010007, 2, 3498}},
+        {"15020010008", {u8"原木木板", DA15020010008, 2, 3500}},
+        {"15020010010", {u8"音波测距卷尺", DA15020010010, 1, 974}},
+        {"15020010012", {u8"电线", DA15020010012, 2, 2062}},
+        {"15020010014", {u8"直角尺", DA15020010014, 1, 2465}},
+        {"15020010015", {u8"一包水泥", DA15020010015, 3, 39217}},
+        {"15020010016", {u8"一桶油漆", DA15020010016, 3, 21894}},
+        {"15020010017", {u8"便携液压扳手", DA15020010017, 2, 2048}},
+        {"15020010018", {u8"机械破障锤", DA15020010018, 3, 20090}},
+        {"15020010019", {u8"尖嘴钳", DA15020010019, 2, 2152}},
+        {"15020010020", {u8"电笔", DA15020010020, 2, 2256}},
+        {"15020010021", {u8"角磨机", DA15020010021, 2, 3391}},
+        {"15020010023", {u8"高精数显卡尺", DA15020010023, 3, 11248}},
+        {"15020010024", {u8"高出力粉碎钳", DA15020010024, 4, 33223}},
+        {"15020010025", {u8"高分子布料", DA15020010025, 3, 16369}},
+        {"15020010026", {u8"波纹软管", DA15020010026, 2, 2058}},
+        {"15020010027", {u8"模拟温度计", DA15020010027, 2, 2184}},
+        {"15020010028", {u8"燃油", DA15020010028, 3, 22975}},
+        {"15020010030", {u8"喷漆", DA15020010030, 2, 3244}},
+        {"15020010031", {u8"强化碳纤维板", DA15020010031, 6, 2156486}},
+        {"15020010032", {u8"LED灯管", DA15020010032, 2, 2769}},
+        {"15020010033", {u8"火箭燃料", DA15020010033, 6, 1498562}},
+        {"15020010034", {u8"低级燃料", DA15020010034, 3, 9912}},
+        {"15020010035", {u8"高级燃料", DA15020010035, 4, 29204}},
+        {"15020010036", {u8"燃料电池", DA15020010036, 5, 389546}},
+        {"15020010037", {u8"燃气罐", DA15020010037, 3, 22200}},
+        {"15020040001", {u8"工具箱", DA15020040001, 3, 25614}},
+        {"15020040002", {u8"芳纶纤维", DA15020040002, 3, 16945}},
+        {"15020040003", {u8"压力计", DA15020040003, 2, 3584}},
+        {"15020040004", {u8"水平仪", DA15020040004, 2, 3681}},
+        {"15020050001", {u8"自旋型手锯", DA15020050001, 4, 58648}},
+        {"15020050002", {u8"无线便携电钻", DA15020050002, 3, 22535}},
+        {"15020050003", {u8"聚乙烯纤维", DA15020050003, 4, 14607}},
+        {"15020050004", {u8"防弹陶瓷", DA15020050004, 4, 36603}},
+        {"15020050005", {u8"特种钢", DA15020050005, 4, 11487}},
+        {"15020050006", {u8"钛合金", DA15020050006, 4, 24073}},
+        {"15020050007", {u8"电容", DA15020050007, 2, 2399}},
+        {"15020050008", {u8"继电器", DA15020050008, 3, 8511}},
+        {"15030010001", {u8"军用移动电源", DA15030010001, 3, 9016}},
+        {"15030010002", {u8"手机电池", DA15030010002, 2, 2062}},
+        {"15030010003", {u8"手环", DA15030010003, 2, 2335}},
+        {"15030010005", {u8"游戏卡带", DA15030010005, 3, 10108}},
+        {"15030010006", {u8"红白机手柄", DA15030010006, 3, 9566}},
+        {"15030010007", {u8"DVD光驱", DA15030010007, 2, 3351}},
+        {"15030010008", {u8"音频播放器", DA15030010008, 3, 7923}},
+        {"15030010009", {u8"鼠标", DA15030010009, 1, 877}},
+        {"15030010011", {u8"电源", DA15030010011, 2, 4991}},
+        {"15030010012", {u8"摄影机", DA15030010012, 6, 652598}},
+        {"15030010013", {u8"印刷电路板", DA15030010013, 2, 2156}},
+        {"15030010014", {u8"键盘", DA15030010014, 2, 2539}},
+        {"15030010015", {u8"蓝牙耳机", DA15030010015, 2, 2206}},
+        {"15030010018", {u8"风冷散热器", DA15030010018, 2, 2471}},
+        {"15030010019", {u8"机械硬盘", DA15030010019, 2, 2332}},
+        {"15030010020", {u8"喇叭零件", DA15030010020, 1, 1200}},
+        {"15030040001", {u8"镜头", DA15030040001, 5, 107041}},
+        {"15030040002", {u8"摄像头", DA15030040002, 3, 8848}},
+        {"15030040003", {u8"CPU", DA15030040003, 5, 68146}},
+        {"15030040004", {u8"水冷散热器", DA15030040004, 2, 4352}},
+        {"15030040005", {u8"固态硬盘", DA15030040005, 4, 45648}},
+        {"15030040006", {u8"内存条", DA15030040006, 4, 35456}},
+        {"15030040007", {u8"ASOS电脑主板", DA15030040007, 4, 50656}},
+        {"15030040008", {u8"Obox游戏手柄", DA15030040008, 3, 7923}},
+        {"15030040009", {u8"调制解调器", DA15030040009, 2, 2153}},
+        {"15030040010", {u8"液晶显示屏", DA15030040010, 3, 19554}},
+        {"15030040011", {u8"超高频读卡器", DA15030040011, 2, 2437}},
+        {"15030040012", {u8"收音机", DA15030040012, 4, 32560}},
+        {"15030040013", {u8"手机", DA15030040013, 5, 65064}},
+        {"15030040014", {u8"电子干扰器", DA15030040014, 4, 16285}},
+        {"15030050001", {u8"显卡", DA15030050001, 6, 352858}},
+        {"15030050002", {u8"军用无人机", DA15030050002, 6, 551235}},
+        {"15030050003", {u8"可编程处理器", DA15030050003, 5, 72219}},
+        {"15030050004", {u8"军用电台", DA15030050004, 6, 759856}},
+        {"15030050005", {u8"HIFI声卡", DA15030050005, 4, 33900}},
+        {"15030050006", {u8"数码相机", DA15030050006, 5, 74682}},
+        {"15030050007", {u8"笔记本电脑", DA15030050007, 6, 1115461}},
+        {"15030050008", {u8"刀片服务器", DA15030050008, 6, 1516045}},
+        {"15030050010", {u8"GS5 主机", DA15030050010, 6, 813407}},
+        {"15030050011", {u8"GS5 手柄", DA15030050011, 4, 38684}},
+        {"15030050012", {u8"高速磁盘阵列", DA15030050012, 6, 1559329}},
+        {"15030050013", {u8"G.T.I卫星通信天线", DA15030050013, 6, 471504}},
+        {"15030050014", {u8"飞行记录仪", DA15030050014, 6, 1456215}},
+        {"15030050015", {u8"相控阵雷达", DA15030050015, 6, 1770215}},
+        {"15030050016", {u8"太阳能板", DA15030050016, 3, 25920}},
+        {"15030050017", {u8"军用炮弹", DA15030050017, 6, 1535984}},
+        {"15030050018", {u8"军用控制终端", DA15030050018, 6, 409050}},
+        {"15030050019", {u8"军用炸药", DA15030050019, 5, 135122}},
+        {"15040010002", {u8"多功能数据线", DA15040010002, 1, 1150}},
+        {"15040010003", {u8"古老的斯芬克斯像", DA15040010003, 2, 4398}},
+        {"15040010004", {u8"麻将-幺鸡", DA15040010004, 1, 855}},
+        {"15040010005", {u8"麻将-五饼", DA15040010005, 1, 897}},
+        {"15040010006", {u8"麻将-八万", DA15040010006, 1, 761}},
+        {"15040010007", {u8"扑克牌-J", DA15040010007, 1, 912}},
+        {"15040010008", {u8"扑克牌-Q", DA15040010008, 1, 912}},
+        {"15040010009", {u8"扑克牌-K", DA15040010009, 1, 913}},
+        {"15040010010", {u8"谷鲜猫粮", DA15040010010, 2, 3410}},
+        {"15040010011", {u8"清洁猫砂", DA15040010011, 2, 2277}},
+        {"15040010012", {u8"插座", DA15040010012, 2, 2068}},
+        {"15040010013", {u8"微积分读本", DA15040010013, 1, 1384}},
+        {"15040010014", {u8"阿萨拉风情水壶", DA15040010014, 4, 43412}},
+        {"15040010015", {u8"间谍笔", DA15040010015, 4, 28456}},
+        {"15040010016", {u8"网线", DA15040010016, 1, 1012}},
+        {"15040010017", {u8"火药", DA15040010017, 3, 14085}},
+        {"15040010018", {u8"天线", DA15040010018, 2, 3701}},
+        {"15040010019", {u8"E型滤毒罐", DA15040010019, 5, 59271}},
+        {"15040010020", {u8"打印纸", DA15040010020, 2, 3340}},
+        {"15040010021", {u8"枪械零件", DA15040010021, 3, 13069}},
+        {"15040010022", {u8"转换插座", DA15040010022, 3, 9697}},
+        {"15040010023", {u8"移动电缆", DA15040010023, 5, 53991}},
+        {"15040040006", {u8"刹车盘", DA15040040006, 2, 6846}},
+        {"15040040007", {u8"电动车电池", DA15040040007, 4, 90083}},
+        {"15040050002", {u8"克劳迪乌斯半身像", DA15040050002, 6, 1326548}},
+        {"15040050003", {u8"已损坏的热像仪", DA15040050003, 4, 63629}},
+        {"15050100001", {u8"水泥厂办公室", DA零号大坝白卡, 4, 334659}},
+        {"15050100002", {u8"水泥厂宿舍102", DA15050100002, 3, 200}},
+        {"15050100003", {u8"水泥厂宿舍201", DA零号大坝白卡, 4, 401119}},
+        {"15050100004", {u8"军营保管室", DA零号大坝白卡, 4, 488646}},
+        {"15050100005", {u8"中心储藏室", DA15050100005, 3, 200}},
+        {"15050100006", {u8"售票办公室", DA零号大坝白卡, 4, 501037}},
+        {"15050100007", {u8"中心贵宾室", DA零号大坝白卡, 4, 357350}},
+        {"15050100008", {u8"变电站技术室", DA零号大坝白卡, 6, 1728867}},
+        {"15050100009", {u8"变电站宿舍", DA零号大坝白卡, 3, 42000}},
+        {"15050100010", {u8"西楼储物间", DA15050100010, 3, 200}},
+        {"15050100011", {u8"西楼医务室", DA零号大坝白卡, 3, 147000}},
+        {"15050100012", {u8"西楼武器室", DA15050100012, 4, 200}},
+        {"15050100013", {u8"西楼调控房", DA零号大坝白卡, 5, 903166}},
+        {"15050100014", {u8"西楼监视室", DA零号大坝白卡, 5, 563424}},
+        {"15050100015", {u8"东楼档案室", DA15050100015, 3, 200}},
+        {"15050100016", {u8"设备领用室", DA零号大坝白卡, 5, 467090}},
+        {"15050100017", {u8"HA570072号集装箱(long1)", DA15050100017, 5, 0}},
+        {"15050100018", {u8"东楼202办公室", DA15050100018, 3, 200}},
+        {"15050100019", {u8"东楼经理室", DA零号大坝金卡, 6, 2258067}},
+        {"15050100020", {u8"变电站技术室", DA15050100020, 3, 200}},
+        {"15050100021", {u8"东楼杂货间", DA15050100021, 3, 94500}},
+        {"15050100022", {u8"地下通道钥匙", DA零号大坝白卡, 4, 250000}},
+        {"15050100055", {u8"零号大坝-隐秘钥匙", DA15050100055, 5, 200}},
+        {"15050100056", {u8"零号大坝-隐秘钥匙1", DA15050100056, 5, 200}},
+        {"15050100057", {u8"零号大坝-隐秘钥匙2", DA15050100057, 5, 200}},
+        {"15050101001", {u8"(仿制)水泥厂办公室", DA15050101001, 4, 66931}},
+        {"15050101002", {u8"(仿制)水泥厂宿舍102", DA15050101002, 3, 200}},
+        {"15050101003", {u8"(仿制)水泥厂宿舍201", DA15050101003, 4, 80223}},
+        {"15050101004", {u8"(仿制)军营保管室", DA15050101004, 4, 97729}},
+        {"15050101005", {u8"(仿制)中心储藏室", DA15050101005, 3, 200}},
+        {"15050101006", {u8"(仿制)售票办公室", DA15050101006, 4, 100207}},
+        {"15050101007", {u8"(仿制)中心贵宾室", DA15050101007, 4, 71470}},
+        {"15050101008", {u8"(仿制)变电站技术室", DA15050101008, 6, 345773}},
+        {"15050101009", {u8"(仿制)变电站宿舍", DA15050101009, 3, 15750}},
+        {"15050101010", {u8"(仿制)西楼储物间", DA15050101010, 3, 200}},
+        {"15050101011", {u8"(仿制)西楼医务室", DA15050101011, 3, 46021}},
+        {"15050101012", {u8"(仿制)西楼武器室", DA15050101012, 4, 200}},
+        {"15050101013", {u8"(仿制)西楼调控房", DA15050101013, 5, 180633}},
+        {"15050101014", {u8"(仿制)西楼监视室", DA15050101014, 5, 112684}},
+        {"15050101015", {u8"(仿制)东楼档案室", DA15050101015, 3, 200}},
+        {"15050101016", {u8"(仿制)设备领用室", DA15050101016, 5, 93417}},
+        {"15050101017", {u8"(仿制)HA570072号集装箱(long1)", DA15050101017, 5, 0}},
+        {"15050101018", {u8"(仿制)东楼202办公室", DA15050101018, 3, 200}},
+        {"15050101019", {u8"(仿制)东楼经理室", DA15050101019, 6, 451613}},
+        {"15050101020", {u8"(仿制)变电站技术室", DA15050101020, 3, 200}},
+        {"15050101021", {u8"(仿制)东楼杂货间（机制）", DA15050101021, 3, 15000}},
+        {"15050101022", {u8"(仿制)地下通道钥匙", DA15050101022, 4, 50000}},
+        {"15050200001", {u8"总裁室会客厅", DA航天基地金卡, 6, 3749050}},
+        {"15050200002", {u8"东区吊桥", DA航天基地白卡, 5, 2120000}},
+        {"15050200003", {u8"蓝室数据中心", DA航天基地白卡, 5, 1165521}},
+        {"15050200004", {u8"黑室服务器室", DA航天基地白卡, 6, 2091300}},
+        {"15050200005", {u8"蓝室核心", DA航天基地白卡, 6, 2040774}},
+        {"15050200006", {u8"浮力室医务间", DA航天基地白卡, 4, 357094}},
+        {"15050200007", {u8"西区大门", DA航天基地白卡, 4, 800000}},
+        {"15050200008", {u8"中控室三楼", DA航天基地白卡, 4, 581835}},
+        {"15050200009", {u8"员工通道", DA航天基地白卡, 4, 740000}},
+        {"15050200010", {u8"组装车间二楼实验室", DA航天基地白卡, 4, 868277}},
+        {"15050200011", {u8"蓝室玻璃房", DA航天基地白卡, 4, 1227945}},
+        {"15050200012", {u8"3号宿舍里屋", DA航天基地白卡, 4, 688823}},
+        {"15050200013", {u8"总裁室放映厅", DA15050200013, 6, 2310000}},
+        {"15050200014", {u8"完好的A级工卡", DA15050200014, 5, 29979}},
+        {"15050201001", {u8"(仿制)总裁室会客厅", DA15050201001, 6, 374905}},
+        {"15050201002", {u8"(仿制)东区吊桥", DA15050201002, 5, 212000}},
+        {"15050201003", {u8"(仿制)蓝室数据中心", DA15050201003, 5, 116552}},
+        {"15050201004", {u8"(仿制)黑室服务器室", DA15050201004, 6, 209129}},
+        {"15050201005", {u8"(仿制)蓝室核心", DA15050201005, 6, 204077}},
+        {"15050201006", {u8"(仿制)浮力室医务间", DA15050201006, 4, 35709}},
+        {"15050201007", {u8"(仿制)西区大门", DA15050201007, 4, 80000}},
+        {"15050201008", {u8"(仿制)中控室三楼", DA15050201008, 4, 58183}},
+        {"15050201009", {u8"(仿制)员工通道", DA15050201009, 4, 74000}},
+        {"15050201010", {u8"(仿制)组装车间二楼实验室", DA15050201010, 4, 86827}},
+        {"15050201011", {u8"(仿制)蓝室玻璃房", DA15050201011, 4, 122794}},
+        {"15050201012", {u8"(仿制)3号宿舍里屋", DA15050201012, 4, 68882}},
+        {"15050201013", {u8"(仿制)总裁室放映厅", DA15050201013, 6, 210000}},
+        {"15050300001", {u8"酒店国王房", DA长弓溪谷金卡, 6, 2363076}},
+        {"15050300002", {u8"储藏站密室", DA15050300002, 1, 200}},
+        {"15050300003", {u8"酒店王后房", DA15050300003, 1, 200}},
+        {"15050300004", {u8"酒店护卫房", DA15050300004, 1, 200}},
+        {"15050300005", {u8"酒店王子房", DA长弓溪谷白卡, 5, 1075773}},
+        {"15050300006", {u8"酒店公主房", DA15050300006, 1, 200}},
+        {"15050300007", {u8"酒店士兵房", DA15050300007, 1, 200}},
+        {"15050300008", {u8"酒店黑桃房", DA长弓溪谷白卡, 5, 839468}},
+        {"15050300009", {u8"酒店红桃房", DA15050300009, 1, 200}},
+        {"15050300010", {u8"酒店梅花房", DA15050300010, 1, 200}},
+        {"15050300011", {u8"酒店方片房", DA长弓溪谷白卡, 5, 676819}},
+        {"15050300012", {u8"酒店泳池更衣室", DA15050300012, 1, 200}},
+        {"15050300013", {u8"雷达站无人机平台", DA长弓溪谷金卡, 6, 1964029}},
+        {"15050300014", {u8"雷达站控制室", DA长弓溪谷白卡, 5, 776703}},
+        {"15050300015", {u8"雷达站数据中心", DA长弓溪谷白卡, 5, 941173}},
+        {"15050300016", {u8"雷达站指挥后台", DA15050300016, 1, 200}},
+        {"15050300017", {u8"雷达站会议室", DA长弓溪谷白卡, 4, 491353}},
+        {"15050300018", {u8"雷达站机房", DA15050300018, 5, 200}},
+        {"15050300019", {u8"实验楼资料室", DA长弓溪谷白卡, 5, 847528}},
+        {"15050300020", {u8"实验楼办公室", DA长弓溪谷白卡, 5, 772987}},
+        {"15050300021", {u8"雷达侧门钥匙", DA长弓溪谷白卡, 3, 200000}},
+        {"15050300023", {u8"综合楼休息室", DA15050300023, 1, 200}},
+        {"15050300024", {u8"雷达站仓库", DA15050300024, 1, 200}},
+        {"15050300025", {u8"运输机会议室", DA长弓溪谷白卡, 4, 512665}},
+        {"15050300026", {u8"小镇餐厅", DA长弓溪谷白卡, 4, 555841}},
+        {"15050300027", {u8"码头看守房", DA15050300027, 1, 200}},
+        {"15050300028", {u8"超星车站控制室", DA15050300028, 3, 200}},
+        {"15050300029", {u8"检查站库房", DA长弓溪谷白卡, 3, 252000}},
+        {"15050300030", {u8"破旧村庄小屋", DA15050300030, 1, 200}},
+        {"15050300031", {u8"牧场管理房", DA长弓溪谷白卡, 3, 42000}},
+        {"15050300032", {u8"酒店将军房", DA长弓溪谷白卡, 5, 755096}},
+        {"15050300033", {u8"铁脊车站售票室", DA长弓溪谷白卡, 3, 42000}},
+        {"15050300034", {u8"长弓溪谷-隐秘钥匙", DA15050300034, 3, 200}},
+        {"15050300035", {u8"长弓溪谷-隐秘钥匙1", DA15050300035, 3, 200}},
+        {"15050300036", {u8"长弓溪谷-隐秘钥匙2", DA15050300036, 3, 200}},
+        {"15050301001", {u8"(仿制)酒店国王房", DA15050301001, 6, 472615}},
+        {"15050301002", {u8"(仿制)储藏站密室", DA15050301002, 1, 200}},
+        {"15050301003", {u8"(仿制)酒店王后房", DA15050301003, 1, 200}},
+        {"15050301004", {u8"(仿制)酒店护卫房", DA15050301004, 1, 200}},
+        {"15050301005", {u8"(仿制)酒店王子房", DA15050301005, 5, 215154}},
+        {"15050301006", {u8"(仿制)酒店公主房", DA15050301006, 1, 200}},
+        {"15050301007", {u8"(仿制)酒店士兵房", DA15050301007, 1, 200}},
+        {"15050301008", {u8"(仿制)酒店黑桃房", DA15050301008, 5, 167893}},
+        {"15050301009", {u8"(仿制)酒店红桃房", DA15050301009, 1, 200}},
+        {"15050301010", {u8"(仿制)酒店梅花房", DA15050301010, 1, 200}},
+        {"15050301011", {u8"(仿制)酒店方片房", DA15050301011, 5, 135363}},
+        {"15050301012", {u8"(仿制)酒店泳池更衣室", DA15050301012, 1, 200}},
+        {"15050301013", {u8"(仿制)雷达站无人机平台", DA15050301013, 6, 392805}},
+        {"15050301014", {u8"(仿制)雷达站控制室", DA15050301014, 5, 155340}},
+        {"15050301015", {u8"(仿制)雷达站数据中心", DA15050301015, 5, 188234}},
+        {"15050301016", {u8"(仿制)雷达站指挥后台", DA15050301016, 1, 200}},
+        {"15050301017", {u8"(仿制)雷达站会议室", DA15050301017, 4, 98270}},
+        {"15050301018", {u8"(仿制)雷达站机房", DA15050301018, 5, 200}},
+        {"15050301019", {u8"(仿制)实验楼资料室", DA15050301019, 5, 169505}},
+        {"15050301020", {u8"(仿制)实验楼办公室", DA15050301020, 5, 154597}},
+        {"15050301021", {u8"(仿制)雷达侧门钥匙", DA15050301021, 3, 40000}},
+        {"15050301023", {u8"(仿制)综合楼休息室", DA15050301023, 1, 200}},
+        {"15050301024", {u8"(仿制)雷达站仓库", DA15050301024, 1, 200}},
+        {"15050301025", {u8"(仿制)运输机会议室", DA15050301025, 4, 102532}},
+        {"15050301026", {u8"(仿制)小镇餐厅", DA15050301026, 4, 111168}},
+        {"15050301027", {u8"(仿制)码头看守房", DA15050301027, 1, 200}},
+        {"15050301028", {u8"(仿制)超星车站控制室", DA15050301028, 3, 200}},
+        {"15050301029", {u8"(仿制)检查站库房", DA15050301029, 3, 89500}},
+        {"15050301030", {u8"(仿制)破旧村庄小屋", DA15050301030, 1, 200}},
+        {"15050301031", {u8"(仿制)牧场管理房", DA15050301031, 3, 50143}},
+        {"15050301032", {u8"(仿制)酒店将军房", DA15050301032, 5, 151019}},
+        {"15050301033", {u8"(仿制)铁脊车站售票室", DA15050301033, 3, 67998}},
+        {"15050400001", {u8"地下金库储藏间", DA巴克什金卡, 6, 1866365}},
+        {"15050400002", {u8"博物馆展厅套间", DA巴克什白卡, 6, 976833}},
+        {"15050400003", {u8"博物馆废弃展厅", DA巴克什白卡, 5, 852975}},
+        {"15050400004", {u8"博物馆监控室", DA巴克什白卡, 5, 352154}},
+        {"15050400005", {u8"老浴场贵宾室", DA巴克什白卡, 6, 976684}},
+        {"15050400006", {u8"旅店用餐间", DA巴克什白卡, 6, 1235119}},
+        {"15050400007", {u8"旅店员工休息室", DA巴克什白卡, 4, 352394}},
+        {"15050400008", {u8"西城民宅卧室", DA巴克什白卡, 4, 244606}},
+        {"15050400009", {u8"东城民宅卧室", DA巴克什白卡, 4, 348233}},
+        {"15050400010", {u8"老浴场餐厅", DA巴克什白卡, 4, 459088}},
+        {"15050400011", {u8"1号审讯室", DA巴克什白卡, 5, 735673}},
+        {"15050400012", {u8"海洋监测厅", DA巴克什白卡, 4, 617012}},
+        {"15050400013", {u8"总裁会议室", DA巴克什白卡, 6, 1774520}},
+        {"15050400014", {u8"巴别塔供电权限卡", DA巴克什白卡, 5, 320000}},
+        {"15050400015", {u8"生物数据机房", DA巴克什白卡, 5, 639240}},
+        {"15050400016", {u8"Relink植入手术室", DA巴克什白卡, 5, 1032977}},
+        {"15050400017", {u8"医疗会议室", DA巴克什白卡, 5, 912675}},
+        {"15050400018", {u8"门诊室", DA巴克什白卡, 5, 413339}},
+        {"15050401001", {u8"(仿制)地下金库储藏间", DA15050401001, 6, 186636}},
+        {"15050401002", {u8"(仿制)博物馆展厅套间", DA15050401002, 6, 195366}},
+        {"15050401004", {u8"(仿制)博物馆监控室", DA15050401004, 5, 70430}},
+        {"15050401005", {u8"(仿制)老浴场贵宾室", DA15050401005, 6, 195336}},
+        {"15050401006", {u8"(仿制)旅店用餐间", DA15050401006, 6, 247023}},
+        {"15050401007", {u8"(仿制)旅店员工休息室", DA15050401007, 4, 70478}},
+        {"15050401008", {u8"(仿制)西城民宅卧室", DA15050401008, 4, 48921}},
+        {"15050401009", {u8"(仿制)东城民宅卧室", DA15050401009, 4, 69646}},
+        {"15050401010", {u8"(仿制)老浴场餐厅", DA15050401010, 4, 91817}},
+        {"15050401011", {u8"(仿制)1号审讯室", DA15050401011, 5, 147134}},
+        {"15050401012", {u8"(仿制)海洋监测厅", DA15050401012, 4, 123402}},
+        {"15050401013", {u8"(仿制)总裁会议室", DA15050401013, 6, 177452}},
+        {"15050401014", {u8"(仿制)巴别塔供电权限卡", DA15050401014, 5, 64000}},
+        {"15050401015", {u8"(仿制)生物数据机房", DA15050401015, 5, 127847}},
+        {"15050401016", {u8"(仿制)Relink植入手术室", DA15050401016, 5, 206595}},
+        {"15050401017", {u8"(仿制)医疗会议室", DA15050401017, 5, 182535}},
+        {"15050401018", {u8"(仿制)门诊室", DA15050401018, 5, 82667}},
+        {"15050500001", {u8"监狱审讯室", DA15050500001, 5, 1857276}},
+        {"15050500002", {u8"生物样本室", DA15050500002, 6, 2575696}},
+        {"15050500003", {u8"监狱体检室", DA15050500003, 4, 762402}},
+        {"15050500004", {u8"典狱长收藏室", DA15050500004, 6, 2934984}},
+        {"15050500005", {u8"人偶影印室", DA15050500005, 5, 1467914}},
+        {"15050500006", {u8"顶层办公间", DA15050500006, 4, 767691}},
+        {"15050500007", {u8"仓库区监控房", DA15050500007, 4, 792215}},
+        {"15050500008", {u8"监狱服务器房", DA15050500008, 4, 905746}},
+        {"15050500009", {u8"食堂洗碗间", DA15050500009, 4, 1400735}},
+        {"15050500010", {u8"水位控制室", DA15050500010, 5, 1365434}},
+        {"15050500011", {u8"一级监狱权限卡", DA15050500011, 4, 985104}},
+        {"15050500012", {u8"二级监狱权限卡", DA15050500012, 5, 1654005}},
+        {"15050500013", {u8"三级监狱权限卡", DA15050500013, 6, 2734271}},
+        {"15050500014", {u8"格赫罗斯审判卡", DA15050500014, 0, 66666}},
+        {"15050501001", {u8"(仿制)监狱审讯室", DA15050501001, 5, 185727}},
+        {"15050501002", {u8"(仿制)生物样本室", DA15050501002, 6, 257569}},
+        {"15050501003", {u8"(仿制)监狱体检室", DA15050501003, 4, 76240}},
+        {"15050501004", {u8"(仿制)典狱长收藏室", DA15050501004, 6, 293498}},
+        {"15050501005", {u8"(仿制)人偶影印室", DA15050501005, 5, 146791}},
+        {"15050501006", {u8"(仿制)顶层办公间", DA15050501006, 4, 76769}},
+        {"15050501007", {u8"(仿制)仓库区监控房", DA15050501007, 4, 79221}},
+        {"15050501008", {u8"(仿制)监狱服务器房", DA15050501008, 4, 90574}},
+        {"15050501009", {u8"(仿制)食堂洗碗间", DA15050501009, 4, 140073}},
+        {"15050501010", {u8"(仿制)水位控制室", DA15050501010, 5, 136543}},
+        {"15050501011", {u8"(仿制)一级监狱权限卡", DA15050501011, 4, 39404}},
+        {"15050501012", {u8"(仿制)二级监狱权限卡", DA15050501012, 5, 66160}},
+        {"15050501013", {u8"(仿制)三级监狱权限卡", DA15050501013, 6, 136713}},
+        {"15050501014", {u8"(仿制)格赫罗斯审判卡", DA15050501014, 0, 66666}},
+        {"15050600001", {u8"托卡马克数据中心", DA15050600001, 4, 982010}},
+        {"15050600002", {u8"乏燃料厂机房", DA15050600002, 5, 1061770}},
+        {"15050600003", {u8"反应堆总控核心", DA15050600003, 6, 3968980}},
+        {"15050600004", {u8"汽轮机控制室", DA15050600004, 5, 1139180}},
+        {"15050600005", {u8"压水堆服务器室", DA15050600005, 4, 1021310}},
+        {"15050600006", {u8"仿星器控制室", DA15050600006, 4, 891020}},
+        {"15050600007", {u8"铁路通道", DA15050600007, 4, 500000}},
+        {"15050601001", {u8"(仿制)托卡马克数据中心", DA15050601001, 4, 196402}},
+        {"15050601002", {u8"(仿制)乏燃料厂机房", DA15050601002, 5, 212354}},
+        {"15050601003", {u8"(仿制)反应堆总控核心", DA15050601003, 6, 396898}},
+        {"15050601004", {u8"(仿制)汽轮机控制室", DA15050601004, 5, 227836}},
+        {"15050601005", {u8"(仿制)压水堆服务器室", DA15050601005, 4, 204262}},
+        {"15050601006", {u8"(仿制)仿星器控制室", DA15050601006, 4, 178204}},
+        {"15050601007", {u8"(仿制)铁路通道", DA15050601007, 4, 100000}},
+        {"15050700001", {u8"车队钥匙", DA15050700001, 6, 1}},
+        {"15050901001", {u8"???#L1-3", NULL, 5, 6000}},
+        {"15050901002", {u8"???#L2-3", NULL, 5, 6000}},
+        {"15050901003", {u8"???#L3-3", NULL, 5, 6000}},
+        {"15050901004", {u8"???#L0-0", NULL, 5, 6000}},
+        {"15050901006", {u8"???#D1-3", NULL, 5, 6000}},
+        {"15050901007", {u8"???#D2-3", NULL, 5, 6000}},
+        {"15050901008", {u8"???#D3-3", NULL, 5, 6000}},
+        {"15050951001", {u8"大卫房间钥匙", DA15050951001, 5, 1765}},
+        {"15059900001", {u8"万能钥匙", NULL, 6, 200000}},
+        {"15059900002", {u8"赛伊德黑卡", DA15059900002, 6, 50000}},
+        {"15059900003", {u8"雷斯黑卡", DA15059900003, 6, 50000}},
+        {"15059900004", {u8"巴克什万能钥匙", NULL, 6, 20000}},
+        {"15059900005", {u8"航天基地万能钥匙", NULL, 6, 20000}},
+        {"15059900006", {u8"潮汐监狱万能钥匙", NULL, 6, 20000}},
+        {"15059900007", {u8"(烽火挑战)零号大坝万能钥匙", DA15059900007, 6, 100}},
+        {"15059900008", {u8"(烽火挑战)巴克什万能钥匙", DA15059900008, 6, 100}},
+        {"15059900009", {u8"(烽火挑战)航天基地万能钥匙", DA15059900009, 6, 100}},
+        {"15059900010", {u8"(烽火挑战)潮汐监狱万能钥匙", DA15059900010, 6, 1}},
+        {"15059900011", {u8"(巅峰赛)航天基地万能钥匙", DA15059900011, 6, 1}},
+        {"15059900012", {u8"H1000黑卡", DA15059900012, 6, 50000}},
+        {"15059900013", {u8"(巅峰赛)航天基地万能钥匙", DA15059900013, 6, 1}},
+        {"15059900014", {u8"AZ-3万能钥匙", DA15059900014, 6, 1}},
+        {"15059901001", {u8"(仿制)万能钥匙", DA15059901001, 6, 200000}},
+        {"15059901002", {u8"(仿制)零号大坝万能钥匙", DA15059901002, 6, 200000}},
+        {"15059901003", {u8"(仿制)长弓溪谷万能钥匙", DA15059901003, 6, 200000}},
+        {"15059901004", {u8"(仿制)巴克什万能钥匙", DA15059901004, 6, 200000}},
+        {"15059901005", {u8"(仿制)航天基地万能钥匙", DA15059901005, 6, 200000}},
+        {"15059901006", {u8"(仿制)潮汐监狱万能钥匙", DA15059901006, 6, 200000}},
+        {"15059901007", {u8"(仿制)AZ-3万能钥匙", DA15059901007, 6, 200000}},
+        {"15059990002", {u8"塞伊德黑卡", NULL, 6, 20000}},
+        {"15059990003", {u8"雷斯黑卡", NULL, 6, 20000}},
+        {"15060010001", {u8"盐溶液", DA15060010001, 2, 2048}},
+        {"15060010002", {u8"手术镊子", DA15060010002, 2, 2118}},
+        {"15060010003", {u8"小药瓶", DA15060010003, 2, 2252}},
+        {"15060010004", {u8"额温枪", DA15060010004, 3, 8241}},
+        {"15060010005", {u8"体温计", DA15060010005, 1, 653}},
+        {"15060010006", {u8"听诊器", DA15060010006, 3, 11866}},
+        {"15060010007", {u8"医用酒精", DA15060010007, 3, 9128}},
+        {"15060010008", {u8"手术剪刀", DA15060010008, 1, 912}},
+        {"15060010009", {u8"外科手套", DA15060010009, 1, 1065}},
+        {"15060010010", {u8"注射器", DA15060010010, 2, 2249}},
+        {"15060010011", {u8"口罩", DA15060010011, 1, 930}},
+        {"15060010012", {u8"输液工具", DA15060010012, 2, 2496}},
+        {"15060040001", {u8"静脉定位器", DA15060040001, 5, 82856}},
+        {"15060040002", {u8"血压仪", DA15060040002, 4, 48941}},
+        {"15060040003", {u8"血氧仪", DA15060040003, 5, 63279}},
+        {"15060040004", {u8"呼吸机", DA15060040004, 6, 471166}},
+        {"15060080001", {u8"苹果", DA15060080001, 2, 2048}},
+        {"15060080002", {u8"酸奶", DA15060080002, 1, 855}},
+        {"15060080003", {u8"基础蛋白粉", DA15060080003, 1, 912}},
+        {"15060080004", {u8"无糖缓释能量棒", DA15060080004, 2, 1837}},
+        {"15060080005", {u8"生津柠檬茶", DA15060080005, 4, 20199}},
+        {"15060080006", {u8"纯净水", DA15060080006, 2, 1743}},
+        {"15060080007", {u8"昴星干脆面", DA15060080007, 1, 875}},
+        {"15060080008", {u8"清新橘味能量凝胶", DA15060080008, 4, 23456}},
+        {"15060080009", {u8"野外能量棒", DA15060080009, 2, 2613}},
+        {"15060080010", {u8"香喷喷炒面", DA15060080010, 3, 9352}},
+        {"15060080011", {u8"可乐", DA15060080011, 3, 9473}},
+        {"15060080012", {u8"果味乳清蛋白粉", DA15060080012, 2, 2496}},
+        {"15060080013", {u8"军用罐头", DA15060080013, 3, 12536}},
+        {"15060080014", {u8"咖啡", DA15060080014, 5, 72533}},
+        {"15060080015", {u8"奥莉薇娅香槟", DA15060080015, 6, 358645}},
+        {"15060080016", {u8"大豆蛋白粉包", DA15060080016, 3, 9473}},
+        {"15070010001", {u8"U盘", DA15070010001, 3, 9380}},
+        {"15070010002", {u8"存储卡", DA15070010002, 3, 7961}},
+        {"15070010003", {u8"外接插卡口", DA15070010003, 2, 2748}},
+        {"15070010004", {u8"无价值资料", DA15070010004, 2, 2177}},
+        {"15070010005", {u8"建筑图纸1号", DA15070010005, 2, 2702}},
+        {"15070010006", {u8"建筑图纸2号", DA15070010006, 2, 3435}},
+        {"15070010007", {u8"建筑图纸3号", DA15070010007, 2, 3395}},
+        {"15070010008", {u8"建筑图纸4号", DA15070010008, 2, 3485}},
+        {"15070010009", {u8"建筑图纸5号", DA15070010009, 2, 2748}},
+        {"15070040001", {u8"资料：设计图纸", DA15070040001, 5, 71384}},
+        {"15070040002", {u8"资料：商业文件", DA15070040002, 3, 7961}},
+        {"15070040003", {u8"实验数据", DA15070040003, 6, 240258}},
+        {"15070050001", {u8"量子存储", DA15070050001, 6, 291888}},
+        {"15070050002", {u8"资料：军事情报", DA15070050002, 4, 16942}},
+        {"15070050003", {u8"情报文件", DA15070050003, 3, 11445}},
+        {"15080010001", {u8"断裂的公牛角", NULL, 2, 4210}},
+        {"15080010002", {u8"精致耳坠", NULL, 2, 3889}},
+        {"15080010003", {u8"非洲鼓", DA15080010003, 2, 3706}},
+        {"15080010004", {u8"太阳碟", DA15080010004, 2, 4545}},
+        {"15080040001", {u8"棘龙爪化石", DA15080040001, 6, 368465}},
+        {"15080040002", {u8"海盗弯刀", DA15080040002, 4, 29047}},
+        {"15080040003", {u8"犄角墙饰", DA15080040003, 4, 23148}},
+        {"15080040004", {u8"残弹挂坠", DA15080040004, 2, 3025}},
+        {"15080040005", {u8"非洲木雕", DA15080040005, 2, 3626}},
+        {"15080040006", {u8"青铜茶壶", DA15080040006, 3, 13564}},
+        {"15080050001", {u8"后妃耳环", DA15080050001, 4, 17806}},
+        {"15080050002", {u8"纯金打火机", DA15080050002, 5, 65430}},
+        {"15080050003", {u8"滑膛枪展品", DA15080050003, 6, 669130}},
+        {"15080050004", {u8"功绩勋章", DA15080050004, 5, 86543}},
+        {"15080050005", {u8"酋长的面具", DA15080050005, 2, 3462}},
+        {"15080050006", {u8"非洲之心", DA15080050006, 6, 13141314}},
+        {"15080050007", {u8"锈迹斑斑的海盗铜币", DA15080050007, 2, 2326}},
+        {"15080050008", {u8"古怪的海盗银币", DA15080050008, 3, 8885}},
+        {"15080050009", {u8"亮闪闪的海盗金币", DA15080050009, 5, 61304}},
+        {"15080050010", {u8"万足金条", DA15080050010, 6, 351478}},
+        {"15080050011", {u8"古老的海盗望远镜", DA15080050011, 3, 12125}},
+        {"15080050012", {u8"“起舞的女郎”挂饰", DA15080050012, 3, 11362}},
+        {"15080050013", {u8"雷斯的乐谱本", DA15080050013, 5, 86620}},
+        {"15080050014", {u8"赛伊德的怀表", DA15080050014, 6, 228246}},
+        {"15080050015", {u8"阿萨拉特色酒杯", DA15080050015, 5, 66631}},
+        {"15080050016", {u8"阿萨拉特色酒壶", DA15080050016, 4, 33394}},
+        {"15080050017", {u8"阿萨拉特色陶瓷", DA15080050017, 2, 5093}},
+        {"15080050018", {u8"黄金饰章", DA15080050018, 4, 27580}},
+        {"15080050019", {u8"酒店宣传海报", DA15080050019, 2, 4109}},
+        {"15080050020", {u8"阿萨拉新闻周刊", DA15080050020, 2, 5053}},
+        {"15080050021", {u8"阿萨拉时尚周刊", DA15080050021, 3, 17853}},
+        {"15080050022", {u8"阿萨拉娱乐月刊", DA15080050022, 2, 4515}},
+        {"15080050023", {u8"初级子弹生产零件", DA15080050023, 3, 14398}},
+        {"15080050024", {u8"中级子弹生产零件", DA15080050024, 4, 19757}},
+        {"15080050025", {u8"高级子弹生产零件", DA15080050025, 5, 61840}},
+        {"15080050026", {u8"三角洲特种部队：黑鹰坠落-战队之刃", DA15080050026, 3, 8362}},
+        {"15080050027", {u8"三角洲特种部队：刺刀特遣队", DA15080050027, 3, 12145}},
+        {"15080050028", {u8"三角洲特种部队：黑鹰坠落", DA15080050028, 5, 61304}},
+        {"15080050029", {u8"三角洲特种部队：大地勇士", DA15080050029, 4, 18670}},
+        {"15080050030", {u8"曼德尔超算单元", DA15080050030, 6, 2135824}},
+        {"15080050031", {u8"便携军用雷达", DA15080050031, 6, 2154765}},
+        {"15080050032", {u8"军用信息终端", DA15080050032, 6, 905135}},
+        {"15080050033", {u8"军用卫星通讯仪", DA15080050033, 5, 198062}},
+        {"15080050034", {u8"单反相机", DA15080050034, 5, 132355}},
+        {"15080050035", {u8"军用望远镜", DA15080050035, 5, 99546}},
+        {"15080050036", {u8"军用热像仪", DA15080050036, 4, 80151}},
+        {"15080050037", {u8"广角镜头", DA15080050037, 4, 55437}},
+        {"15080050038", {u8"专业声卡", DA15080050038, 4, 41281}},
+        {"15080050039", {u8"电子温度计", DA15080050039, 3, 13000}},
+        {"15080050040", {u8"主战坦克模型", DA15080050040, 6, 2254864}},
+        {"15080050041", {u8"步战车模型", DA15080050041, 6, 1386437}},
+        {"15080050042", {u8"名贵机械表", DA15080050042, 6, 223654}},
+        {"15080050043", {u8"仪典匕首", DA15080050043, 4, 124554}},
+        {"15080050044", {u8"绝密服务器", DA15080050044, 6, 2189874}},
+        {"15080050045", {u8"加密路由器", DA15080050045, 4, 48388}},
+        {"15080050046", {u8"扑克牌-10", DA15080050046, 1, 910}},
+        {"15080050047", {u8"扑克牌-9", DA15080050047, 1, 909}},
+        {"15080050048", {u8"扑克牌-8", DA15080050048, 1, 908}},
+        {"15080050049", {u8"扑克牌-7", DA15080050049, 1, 907}},
+        {"15080050050", {u8"扑克牌-6", DA15080050050, 1, 906}},
+        {"15080050051", {u8"扑克牌-5", DA15080050051, 1, 905}},
+        {"15080050052", {u8"扑克牌-4", DA15080050052, 1, 904}},
+        {"15080050053", {u8"扑克牌-3", DA15080050053, 1, 903}},
+        {"15080050054", {u8"扑克牌-2", DA15080050054, 1, 902}},
+        {"15080050055", {u8"扑克牌-A", DA15080050055, 1, 901}},
+        {"15080050056", {u8"资料残页", DA15080050056, 1, 814}},
+        {"15080050057", {u8"无菌敷料包", DA15080050057, 4, 10260}},
+        {"15080050058", {u8"自动体外除颤器", DA15080050058, 6, 1401546}},
+        {"15080050059", {u8"扑克牌-小王", DA15080050059, 1, 999}},
+        {"15080050060", {u8"扑克牌-大王", DA15080050060, 1, 1000}},
+        {"15080050061", {u8"云存储阵列", DA15080050061, 6, 1389546}},
+        {"15080050062", {u8"阵列服务器", DA15080050062, 5, 589425}},
+        {"15080050063", {u8"哈夫克机密档案", DA15080050063, 5, 20423}},
+        {"15080050064", {u8"阿萨拉卫队机密档案", DA15080050064, 4, 28632}},
+        {"15080050065", {u8"骨锯", DA15080050065, 3, 15426}},
+        {"15080050066", {u8"扫拖一体机器人", DA15080050066, 6, 2035478}},
+        {"15080050067", {u8"强力吸尘器", DA15080050067, 6, 1452358}},
+        {"15080050068", {u8"胶囊咖啡机套组", DA15080050068, 4, 52183}},
+        {"15080050069", {u8"高级咖啡豆", DA15080050069, 6, 165834}},
+        {"15080050070", {u8"三角洲特种部队：黑鹰坠落（盒装版）", DA15080050070, 4, 35842}},
+        {"15080050071", {u8"盒装挂耳咖啡", DA15080050071, 5, 87612}},
+        {"15080050072", {u8"摩卡咖啡壶", DA15080050072, 3, 13254}},
+        {"15080050073", {u8"维生素泡腾片", DA15080050073, 3, 10576}},
+        {"15080050074", {u8"英式袋泡茶", DA15080050074, 3, 10258}},
+        {"15080050075", {u8"木雕烟斗", DA15080050075, 3, 13152}},
+        {"15080050076", {u8"糖三角", DA15080050076, 3, 8958}},
+        {"15080050077", {u8"调料套组", DA15080050077, 2, 5894}},
+        {"15080050078", {u8"袋装咖啡豆", DA15080050078, 2, 4658}},
+        {"15080050079", {u8"当地再制咖啡", DA15080050079, 2, 2593}},
+        {"15080050080", {u8"强力胶", DA15080050080, 2, 2548}},
+        {"15080050081", {u8"胡椒瓶", DA15080050081, 1, 1685}},
+        {"15080050082", {u8"本地特色首饰", DA15080050082, 5, 398896}},
+        {"15080050083", {u8"座钟", DA15080050083, 5, 210497}},
+        {"15080050084", {u8"石工锤", DA15080050084, 2, 11254}},
+        {"15080050085", {u8"羊角锤", DA15080050085, 1, 3458}},
+        {"15080050086", {u8"一盒钉子", DA15080050086, 1, 2534}},
+        {"15080050087", {u8"手锯", DA15080050087, 2, 10546}},
+        {"15080050088", {u8"大型电台", DA15080050088, 5, 420452}},
+        {"15080050089", {u8"军用弹道计算机", DA15080050089, 5, 97196}},
+        {"15080050090", {u8"高速固态硬盘", DA15080050090, 5, 79548}},
+        {"15080050091", {u8"便携音响", DA15080050091, 4, 36452}},
+        {"15080050092", {u8"卫队金扳指", DA15080050092, 5, 69842}},
+        {"15080050093", {u8"优秀雇员奖杯", DA15080050093, 5, 68458}},
+        {"15080050094", {u8"赛伊德的手弩", DA15080050094, 5, 88354}},
+        {"15080050095", {u8"脑机控制端子", DA15080050095, 5, 59954}},
+        {"15080050096", {u8"军情录音", DA15080050096, 3, 22025}},
+        {"15080050097", {u8"复苏呼吸机", DA15080050097, 6, 2205486}},
+        {"15080050098", {u8"微型反应炉", DA15080050098, 6, 2254624}},
+        {"15080050099", {u8"装甲车电池", DA15080050099, 6, 1426482}},
+        {"15080050100", {u8"动力电池组", DA15080050100, 6, 1502846}},
+        {"15080050101", {u8"固体燃料", DA15080050101, 5, 72533}},
+        {"15080050102", {u8"信号棒", DA15080050102, 4, 30809}},
+        {"15080050103", {u8"燃气喷灯", DA15080050103, 4, 45252}},
+        {"15080050105", {u8"军用露营灯", DA15080050105, 4, 60928}},
+        {"15080050106", {u8"便携生存套组", DA15080050106, 4, 32475}},
+        {"15080050107", {u8"狩猎火柴", DA15080050107, 3, 9520}},
+        {"15080050108", {u8"多用途电池", DA15080050108, 3, 9473}},
+        {"15080050109", {u8"轻型户外炉具", DA15080050109, 3, 24376}},
+        {"15080050110", {u8"充电电池组", DA15080050110, 2, 3548}},
+        {"15080050111", {u8"9V电池", DA15080050111, 2, 2613}},
+        {"15080050112", {u8"盒装蜡烛", DA15080050112, 1, 2154}},
+        {"15080050113", {u8"医疗机械人", DA15080050113, 6, 1331651}},
+        {"15080050114", {u8"人工膝关节", DA15080050114, 4, 32584}},
+        {"15080050115", {u8"体内除颤器", DA15080050115, 5, 61546}},
+        {"15080050116", {u8"电子显微镜", DA15080050116, 3, 15354}},
+        {"15080050117", {u8"离心机", DA15080050117, 4, 81564}},
+        {"15080050118", {u8"紫外线灯", DA15080050118, 5, 97634}},
+        {"15080050119", {u8"植物样本", DA15080050119, 4, 23845}},
+        {"15080050120", {u8"雷斯的留声机", DA15080050120, 6, 1349516}},
+        {"15080050121", {u8"万金泪冠", DA15080050121, 6, 2196457}},
+        {"15080050122", {u8"“天圆地方”", DA15080050122, 6, 525843}},
+        {"15080050123", {u8"“纵横”", DA15080050123, 6, 2216572}},
+        {"15080050124", {u8"阿萨拉特色提灯", DA15080050124, 4, 48615}},
+        {"15080050125", {u8"曼德尔单元", DA15080050125, 5, 100000}},
+        {"15080050126", {u8"卫星电话", DA15080050126, 5, 89568}},
+        {"15080050127", {u8"生化培养箱", DA15080050127, 4, 75843}},
+        {"15080050128", {u8"ECMO", DA15080050128, 6, 2157502}},
+        {"15080050129", {u8"心脏支架", DA15080050129, 5, 81439}},
+        {"15080050130", {u8"电动马达", DA15080050130, 4, 239977}},
+        {"15080050131", {u8"“钻石”鱼子酱", DA15080050131, 6, 184852}},
+        {"15080050132", {u8"“蓝宝石”龙舌兰", DA15080050132, 5, 85792}},
+        {"15080050133", {u8"珠宝头冠", DA15080050133, 5, 152932}},
+        {"15080050134", {u8"马赛克灯台", DA15080050134, 4, 152023}},
+        {"15080050135", {u8"荷美尔陶俑", DA15080050135, 5, 96370}},
+        {"15080050136", {u8"鳄鱼蛋", DA15080050136, 4, 30814}},
+        {"15080050137", {u8"发条八音盒", DA15080050137, 5, 62397}},
+        {"15080050138", {u8"金枝桂冠", DA15080050138, 5, 90376}},
+        {"15080050139", {u8"图腾箭矢", DA15080050139, 4, 19742}},
+        {"15080050140", {u8"藏秘筒", DA15080050140, 5, 60639}},
+        {"15080050141", {u8"高性能火药", DA15080050141, 5, 89452}},
+        {"15080050142", {u8"海洋之泪", DA15080050142, 6, 10881088}},
+        {"15080050143", {u8"三角蚌小珍珠", DA15080050143, 5, 59750}},
+        {"15080050144", {u8"浮力补偿设备", DA15080050144, 6, 1500000}},
+        {"15080050145", {u8"监狱身份卡", DA15080050145, 5, 80000}},
+        {"15080050146", {u8"巴克什工作签证", DA15080050146, 5, 80000}},
+        {"15080050147", {u8"航天基地工卡", DA15080050147, 5, 80000}},
+        {"15080050148", {u8"潮汐监狱地图-1", DA15080050148, 5, 10746}},
+        {"15080050149", {u8"潮汐监狱地图-2", DA15080050149, 5, 31845}},
+        {"15080050150", {u8"潮汐监狱地图-3", DA15080050150, 5, 82381}},
+        {"15080050151", {u8"潮汐监狱地图-4", DA15080050151, 6, 310249}},
+        {"15080050152", {u8"Relink脑机实验数据-雷恩", NULL, 3, 7269}},
+        {"15080050153", {u8"Relink脑机实验数据-老千", NULL, 3, 9900}},
+        {"15080050154", {u8"Relink脑机实验数据-白老头", NULL, 3, 8973}},
+        {"15080050155", {u8"Relink脑机实验数据-锤哥", NULL, 4, 15735}},
+        {"15080050156", {u8"Relink脑机实验数据-加文", NULL, 4, 15461}},
+        {"15080050157", {u8"Relink脑机实验数据-安迪", NULL, 4, 19575}},
+        {"15080050158", {u8"Relink脑机实验数据-呐喊先生", NULL, 4, 18320}},
+        {"15080050159", {u8"Relink2.0脑机实验数据-阿明长老", NULL, 5, 60649}},
+        {"15080050160", {u8"Relink2.0脑机实验数据-准神", NULL, 5, 55225}},
+        {"15080050161", {u8"Alpha脑机实验数据-渡鸦", DA15080050161, 6, 185302}},
+        {"15080050162", {u8"营养粥罐头", DA15080050162, 5, 62849}},
+        {"15080050163", {u8"海鲜粥罐头", DA15080050163, 5, 61585}},
+        {"15080050164", {u8"渡鸦项坠", DA15080050164, 5, 63471}},
+        {"15080050165", {u8"金笔", DA15080050165, 5, 65862}},
+        {"15080050166", {u8"印象派名画", DA15080050166, 6, 2216389}},
+        {"15080050167", {u8"定位接收器", DA15080050167, 6, 194869}},
+        {"15080050168", {u8"军用网络模块", DA15080050168, 5, 63570}},
+        {"15080050169", {u8"高性能燃油", DA15080050169, 5, 153841}},
+        {"15080050170", {u8"已封存音源", DA15080050170, 6, 529743}},
+        {"15080050171", {u8"军用地图匣", DA15080050171, 5, 160027}},
+        {"15080050172", {u8"袖珍录像带", DA15080050172, 4, 24715}},
+        {"15080050173", {u8"“雷明顿”打字机", DA15080050173, 6, 1620386}},
+        {"15080050174", {u8"陆军万用表", DA15080050174, 5, 70285}},
+        {"15080050175", {u8"电子脚镣", DA15080050175, 6, 207683}},
+        {"15080050176", {u8"试制聚变供能单元", DA15080050176, 6, 2238921}},
+        {"15080050177", {u8"高能瓦斯罐", DA15080050177, 6, 554025}},
+        {"15080050178", {u8"超声波切割刀", DA15080050178, 6, 210731}},
+        {"15080050179", {u8"液压破门器", DA15080050179, 5, 87582}},
+        {"15080050180", {u8"飞行员眼镜", DA15080050180, 5, 86419}},
+        {"15080050181", {u8"残缺的档案", DA15080050181, 4, 31340}},
+        {"15080050182", {u8"典雅咖啡杯", DA15080050182, 4, 20158}},
+        {"15080050183", {u8"小糖人姜饼人", DA15080050183, 4, 30815}},
+        {"15080050184", {u8"名窑瓷器", DA15080050184, 6, 1573916}},
+        {"15080050185", {u8"黄金鳄鱼头雕像", DA15080050185, 6, 548662}},
+        {"15080050186", {u8"恒星敏感器", DA15080050186, 6, 192953}},
+        {"15080050187", {u8"便携式生命支持系统", DA15080050187, 6, 682931}},
+        {"15080050188", {u8"航天测试数据", DA15080050188, 5, 79053}},
+        {"15080050189", {u8"脑机头戴设备", DA15080050189, 5, 217976}},
+        {"15080050190", {u8"电子氟化液", DA15080050190, 5, 225683}},
+        {"15080050191", {u8"A作战计划书", DA15080050191, 5, 105912}},
+        {"15080050192", {u8"便携氧气筒", DA15080050192, 5, 167340}},
+        {"15080050193", {u8"鸟雕", DA15080050193, 3, 11543}},
+        {"15080050194", {u8"腕带", DA15080050194, 3, 10945}},
+        {"15080050195", {u8"哮喘吸入器", DA15080050195, 5, 75073}},
+        {"15080050196", {u8"暗星燃料单元", DA15080050196, 6, 1500000}},
+        {"15080050197", {u8"勇者之证", DA15080050197, 6, 1961412}},
+        {"15080050198", {u8"赤枭档案", DA15080050198, 5, 250000}},
+        {"15080050199", {u8"赛伊德模式门票-小兵", DA15080050199, 5, 8888}},
+        {"15080050200", {u8"赛伊德模式门票-巴克什机密", DA15080050200, 5, 8888}},
+        {"15080050201", {u8"赛伊德模式门票-巴克什绝密", NULL, 5, 8888}},
+        {"15080050202", {u8"航天码头boss门票-金色", DA15080050202, 5, 8888}},
+        {"15080050203", {u8"损坏的A级工卡", DA15080050203, 4, 29979}},
+        {"15080050204", {u8"空白存储", DA15080050204, 6, 500000}},
+        {"15080050205", {u8"数据密钥", DA15080050205, 6, 500000}},
+        {"15080050206", {u8"磁化的A级工卡", DA15080050206, 4, 29979}},
+        {"15080050207", {u8"断裂的A级工卡", DA15080050207, 4, 29979}},
+        {"15080050208", {u8"磨损的B级工卡", DA15080050208, 4, 29979}},
+        {"15080050209", {u8"划伤的B级工卡", DA15080050209, 4, 29979}},
+        {"15080050210", {u8"航天冷却剂", DA15080050210, 5, 92883}},
+        {"15080050211", {u8"飞秒激光器", DA15080050211, 6, 595746}},
+        {"15080050212", {u8"检眼镜", DA15080050212, 5, 118304}},
+        {"15080050213", {u8"工牌", DA15080050213, 3, 8490}},
+        {"15080050214", {u8"急救喷雾", DA15080050214, 4, 20578}},
+        {"15080050215", {u8"电动牙刷", DA15080050215, 4, 21935}},
+        {"15080050216", {u8"加密手记", DA15080050216, 4, 26835}},
+        {"15080050217", {u8"无线耳机", DA15080050217, 3, 9825}},
+        {"15080050218", {u8"鼻通", DA15080050218, 4, 30273}},
+        {"15080050219", {u8"爽身粉", DA15080050219, 4, 29981}},
+        {"15080050220", {u8"测距仪", DA15080050220, 6, 1500000}},
+        {"15080050221", {u8"反应堆冷却核心", DA15080050221, 6, 2284792}},
+        {"15080050222", {u8"浓缩铀样本", DA15080050222, 6, 1558671}},
+        {"15080050223", {u8"微型燃料棒", DA15080050223, 5, 110943}},
+        {"15080050224", {u8"等离子切割机", DA15080050224, 6, 387432}},
+        {"15080050225", {u8"便携式同位素识别仪", DA15080050225, 5, 183854}},
+        {"15080050226", {u8"军事通行证", DA15080050226, 5, 75044}},
+        {"15080050227", {u8"输液加温器", DA15080050227, 4, 29503}},
+        {"15080050228", {u8"便携燃料瓶", DA15080050228, 3, 9958}},
+        {"15080050229", {u8"部队饰章", DA15080050229, 3, 8930}},
+        {"15080050230", {u8"纵横棋子车", DA15080050230, 6, 450000}},
+        {"15080050231", {u8"纵横棋钟", DA15080050231, 6, 1200000}},
+        {"15080050232", {u8"纵横棋子马", DA15080050232, 6, 250000}},
+        {"15080050233", {u8"哈夫克特工信息装备", DA15080050233, 5, 128379}},
+        {"15080050234", {u8"核电池", DA15080050234, 5, 53682}},
+        {"15080050235", {u8"阿尤尔咖啡机", DA15080050235, 6, 1312358}},
+        {"15080050236", {u8"外接数据卡", DA15080050236, 4, 18936}},
+        {"15080050237", {u8"中子探测器", DA15080050237, 6, 486824}},
+        {"15080050238", {u8"医用吻合器", DA15080050238, 3, 7246}},
+        {"15080050239", {u8"无名氏诗集", DA15080050239, 3, 9348}},
+        {"15080050240", {u8"证物光碟", DA15080050240, 3, 7324}},
+        {"15080050241", {u8"鱼月徽权杖首", DA15080050241, 6, 1284648}},
+        {"15080050242", {u8"起舞的女郎挂饰", DA15080050242, 5, 88888}},
+        {"15080050243", {u8"“王后”棋子", DA15080050243, 6, 250000}},
+        {"15080090001", {u8"诺翁秘钥", NULL, 2, 3889}},
+        {"15080090002", {u8"诺翁芯片", NULL, 2, 4545}},
+        {"15090010001", {u8"武器货单", DA15090010001, 1, 1469}},
+        {"15090010002", {u8"化学废物资料", DA15090010002, 1, 1472}},
+        {"15090010003", {u8"行政楼建筑布局图", DA15090010003, 1, 1476}},
+        {"15090010004", {u8"哈夫克门禁密钥", DA15090010004, 1, 1483}},
+        {"15090010005", {u8"哈夫克致雷斯先生", DA15090010005, 1, 1493}},
+        {"15090010006", {u8"破解版密钥", DA15090010006, 1, 80000}},
+        {"15090010007", {u8"大坝各部门写给弗里曼的感谢信", DA15090010007, 1, 1519}},
+        {"15090010008", {u8"损坏的曼德尔砖", DA15090010008, 1, 19909}},
+        {"15090010009", {u8"卫星通信天线", DA15090010009, 1, 1495}},
+        {"15090010010", {u8"日记情报", DA15090010010, 1, 1518}},
+        {"15090010011", {u8"坠落在长弓溪谷的巨鲸", DA15090010011, 1, 1481}},
+        {"15090010012", {u8"哈夫克赫菲斯托斯动力公司——致阿萨拉最伟大的将军", DA15090010012, 1, 1509}},
+        {"15090010013", {u8"新雷达站的最近报告", DA15090010013, 1, 1477}},
+        {"15090010014", {u8"货物清单", DA15090010014, 1, 1511}},
+        {"15090010015", {u8"阿萨拉卫队的武器进货报告", DA15090010015, 1, 1484}},
+        {"15090010016", {u8"往事", DA15090010016, 1, 1461}},
+        {"15090010017", {u8"长弓溪谷的情报", DA15090010017, 1, 1503}},
+        {"15090010018", {u8"烤肉饭的请求", DA15090010018, 1, 1484}},
+        {"15090010019", {u8"哈夫克致拜伦医生", DA15090010019, 1, 1469}},
+        {"15090010020", {u8"曼德尔砖设计图纸", DA15090010020, 5, 71384}},
+        {"15090010021", {u8"曼德尔砖设计图纸", DA15090010021, 5, 71384}},
+        {"15090010022", {u8"破损军用电台", DA15090010022, 5, 90000}},
+        {"15090010023", {u8"征兵传单", DA15090010023, 1, 1468}},
+        {"15090010024", {u8"军情照片", DA15090010024, 1, 1953}},
+        {"15090010025", {u8"英雄画报", DA15090010025, 1, 1468}},
+        {"15090010026", {u8"人像照片", DA15090010026, 1, 1864}},
+        {"15090010027", {u8"弗里曼的日记", DA15090010027, 1, 1469}},
+        {"15090010028", {u8"弗里曼的香烟", DA15090010028, 1, 1502}},
+        {"15090010029", {u8"“聆听者”窃听U盘", DA15090010029, 2, 2466}},
+        {"15090010030", {u8"古老的海盗望远镜", DA15090010030, 3, 2502}},
+        {"15090010031", {u8"锈迹斑斑的海盗金币", DA15090010031, 4, 7326}},
+        {"15090010032", {u8"《安妮女王复仇号》桌游", DA15090010032, 3, 3798}},
+        {"15090010033", {u8"奥莉薇娅香槟", DA15090010033, 3, 3761}},
+        {"15090010034", {u8"游戏光碟：三角洲特种部队6", DA15090010034, 2, 2512}},
+        {"15090010035", {u8"游戏光碟：三角洲特种部队4", DA15090010035, 2, 2481}},
+        {"15090010036", {u8"游戏光碟：黑鹰坠落", DA15090010036, 2, 2519}},
+        {"15090010037", {u8"游戏光碟：大地勇士", DA15090010037, 2, 2489}},
+        {"15090010038", {u8"哈夫克的闪存盘", DA15090010038, 1, 1458}},
+        {"15090010039", {u8"伊芙兰羊奶", DA15090010039, 1, 1486}},
+        {"15090010040", {u8"机械工蜂模型", DA15090010040, 5, 55278}},
+        {"15090010041", {u8"医疗无人机", DA15090010041, 3, 26070}},
+        {"15090010042", {u8"阿萨拉军事情报", DA15090010042, 3, 3770}},
+        {"15090010043", {u8"雷斯的乐谱本", DA15090010043, 4, 89112}},
+        {"15090010044", {u8"怀表", DA15090010044, 4, 89210}},
+        {"15090010045", {u8"阿萨拉特色酒杯", DA15090010045, 4, 1493}},
+        {"15090010046", {u8"阿萨拉特色酒壶", DA15090010046, 4, 1503}},
+        {"15090010047", {u8"阿萨拉特色陶瓷", DA15090010047, 2, 1473}},
+        {"15090010048", {u8"三角洲特色匕首", DA15090010048, 4, 1468}},
+        {"15090010049", {u8"三角洲珍藏项链", DA15090010049, 1, 1486}},
+        {"15090010050", {u8"黑鹰直升机合金模型", DA15090010050, 1, 1466}},
+        {"15090010051", {u8"森林酒店宣传海报", DA15090010051, 2, 1509}},
+        {"15090010052", {u8"阿萨拉新闻周刊", DA15090010052, 2, 1506}},
+        {"15090010053", {u8"阿萨拉时尚周刊", DA15090010053, 2, 1506}},
+        {"15090010054", {u8"阿萨拉娱乐月刊", DA15090010054, 2, 1507}},
+        {"15090010055", {u8"“塞塔”、“乌姆”神鸟模型", DA15090010055, 3, 1511}},
+        {"15090010056", {u8"三角洲特种部队生存手册", DA15090010056, 2, 1517}},
+        {"15090010057", {u8"电子干扰器", DA15090010057, 4, 1463}},
+        {"15090010058", {u8"摄像头", DA15090010058, 4, 7326}},
+        {"15090010059", {u8"阿萨拉卫队黄金打火机", NULL, 4, 14099}},
+        {"15090010060", {u8"0号球衣", NULL, 1, 1506}},
+        {"15090010061", {u8"破烂球鞋", NULL, 1, 1462}},
+        {"15090010062", {u8"废料杠铃", NULL, 1, 1484}},
+        {"15090010063", {u8"废料篮球", NULL, 1, 1508}},
+        {"15090010064", {u8"哈夫克的笔记本电脑", NULL, 1, 1473}},
+        {"15090010065", {u8"洛伦佐的雪茄", NULL, 1, 1502}},
+        {"15090010066", {u8"病毒闪存盘", DA15090010066, 1, 1472}},
+        {"15090010067", {u8"观测站建筑布局图", DA15090010067, 4, 7388}},
+        {"15090010068", {u8"大变电站电路图", DA15090010068, 1, 1481}},
+        {"15090010070", {u8"女儿写给爸爸的信", NULL, 4, 7377}},
+        {"15090010071", {u8"小纸条", NULL, 4, 7343}},
+        {"15090010072", {u8"一根金条", DA15090010072, 1, 1469}},
+        {"15090010073", {u8"军用导弹", DA15090010073, 5, 1521}},
+        {"15090010074", {u8"损坏版大坝内部维修间钥匙", DA15090010074, 1, 1511}},
+        {"15090010075", {u8"火车班次表", NULL, 1, 1504}},
+        {"15090010076", {u8"村民的空样本试管", NULL, 1, 1501}},
+        {"15090010077", {u8"样本试管", DA15090010077, 1, 1889}},
+        {"15090010078", {u8"监控手机", DA15090010078, 1, 1502}},
+        {"15090010079", {u8"破损的磁盘阵列", DA15090010079, 1, 1507}},
+        {"15090910016", {u8"当地小报", DA15090910016, 1, 1765}},
+        {"15090910017", {u8"私密笔记簿", DA15090910017, 2, 4248}},
+        {"15090910018", {u8"阿萨拉卫队货运记录", DA15090910018, 2, 1}},
+        {"15090910019", {u8"物流信息单", DA15090910019, 1, 989}},
+        {"15090910020", {u8"政府军和阿萨拉卫队对峙照片", DA15090910020, 2, 1}},
+        {"15090910021", {u8"暴乱照片", DA15090910021, 2, 1}},
+        {"15090910022", {u8"签章联运单", DA15090910022, 2, 3845}},
+        {"15090910023", {u8"个人信笺", DA15090910023, 2, 2986}},
+        {"15090910024", {u8"委托信笺", DA15090910024, 2, 1765}},
+        {"15090910025", {u8"定制信息终端", DA15090910025, 2, 75000}},
+        {"15090910026", {u8"已配置好的终端调谐器", DA15090910026, 1, 1765}},
+        {"15090910027", {u8"破门设备", NULL, 1, 1765}},
+        {"15090910028", {u8"合作行动炸弹", NULL, 1, 1765}},
+        {"15090910029", {u8"遥控炸药", DA15090910029, 2, 80000}},
+        {"15090910030", {u8"伪造的笔记本电脑", DA15090910030, 2, 1765}},
+        {"15090910031", {u8"弗里曼的笔记本电脑", DA15090910031, 2, 1765}},
+        {"15090910032", {u8"疑似香槟", DA15090910032, 2, 1765}},
+        {"15090910033", {u8"火箭工程样稿", DA15090910033, 2, 1765}},
+        {"15090910034", {u8"航天材料样本", DA15090910034, 2, 1765}},
+        {"15090910035", {u8"讯号收发机", DA15090910035, 2, 1765}},
+        {"15090910036", {u8"梦想超算单元", DA15090910036, 2, 1765}},
+        {"15090910037", {u8"列车通行文件", DA15090910037, 2, 1765}},
+        {"15090910038", {u8"空包炮弹壳", DA15090910038, 2, 1765}},
+        {"15090910039", {u8"精密存储卡", DA15090910039, 2, 1765}},
+        {"15090910040", {u8"徽记急救包", DA15090910040, 2, 1765}},
+        {"15090910041", {u8"强化电容", DA15090910041, 2, 1765}},
+        {"15090910042", {u8"强化酒精", DA15090910042, 2, 1765}},
+        {"15090910043", {u8"化学废物资料", NULL, 2, 1765}},
+        {"15090910044", {u8"军事特情", DA15090910044, 2, 1765}},
+        {"15090910045", {u8"特殊工具组", DA15090910045, 2, 1765}},
+        {"15090910046", {u8"徽记医疗包", DA15090910046, 2, 1765}},
+        {"15090910047", {u8"徽记便携手术包", DA15090910047, 2, 1765}},
+        {"15090910048", {u8"行政楼建筑布局图", NULL, 2, 1765}},
+        {"15090910049", {u8"阿萨拉卫兵掉落箱子", NULL, 2, 1765}},
+        {"15090910050", {u8"特殊头盔套件", DA15090910050, 2, 1765}},
+        {"15090910051", {u8"特殊香皂", DA15090910051, 2, 1765}},
+        {"15090910052", {u8"武器货单", NULL, 2, 1765}},
+        {"15090910053", {u8"病毒闪存盘", DA15090910053, 2, 1765}},
+        {"15090910054", {u8"大变电站建筑图", DA15090910054, 2, 1765}},
+        {"15090910055", {u8"损坏版磁盘阵列", DA15090910055, 2, 1765}},
+        {"15090910056", {u8"大变电站电路图", NULL, 2, 1765}},
+        {"15090910057", {u8"损坏的曼德尔砖", NULL, 2, 1765}},
+        {"15090910058", {u8"徽记输液工具", DA15090910058, 2, 1765}},
+        {"15090910059", {u8"徽记止痛片", DA15090910059, 2, 1765}},
+        {"15090910060", {u8"徽记继电器", DA15090910060, 2, 1765}},
+        {"15090910061", {u8"观测站建筑布局图", NULL, 2, 1765}},
+        {"15090910062", {u8"监控手机", DA15090910062, 2, 1765}},
+        {"15090910063", {u8"改装摄像头", DA15090910063, 2, 1765}},
+        {"15090910064", {u8"强化电子干扰器", DA15090910064, 2, 1765}},
+        {"15090910065", {u8"强化燃油", DA15090910065, 2, 1765}},
+        {"15090910066", {u8"强化火药", DA15090910066, 2, 1765}},
+        {"15090910067", {u8"徽记抗炎药", DA15090910067, 2, 1765}},
+        {"15090910068", {u8"个人信笺", DA15090910068, 2, 1765}},
+        {"15090910069", {u8"黄金斯芬克斯像", DA15090910069, 2, 1765}},
+        {"15090910070", {u8"大坝军营部署计划", DA15090910070, 2, 1765}},
+        {"15090910071", {u8"家族饰章", DA15090910071, 2, 1765}},
+        {"15090910072", {u8"当地食品物资包", DA15090910072, 2, 1765}},
+        {"15090910073", {u8"当地水质物资包", DA15090910073, 2, 1765}},
+        {"15090910074", {u8"文物调度清单", DA15090910074, 2, 1765}},
+        {"15090910075", {u8"哈夫克转运记录", DA15090910075, 2, 1765}},
+        {"15090910076", {u8"放射性钻石", DA15090910076, 2, 1765}},
+        {"15090910077", {u8"沿岸监测报告", DA15090910077, 2, 1765}},
+        {"15090910078", {u8"医疗报告", DA15090910078, 2, 1765}},
+        {"15090910079", {u8"特殊植物样本", DA15090910079, 2, 1765}},
+        {"15090910080", {u8"瓶中信物", DA15090910080, 2, 1765}},
+        {"15090910081", {u8"特殊燃料", DA15090910081, 2, 1765}},
+        {"15090910082", {u8"阿萨拉信物", DA15090910082, 2, 1765}},
+        {"15090910083", {u8"数据置换装置", DA15090910083, 2, 1765}},
+        {"15090910084", {u8"机密线报1", DA15090910084, 2, 1765}},
+        {"15090910085", {u8"高频变压器", DA15090910085, 2, 1765}},
+        {"15090910086", {u8"机密线报2", DA15090910086, 2, 1765}},
+        {"15090910087", {u8"纯净人工晶簇", DA15090910087, 6, 888888}},
+        {"15090910088", {u8"侦察机器人", DA15090910088, 6, 75000}},
+        {"15090910089", {u8"转运记录复制品", DA15090910089, 4, 150000}},
+        {"15090910090", {u8"斯芬克斯像仿制品", DA15090910090, 4, 75000}},
+        {"15090910091", {u8"红外监视器", DA15090910091, 5, 75000}},
+        {"15090910092", {u8"地下工厂转运记录A", DA15090910092, 4, 1765}},
+        {"15090910093", {u8"地下工厂转运记录B", DA15090910093, 4, 1765}},
+        {"15090910094", {u8"武器转运计划", DA15090910094, 4, 1765}},
+        {"15090910095", {u8"当地物产分析结论", DA15090910095, 4, 1765}},
+        {"15090910096", {u8"监控记录A", DA15090910096, 4, 1765}},
+        {"15090910097", {u8"监控记录B", DA15090910097, 4, 1765}},
+        {"15090910098", {u8"监控记录C", DA15090910098, 4, 1765}},
+        {"15090910099", {u8"“纵横”复制品", DA15090910099, 6, 1765}},
+        {"15090910100", {u8"卫星电话改", DA15090910100, 5, 1765}},
+        {"15090910101", {u8"高分子塑性材料", DA15090910101, 5, 1765}},
+        {"15090910102", {u8"培养箱外壳", DA15090910102, 5, 1765}},
+        {"15090910103", {u8"3D仿制隐秘协议箱", DA15090910103, 5, 75000}},
+        {"15090910104", {u8"“重犯资料”", DA15090910104, 5, 100000}},
+        {"15090910105", {u8"极度重犯档案", DA15090910105, 6, 1765}},
+        {"15090910106", {u8"卫星通讯手机", DA15090910106, 6, 1765}},
+        {"15090910107", {u8"改装金笔", DA15090910107, 5, 50000}},
+        {"15090910108", {u8"哈夫克动向观察记录", DA15090910108, 4, 1765}},
+        {"15090910109", {u8"哈夫克信息识别密钥", DA15090910109, 4, 1765}},
+        {"15090910110", {u8"哈夫克屏蔽设备蓝图", DA15090910110, 4, 1765}},
+        {"15090910111", {u8"哈夫克屏蔽设备控制器", DA15090910111, 4, 1765}},
+        {"15090910112", {u8"反干扰装置", DA15090910112, 5, 75000}},
+        {"15090910113", {u8"磨损的石工锤", DA15090910113, 4, 1765}},
+        {"15090910114", {u8"遗落的金扳指", DA15090910114, 4, 1765}},
+        {"15090910115", {u8"渡鸦的邀请函", DA15090910115, 4, 1765}},
+        {"15090910116", {u8"斑驳的渡鸦项坠", DA15090910116, 4, 1765}},
+        {"15090910117", {u8"哈夫克雇员证件", DA15090910117, 5, 75000}},
+        {"15090910118", {u8"王子的老照片", DA15090910118, 4, 1765}},
+        {"15090910119", {u8"王子的记事本", DA15090910119, 4, 1765}},
+        {"15090910120", {u8"被涂改的监狱身份证", DA15090910120, 5, 1765}},
+        {"15090910121", {u8"典狱长的证章", DA15090910121, 6, 1765}},
+        {"15090910122", {u8"土质引火装置", DA15090910122, 5, 1765}},
+        {"15090910123", {u8"土法烈性火药", DA15090910123, 5, 1765}},
+        {"15090910124", {u8"脑机系列事件调查报告", DA15090910124, 5, 1765}},
+        {"15090910125", {u8"定制除颤器", DA15090910125, 5, 1765}},
+        {"15090910126", {u8"被填满的药剂包", DA15090910126, 5, 1765}},
+        {"15090910127", {u8"紧急手术日志", DA15090910127, 5, 1765}},
+        {"15090910128", {u8"全视之眼定位器", DA15090910128, 5, 75000}},
+        {"15090910129", {u8"致盲手雷的模型", DA15090910129, 5, 1765}},
+        {"15090910131", {u8"已离线的移动终端", DA15090910131, 5, 1765}},
+        {"15090910132", {u8"雷斯的作战计划书", DA15090910132, 5, 1765}},
+        {"15090910133", {u8"超感脑机运单复制品", DA15090910133, 5, 1765}},
+        {"15090910134", {u8"超感脑机货运单-监狱", DA15090910134, 5, 1765}},
+        {"15090910135", {u8"超感脑机货运单-巴克什", DA15090910135, 5, 1765}},
+        {"15090910136", {u8"超感脑机货运单-航天基地", DA15090910136, 5, 1765}},
+        {"15090910137", {u8"超感脑机原型机", DA15090910137, 5, 1765}},
+        {"15090910138", {u8"出库记录：nc8炸药", DA15090910138, 5, 1765}},
+        {"15090910139", {u8"爆炸物：军用炸药", DA15090910139, 5, 1765}},
+        {"15090910140", {u8"爆炸物：燃油箱", DA15090910140, 5, 1765}},
+        {"15090910141", {u8"爆炸物：军用炮弹", DA15090910141, 5, 1765}},
+        {"15090910142", {u8"猎户座调查记录 #1", DA15090910142, 4, 1765}},
+        {"15090910143", {u8"猎户座的间谍笔 #1", DA15090910143, 4, 1765}},
+        {"15090910144", {u8"有夹层的怀表", DA15090910144, 4, 1765}},
+        {"15090910146", {u8"雅各布的批复单", DA15090910146, 4, 1765}},
+        {"15090910147", {u8"账户流水的拷贝", DA15090910147, 4, 1765}},
+        {"15090910148", {u8"暗网交易及聊天记录", DA15090910148, 4, 1765}},
+        {"15090910149", {u8"一盘监控录像", DA15090910149, 4, 1765}},
+        {"15090910150", {u8"猎户座调查记录 #2", DA15090910150, 4, 1765}},
+        {"15090910151", {u8"哈德森企划书的拷贝", DA15090910151, 4, 1765}},
+        {"15090910152", {u8"特殊一次性相机", DA15090910152, 5, 50000}},
+        {"15090910153", {u8"猎户座的通讯器", DA15090910153, 5, 1765}},
+        {"15090910154", {u8"无人机工具箱", DA15090910154, 4, 1765}},
+        {"15090910156", {u8"融合型AI移动终端", DA15090910156, 4, 1765}},
+        {"15090910157", {u8"赛伊德的手记", DA15090910157, 4, 1765}},
+        {"15090910158", {u8"典狱长的手记", DA15090910158, 4, 1765}},
+        {"15090910159", {u8"暗星图纸复制品", DA15090910159, 4, 1765}},
+        {"15090910160", {u8"运河航路图", DA15090910160, 4, 1765}},
+        {"15090910161", {u8"卫星部件", DA15090910161, 5, 1765}},
+        {"15090910162", {u8"家庭合照", DA15090910162, 4, 1765}},
+        {"15090910163", {u8"作战计划书", DA15090910163, 4, 1765}},
+        {"15090910164", {u8"针孔摄像装置", DA15090910164, 4, 1765}},
+        {"15090910165", {u8"审讯录像", DA15090910165, 4, 1765}},
+        {"15090910166", {u8"阿萨拉奖章", DA15090910166, 5, 1765}},
+        {"15090910167", {u8"阿玛纳村冲突报导", DA15090910167, 4, 1765}},
+        {"15090910168", {u8"模糊合照", DA15090910168, 4, 1765}},
+        {"15090910169", {u8"推演日志", DA15090910169, 4, 1765}},
+        {"15090910170", {u8"机密情报", DA15090910170, 4, 1765}},
+        {"15090910171", {u8"回传图像", DA15090910171, 3, 1765}},
+        {"15090910172", {u8"加密物证录音", DA15090910172, 4, 1765}},
+        {"15090910173", {u8"放有解决方案的盒子", DA15090910173, 4, 1765}},
+        {"15090910174", {u8"脑机实验日志-未署名", DA15090910174, 4, 1765}},
+        {"15090910175", {u8"侦听模块", DA15090910175, 5, 1765}},
+        {"15090910176", {u8"关于移花接木", DA15090910176, 4, 1765}},
+        {"15090910177", {u8"归档信封", DA15090910177, 4, 1765}},
+        {"15090910178", {u8"金玫瑰的复制品", DA15090910178, 5, 1765}},
+        {"15090910179", {u8"兰登的事件报告1", DA15090910179, 4, 1765}},
+        {"15090910180", {u8"兰登的留言", DA15090910180, 4, 1765}},
+        {"15090910181", {u8"耗尽电量的无人机", DA15090910181, 4, 1765}},
+        {"15090910182", {u8"兰登的事件报告2", DA15090910182, 4, 1765}},
+        {"15090910183", {u8"战斗记录器", DA15090910183, 4, 1765}},
+        {"15090910184", {u8"卢克的档案", DA15090910184, 4, 1765}},
+        {"15090910185", {u8"声纹记录器", DA15090910185, 4, 1765}},
+        {"15090910186", {u8"聆讯报告：乌姆斯运河事件", DA15090910186, 4, 1765}},
+        {"15090910187", {u8"残缺的档案", DA15090910187, 4, 1765}},
+        {"15090910188", {u8"卫队返回舱作战日志", DA15090910188, 4, 1765}},
+        {"15090910189", {u8"手持激光设备", DA15090910189, 4, 1765}},
+        {"15090910190", {u8"未击发的左轮", DA15090910190, 4, 1765}},
+        {"15090910191", {u8"脑机常备药", DA15090910191, 5, 1765}},
+        {"15090910192", {u8"脑机传输设备", DA15090910192, 5, 1765}},
+        {"15090910193", {u8"人工晶簇复制品", DA15090910193, 5, 1765}},
+        {"15090910194", {u8"染血的留言条", DA15090910194, 4, 1765}},
+        {"15090910195", {u8"花哨的预告信", DA15090910195, 4, 1765}},
+        {"15090910197", {u8"被弃置的剧本", DA15090910197, 4, 1765}},
+        {"15090910198", {u8"写在终端上的告白信", DA15090910198, 4, 1765}},
+        {"15090910199", {u8"加密U盘", DA15090910199, 4, 1765}},
+        {"15090910200", {u8"电台广播稿件", DA15090910200, 4, 1765}},
+        {"15090910201", {u8"有雷斯戳记的金条", DA15090910201, 5, 1765}},
+        {"15090910202", {u8"我的日记", DA15090910202, 4, 1765}},
+        {"15090910203", {u8"残缺的核电站通讯记录", DA15090910203, 4, 1765}},
+        {"15090910204", {u8"液氮的事件记录1", DA15090910204, 4, 1765}},
+        {"15090910205", {u8"辐射监测终端", DA15090910205, 4, 35000}},
+        {"15090910206", {u8"液氮的事件记录2", DA15090910206, 4, 1765}},
+        {"15090910207", {u8"液氮的事件记录3", DA15090910207, 4, 1765}},
+        {"15090910208", {u8"无名的作战记录", DA15090910208, 4, 1765}},
+        {"15090910209", {u8"哈德森笔记本上撕下来的纸", DA15090910209, 4, 1765}},
+        {"15090910210", {u8"Zoya的驻点日记", DA15090910210, 4, 1765}},
+        {"15090910211", {u8"脑机存取日志", DA15090910211, 4, 1765}},
+        {"15090910212", {u8"脑机实验体记录", DA15090910212, 4, 1765}},
+        {"15090910213", {u8"H1000的墨镜", DA15090910213, 4, 1765}},
+        {"15090910214", {u8"液氮的私人信件", DA15090910214, 4, 1765}},
+        {"15090910215", {u8"液氮的事件记录：终", DA15090910215, 4, 1765}},
+        {"15090910216", {u8"爆炸物处置手册", DA15090910216, 4, 1765}},
+        {"15090910217", {u8"行车记录仪", DA15090910217, 4, 1765}},
+        {"15090910218", {u8"手术知情同意书", DA15090910218, 4, 1765}},
+        {"15090910219", {u8"阿萨拉飞行日记", DA15090910219, 4, 1765}},
+        {"15090910220", {u8"沾血的手机", DA15090910220, 4, 1765}},
+        {"15090910221", {u8"盆栽玫瑰", DA15090910221, 4, 1765}},
+        {"15090910222", {u8"异变玫瑰", DA15090910222, 4, 1765}},
+        {"15090910223", {u8"克拉拉的采访设备", DA15090910223, 4, 50000}},
+        {"15090910224", {u8"采访申请函", DA15090910224, 4, 1765}},
+        {"15090910225", {u8"克拉拉的采访手稿", DA15090910225, 4, 1765}},
+        {"15090910226", {u8"哈夫克战车调度终端", DA15090910226, 4, 50000}},
+        {"15090910227", {u8"洗消车巡逻日志", DA15090910227, 4, 1765}},
+        {"15090910228", {u8"AZ3录音带-01", DA15090910228, 4, 1765}},
+        {"15090910229", {u8"AZ3录音带-02", DA15090910229, 4, 1765}},
+        {"15090910230", {u8"AZ3录音带-03", DA15090910230, 4, 1765}},
+        {"15090910231", {u8"AZ3录音带-04", DA15090910231, 4, 1765}},
+        {"15090910232", {u8"AZ3录音带-05", DA15090910232, 4, 1765}},
+        {"15090910233", {u8"AZ3录音带-06", DA15090910233, 4, 1765}},
+        {"15090910234", {u8"AZ3录音带-07", DA15090910234, 4, 1765}},
+        {"15090910235", {u8"AZ3录音带-08", DA15090910235, 4, 1765}},
+        {"15090910236", {u8"AZ3录音带-09", DA15090910236, 4, 1765}},
+        {"15090910237", {u8"AZ3录音带-10", DA15090910237, 4, 1765}},
+        {"15090910238", {u8"核电员工证件-1", DA15090910238, 1, 1000}},
+        {"15090910239", {u8"员工日记", DA15090910239, 1, 1000}},
+        {"15090910240", {u8"核电员工证件-2", DA15090910240, 1, 1000}},
+        {"15090910241", {u8"总监日程表", DA15090910241, 4, 1765}},
+        {"15090910242", {u8"罐装奶油", DA15090910242, 4, 1765}},
+        {"15090910243", {u8"庭审记录", DA15090910243, 4, 1765}},
+        {"15090910244", {u8"战车协同记录", DA15090910244, 4, 1765}},
+        {"15090910245", {u8"飞行勋章", DA15090910245, 4, 1765}},
+        {"15090910246", {u8"德穆兰档案", DA15090910246, 4, 1765}},
+        {"15090910247", {u8"事故调查报告", DA15090910247, 4, 1765}},
+        {"15090910248", {u8"封存录像", DA15090910248, 4, 1765}},
+        {"15090910249", {u8"费利克斯档案", DA15090910249, 4, 1765}},
+        {"15090910250", {u8"实验申请报告", DA15090910250, 4, 1765}},
+        {"15090910252", {u8"费利克斯信件", DA15090910252, 4, 1765}},
+        {"15090910253", {u8"安全调查报告", DA15090910253, 4, 1765}},
+        {"15090910254", {u8"集团公关守则", DA15090910254, 3, 1765}},
+        {"15090910255", {u8"冲浪小助手", DA15090910255, 4, 1765}},
+        {"15090910256", {u8"处罚决定书", DA15090910256, 4, 1765}},
+        {"15090910257", {u8"神秘纸条", DA15090910257, 4, 1765}},
+        {"15090910258", {u8"打窝日志", DA15090910258, 3, 1765}},
+        {"15090910259", {u8"旧怀表", DA15090910259, 4, 1765}},
+        {"15090910260", {u8"哈夫克搬迁通牒", DA15090910260, 3, 1765}},
+        {"15090910261", {u8"手作笨弩", DA15090910261, 4, 1765}},
+        {"15090910262", {u8"狩猎笔记残页", DA15090910262, 4, 1765}},
+        {"15090910263", {u8"食品补给包", DA15090910263, 4, 1765}},
+        {"15090910264", {u8"手写曲谱", DA15090910264, 4, 1765}},
+        {"15090910265", {u8"乌姆河之家日程表", DA15090910265, 4, 1765}},
+        {"15090910266", {u8"褪色相片", DA15090910266, 3, 1765}},
+        {"15090910267", {u8"孤儿档案", DA15090910267, 3, 1765}},
+        {"15090910268", {u8"家族怀表", DA15090910268, 5, 1765}},
+        {"15090910269", {u8"卫队旗帜", NULL, 4, 1765}},
+        {"15090910270", {u8"委任状", DA15090910270, 4, 1765}},
+        {"15090910271", {u8"黑潮面具", DA15090910271, 5, 50000}},
+        {"15090910272", {u8"破碎面具", DA15090910272, 5, 1765}},
+        {"15090910273", {u8"赛伊德的留言", DA15090910273, 5, 1765}},
+        {"15090910274", {u8"难民营补充物资清单", DA15090910274, 4, 1765}},
+        {"15090910275", {u8"病历本", DA15090910275, 4, 1765}},
+        {"15090910276", {u8"新鲜的苹果", DA15090910276, 4, 1765}},
+        {"15090910277", {u8"蜂医的魔术书", DA15090910277, 4, 1765}},
+        {"15090910278", {u8"通讯申请单", DA15090910278, 4, 1765}},
+        {"15090910279", {u8"追爱计划书", DA15090910279, 4, 1765}},
+        {"15090910280", {u8"晚宴邀请函", DA15090910280, 4, 1765}},
+        {"15090910281", {u8"雷斯的特别菜单", DA15090910281, 4, 1765}},
+        {"15090910282", {u8"AZ3防火墙日志", DA15090910282, 4, 1765}},
+        {"15090910283", {u8"未爆弹", DA15090910283, 4, 1765}},
+        {"15090910284", {u8"被涂抹的笔记本", DA15090910284, 4, 1765}},
+        {"15090910288", {u8"四叶的运动相机", DA15090910288, 5, 1765}},
+        {"15090910289", {u8"乌姆河帆船赛通告", DA15090910289, 4, 1765}},
+        {"15090910290", {u8"十年前的冠军船残章", DA15090910290, 5, 1765}},
+        {"15090910291", {u8"翼型龙骨设计图", DA15090910291, 4, 1765}},
+        {"15090910292", {u8"阿萨拉之星帆船赛冠军奖章", DA15090910292, 5, 1765}},
+        {"15090910293", {u8"黑市脑机交易单", DA15090910293, 4, 1765}},
+        {"15090910294", {u8"患者医疗记录", DA15090910294, 4, 1765}},
+        {"15090910295", {u8"药物采购单", DA15090910295, 4, 1765}},
+        {"15090910296", {u8"破碎药物样本", DA15090910296, 4, 1765}},
+        {"15090910297", {u8"亚尼日记-1", DA15090910297, 4, 1765}},
+        {"15090910298", {u8"亚尼日记-2", DA15090910298, 4, 1765}},
+        {"15090910299", {u8"哈夫克证件", DA15090910299, 4, 1765}},
+        {"15090910300", {u8"钟表匠档案", DA15090910300, 4, 1765}},
+        {"15090910301", {u8"自制防护面罩", DA15090910301, 4, 1765}},
+        {"15090910302", {u8"钟表匠作战日志-1", DA15090910302, 4, 1765}},
+        {"15090910303", {u8"亚尼日记-3", DA15090910303, 4, 1765}},
+        {"15090910304", {u8"声波定位装置", DA15090910304, 4, 50000}},
+        {"15090910305", {u8"钟表匠作战日志-2", DA15090910305, 4, 1765}},
+        {"15090910306", {u8"罗米修斯的手写信", DA15090910306, 4, 1765}},
+        {"15090910307", {u8"钟表匠作战日志-3", DA15090910307, 4, 1765}},
+        {"15090910308", {u8"作战录像带", DA15090910308, 4, 1765}},
+        {"15090910309", {u8"完整药物样本", DA15090910309, 4, 1765}},
+        {"15090910310", {u8"加密信件", DA15090910310, 4, 1765}},
+        {"15090910311", {u8"阿尔诺的治疗方案", DA15090910311, 4, 100000}},
+        {"15090910312", {u8"实验脑机芯片", DA15090910312, 4, 1765}},
+        {"15090910313", {u8"亚尼的匕首", DA15090910313, 4, 1765}},
+        {"15090910314", {u8"怪异合照", DA15090910314, 4, 1765}},
+        {"15090910315", {u8"手工吊坠", DA15090910315, 4, 1765}},
+        {"15090910316", {u8"旧风铃", DA15090910316, 4, 1765}},
+        {"15090910317", {u8"传统烤肉菜单", DA15090910317, 4, 1765}},
+        {"15090910318", {u8"私人菜谱", DA15090910318, 4, 1765}},
+        {"15090910319", {u8"阿萨拉改良菜", DA15090910319, 4, 1765}},
+        {"15090910320", {u8"打开的牛肉罐头", DA15090910320, 4, 1765}},
+        {"15090910321", {u8"阿萨拉特色调料", DA15090910321, 4, 1765}},
+        {"15090910322", {u8"试吃份馅饼", DA15090910322, 4, 1765}},
+        {"15090910323", {u8"餐厅留言簿", DA15090910323, 4, 1765}},
+        {"15090910324", {u8"搏击宣传单", DA15090910324, 4, 1765}},
+        {"15090910325", {u8"空药瓶", DA15090910325, 4, 1765}},
+        {"15090910326", {u8"可疑收据", DA15090910326, 4, 1765}},
+        {"15090910327", {u8"008运行日志-1", DA15090910327, 4, 1765}},
+        {"15090910328", {u8"008运行日志-2", DA15090910328, 4, 1765}},
+        {"15090910329", {u8"加密设备", DA15090910329, 4, 50000}},
+        {"15090910330", {u8"微型炸弹", DA15090910330, 4, 1765}},
+        {"15090910331", {u8"神秘留言", DA15090910331, 4, 1765}},
+        {"15090910332", {u8"冠军扳指", DA15090910332, 4, 1765}},
+        {"15090990001", {u8"遗落的英雄头盔", DA15090990001, 4, 999}},
+        {"15090990002", {u8"遗落的英雄护甲", DA15090990002, 4, 999}},
+        {"15090990003", {u8"遗落的步枪握把", DA15090990003, 3, 999}},
+        {"15090990004", {u8"遗落的步枪枪口", DA15090990004, 3, 999}},
+        {"15090990005", {u8"遗落的步枪弹匣", DA15090990005, 3, 999}},
+        {"15090990006", {u8"遗落的步枪后握把", DA15090990006, 3, 999}},
+        {"15090990007", {u8"遗落的步枪枪托", DA15090990007, 3, 999}},
+        {"15090990008", {u8"遗落的步枪枪管", DA15090990008, 3, 999}},
+        {"15090990009", {u8"遗落的步枪准镜", DA15090990009, 3, 999}},
+        {"15090990010", {u8"遗落的英雄胸挂", DA15090990010, 4, 999}},
+        {"15090990011", {u8"遗落的英雄背包", DA15090990011, 4, 999}},
+        {"15090990012", {u8"生活物资-食品", DA15090990012, 3, 999}},
+        {"15090990013", {u8"生活物资-药品", DA15090990013, 3, 999}},
+        {"15090990014", {u8"生活物资-水", DA15090990014, 3, 999}},
+        {"15090990015", {u8"阿萨拉战士的遗言", DA15090990015, 1, 999}},
+        {"15090990017", {u8"遗落的燃烧瓶", DA15090990017, 3, 600}},
+        {"15090990018", {u8"遗落的饰章", DA15090990018, 3, 600}},
+        {"15090990019", {u8"遗落的挂坠", DA15090990019, 3, 600}},
+        {"15090990020", {u8"特制聚变供能单元", DA15090990020, 3, 600}},
+        {"15090990021", {u8"特制信息终端", DA15090990021, 3, 600}},
+        {"15090990022", {u8"特制火箭燃料", DA15090990022, 3, 600}},
+        {"15090990023", {u8"老乔的钓点手记残页", DA15090990023, 1, 999}},
+        {"15100040001", {u8"藏宝图1号", NULL, 2, 1}},
+        {"15100040002", {u8"藏宝图2号", DA15100040002, 2, 1}},
+        {"15100040003", {u8"藏宝图3号", DA15100040003, 2, 1}},
+        {"15100040004", {u8"藏宝图4号", DA15100040004, 2, 1}},
+        {"15100040005", {u8"藏宝图5号", DA15100040005, 2, 1}},
+        {"15110010001", {u8"阿萨拉卫队档案袋", DA15110010001, 3, 8000}},
+        {"15110010002", {u8"三角洲档案袋", DA15110010002, 3, 8000}},
+        {"15110010003", {u8"阿萨拉卫队暴徒：雷斯", DA15110010003, 4, 15000}},
+        {"15110010004", {u8"哈夫克机密档案", NULL, 4, 1000}},
+        {"15110010005", {u8"阿萨拉卫队机密档案", NULL, 4, 1000}},
+        {"15110400001", {u8"青铜身份牌", NULL, 3, 1500}},
+        {"15110400002", {u8"白银身份牌", NULL, 3, 1500}},
+        {"15110400003", {u8"黄金身份牌", NULL, 3, 1500}},
+        {"15110400004", {u8"铂金身份牌", NULL, 3, 1500}},
+        {"15110400005", {u8"钻石身份牌", NULL, 3, 1500}},
+        {"15110400006", {u8"黑鹰身份牌", NULL, 3, 1500}},
+        {"15110400007", {u8"巅峰身份牌", NULL, 3, 1500}},
+        {"15110400010", {u8"赤枭信物", DA15110400010, 5, 100000}},
+        {"15110400011", {u8"赤枭火箭卫兵信物", DA15110400011, 3, 1500}},
+        {"15110400012", {u8"赤枭喷火卫兵信物", DA15110400012, 3, 1500}},
+        {"15110400013", {u8"阿娜伊斯·德穆兰的身份牌", DA15110400013, 5, 100000}},
+        {"15110400014", {u8"阿托斯·利尔的身份牌", DA15110400014, 3, 1500}},
+        {"15110400015", {u8"阿拉米斯·奥格伊的身份牌", DA15110400015, 3, 1500}},
+        {"15110400050", {u8"烽火挑战初级身份牌", DA15110400050, 3, 50000}},
+        {"15110400051", {u8"烽火挑战中级身份牌", DA15110400051, 3, 100000}},
+        {"15110400052", {u8"烽火挑战高级身份牌", DA15110400052, 3, 150000}},
+        {"15200000001", {u8"商业机密", DA15200000001, 4, 1062}},
+        {"15200000002", {u8"M100D超算芯片", DA15200000002, 4, 1765}},
+        {"15200000003", {u8"大卫日记：第1页", DA15200000003, 4, 1765}},
+        {"15200000004", {u8"大卫日记：第2页", DA15200000004, 4, 1765}},
+        {"15200000005", {u8"大卫日记：第3页", DA15200000005, 4, 1765}},
+        {"15200000006", {u8"大卫日记：第4页", DA15200000006, 4, 1765}},
+        {"15200000007", {u8"大卫日记：第5页", DA15200000007, 4, 1765}},
+        {"15200000008", {u8"大卫日记：第6页", DA15200000008, 4, 1765}},
+        {"15200000009", {u8"大卫日记：第7页", DA15200000009, 4, 1765}},
+        {"15200000010", {u8"大卫房间钥匙", DA15200000010, 5, 1765}},
+        {"15200000011", {u8"损坏的大卫房间钥匙", DA15200000011, 2, 1765}},
+        {"15200000012", {u8"诺翁芯片原料盒", DA15200000012, 2, 1765}},
+        {"15200000013", {u8"诺翁芯片", DA15200000013, 2, 1765}},
+        {"15200000014", {u8"行程单", DA15200000014, 2, 1765}},
+        {"15200000015", {u8"行程单-2", DA15200000015, 2, 1765}},
+        {"15200000016", {u8"行程单-3", DA15200000016, 2, 1765}},
+        {"15200000017", {u8"行程单-4", DA15200000017, 2, 1765}},
+        {"15200000018", {u8"行程单-5", DA15200000018, 2, 1765}},
+        {"15200000019", {u8"“风暴使者”的指挥手令", DA15200000019, 4, 1500}},
+        {"15200000020", {u8"“炎翼”的指挥手令", DA15200000020, 4, 1500}},
+        {"15200000021", {u8"“红乌鸦”的指挥手令", DA15200000021, 4, 1500}},
+        {"15200000022", {u8"“远山猎人”的指挥手令", DA15200000022, 4, 1500}},
+        {"15200000023", {u8"“雷霆”的指挥手令", DA15200000023, 4, 1500}},
+        {"15200000024", {u8"“红堡垒”的指挥手令", DA15200000024, 4, 1500}},
+        {"15200000025", {u8"“铁雨”的指挥手令", DA15200000025, 4, 1500}},
+        {"15200000026", {u8"“火眼”的指挥手令", DA15200000026, 4, 1500}},
+        {"15200000027", {u8"银鹭八宝粥", DA15200000027, 2, 2500}},
+        {"15200000028", {u8"银鹭八宝粥（一等奖）", DA15200000028, 4, 10000}},
+        {"15200000029", {u8"银鹭八宝粥（特等奖）", DA15200000029, 5, 50000}},
+        {"15200000031", {u8"脑机relink医疗报告", DA15200000031, 5, 143165}},
+        {"15200000032", {u8"心灵感应.魔方", DA15200000032, 5, 66751}},
+        {"15200000033", {u8"圣诞娃娃", DA15200000033, 5, 0}},
+        {"15200000034", {u8"乙巳玄武", DA15200000034, 6, 1000000}},
+        {"15200000035", {u8"新春集换卡包", DA15200000035, 5, 2025}},
+        {"15200000036", {u8"哈夫克雇员证件", DA15200000036, 3, 2000}},
+        {"15200000037", {u8"阿萨拉部族信物", DA15200000037, 3, 2000}},
+        {"15200000038", {u8"激光测绘仪", DA15200000038, 5, 10000}},
+        {"15200000039", {u8"袖珍密码盒", DA15200000039, 3, 10000}},
+        {"15200000040", {u8"军用水壶", DA15200000040, 1, 10000}},
+        {"15200000041", {u8"蛟龙机密档案", DA15200000041, 4, 2025}},
+        {"15200000042", {u8"声呐定位器", DA15200000042, 4, 2025}},
+        {"15200000043", {u8"新春红包", DA15200000043, 5, 6666}},
+        {"15200000044", {u8"OLIGHT WARRIOR 3S联名手电", DA15200000044, 4, 26792}},
+        {"15200000045", {u8"\"密涅瓦\"U盘", DA15200000045, 4, 0}},
+        {"15200000046", {u8"外星人笔电", DA15200000046, 5, 0}},
+        {"15200000047", {u8"脑机新特药", DA15200000047, 5, 1500}},
+        {"15200000048", {u8"麦小蛋", DA15200000048, 5, 100000}},
+        {"15200000049", {u8"炫彩麦小蛋", DA15200000049, 7, 588888}},
+        {"15200000050", {u8"夜视仪电池", DA15200000050, 3, 2000}},
+        {"15200000051", {u8"阿萨拉勋章", DA15200000051, 3, 2000}},
+        {"15200000052", {u8"邀请函", DA15200000052, 3, 2000}},
+        {"15200000053", {u8"好吃的粽子", DA15200000053, 4, 20000}},
+        {"15200000054", {u8"会员卡", DA15200000054, 3, 8000}},
+        {"15200000055", {u8"军事行动照片", DA15200000055, 4, 8000}},
+        {"15200000056", {u8"小猫饰品", DA15200000056, 5, 66666}},
+        {"15200000057", {u8"丸辣", DA15200000057, 5, 66666}},
+        {"15200000058", {u8"幸运木雕", DA15200000058, 6, 1}},
+        {"15200000059", {u8"吴彦祖之镜", DA15200000059, 6, 200000}},
+        {"15200000060", {u8"鎏金卡牌", DA15200000060, 6, 208197}},
+        {"15200000061", {u8"鳄鱼血样", DA15200000061, 4, 8000}},
+        {"15200000062", {u8"粗糙的粽子", DA15200000062, 2, 2000}},
+        {"15200000063", {u8"普通的粽子", DA15200000063, 3, 8000}},
+        {"15200000064", {u8"精品的粽子", DA15200000064, 5, 50000}},
+        {"15200000065", {u8"零号大坝藏宝图1号", DA15200000065, 5, 18888}},
+        {"15200000066", {u8"长弓溪谷藏宝图1号", DA15200000066, 5, 18888}},
+        {"15200000067", {u8"巴克什藏宝图1号", DA15200000067, 5, 18888}},
+        {"15200000068", {u8"克小圈", DA15200000068, 5, 100000}},
+        {"15200000069", {u8"炫彩克小圈", DA15200000069, 7, 588888}},
+        {"15200000070", {u8"手办-阿米娅", DA15200000070, 5, 100000}},
+        {"15200000071", {u8"手办-阿米娅（近卫）", DA15200000071, 6, 588888}},
+        {"15200000072", {u8"至纯源石", DA15200000072, 6, 228888}},
+        {"15200000073", {u8"源石碎片", DA15200000073, 3, 500}},
+        {"15200000074", {u8"情报凭证", DA15200000074, 4, 18536}},
+        {"15200000075", {u8"明日方舟OST1", DA15200000075, 5, 66666}},
+        {"15200000079", {u8"零号大坝藏宝图2号", DA15200000079, 5, 18888}},
+        {"15200000080", {u8"零号大坝藏宝图3号", DA15200000080, 5, 18888}},
+        {"15200000081", {u8"零号大坝藏宝图4号", DA15200000081, 5, 18888}},
+        {"15200000082", {u8"零号大坝藏宝图5号", DA15200000082, 5, 18888}},
+        {"15200000083", {u8"零号大坝藏宝图6号", DA15200000083, 5, 18888}},
+        {"15200000084", {u8"零号大坝藏宝图7号", DA15200000084, 5, 18888}},
+        {"15200000085", {u8"零号大坝藏宝图8号", DA15200000085, 5, 18888}},
+        {"15200000086", {u8"零号大坝藏宝图9号", DA15200000086, 5, 18888}},
+        {"15200000087", {u8"零号大坝藏宝图10号", DA15200000087, 5, 18888}},
+        {"15200000088", {u8"零号大坝藏宝图11号", DA15200000088, 5, 18888}},
+        {"15200000089", {u8"零号大坝藏宝图12号", DA15200000089, 5, 18888}},
+        {"15200000090", {u8"长弓溪谷藏宝图2号", DA15200000090, 5, 18888}},
+        {"15200000091", {u8"长弓溪谷藏宝图3号", DA15200000091, 5, 18888}},
+        {"15200000092", {u8"长弓溪谷藏宝图4号", DA15200000092, 5, 18888}},
+        {"15200000093", {u8"长弓溪谷藏宝图5号", DA15200000093, 5, 18888}},
+        {"15200000094", {u8"长弓溪谷藏宝图6号", DA15200000094, 5, 18888}},
+        {"15200000095", {u8"长弓溪谷藏宝图7号", DA15200000095, 5, 18888}},
+        {"15200000096", {u8"长弓溪谷藏宝图8号", DA15200000096, 5, 18888}},
+        {"15200000097", {u8"长弓溪谷藏宝图9号", DA15200000097, 5, 18888}},
+        {"15200000098", {u8"长弓溪谷藏宝图10号", DA15200000098, 5, 18888}},
+        {"15200000099", {u8"长弓溪谷藏宝图11号", DA15200000099, 5, 18888}},
+        {"15200000100", {u8"长弓溪谷藏宝图12号", DA15200000100, 5, 18888}},
+        {"15200000101", {u8"巴克什藏宝图2号", DA15200000101, 5, 18888}},
+        {"15200000102", {u8"巴克什藏宝图3号", DA15200000102, 5, 18888}},
+        {"15200000103", {u8"巴克什藏宝图4号", DA15200000103, 5, 18888}},
+        {"15200000104", {u8"巴克什藏宝图5号", DA15200000104, 5, 18888}},
+        {"15200000105", {u8"巴克什藏宝图6号", DA15200000105, 5, 18888}},
+        {"15200000106", {u8"巴克什藏宝图7号", DA15200000106, 5, 18888}},
+        {"15200000107", {u8"巴克什藏宝图8号", DA15200000107, 5, 18888}},
+        {"15200000108", {u8"巴克什藏宝图9号", DA15200000108, 5, 18888}},
+        {"15200000109", {u8"巴克什藏宝图10号", DA15200000109, 5, 18888}},
+        {"15200000110", {u8"巴克什藏宝图11号", DA15200000110, 5, 18888}},
+        {"15200000111", {u8"巴克什藏宝图12号", DA15200000111, 5, 18888}},
+        {"15200000112", {u8"藏宝图线索", DA15200000112, 4, 10000}},
+        {"15200000113", {u8"周年庆邀请函", DA15200000113, 4, 8888}},
+        {"15200000114", {u8"兰小登", DA15200000114, 5, 100000}},
+        {"15200000115", {u8"炫彩兰小登", DA15200000115, 7, 588888}},
+        {"15200000116", {u8"银鹭八宝粥", DA15200000116, 5, 8888}},
+        {"15200000117", {u8"[Term#Term_10005_Name]狼", DA15200000117, 6, 288888}},
+        {"15200000118", {u8"格赫罗斯的审判", DA15200000118, 5, 67521}},
+        {"15200000119", {u8"三角洲圣经手机【周年庆】", DA15200000119, 5, 8888}},
+        {"15200000120", {u8"SHE3-藏宝图-航天", DA15200000120, 5, 8888}},
+        {"15200000121", {u8"SHE3-藏宝图-巴克什", DA15200000121, 5, 8888}},
+        {"15200000122", {u8"SHE3-藏宝图-大坝", DA15200000122, 5, 8888}},
+        {"15200000123", {u8"黄金鸟窝", DA15200000123, 6, 2025926}},
+        {"15200000124", {u8"黄金鸟蛋", DA15200000124, 6, 288888}},
+        {"15200000125", {u8"炫彩鸟蛋", DA15200000125, 7, 588888}},
+        {"15200000126", {u8"奇怪的蛋", DA15200000126, 4, 28888}},
+        {"15200000127", {u8"巨兽机甲模型", DA15200000127, 6, 588888}},
+        {"15200000128", {u8"AZ_5 样品", DA15200000128, 6, 28888}},
+        {"15200000129", {u8"《逆战：未来》OST光碟", DA15200000129, 5, 66666}},
+        {"15200000130", {u8"拉小宅", DA15200000130, 5, 100000}},
+        {"15200000131", {u8"炫彩拉小宅", DA15200000131, 7, 588888}},
+        {"15200000132", {u8"手办-裸蛇", DA15200000132, 6, 288888}},
+        {"15200000133", {u8"手办-夏娃", DA15200000133, 6, 288888}},
+        {"15200000134", {u8"好粥道-莲子玉米粥", DA15200000134, 2, 3000}},
+        {"15200000135", {u8"阿萨拉平安果", DA15200000135, 4, 12888}},
+        {"15200000136", {u8"脑机2.0-荷鲁斯之眼护符", DA15200000136, 5, 28888}},
+        {"15200000137", {u8"烽火世界杯纪念奖杯", DA15200000137, 6, 2025921}},
+        {"15200000138", {u8"好粥道-薏米红豆粥", DA15200000138, 2, 3000}},
+        {"15200000139", {u8"好粥道-紫薯紫米粥", DA15200000139, 3, 10000}},
+        {"15200000140", {u8"好粥道-黑米粥", DA15200000140, 4, 20000}},
+        {"15200000141", {u8"好粥道-椰奶燕麦粥", DA15200000141, 5, 66666}},
+        {"15200000142", {u8"阿萨拉优品平安果", DA15200000142, 5, 38888}},
+        {"15200000143", {u8"阿萨拉极品平安果", DA15200000143, 6, 128888}},
+        {"15200000144", {u8"渡鸦的录音数据-1", DA15200000144, 6, 198765}},
+        {"15200000145", {u8"渡鸦的录音数据-2", DA15200000145, 5, 67891}},
+        {"15200000146", {u8"渡鸦的录音数据-3", DA15200000146, 5, 67891}},
+        {"15200000147", {u8"渡鸦的录音数据-4", DA15200000147, 5, 67891}},
+        {"15200000148", {u8"渡鸦的录音数据-5", DA15200000148, 4, 23456}},
+        {"15200000149", {u8"渡鸦的录音数据-6", DA15200000149, 4, 23456}},
+        {"15200000150", {u8"渡鸦的密信", DA15200000150, 4, 25000}},
+        {"15200000151", {u8"幸运圆蛋", DA15200000151, 5, 66666}},
+        {"15200000152", {u8"马上起飞", DA15200000152, 6, 1000000}},
+        {"15200000153", {u8"马上转运", DA15200000153, 6, 1000000}},
+        {"15200000154", {u8"金玫瑰", DA15200000154, 5, 66666}},
+        {"15200000155", {u8"威小龙", DA15200000155, 5, 100000}},
+        {"15200000156", {u8"炫彩威小龙", DA15200000156, 7, 588888}},
+        {"15200000157", {u8"赤小枭", DA15200000157, 5, 100000}},
+        {"15200000158", {u8"手弩赤小枭", DA15200000158, 6, 588888}},
+        {"15200000159", {u8"六套福袋", DA15200000159, 6, 588888}},
+        {"15200000160", {u8"新春红包2.0", DA15200000160, 5, 66666}},
+        {"15200000161", {u8"新春红包2.0（一叠）", DA15200000161, 5, 66666}},
+        {"15200000162", {u8"好运爆红烟花", DA15200000162, 5, 8888}},
+        {"15200000163", {u8"小河鲤", DA15200000163, 3, 18888}},
+        {"15200000164", {u8"大肥鲤", DA15200000164, 4, 38888}},
+        {"15200000165", {u8"黄金鲤", DA15200000165, 5, 88888}},
+        {"15200000166", {u8"红鲤王", DA15200000166, 6, 288888}},
+        {"15200000167", {u8"乌小蛋", DA15200000167, 5, 100000}},
+        {"15200000168", {u8"炫彩乌小蛋", DA15200000168, 7, 588888}},
+        {"15200000171", {u8"肯小桶", DA15200000171, 6, 288888}},
+        {"15200000174", {u8"待破译的大红砖", DA15200000174, 5, 666666}},
+        {"15200000175", {u8"阿萨拉制式勋章", DA15200000175, 6, 430000}},
+        {"15200000176", {u8"哈夫克制式勋章", DA15200000176, 6, 430000}},
+        {"15200000177", {u8"G.T.I.制式勋章", DA15200000177, 6, 430000}},
+        {"15200000178", {u8"阿萨拉赤忱勋章", DA15200000178, 6, 514000}},
+        {"15200000179", {u8"哈夫克精英勋章", DA15200000179, 6, 514000}},
+        {"15200000180", {u8"G.T.I.勇气勋章", DA15200000180, 6, 514000}},
+        {"15200000181", {u8"安保物资凭证", DA15200000181, 5, 8888}},
+        {"15200000182", {u8"辐射探测器", NULL, 5, 20000}},
+        {"15200000183", {u8"足球", DA15200000183, 4, 8888}},
+        {"15200000184", {u8"黄金足球", DA15200000184, 5, 158888}},
+        {"15200000185", {u8"炫彩足球", DA15200000185, 7, 588888}},
+        {"15200000186", {u8"羊名立万", DA15200000186, 6, 588888}},
+        {"15200000187", {u8"红辣椒", DA15200000187, 6, 200000}},
+        {"15200000188", {u8"金色花生", DA15200000188, 5, 60000}},
+        {"15200000189", {u8"“六”级弹", DA15200000189, 6, 666666}},
+        {"15200000190", {u8"AZ3密钥", DA15200000190, 3, 5000}},
+        {"15200000191", {u8"AZ3密钥", DA15200000191, 4, 10000}},
+        {"15200000192", {u8"AZ3密钥", DA15200000192, 5, 15000}},
+        {"15200000193", {u8"AZ3密钥", DA15200000193, 6, 20000}},
+        {"15200000194", {u8"粽子", DA15200000194, 3, 8000}},
+        {"15200000195", {u8"“永远的下半场”", DA15200000195, 5, 158888}},
+        {"15200000196", {u8"露小娜", DA15200000196, 5, 100000}},
+        {"15200000197", {u8"炫彩露小娜", DA15200000197, 7, 588888}},
+        {"15200000198", {u8"A包", DA15200000198, 5, 0}},
+        {"15200000200", {u8"手办：守夜人", DA15200000200, 6, 288888}},
+        {"15200000201", {u8"无人机", DA15200000201, 6, 288888}},
+        {"15200000205", {u8"白里出红瓶", DA15200000205, 6, 888888}},
+        {"15200000206", {u8"岁岁鸭", DA15200000206, 6, 588888}},
+        {"15200000207", {u8"得吃鸡缸杯", DA15200000207, 6, 188888}},
+        {"15200000208", {u8"瓷器碎片", NULL, 4, 0}},
+        {"15200000209", {u8"炫迈无糖口香糖", DA15200000209, 5, 66666}},
+        {"15200000212", {u8"轻松搞定", DA15200000212, 4, 20000}},
+        {"15200000213", {u8"Absolute Cinema", DA15200000213, 6, 388888}},
+        {"15200000217", {u8"跑酷大师的留言纸条", DA15200000217, 6, 1000}},
+        {"15200000218", {u8"零号大坝藏宝图1号", DA15200000218, 5, 18888}},
+        {"15200000219", {u8"零号大坝藏宝图2号", DA15200000219, 5, 18888}},
+        {"15200000220", {u8"零号大坝藏宝图3号", DA15200000220, 5, 18888}},
+        {"15200000221", {u8"零号大坝藏宝图4号", DA15200000221, 5, 18888}},
+        {"15200000222", {u8"零号大坝藏宝图5号", DA15200000222, 5, 18888}},
+        {"15200000223", {u8"零号大坝藏宝图6号", DA15200000223, 5, 18888}},
+        {"15200000224", {u8"零号大坝藏宝图7号", DA15200000224, 5, 18888}},
+        {"15200000225", {u8"零号大坝藏宝图9号", DA15200000225, 5, 18888}},
+        {"15200000226", {u8"零号大坝藏宝图10号", DA15200000226, 5, 18888}},
+        {"15200000227", {u8"零号大坝藏宝图11号", DA15200000227, 5, 18888}},
+        {"15200000228", {u8"零号大坝藏宝图8号", DA15200000228, 5, 18888}},
+        {"15200000229", {u8"零号大坝藏宝图8号", DA15200000229, 5, 18888}},
+        {"15200000230", {u8"长弓溪谷藏宝图1号", DA15200000230, 5, 18888}},
+        {"15200000231", {u8"长弓溪谷藏宝图2号", DA15200000231, 5, 18888}},
+        {"15200000232", {u8"长弓溪谷藏宝图3号", DA15200000232, 5, 18888}},
+        {"15200000233", {u8"长弓溪谷藏宝图4号", DA15200000233, 5, 18888}},
+        {"15200000234", {u8"长弓溪谷藏宝图5号", DA15200000234, 5, 18888}},
+        {"15200000235", {u8"长弓溪谷藏宝图6号", DA15200000235, 5, 18888}},
+        {"15200000236", {u8"长弓溪谷藏宝图7号", DA15200000236, 5, 18888}},
+        {"15200000237", {u8"长弓溪谷藏宝图9号", DA15200000237, 5, 18888}},
+        {"15200000238", {u8"长弓溪谷藏宝图10号", DA15200000238, 5, 18888}},
+        {"15200000239", {u8"长弓溪谷藏宝图11号", DA15200000239, 5, 18888}},
+        {"15200000240", {u8"长弓溪谷藏宝图8号", DA15200000240, 5, 18888}},
+        {"15200000241", {u8"长弓溪谷藏宝图8号", DA15200000241, 5, 18888}},
+        {"15200000242", {u8"巴克什藏宝图1号", DA15200000242, 5, 18888}},
+        {"15200000243", {u8"巴克什藏宝图2号", DA15200000243, 5, 18888}},
+        {"15200000244", {u8"巴克什藏宝图3号", DA15200000244, 5, 18888}},
+        {"15200000245", {u8"巴克什藏宝图4号", DA15200000245, 5, 18888}},
+        {"15200000246", {u8"巴克什藏宝图5号", DA15200000246, 5, 18888}},
+        {"15200000247", {u8"巴克什藏宝图6号", DA15200000247, 5, 18888}},
+        {"15200000248", {u8"巴克什藏宝图7号", DA15200000248, 5, 18888}},
+        {"15200000249", {u8"巴克什藏宝图9号", DA15200000249, 5, 18888}},
+        {"15200000250", {u8"巴克什藏宝图10号", DA15200000250, 5, 18888}},
+        {"15200000251", {u8"巴克什藏宝图11号", DA15200000251, 5, 18888}},
+        {"15200000252", {u8"巴克什藏宝图8号", DA15200000252, 5, 18888}},
+        {"15200000253", {u8"巴克什藏宝图8号", DA15200000253, 5, 18888}},
+        {"15200000254", {u8"AZ3藏宝图1号", DA15200000254, 5, 18888}},
+        {"15200000255", {u8"AZ3藏宝图2号", DA15200000255, 5, 18888}},
+        {"15200000256", {u8"AZ3藏宝图3号", DA15200000256, 5, 18888}},
+        {"15200000257", {u8"AZ3藏宝图4号", DA15200000257, 5, 18888}},
+        {"15200000258", {u8"AZ3藏宝图5号", DA15200000258, 5, 18888}},
+        {"15200000259", {u8"AZ3藏宝图6号", DA15200000259, 5, 18888}},
+        {"15200000260", {u8"AZ3藏宝图7号", DA15200000260, 5, 18888}},
+        {"15200000261", {u8"AZ3藏宝图9号", DA15200000261, 5, 18888}},
+        {"15200000262", {u8"AZ3藏宝图10号", DA15200000262, 5, 18888}},
+        {"15200000263", {u8"AZ3藏宝图11号", DA15200000263, 5, 18888}},
+        {"15200000264", {u8"AZ3藏宝图8号", DA15200000264, 5, 18888}},
+        {"15200000265", {u8"AZ3藏宝图8号", DA15200000265, 5, 18888}},
+        {"15200000266", {u8"航天基地藏宝图1号", DA15200000266, 5, 18888}},
+        {"15200000267", {u8"航天基地藏宝图2号", DA15200000267, 5, 18888}},
+        {"15200000268", {u8"航天基地藏宝图3号", DA15200000268, 5, 18888}},
+        {"15200000269", {u8"航天基地藏宝图4号", DA15200000269, 5, 18888}},
+        {"15200000270", {u8"航天基地藏宝图5号", DA15200000270, 5, 18888}},
+        {"15200000271", {u8"航天基地藏宝图6号", DA15200000271, 5, 18888}},
+        {"15200000272", {u8"航天基地藏宝图7号", DA15200000272, 5, 18888}},
+        {"15200000273", {u8"航天基地藏宝图9号", DA15200000273, 5, 18888}},
+        {"15200000274", {u8"航天基地藏宝图10号", DA15200000274, 5, 18888}},
+        {"15200000275", {u8"航天基地藏宝图11号", DA15200000275, 5, 18888}},
+        {"15200000276", {u8"航天基地藏宝图8号", DA15200000276, 5, 18888}},
+        {"15200000277", {u8"航天基地藏宝图8号", DA15200000277, 5, 18888}},
+        {"15200000278", {u8"破损的脑机", DA15200000278, 3, 5888}},
+        {"15200000279", {u8"实验型AZ3密钥", DA15200000279, 6, 20000}},
+        {"15200000280", {u8"《盛世天下》游戏光碟", DA15200000280, 5, 66666}},
+        {"15200000281", {u8"花小蝶", DA15200000281, 5, 100000}},
+        {"15200000282", {u8"炫彩花小蝶", DA15200000282, 7, 588888}},
+        {"15200000283", {u8"德小兰", DA15200000283, 6, 288888}},
+        {"15200000284", {u8"灰鲭鲨模型", DA15200000284, 6, 288888}},
+        {"15200000285", {u8"德小兰·灰鲭鲨模型", DA15200000285, 6, 688888}},
+        {"15200000287", {u8"安全总监工卡", DA15200000287, 5, 250000}},
+        {"15200000288", {u8"阿萨拉兔俑", DA15200000288, 6, 288888}},
+        {"15200000291", {u8"纵横棋子兵", DA15200000291, 5, 100000}},
+        {"15200000292", {u8"纵横棋子象", DA15200000292, 6, 688888}},
+        {"15200000293", {u8"纵横棋子王", DA15200000293, 6, 688888}},
+        {"15200000294", {u8"音乐盒鸟窝", DA15200000294, 6, 2026926}},
+        {"15200000295", {u8"一根树枝", DA15200000295, 1, 924}},
+        {"15200000296", {u8"可乐火箭", DA15200000296, 6, 888888}},
+        {"15200000297", {u8"浮木", DA15200000297, 3, 8888}},
+        {"15200000298", {u8"木雕", DA15200000298, 2, 8888}},
+        {"15200000299", {u8"特饮材料包", DA15200000299, 4, 8888}},
+        {"15200000300", {u8"阿萨拉的情报线索", DA15200000300, 4, 10000}},
+        {"15200000301", {u8"摩托艇钥匙", DA15200000301, 6, 1500}},
+        {"15200000302", {u8"民用版暗星燃料单元", DA15200000302, 5, 150000}},
+        {"15200000303", {u8"紧急通行卡", DA15200000303, 5, 8888}},
+        {"15200000304", {u8"“阿萨拉一号”", DA15200000304, 6, 1500000}},
+        {"15200000320", {u8"巴克什阿萨拉1级挂坠", DA15200000320, 3, 8888}},
+        {"15200000321", {u8"巴克什阿萨拉2级挂坠", DA15200000321, 4, 500000}},
+        {"15200000322", {u8"巴克什阿萨拉3级挂坠", DA15200000322, 6, 1315555}},
+        {"15200000323", {u8"巴克什哈夫克1级工卡", DA15200000323, 3, 8888}},
+        {"15200000324", {u8"巴克什哈夫克2级工卡", DA15200000324, 4, 500000}},
+        {"15200000325", {u8"巴克什哈夫克3级工卡", DA15200000325, 6, 1297477}},
+        {"15200000326", {u8"阿萨拉炮手", DA15200000326, 6, 22027}},
+        {"15200000335", {u8"脑机快递盒", DA15200000335, 5, 375000}},
+        {"15200000336", {u8"阿萨拉的旗帜", DA15200000336, 5, 750000}},
+        {"15200000337", {u8"裹好旗帜的旗杆", DA15200000337, 5, 750000}},
+        {"15200000338", {u8"佐小娅", DA15200000338, 5, 100000}},
+        {"15200000339", {u8"炫彩佐小娅", DA15200000339, 7, 588888}},
+        {"15200000348", {u8"极品笑脸平安果", DA15200000348, 6, 128888}},
+        {"15200000349", {u8"奇遇雪花平安果", DA15200000349, 6, 888}},
+        {"15200000350", {u8"奇遇烟花平安果", DA15200000350, 6, 888}},
+        {"15200000351", {u8"脑机快递盒", DA15200000351, 5, 750000}},
+        {"15200000352", {u8"脑机快递盒", DA15200000352, 5, 1125000}},
+        {"15200000353", {u8"阿萨拉的旗帜", DA15200000353, 5, 1500000}},
+        {"15200000354", {u8"阿萨拉的旗帜", DA15200000354, 5, 2250000}},
+        {"15200000355", {u8"裹好旗帜的旗杆", DA15200000355, 5, 1500000}},
+        {"15200000356", {u8"裹好旗帜的旗杆", DA15200000356, 5, 2250000}},
+        {"15200000357", {u8"阿萨拉平安果", DA15200000357, 4, 12888}},
+        {"15200000358", {u8"阿萨拉优品平安果", DA15200000358, 5, 38888}},
+        {"15200000359", {u8"阿萨拉极品平安果", DA15200000359, 6, 128888}},
+        {"15209100001", {u8"炫彩阿萨拉牌-黑桃A", DA15209100001, 7, 50000}},
+        {"15209100002", {u8"炫彩阿萨拉牌-红桃A", DA15209100002, 7, 50000}},
+        {"15209100003", {u8"炫彩阿萨拉牌-梅花A", DA15209100003, 7, 50000}},
+        {"15209100004", {u8"炫彩阿萨拉牌-方片A", DA15209100004, 7, 50000}},
+        {"15209100005", {u8"炫彩阿萨拉牌-黑桃2", DA15209100005, 7, 50000}},
+        {"15209100006", {u8"炫彩阿萨拉牌-红桃2", DA15209100006, 7, 50000}},
+        {"15209100007", {u8"炫彩阿萨拉牌-梅花2", DA15209100007, 7, 50000}},
+        {"15209100008", {u8"炫彩阿萨拉牌-方片2", DA15209100008, 7, 50000}},
+        {"15209100009", {u8"炫彩阿萨拉牌-黑桃3", DA15209100009, 7, 50000}},
+        {"15209100010", {u8"炫彩阿萨拉牌-红桃3", DA15209100010, 7, 50000}},
+        {"15209100011", {u8"炫彩阿萨拉牌-梅花3", DA15209100011, 7, 50000}},
+        {"15209100012", {u8"炫彩阿萨拉牌-方片3", DA15209100012, 7, 50000}},
+        {"15209100013", {u8"炫彩阿萨拉牌-黑桃4", DA15209100013, 7, 50000}},
+        {"15209100014", {u8"炫彩阿萨拉牌-红桃4", DA15209100014, 7, 50000}},
+        {"15209100015", {u8"炫彩阿萨拉牌-梅花4", DA15209100015, 7, 50000}},
+        {"15209100016", {u8"炫彩阿萨拉牌-方片4", DA15209100016, 7, 50000}},
+        {"15209100017", {u8"炫彩阿萨拉牌-黑桃5", DA15209100017, 7, 50000}},
+        {"15209100018", {u8"炫彩阿萨拉牌-红桃5", DA15209100018, 7, 50000}},
+        {"15209100019", {u8"炫彩阿萨拉牌-梅花5", DA15209100019, 7, 50000}},
+        {"15209100020", {u8"炫彩阿萨拉牌-方片5", DA15209100020, 7, 50000}},
+        {"15209100021", {u8"炫彩阿萨拉牌-黑桃6", DA15209100021, 7, 50000}},
+        {"15209100022", {u8"炫彩阿萨拉牌-红桃6", DA15209100022, 7, 50000}},
+        {"15209100023", {u8"炫彩阿萨拉牌-梅花6", DA15209100023, 7, 50000}},
+        {"15209100024", {u8"炫彩阿萨拉牌-方片6", DA15209100024, 7, 50000}},
+        {"15209100025", {u8"炫彩阿萨拉牌-黑桃7", DA15209100025, 7, 50000}},
+        {"15209100026", {u8"炫彩阿萨拉牌-红桃7", DA15209100026, 7, 50000}},
+        {"15209100027", {u8"炫彩阿萨拉牌-梅花7", DA15209100027, 7, 50000}},
+        {"15209100028", {u8"炫彩阿萨拉牌-方片7", DA15209100028, 7, 50000}},
+        {"15209100029", {u8"炫彩阿萨拉牌-黑桃8", DA15209100029, 7, 50000}},
+        {"15209100030", {u8"炫彩阿萨拉牌-红桃8", DA15209100030, 7, 50000}},
+        {"15209100031", {u8"炫彩阿萨拉牌-梅花8", DA15209100031, 7, 50000}},
+        {"15209100032", {u8"炫彩阿萨拉牌-方片8", DA15209100032, 7, 50000}},
+        {"15209100033", {u8"炫彩阿萨拉牌-黑桃9", DA15209100033, 7, 50000}},
+        {"15209100034", {u8"炫彩阿萨拉牌-红桃9", DA15209100034, 7, 50000}},
+        {"15209100035", {u8"炫彩阿萨拉牌-梅花9", DA15209100035, 7, 50000}},
+        {"15209100036", {u8"炫彩阿萨拉牌-方片9", DA15209100036, 7, 50000}},
+        {"15209100037", {u8"炫彩阿萨拉牌-黑桃10", DA15209100037, 7, 50000}},
+        {"15209100038", {u8"炫彩阿萨拉牌-红桃10", DA15209100038, 7, 50000}},
+        {"15209100039", {u8"炫彩阿萨拉牌-梅花10", DA15209100039, 7, 50000}},
+        {"15209100040", {u8"炫彩阿萨拉牌-方片10", DA15209100040, 7, 50000}},
+        {"15209100041", {u8"炫彩阿萨拉牌-黑桃J", DA15209100041, 7, 50000}},
+        {"15209100042", {u8"炫彩阿萨拉牌-红桃J", DA15209100042, 7, 50000}},
+        {"15209100043", {u8"炫彩阿萨拉牌-梅花J", DA15209100043, 7, 50000}},
+        {"15209100044", {u8"炫彩阿萨拉牌-方片J", DA15209100044, 7, 50000}},
+        {"15209100045", {u8"炫彩阿萨拉牌-黑桃Q", DA15209100045, 7, 50000}},
+        {"15209100046", {u8"炫彩阿萨拉牌-红桃Q", DA15209100046, 7, 50000}},
+        {"15209100047", {u8"炫彩阿萨拉牌-梅花Q", DA15209100047, 7, 50000}},
+        {"15209100048", {u8"炫彩阿萨拉牌-方片Q", DA15209100048, 7, 50000}},
+        {"15209100049", {u8"炫彩阿萨拉牌-黑桃K", DA15209100049, 7, 50000}},
+        {"15209100050", {u8"炫彩阿萨拉牌-红桃K", DA15209100050, 7, 50000}},
+        {"15209100051", {u8"炫彩阿萨拉牌-梅花K", DA15209100051, 7, 50000}},
+        {"15209100052", {u8"炫彩阿萨拉牌-方片K", DA15209100052, 7, 50000}},
+        {"15209100053", {u8"炫彩阿萨拉牌-小王", DA15209100053, 7, 100000}},
+        {"15209100054", {u8"炫彩阿萨拉牌-大王", DA15209100054, 7, 1000000}},
+        {"15209100055", {u8"炫彩阿萨拉牌-牌盒", DA15209100055, 7, 188000}},
+        {"15209215115", {u8"恩氏多鳍鱼", DA15209215115, 5, 4000}},
+        {"15209222006", {u8"青鱼", DA15209222006, 2, 4000}},
+        {"15209222007", {u8"条纹鲈", DA15209222007, 2, 4000}},
+        {"15209222008", {u8"鲻鱼", DA15209222008, 2, 4000}},
+        {"15209222009", {u8"梭鲈", DA15209222009, 2, 4000}},
+        {"15209223006", {u8"青鱼", DA15209223006, 3, 4000}},
+        {"15209223007", {u8"条纹鲈", DA15209223007, 3, 4000}},
+        {"15209223008", {u8"鲻鱼", DA15209223008, 3, 4000}},
+        {"15209223009", {u8"梭鲈", DA15209223009, 3, 4000}},
+        {"15209223013", {u8"翘嘴鲌", DA15209223013, 3, 4000}},
+        {"15209223014", {u8"长颈鹿鲶", DA15209223014, 3, 4000}},
+        {"15209223101", {u8"罗非鱼", DA15209223101, 3, 4000}},
+        {"15209224016", {u8"镜鲤", DA15209224016, 4, 4000}},
+        {"15209224017", {u8"狗鱼", DA15209224017, 4, 4000}},
+        {"15209224104", {u8"红尾鱼", DA15209224104, 4, 4000}},
+        {"15209224111", {u8"短吻多鳍鱼", DA15209224111, 4, 4000}},
+        {"15209225023", {u8"巨型褐鳟", DA15209225023, 5, 4000}},
+        {"15209225026", {u8"虎鱼", DA15209225026, 5, 4000}},
+        {"15209226022", {u8"铂金银龙鱼", DA15209226022, 6, 4000}},
+        {"15209234019", {u8"北非胡子鲶", DA15209234019, 4, 4000}},
+        {"15209234020", {u8"辐射石斑鱼", DA15209234020, 4, 4000}},
+        {"15209234106", {u8"青鱼", DA15209234106, 4, 4000}},
+        {"15209234107", {u8"条纹鲈", DA15209234107, 4, 4000}},
+        {"15209234108", {u8"鲻鱼", DA15209234108, 4, 4000}},
+        {"15209234109", {u8"梭鲈", DA15209234109, 4, 4000}},
+        {"15209234113", {u8"翘嘴鲌", DA15209234113, 4, 4000}},
+        {"15209234114", {u8"长颈鹿鲶", DA15209234114, 4, 4000}},
+        {"15209235024", {u8"幼鲨", DA15209235024, 5, 4000}},
+        {"15209235025", {u8"大西洋鲑", DA15209235025, 5, 4000}},
+        {"15209235116", {u8"镜鲤", DA15209235116, 5, 4000}},
+        {"15209235117", {u8"狗鱼", DA15209235117, 5, 4000}},
+        {"15209235119", {u8"北非胡子鲶", DA15209235119, 5, 4000}},
+        {"15209235120", {u8"辐射石斑鱼", DA15209235120, 5, 4000}},
+        {"15209236027", {u8"大眼海鲢", DA15209236027, 6, 4000}},
+        {"15209236122", {u8"铂金银龙鱼", DA15209236122, 6, 4000}},
+        {"15209236123", {u8"巨型褐鳟", DA15209236123, 6, 4000}},
+        {"15209236124", {u8"幼鲨", DA15209236124, 6, 4000}},
+        {"15209236125", {u8"大西洋鲑", DA15209236125, 6, 4000}},
+        {"15209236126", {u8"虎鱼", DA15209236126, 6, 4000}},
+        {"15209236127", {u8"大眼海鲢", DA15209236127, 6, 4000}},
+        {"15209311001", {u8"罗非鱼", DA15209311001, 1, 4000}},
+        {"15209312001", {u8"罗非鱼", DA15209312001, 2, 4000}},
+        {"15209312004", {u8"红尾鱼", DA15209312004, 2, 4000}},
+        {"15209313004", {u8"红尾鱼", DA15209313004, 3, 4000}},
+        {"15209313011", {u8"短吻多鳍鱼", DA15209313011, 3, 4000}},
+        {"15209314015", {u8"恩氏多鳍鱼", DA15209314015, 4, 4000}},
+        {"15209411002", {u8"白条鱼", DA15209411002, 1, 4000}},
+        {"15209412002", {u8"白条鱼", DA15209412002, 2, 4000}},
+        {"15209412003", {u8"横纹鱼", DA15209412003, 2, 4000}},
+        {"15209413003", {u8"横纹鱼", DA15209413003, 3, 4000}},
+        {"15209414010", {u8"红宝石鱼", DA15209414010, 4, 4000}},
+        {"15209414012", {u8"长吻象鼻鱼", DA15209414012, 4, 4000}},
+        {"15209414018", {u8"非洲蝴蝶鱼", DA15209414018, 4, 4000}},
+        {"15209415010", {u8"红宝石鱼", DA15209415010, 5, 4000}},
+        {"15209415012", {u8"长吻象鼻鱼", DA15209415012, 5, 4000}},
+        {"15209415018", {u8"非洲蝴蝶鱼", DA15209415018, 5, 4000}},
+        {"15209416021", {u8"蓝宝石雷龙鱼", DA15209416021, 6, 4000}},
+        {"15209416028", {u8"阿萨拉蓝袖鲷", DA15209416028, 6, 4000}},
+        {"15209422005", {u8"花鲢鱼", DA15209422005, 2, 4000}},
+        {"15209423005", {u8"花鲢鱼", DA15209423005, 3, 4000}},
+        {"15209500001", {u8"阿萨拉牌-黑桃A", DA15209500001, 4, 25000}},
+        {"15209500002", {u8"阿萨拉牌-红桃A", DA15209500002, 4, 25000}},
+        {"15209500003", {u8"阿萨拉牌-梅花A", DA15209500003, 4, 25000}},
+        {"15209500004", {u8"阿萨拉牌-方片A", DA15209500004, 4, 25000}},
+        {"15209500005", {u8"阿萨拉牌-黑桃2", DA15209500005, 2, 1000}},
+        {"15209500006", {u8"阿萨拉牌-红桃2", DA15209500006, 2, 1000}},
+        {"15209500007", {u8"阿萨拉牌-梅花2", DA15209500007, 2, 1000}},
+        {"15209500008", {u8"阿萨拉牌-方片2", DA15209500008, 2, 1000}},
+        {"15209500009", {u8"阿萨拉牌-黑桃3", DA15209500009, 2, 1000}},
+        {"15209500010", {u8"阿萨拉牌-红桃3", DA15209500010, 2, 1000}},
+        {"15209500011", {u8"阿萨拉牌-梅花3", DA15209500011, 2, 1000}},
+        {"15209500012", {u8"阿萨拉牌-方片3", DA15209500012, 2, 1000}},
+        {"15209500013", {u8"阿萨拉牌-黑桃4", DA15209500013, 2, 1500}},
+        {"15209500014", {u8"阿萨拉牌-红桃4", DA15209500014, 2, 1500}},
+        {"15209500015", {u8"阿萨拉牌-梅花4", DA15209500015, 2, 1500}},
+        {"15209500016", {u8"阿萨拉牌-方片4", DA15209500016, 2, 1500}},
+        {"15209500017", {u8"阿萨拉牌-黑桃5", DA15209500017, 2, 1500}},
+        {"15209500018", {u8"阿萨拉牌-红桃5", DA15209500018, 2, 1500}},
+        {"15209500019", {u8"阿萨拉牌-梅花5", DA15209500019, 2, 1500}},
+        {"15209500020", {u8"阿萨拉牌-方片5", DA15209500020, 2, 1500}},
+        {"15209500021", {u8"阿萨拉牌-黑桃6", DA15209500021, 2, 2000}},
+        {"15209500022", {u8"阿萨拉牌-红桃6", DA15209500022, 2, 2000}},
+        {"15209500023", {u8"阿萨拉牌-梅花6", DA15209500023, 2, 2000}},
+        {"15209500024", {u8"阿萨拉牌-方片6", DA15209500024, 2, 2000}},
+        {"15209500025", {u8"阿萨拉牌-黑桃7", DA15209500025, 2, 2500}},
+        {"15209500026", {u8"阿萨拉牌-红桃7", DA15209500026, 2, 2500}},
+        {"15209500027", {u8"阿萨拉牌-梅花7", DA15209500027, 2, 2500}},
+        {"15209500028", {u8"阿萨拉牌-方片7", DA15209500028, 2, 2500}},
+        {"15209500029", {u8"阿萨拉牌-黑桃8", DA15209500029, 2, 3000}},
+        {"15209500030", {u8"阿萨拉牌-红桃8", DA15209500030, 2, 3000}},
+        {"15209500031", {u8"阿萨拉牌-梅花8", DA15209500031, 2, 3000}},
+        {"15209500032", {u8"阿萨拉牌-方片8", DA15209500032, 2, 3000}},
+        {"15209500033", {u8"阿萨拉牌-黑桃9", DA15209500033, 2, 3500}},
+        {"15209500034", {u8"阿萨拉牌-红桃9", DA15209500034, 2, 3500}},
+        {"15209500035", {u8"阿萨拉牌-梅花9", DA15209500035, 2, 3500}},
+        {"15209500036", {u8"阿萨拉牌-方片9", DA15209500036, 2, 3500}},
+        {"15209500037", {u8"阿萨拉牌-黑桃10", DA15209500037, 2, 4000}},
+        {"15209500038", {u8"阿萨拉牌-红桃10", DA15209500038, 2, 4000}},
+        {"15209500039", {u8"阿萨拉牌-梅花10", DA15209500039, 2, 4000}},
+        {"15209500040", {u8"阿萨拉牌-方片10", DA15209500040, 2, 4000}},
+        {"15209500041", {u8"阿萨拉牌-黑桃J", DA15209500041, 3, 10000}},
+        {"15209500042", {u8"阿萨拉牌-红桃J", DA15209500042, 3, 10000}},
+        {"15209500043", {u8"阿萨拉牌-梅花J", DA15209500043, 3, 10000}},
+        {"15209500044", {u8"阿萨拉牌-方片J", DA15209500044, 3, 10000}},
+        {"15209500045", {u8"阿萨拉牌-黑桃Q", DA15209500045, 3, 11000}},
+        {"15209500046", {u8"阿萨拉牌-红桃Q", DA15209500046, 3, 11000}},
+        {"15209500047", {u8"阿萨拉牌-梅花Q", DA15209500047, 3, 11000}},
+        {"15209500048", {u8"阿萨拉牌-方片Q", DA15209500048, 3, 11000}},
+        {"15209500049", {u8"阿萨拉牌-黑桃K", DA15209500049, 3, 12000}},
+        {"15209500050", {u8"阿萨拉牌-红桃K", DA15209500050, 3, 12000}},
+        {"15209500051", {u8"阿萨拉牌-梅花K", DA15209500051, 3, 12000}},
+        {"15209500052", {u8"阿萨拉牌-方片K", DA15209500052, 3, 12000}},
+        {"15209500053", {u8"阿萨拉牌-小王", DA15209500053, 5, 100000}},
+        {"15209500054", {u8"阿萨拉牌-大王", DA15209500054, 6, 888888}},
+        {"15209500055", {u8"阿萨拉牌-牌盒", DA15209500055, 6, 188000}},
+        {"15209600001", {u8"契约之钥", DA15209600001, 6, 20000}},
+        {"15209600002", {u8"赤诚之钥", DA15209600002, 5, 12000}},
+        {"15209600003", {u8"勇毅之钥", DA15209600003, 5, 12000}},
+        {"15209600004", {u8"牺牲之钥", DA15209600004, 5, 12000}},
+        {"15209600005", {u8"希望之钥", DA15209600005, 4, 8000}},
+        {"15209600006", {u8"仁悯之钥", DA15209600006, 4, 8000}},
+        {"15209600007", {u8"智慧之钥", DA15209600007, 4, 8000}},
+        {"15209600020", {u8"待破译的大红砖", DA15209600020, 5, 366666}},
+        {"15209600021", {u8"待破译的大红砖", DA15209600021, 5, 166666}},
+        {"15209600022", {u8"头盔兑换券", DA15209600022, 4, 100000}},
+        {"15209600023", {u8"护甲兑换券", DA15209600023, 4, 100000}},
+        {"15209700001", {u8"讯息纸条", DA15209700001, 6, 1000}},
+        {"15209700002", {u8"讯息纸条", DA15209700002, 5, 1000}},
+        {"15209700003", {u8"讯息纸条", DA15209700003, 4, 1000}},
+        {"15209700004", {u8"讯息纸条", DA15209700004, 3, 1000}},
+        {"15209700005", {u8"讯息纸条", DA15209700005, 2, 1000}},
+        {"15209700006", {u8"讯息纸条", DA15209700006, 1, 1000}},
+        {"15209800001", {u8"天降红包", DA15209800001, 3, 5000}},
+        {"15209800002", {u8"天降红包", DA15209800002, 4, 50000}},
+        {"15209800003", {u8"天降红包", DA15209800003, 5, 88888}},
+        {"15209800004", {u8"天降红包", DA15209800004, 6, 188888}},
+        {"15209800005", {u8"天降红包", DA15209800005, 6, 888888}},
+        {"15209800006", {u8"心意红包", DA15209800006, 1, 1}},
+        {"15209800007", {u8"心意红包", DA15209800007, 2, 3001}},
+        {"15209800008", {u8"心意红包", DA15209800008, 3, 5001}},
+        {"15209800009", {u8"心意红包", DA15209800009, 4, 10001}},
+        {"15209800010", {u8"心意红包", DA15209800010, 5, 50001}},
+        {"15209800011", {u8"心意红包", DA15209800011, 6, 150001}},
+        {"15209800012", {u8"心意红包", DA15209800012, 6, 500001}},
+        {"15209800101", {u8"开金喜礼", DA15209800101, 6, 1}},
+        {"15209800102", {u8"开金喜礼", DA15209800102, 6, 1}},
+        {"15209800103", {u8"开金喜礼", DA15209800103, 6, 1}},
+        {"15209800104", {u8"开金喜礼", DA15209800104, 6, 1}},
+        {"15209800105", {u8"开金喜礼", DA15209800105, 6, 1}},
+        {"15209800106", {u8"接红运礼", DA15209800106, 6, 1}},
+        {"15209800107", {u8"接红运礼", DA15209800107, 6, 1}},
+        {"15209800108", {u8"接红运礼", DA15209800108, 6, 1}},
+        {"15209800109", {u8"接红运礼", DA15209800109, 6, 1}},
+        {"15209800110", {u8"接红运礼", DA15209800110, 6, 1}},
+        {"15209800111", {u8"开金喜礼", DA15209800111, 6, 1}},
+        {"15209800112", {u8"开金喜礼", DA15209800112, 6, 1}},
+        {"15209800113", {u8"开金喜礼", DA15209800113, 6, 1}},
+        {"15209800114", {u8"开金喜礼", DA15209800114, 6, 1}},
+        {"15209800115", {u8"开金喜礼", DA15209800115, 6, 1}},
+        {"15209800116", {u8"接红运礼", DA15209800116, 6, 1}},
+        {"15209800117", {u8"接红运礼", DA15209800117, 6, 1}},
+        {"15209800118", {u8"接红运礼", DA15209800118, 6, 1}},
+        {"15209800119", {u8"接红运礼", DA15209800119, 6, 1}},
+        {"15209800120", {u8"接红运礼", DA15209800120, 6, 1}},
+        {"15209800121", {u8"唐吉赠礼", DA15209800121, 6, 1}},
+        {"15209900001", {u8"拼手气红包", DA15209900001, 4, 1}},
+        {"15209900002", {u8"拼手气红包", DA15209900002, 5, 1}},
+        {"15209900003", {u8"拼手气红包", DA15209900003, 6, 1}},
+        {"15209900004", {u8"拼手气红包", DA15209900004, 5, 1}},
+        {"15209900005", {u8"拼手气红包", DA15209900005, 6, 1}},
+        {"15209900006", {u8"拼手气红包", DA15209900006, 6, 1}},
+        {"15209900007", {u8"拼手气红包", DA15209900007, 4, 1}},
+        {"15209900008", {u8"拼手气红包", DA15209900008, 4, 1}},
+        {"15209900009", {u8"拼手气红包", DA15209900009, 5, 1}},
+        {"15209900010", {u8"拼手气红包", DA15209900010, 6, 1}},
+        {"15209900021", {u8"开金喜礼", DA15209900021, 6, 1}},
+        {"15209900022", {u8"接红运礼", DA15209900022, 6, 1}},
+        {"15209900023", {u8"开金喜礼", DA15209900023, 6, 1}},
+        {"15209900024", {u8"接红运礼", DA15209900024, 6, 1}},
+        {"15300900010", {u8"新制口琴", NULL, 6, 288888}},
+        {"15300900011", {u8"守夜人口琴", DA15300900011, 6, 288888}},
 
-        // 轻机枪
-        {"18040000001", {u8"PKM通用机枪", DA18040000001, 0, 103111}}, // 轻机枪
-        {"18040000002", {u8"M249轻机枪", DA18040000002, 0, 80227}}, // 轻机枪
-        {"18040000003", {u8"M250通用机枪", DA18040000003, 0, 175262}}, // 轻机枪
-        {"18040000004", {u8"QJB201轻机枪", DA18040000004, 0, 108199}}, // 轻机枪
+        // 物资箱与砖
+        {"16110000001", {u8"大坝机关盒", DA16110000001, 3, 0}},
+        {"16110000002", {u8"曼德尔砖零号机", DA16110000002, 6, 0}},
+        {"16110000003", {u8"曼德尔砖初号机", DA16110000003, 6, 0}},
+        {"16110000004", {u8"曼德尔砖二号机", DA16110000004, 5, 0}},
+        {"16110000005", {u8"迷你曼德尔砖-碳纤维", DA16110000005, 3, 0}},
+        {"16110000006", {u8"标准曼德尔砖-阿萨拉风情", DA16110000006, 4, 0}},
+        {"16110000013", {u8"曼德尔砖-突围行动", DA16110000013, 5, 0}},
+        {"16110000014", {u8"曼德尔砖-棱镜攻势", DA16110000014, 5, 0}},
+        {"16110000015", {u8"曼德尔砖-突围行动", DA16110000015, 5, 0}},
+        {"16110000017", {u8"曼德尔砖-美杜莎", DA16110000014, 5, 0}},
+        {"16110000018", {u8"曼德尔砖-电玩高手", DA16110000014, 5, 0}},
+        {"16110000019", {u8"曼德尔砖-命运王牌", DA16110000019, 5, 0}},
+        {"16110000020", {u8"曼德尔砖-气象感应", DA16110000020, 5, 0}},
+        {"16110000021", {u8"曼德尔砖-棱镜攻势S2", DA16110000021, 5, 0}},
+        {"16110000022", {u8"曼德尔砖-悬赏令", DA16110000022, 5, 0}},
+        {"16110000023", {u8"曼德尔砖-电玩高手S2", DA16110000023, 5, 0}},
+        {"16110000024", {u8"曼德尔砖-造物纪元", DA16110000024, 5, 0}},
+        {"16110000025", {u8"曼德尔砖-群星", DA16110000025, 5, 0}},
+        {"16110000026", {u8"曼德尔砖-疾光魅影", DA16110000026, 5, 0}},
+        {"16110000027", {u8"曼德尔砖-王者之剑", DA16110000027, 5, 0}},
+        {"16110001001", {u8"图灵砖-骇爪的玩具盒", DA16110001001, 5, 100000}},
+        {"16110001002", {u8"图灵砖-粥粥乐队", DA16110001002, 5, 100000}},
+        {"16110001003", {u8"图灵砖-阿萨拉幻想", DA16110001003, 5, 100000}},
+        {"16110001005", {u8"图灵砖-丛林派对", DA16110001005, 5, 100000}},
+        {"16110001006", {u8"图灵砖-祥瑞送福", DA16110001006, 5, 100000}},
+        {"16110001007", {u8"图灵砖-塔罗牌", DA16110001007, 5, 100000}},
+        {"16110001008", {u8"图灵砖-时之律", DA16110001008, 5, 100000}},
+        {"16110001009", {u8"图灵砖-洲年贺礼", DA16110001009, 5, 100000}},
+        {"16110001010", {u8"图灵砖-神域忆章", DA16110001010, 5, 100000}},
+        {"16110003001", {u8"曼德尔单元", DA16110003001, 5, 10000}},
+        {"16110900002", {u8"雷斯认证箱", DA16110900002, 5, 5000}},
+        {"16110900003", {u8"隐秘协议箱#L4", NULL, 5, 5000}},
+        {"16110900004", {u8"隐秘协议箱#L1", NULL, 5, 5000}},
+        {"16110900005", {u8"隐秘协议箱#L2", NULL, 5, 5000}},
+        {"16110900006", {u8"隐秘协议箱#L3", NULL, 5, 5000}},
+        {"16110900007", {u8"赛伊德认证箱", DA16110900007, 5, 5000}},
+        {"16110900008", {u8"隐秘协议箱#D4", NULL, 5, 5000}},
+        {"16110900009", {u8"隐秘协议箱#D1", NULL, 5, 5000}},
+        {"16110900010", {u8"隐秘协议箱#D2", NULL, 5, 5000}},
+        {"16110900011", {u8"隐秘协议箱#D3", NULL, 5, 5000}},
+        {"16110900012", {u8"隐秘协议箱#D5", NULL, 5, 5000}},
+        {"16110900013", {u8"隐秘协议箱#L5", NULL, 5, 5000}},
+        {"16110900014", {u8"隐秘协议箱#S1", NULL, 5, 5000}},
+        {"16110900015", {u8"隐秘协议箱#S2", NULL, 5, 5000}},
+        {"16110900016", {u8"隐秘协议箱#S3", NULL, 5, 5000}},
+        {"16110900017", {u8"隐秘协议箱#L6", NULL, 5, 5000}},
+        {"16110900018", {u8"德穆兰认证箱", DA16110900018, 5, 5000}},
+        {"16110900019", {u8"隐秘协议箱#B1", NULL, 5, 5000}},
+        {"16110900020", {u8"隐秘协议箱#B2", NULL, 5, 5000}},
+        {"16110900021", {u8"隐秘协议箱#B3", NULL, 5, 5000}},
+        {"16110900022", {u8"【蓝鹰】HAAVK-64认证箱", DA16110900022, 5, 5000}},
+        {"16110900023", {u8"隐秘协议箱#D6", NULL, 5, 5000}},
+        {"16110900024", {u8"诺翁计划物资箱", DA16110900024, 4, 5000}},
+        {"16110900025", {u8"G.T.I.冬日盲盒", DA16110900025, 5, 10000}},
+        {"16110900026", {u8"隐秘协议箱#B4", NULL, 5, 5000}},
+        {"16110900027", {u8"隐秘协议箱#X1", NULL, 5, 5000}},
+        {"16110900028", {u8"隐秘协议箱#X2", NULL, 5, 5000}},
+        {"16110900029", {u8"隐秘协议箱#X3", NULL, 5, 5000}},
+        {"16110900030", {u8"隐秘协议箱#X4", NULL, 5, 5000}},
+        {"16110900031", {u8"隐秘协议箱#B5", NULL, 5, 5000}},
+        {"16110900032", {u8"新春红包", DA16110900032, 5, 8888}},
+        {"16110900033", {u8"隐秘协议箱#L7", NULL, 5, 5000}},
+        {"16110900034", {u8"隐秘协议箱#D7", NULL, 5, 5000}},
+        {"16110900035", {u8"隐秘协议箱#S4", NULL, 5, 5000}},
+        {"16110900036", {u8"隐秘协议箱#B6", NULL, 5, 5000}},
+        {"16110900037", {u8"隐秘协议箱#D8", NULL, 5, 5000}},
+        {"16110900038", {u8"隐秘协议箱#T1", NULL, 5, 5000}},
+        {"16110900039", {u8"隐秘协议箱#T2", NULL, 5, 5000}},
+        {"16110900040", {u8"隐秘协议箱#T3", NULL, 5, 5000}},
+        {"16110900041", {u8"隐秘协议箱#T4", NULL, 5, 5000}},
+        {"16110900042", {u8"大坝普通藏宝箱", DA16110900042, 6, 8888}},
+        {"16110900043", {u8"大坝贵族优品宝藏", DA16110900043, 6, 18888}},
+        {"16110900044", {u8"大坝贵族极品宝藏", DA16110900044, 6, 18888}},
+        {"16110900045", {u8"大坝王室优品宝藏", DA16110900045, 6, 18888}},
+        {"16110900046", {u8"大坝王室极品宝藏", DA16110900046, 6, 18888}},
+        {"16110900047", {u8"巴克什普通宝藏", DA16110900047, 6, 8888}},
+        {"16110900048", {u8"巴克什贵族优品宝藏", DA16110900048, 6, 18888}},
+        {"16110900049", {u8"巴克什贵族极品宝藏", DA16110900049, 6, 18888}},
+        {"16110900050", {u8"巴克什王室优品宝藏", DA16110900050, 6, 18888}},
+        {"16110900051", {u8"隐秘协议箱#D9", NULL, 5, 5000}},
+        {"16110900052", {u8"隐秘协议箱#D10", NULL, 5, 5000}},
+        {"16110900053", {u8"隐秘协议箱#D11", NULL, 5, 5000}},
+        {"16110900054", {u8"隐秘协议箱#D12", NULL, 5, 5000}},
+        {"16110900055", {u8"隐秘协议箱#D13", NULL, 5, 5000}},
+        {"16110900056", {u8"巴克什王室极品宝藏", DA16110900056, 6, 18888}},
+        {"16110900057", {u8"长弓溪谷普通宝藏", DA16110900057, 6, 8888}},
+        {"16110900058", {u8"长弓溪谷贵族优品宝藏", DA16110900058, 6, 18888}},
+        {"16110900059", {u8"长弓溪谷贵族极品宝藏", DA16110900059, 6, 18888}},
+        {"16110900060", {u8"长弓溪谷王室优品宝藏", DA16110900060, 6, 18888}},
+        {"16110900061", {u8"长弓溪谷王室极品宝藏", DA16110900061, 6, 18888}},
+        {"16110900062", {u8"隐秘协议箱#D14", DA16110900062, 5, 5000}},
+        {"16110900063", {u8"隐秘协议箱#D15", DA16110900063, 5, 5000}},
+        {"16110900064", {u8"隐秘协议箱#D16", DA16110900064, 5, 5000}},
+        {"16110900065", {u8"渡鸦之眼Ⅰ", DA16110900065, 6, 80000}},
+        {"16110900066", {u8"渡鸦之眼Ⅱ", DA16110900066, 6, 150000}},
+        {"16110900067", {u8"渡鸦之眼Ⅲ", DA16110900067, 6, 250000}},
+        {"16110900068", {u8"红运福袋", DA16110900068, 4, 38888}},
+        {"16110900069", {u8"暴风少年物资箱", DA16110900069, 6, 250000}},
+        {"16110900070", {u8"六套福袋", DA16110900070, 6, 66666}},
+        {"16110900071", {u8"海底捞蚌", DA16110900071, 6, 66666}},
+        {"16110900072", {u8"拼手气红包物资箱", DA16110900072, 6, 100000}},
+        {"16110900073", {u8"大红砖Ⅰ", DA16110900073, 6, 50000}},
+        {"16110900074", {u8"大红砖Ⅱ", DA16110900074, 6, 100000}},
+        {"16110900075", {u8"大红砖Ⅲ", DA16110900075, 6, 170000}},
+        {"16110900076", {u8"隐秘协议箱#A1", DA16110900076, 5, 5000}},
+        {"16110900077", {u8"隐秘协议箱#A2", DA16110900077, 5, 5000}},
+        {"16110900078", {u8"隐秘协议箱#A3", DA16110900078, 5, 5000}},
+        {"16110900079", {u8"隐秘协议箱#A4", DA16110900079, 5, 5000}},
+        {"16110900080", {u8"隐秘协议箱#A5", DA16110900080, 5, 5000}},
+        {"16110900081", {u8"隐秘协议箱#A6", DA16110900081, 5, 5000}},
+        {"16110900082", {u8"隐秘协议箱#A7", DA16110900082, 5, 5000}},
+        {"16110900083", {u8"隐秘协议箱#A8", DA16110900083, 5, 5000}},
+        {"16110900084", {u8"隐秘协议箱#A9", DA16110900084, 5, 5000}},
+        {"16110900085", {u8"H1000箱子", DA16110900085, 5, 5000}},
+        {"16110900086", {u8"大红砖Ⅰ", DA16110900086, 6, 50000}},
+        {"16110900087", {u8"大红砖Ⅱ", DA16110900087, 6, 100000}},
+        {"16110900088", {u8"大红砖Ⅲ", DA16110900088, 6, 170000}},
+        {"16111000004", {u8"无法破译的曼德尔砖", DA16111000004, 4, 20000}},
+        {"16111000005", {u8"无法破译的曼德尔砖", DA16111000005, 2, 20000}},
+        {"16111000006", {u8"无法破译的曼德尔砖", DA16111000006, 3, 20000}},
+        {"16111000007", {u8"无法破译的曼德尔砖", DA16111000007, 4, 20000}},
+        {"16111000013", {u8"无法破译的曼德尔砖", DA16111000013, 4, 20000}},
+        {"16111000014", {u8"无法破译的曼德尔砖", DA16111000014, 4, 20000}},
+        {"16111000015", {u8"无法破译的曼德尔砖", NULL, 4, 20000}},
+        {"16111000017", {u8"无法破译的曼德尔砖", DA16111000017, 4, 20000}},
+        {"16111000018", {u8"无法破译的曼德尔砖", DA16111000018, 4, 20000}},
+        {"16111000019", {u8"无法破译的曼德尔砖", DA16111000019, 4, 20000}},
+        {"16111000020", {u8"无法破译的曼德尔砖", DA16111000020, 4, 20000}},
+        {"16111000021", {u8"无法破译的曼德尔砖", DA16111000021, 4, 20000}},
+        {"16111000022", {u8"无法破译的曼德尔砖", DA16111000022, 4, 20000}},
+        {"16111000023", {u8"无法破译的曼德尔砖", DA16111000023, 4, 20000}},
+        {"16111000024", {u8"无法破译的曼德尔砖", DA16111000024, 4, 20000}},
+        {"16111000025", {u8"无法破译的曼德尔砖", DA16111000025, 4, 20000}},
+        {"16111000026", {u8"无法破译的曼德尔砖", DA16111000026, 4, 20000}},
+        {"16111000027", {u8"无法破译的曼德尔砖", DA16111000027, 4, 20000}},
+        {"16112000004", {u8"待破译的曼德尔砖", DA16112000004, 5, 0}},
+        {"16112000005", {u8"待破译的曼德尔砖", DA16112000005, 3, 0}},
+        {"16112000006", {u8"待破译的曼德尔砖", DA16112000006, 4, 0}},
+        {"16112000007", {u8"待破译的曼德尔砖", DA16112000007, 5, 0}},
+        {"16112000013", {u8"待破译的曼德尔砖", DA16112000013, 5, 0}},
+        {"16112000014", {u8"待破译的曼德尔砖", DA16112000014, 5, 0}},
+        {"16112000015", {u8"待破译的曼德尔砖", DA16112000015, 5, 0}},
+        {"16112000017", {u8"待破译的曼德尔砖", DA16112000017, 5, 0}},
+        {"16112000018", {u8"待破译的曼德尔砖", DA16112000018, 5, 0}},
+        {"16112000019", {u8"待破译的曼德尔砖", DA16112000019, 5, 0}},
+        {"16112000020", {u8"待破译的曼德尔砖", DA16112000020, 5, 0}},
+        {"16112000021", {u8"待破译的曼德尔砖", DA16112000021, 5, 0}},
+        {"16112000022", {u8"待破译的曼德尔砖", DA16112000022, 5, 0}},
+        {"16112000023", {u8"待破译的曼德尔砖", DA16112000023, 5, 0}},
+        {"16112000024", {u8"待破译的曼德尔砖", DA16112000024, 5, 0}},
+        {"16112000025", {u8"待破译的曼德尔砖", DA16112000025, 5, 0}},
+        {"16112000026", {u8"待破译的曼德尔砖", DA16112000026, 5, 0}},
+        {"16112000027", {u8"待破译的曼德尔砖", DA16112000027, 5, 0}},
+        {"16112003001", {u8"烽火挑战砖", DA16112003001, 5, 0}},
+        {"16113003001", {u8"曼德尔单元", DA16113003001, 5, 10000}},
 
-        // 精确射手步枪
-        {"18050000002", {u8"Mini-14射手步枪", DA18050000002, 0, 35848}}, // 精确射手步枪
-        {"18050000003", {u8"VSS射手步枪", DA18050000003, 0, 46303}}, // 精确射手步枪
-        {"18050000004", {u8"SVD狙击步枪", DA18050000004, 0, 114173}}, // 精确射手步枪
-        {"18050000005", {u8"M14射手步枪", DA18050000005, 0, 117459}}, // 精确射手步枪
-        {"18050000006", {u8"SKS射手步枪", DA18050000006, 0, 41050}}, // 精确射手步枪
-        {"18050000007", {u8"SR-25射手步枪", DA18050000007, 0, 145841}}, // 精确射手步枪
-        {"18050000008", {u8"SR9射手步枪", DA18050000008, 0, 10596}}, // 精确射手步枪
-        {"18050000031", {u8"PSG-1射手步枪", DA18050000031, 0, 123750}}, // 精确射手步枪
+        // 武器
+        {"18010000001", {u8"M4A1突击步枪", DA18010000001, 0, 61863}},
+        {"18010000006", {u8"AKM突击步枪", DA18010000006, 0, 60077}},
+        {"18010000008", {u8"QBZ95-1突击步枪", DA18010000008, 0, 31068}},
+        {"18010000010", {u8"AKS-74U突击步枪", DA18010000010, 0, 10048}},
+        {"18010000011", {u8"QBZ-17突击步枪", DA18010000011, 0, 2}},
+        {"18010000012", {u8"ASh-12战斗步枪", DA18010000012, 0, 106631}},
+        {"18010000013", {u8"K416突击步枪", DA18010000013, 0, 106104}},
+        {"18010000014", {u8"M16A4突击步枪", DA18010000014, 0, 10235}},
+        {"18010000015", {u8"AUG突击步枪", DA18010000015, 0, 61114}},
+        {"18010000016", {u8"M7战斗步枪", DA18010000016, 0, 106804}},
+        {"18010000017", {u8"SG552突击步枪", DA18010000017, 0, 31234}},
+        {"18010000018", {u8"AK-12突击步枪", DA18010000018, 0, 60252}},
+        {"18010000020", {u8"橙色AK", DA18010000020, 0, 2}},
+        {"18010000021", {u8"SCAR-H战斗步枪", DA18010000021, 0, 60190}},
+        {"18010000022", {u8"CZ805", DA18010000022, 0, 2}},
+        {"18010000023", {u8"G3战斗步枪", DA18010000023, 0, 31232}},
+        {"18010000024", {u8"PTR-32突击步枪", DA18010000024, 0, 30578}},
+        {"18010000025", {u8"K33突击步枪", DA18010000025, 0, 0}},
+        {"18010000031", {u8"CAR-15突击步枪", DA18010000031, 0, 10253}},
+        {"18010000037", {u8"AS Val突击步枪", DA18010000037, 0, 104751}},
+        {"18010000038", {u8"腾龙突击步枪", DA18010000038, 1, 60077}},
+        {"18010000039", {u8"AKS74U 机匣", NULL, 1, 0}},
+        {"18010000040", {u8"K437突击步枪", DA18010000040, 0, 106804}},
+        {"18010000041", {u8"ASh-12战斗步枪", DA18010000041, 0, 0}},
+        {"18010000042", {u8"KC17突击步枪", DA18010000042, 0, 104751}},
+        {"18010000043", {u8"MK47突击步枪", DA18010000043, 0, 106631}},
+        {"18010000044", {u8"MCX LT突击步枪", DA18010000044, 0, 61114}},
+        {"18010000045", {u8"AR57突击步枪", DA18010000045, 0, 106631}},
+        {"18010000046", {u8"M4A1突击步枪", DA18010000046, 0, 61863}},
+        {"18010000047", {u8"CAR-15突击步枪", DA18010000047, 0, 10253}},
+        {"18010000048", {u8"SCAR-H战斗步枪", DA18010000048, 0, 60190}},
+        {"18010000049", {u8"RM277突击步枪", DA18010000049, 0, 60490}},
+        {"18010000051", {u8"MDR突击步枪", DA18010000051, 0, 104063}},
+        {"18010000052", {u8"AN94突击步枪", DA18010000052, 0, 60252}},
+        {"18010000053", {u8"VSH-M 突击步枪", NULL, 0, 0}},
+        {"18020000001", {u8"MP5冲锋枪", DA18020000001, 0, 30732}},
+        {"18020000002", {u8"P90冲锋枪", DA18020000002, 0, 60955}},
+        {"18020000003", {u8"Vector冲锋枪", DA18020000003, 0, 104290}},
+        {"18020000004", {u8"UZI冲锋枪", DA18020000004, 0, 10046}},
+        {"18020000005", {u8"野牛冲锋枪", DA18020000005, 0, 10084}},
+        {"18020000006", {u8"SMG-45冲锋枪", DA18020000006, 0, 30456}},
+        {"18020000008", {u8"SR-3M紧凑突击步枪", DA18020000008, 0, 60543}},
+        {"18020000009", {u8"勇士冲锋枪", DA18020000009, 0, 30410}},
+        {"18020000010", {u8"MP7冲锋枪", DA18020000010, 0, 104290}},
+        {"18020000011", {u8"QCQ171冲锋枪", DA18020000011, 0, 60543}},
+        {"18020000012", {u8"MK4冲锋枪", DA18020000012, 0, 104063}},
+        {"18020000046", {u8"汤姆逊冲锋枪", DA18020000046, 0, 30375}},
+        {"18030000001", {u8"M1014霰弹枪", DA18030000001, 0, 21263}},
+        {"18030000002", {u8"S12K霰弹枪", DA18030000002, 0, 25515}},
+        {"18030000003", {u8"S12K霰弹枪", NULL, 0, 2}},
+        {"18030000004", {u8"M870霰弹枪", DA18030000004, 0, 4000}},
+        {"18030000005", {u8"725双管霰弹枪", DA18030000005, 0, 25515}},
+        {"18030000006", {u8"FS-12霰弹枪", DA18030000006, 0, 37800}},
+        {"18040000001", {u8"PKM通用机枪", DA18040000001, 0, 60793}},
+        {"18040000002", {u8"M249轻机枪", DA18040000002, 0, 60918}},
+        {"18040000003", {u8"M250通用机枪", DA18040000003, 0, 106804}},
+        {"18040000004", {u8"QJB201轻机枪", DA18040000004, 0, 60793}},
+        {"18040000007", {u8"M135转轮机枪", DA18040000007, 0, 2}},
+        {"18040000008", {u8"M135转轮机枪", NULL, 0, 2}},
+        {"18040000020", {u8"M3通用机枪", DA18040000020, 0, 0}},
+        {"18050000002", {u8"Mini-14射手步枪", DA18050000002, 0, 27338}},
+        {"18050000003", {u8"VSS射手步枪", DA18050000003, 0, 33413}},
+        {"18050000004", {u8"SVD狙击步枪", DA18050000004, 0, 54000}},
+        {"18050000005", {u8"M14射手步枪", DA18050000005, 0, 105475}},
+        {"18050000006", {u8"SKS射手步枪", DA18050000006, 0, 19800}},
+        {"18050000007", {u8"SR-25射手步枪", DA18050000007, 0, 104063}},
+        {"18050000008", {u8"SR9射手步枪", DA18050000008, 0, 9000}},
+        {"18050000031", {u8"PSG-1射手步枪", DA18050000031, 1, 54000}},
+        {"18050000032", {u8"杠杆式步枪", DA18050000032, 0, 30375}},
+        {"18050000033", {u8"SVCH精确射手步枪", DA18050000033, 0, 104063}},
+        {"18060000001", {u8"CS/LR5狙击枪", DA18060000001, 0, 2}},
+        {"18060000007", {u8"SV-98狙击步枪", DA18060000007, 0, 60000}},
+        {"18060000008", {u8"R93狙击步枪", DA18060000008, 0, 60000}},
+        {"18060000009", {u8"M700狙击步枪", DA18060000009, 0, 60000}},
+        {"18060000011", {u8"AWM狙击步枪", DA18060000011, 0, 148359}},
+        {"18060000030", {u8"电磁爆炸狙击枪", DA18060000030, 0, 2}},
+        {"18060000031", {u8"CSLR5（BOSS武器）", DA18060000031, 0, 2}},
+        {"18060000032", {u8"M700狙击步枪", NULL, 0, 66000}},
+        {"18060000033", {u8"M82狙击步枪", DA18060000033, 0, 148359}},
+        {"18060000034", {u8"气雾针剂枪", NULL, 0, 0}},
+        {"18070000002", {u8"QSZ92G", DA18070000002, 0, 4000}},
+        {"18070000003", {u8".357左轮", DA18070000003, 0, 9720}},
+        {"18070000004", {u8"沙漠之鹰", DA18070000004, 0, 12150}},
+        {"18070000005", {u8"G18", DA18070000005, 0, 13365}},
+        {"18070000006", {u8"93R", DA18070000006, 0, 10935}},
+        {"18070000007", {u8"QSZ92G", NULL, 0, 2}},
+        {"18070000008", {u8"1911", NULL, 0, 2}},
+        {"18070000009", {u8"FN57", NULL, 0, 2}},
+        {"18070000010", {u8"G17", DA18070000010, 0, 4000}},
+        {"18070000030", {u8"激素枪", NULL, 0, 2}},
+        {"18070000031", {u8"弹药包", NULL, 0, 2}},
+        {"18070000032", {u8"医疗包", NULL, 0, 2}},
+        {"18070000033", {u8"M1911", DA18070000033, 1, 12150}},
+        {"18070000034", {u8".357左轮", NULL, 0, 0}},
+        {"18070000035", {u8"烟花发射器", NULL, 0, 0}},
+        {"18070000036", {u8"沙漠之鹰", DA18070000036, 0, 12150}},
+        {"18070000037", {u8"沙漠之鹰", DA18070000037, 0, 12150}},
+        {"18080000001", {u8"RPG-7", NULL, 1, 0}},
+        {"18080000002", {u8"PVE-RPG-7", NULL, 0, 2}},
+        {"18080000003", {u8"AT-4发射器", NULL, 0, 2}},
+        {"18080000004", {u8"烟雾发射器", NULL, 1, 0}},
+        {"18080000005", {u8"毒刺发射器", NULL, 0, 2}},
+        {"18080000008", {u8"镭射指示器", DA18080000008, 0, 2}},
+        {"18080000009", {u8"巡飞弹发射器", NULL, 0, 2}},
+        {"18080000010", {u8"突击兵手炮", NULL, 0, 2}},
+        {"18080000011", {u8"虎蹲炮", NULL, 0, 2}},
+        {"18080000012", {u8"反人员榴弹", NULL, 0, 2}},
+        {"18080000013", {u8"EMP榴弹", NULL, 0, 2}},
+        {"18080000014", {u8"标枪发射器", NULL, 0, 2}},
+        {"18080000016", {u8"AT-4发射器", NULL, 0, 2}},
+        {"18080000017", {u8"多功能钩爪枪", NULL, 0, 2}},
+        {"18080000018", {u8"喷火器", NULL, 0, 2}},
+        {"18080000019", {u8"高爆榴弹发射器", NULL, 0, 2}},
+        {"18080000020", {u8"烟雾榴弹发射器", NULL, 0, 2}},
+        {"18080000021", {u8"线控导弹发射器", NULL, 0, 0}},
+        {"18080000026", {u8"阿萨拉线控火箭", NULL, 0, 0}},
+        {"18080000029", {u8"闪光榴弹发射器", NULL, 0, 2}},
+        {"18080000030", {u8"阿萨拉喷火器", NULL, 0, 2}},
+        {"18100000001", {u8"喷枪", NULL, 2, 4401}},
+        {"18100000002", {u8"战术匕首", NULL, 0, 0}},
+        {"18100000003", {u8"多功能维修工具", NULL, 1, 1}},
+        {"18100000004", {u8"除颤仪", NULL, 1, 1}},
+        {"18100000006", {u8"维修锤", NULL, 1, 1}},
+        {"18100000008", {u8"赤枭", NULL, 0, 0}},
+        {"18100000009", {u8"黑鹰", NULL, 0, 0}},
+        {"18100000010", {u8"怜悯", NULL, 0, 0}},
+        {"18100000012", {u8"影锋", NULL, 0, 0}},
+        {"18100000013", {u8"战术匕首", NULL, 1, 0}},
+        {"18100000014", {u8"黑海", NULL, 0, 0}},
+        {"18100000015", {u8"北极星", NULL, 0, 0}},
+        {"18100000018", {u8"拳头", DA18100000018, 0, 0}},
+        {"18100000019", {u8"龙牙", NULL, 0, 0}},
+        {"18100000020", {u8"信条", NULL, 0, 0}},
+        {"18100000021", {u8"处刑者", NULL, 0, 0}},
+        {"18100000022", {u8"处刑者", NULL, 0, 0}},
+        {"18100000023", {u8"处刑者", NULL, 0, 0}},
+        {"18100000024", {u8"处刑者", NULL, 0, 0}},
+        {"18100000025", {u8"暗星", NULL, 0, 0}},
+        {"18100000026", {u8"坠星者", NULL, 0, 0}},
+        {"18100000027", {u8"挽歌", NULL, 0, 0}},
+        {"18100000029", {u8"重塑", NULL, 0, 0}},
+        {"18100000030", {u8"黑伤", NULL, 0, 0}},
+        {"18120000001", {u8"7.62mm轻机枪", NULL, 1, 0}},
+        {"18120000002", {u8"火箭弹", NULL, 1, 0}},
+        {"18120000003", {u8"40mm机炮", NULL, 1, 0}},
+        {"18120000004", {u8"25mm机炮", NULL, 1, 0}},
+        {"18120000005", {u8"30mm机炮", NULL, 1, 0}},
+        {"18120000006", {u8"空对地导弹", NULL, 1, 0}},
+        {"18120000007", {u8"防空导弹", NULL, 1, 0}},
+        {"18120000008", {u8"120mm炮", NULL, 1, 0}},
+        {"18120000009", {u8"轻机枪", NULL, 1, 0}},
+        {"18120000010", {u8"榴弹发射器", NULL, 1, 0}},
+        {"18120000011", {u8"弹幕火箭", NULL, 1, 0}},
+        {"18120000012", {u8"霰弹发射器", NULL, 1, 0}},
+        {"18120000013", {u8"迫击炮", NULL, 1, 0}},
+        {"18120000014", {u8"火箭武器舱", NULL, 1, 0}},
+        {"18120000015", {u8"30mm机炮", NULL, 1, 0}},
+        {"18120000058", {u8"105mm多用途弹", NULL, 1, 0}},
+        {"18120000059", {u8"105mm炮射导弹", NULL, 1, 0}},
+        {"18120000060", {u8"同轴轻机枪", NULL, 1, 0}},
+        {"18120000061", {u8"同轴重机枪", NULL, 1, 0}},
+        {"18120000062", {u8"复合武器站-并列机枪", NULL, 1, 0}},
+        {"18120000063", {u8"复合武器站-榴弹发射器", NULL, 1, 0}},
+        {"18120000082", {u8"战车机枪塔", NULL, 1, 0}},
+        {"18120000083", {u8"战车榴弹发射器", NULL, 1, 0}},
+        {"18120000091", {u8"30mm机炮", NULL, 1, 0}},
+        {"18120000107", {u8"30mm机炮", NULL, 1, 0}},
+        {"18130000001", {u8"电击箭", NULL, 0, 2}},
+        {"18130000002", {u8"侦察箭", NULL, 0, 2}},
+        {"18130000004", {u8"气雾针剂枪", NULL, 0, 0}},
+        {"18140000001", {u8"喷枪", NULL, 0, 2}},
+        {"18150000001", {u8"复合弓", DA18150000001, 0, 60000}},
+        {"18300000001", {u8"玻钢路亚竿", DA18300000001, 0, 0}},
+        {"18300000002", {u8"金属路亚竿", DA18300000002, 0, 0}},
+        {"18300000003", {u8"高碳路亚竿", DA18300000003, 0, 0}},
+        {"18300000004", {u8"入门台钓竿", DA18300000004, 0, 100000}},
+        {"18300000005", {u8"宗师竹竿", DA18300000005, 0, 0}},
+        {"18990000003", {u8"固定机枪", NULL, 3, 5555}},
+        {"18990000004", {u8"悍马机枪", NULL, 3, 5555}},
+        {"18990000005", {u8"黑鹰机枪", NULL, 3, 5555}},
 
-        // 狙击步枪
-        {"18060000007", {u8"SV-98狙击步枪", DA18060000007, 0, 67353}}, // 狙击步枪
-        {"18060000008", {u8"R93狙击步枪", DA18060000008, 0, 71940}}, // 狙击步枪
-        {"18060000009", {u8"M700狙击步枪", DA18060000009, 0, 109783}}, // 狙击步枪
-        {"18060000011", {u8"AWM狙击步枪", DA18060000011, 0, 293127}}, // 狙击步枪
-
-        // 手枪
-        {"18070000002", {u8"QSZ92G", DA18070000002, 0, 4697}}, // 手枪
-        {"18070000003", {u8".357左轮", DA18070000003, 0, 13353}}, // 手枪
-        {"18070000004", {u8"沙漠之鹰", DA18070000004, 0, 16921}}, // 手枪
-        {"18070000005", {u8"G18", DA18070000005, 0, 18421}}, // 手枪
-        {"18070000006", {u8"93R", DA18070000006, 0, 15719}}, // 手枪
-        {"18070000010", {u8"G17", DA18070000010, 0, 4703}}, // 手枪
-        {"18070000033", {u8"M1911", DA18070000033, 0, 16926}}, // 手枪
-
-        // 特殊武器
-        {"18150000001", {u8"复合弓", DA18150000001, 0, 97434}}, // 特殊武器
-        //枪械大类
-
-        //装备大类
-
-        // 头盔
-        {"11010006002", {u8"H70 精英头盔", DA11010006002, 6, 960238}}, // 头盔
-        {"11010006003", {u8"DICH-9重型头盔", DA11010006003, 6, 0}}, // 头盔
-        {"11010006004", {u8"GT5 指挥官头盔", DA11010006004, 6, 0}}, // 头盔
-        {"11010006007", {u8"H70 夜视精英头盔", DA11010006007, 6, 0}}, // 头盔
-        {"11010005001", {u8"Mask-1铁壁头盔", DA11010005001, 5, 181565}}, // 头盔
-        {"11010005002", {u8"H09 防暴头盔", DA11010005002, 5, 236858}}, // 头盔
-        {"11010005003", {u8"DICH-1战术头盔", DA11010005003, 5, 288785}}, // 头盔
-        {"11010005004", {u8"GN 重型头盔", DA11010005004, 5, 271231}}, // 头盔
-        {"11010005009", {u8"GN 重型夜视头盔", DA11010005009, 5, 368654}}, // 头盔
-        {"11010005010", {u8"GN 久战重型夜视头盔", DA11010005010, 5, 213659}}, // 头盔
-        {"11010004001", {u8"D6 战术头盔", DA11010004001, 4, 71009}}, // 头盔
-        {"11010004002", {u8"MHS 战术头盔", DA11010004002, 4, 109012}}, // 头盔
-        {"11010004003", {u8"DICH 训练头盔", DA11010004003, 4, 165785}}, // 头盔
-        {"11010004004", {u8"GT1 战术头盔", DA11010004004, 4, 152770}}, // 头盔
-        {"11010003001", {u8"防暴头盔", DA11010003001, 3, 23027}}, // 头盔
-        {"11010003002", {u8"H07 战术头盔", DA11010003002, 3, 26391}}, // 头盔
-        {"11010003003", {u8"DAS 防弹头盔", DA11010003003, 3, 40745}}, // 头盔
-        {"11010003004", {u8"MC201 头盔", DA11010003004, 3, 51015}}, // 头盔
-        {"11010002001", {u8"复古摩托头盔", DA11010002001, 2, 8514}}, // 头盔
-        {"11010002002", {u8"H01 战术头盔", DA11010002002, 2, 7878}}, // 头盔
-        {"11010002003", {u8"DRO 战术头盔", DA11010002003, 2, 7744}}, // 头盔
-        {"11010002004", {u8"MC防弹头盔", DA11010002004, 2, 10016}}, // 头盔
-        {"11010001001", {u8"老式钢盔", DA11010001001, 1, 1609}}, // 头盔
-        {"11010001002", {u8"安保头盔", DA11010001002, 1, 1850}}, // 头盔
-        {"11010001003", {u8"奔尼帽", DA11010001003, 1, 1999}}, // 头盔
-        {"11010001004", {u8"户外棒球帽", DA11010001004, 1, 8926}}, // 头盔
-
-        // 护甲
-        { "11050006001", {u8"金刚防弹衣", DA11050006001, 6, 0} }, // 护甲
-        { "11050006002", {u8"HA-2防弹装甲", DA11050006002, 6, 2984648} }, // 护甲
-        { "11050006003", {u8"特里克MAS2.0装甲", DA11050006003, 6, 0} }, // 护甲
-        { "11050006004", {u8"泰坦防弹装甲", DA11050006004, 6, 0} }, // 护甲
-        { "11050005001", {u8"精英防弹背心", DA11050005001, 5, 356541} }, // 护甲
-        { "11050005002", {u8"Hvk-2防弹衣", DA11050005002, 5, 361549} }, // 护甲
-        { "11050005003", {u8"FS复合防弹衣", DA11050005003, 5, 375170} }, // 护甲
-        { "11050005004", {u8"重型突击背心", DA11050005004, 5, 407026} }, // 护甲
-        { "11050004001", {u8"武士防弹背心", DA11050004001, 4, 138377} }, // 护甲
-        { "11050004002", {u8"突击手防弹背心", DA11050004002, 4, 163842} }, // 护甲
-        { "11050004003", {u8"DT-AVS防弹衣", DA11050004003, 4, 183287} }, // 护甲
-        { "11050004004", {u8"MK-2战术背心", DA11050004004, 4, 222141} }, // 护甲
-        { "11050004007", {u8"HMP特勤防弹衣", DA11050004007, 4, 141669} }, // 护甲
-        { "11050003001", {u8"制式防弹背心", DA11050003001, 3, 36750} }, // 护甲
-        { "11050003002", {u8"Hvk快拆防弹衣", DA11050003002, 3, 39056} }, // 护甲
-        { "11050003003", {u8"TG-H防弹衣", DA11050003003, 3, 56686} }, // 护甲
-        { "11050003004", {u8"射手战术背心", DA11050003004, 3, 65723} }, // 护甲
-        { "11050002001", {u8"简易防刺服", DA11050002001, 2, 7121} }, // 护甲
-        { "11050002002", {u8"HT战术背心", DA11050002002, 2, 8660} }, // 护甲
-        { "11050002003", {u8"TG战术防弹衣", DA11050002003, 2, 9563} }, // 护甲
-        { "11050002004", {u8"通用战术背心", DA11050002004, 2, 13583} }, // 护甲
-        { "11050001001", {u8"摩托马甲", DA11050001001, 1, 2055} }, // 护甲
-        { "11050001002", {u8"安保防弹衣", DA11050001002, 1, 2376} }, // 护甲
-        { "11050001003", {u8"尼龙防弹衣", DA11050001003, 1, 2803} }, // 护甲
-        { "11050001004", {u8"轻型防弹衣", DA11050001004, 1, 3538} }, // 护甲
-
-        // 胸挂
-         { "11070005001", {u8"飓风战术胸挂", DA11070005001, 5, 0} }, // 胸挂
-         { "11070005003", {u8"黑鹰野战胸挂", DA11070005003, 5, 0} }, // 胸挂
-         { "11070005004", {u8"DAR突击手胸挂", DA11070005004, 5, 0} }, // 胸挂
-         { "11070004001", {u8"强袭战术背心", DA11070004001, 4, 30677} }, // 胸挂
-         { "11070004002", {u8"突击者战术背心", DA11070004002, 4, 52042} }, // 胸挂
-         { "11070004003", {u8"DRC先进侦察胸挂", DA11070004003, 4, 81863} }, // 胸挂
-         { "11070004004", {u8"GIR野战胸挂", DA11070004004, 4, 127977} }, // 胸挂
-         { "11070003001", {u8"简易携行弹挂", DA11070003001, 3, 5605} }, // 胸挂
-         { "11070003002", {u8"HD3战术胸挂", DA11070003002, 3, 6282} }, // 胸挂
-         { "11070003003", {u8"DSA战术胸挂", DA11070003003, 3, 7175} }, // 胸挂
-         { "11070003004", {u8"G01战术弹挂", DA11070003004, 3, 11522} }, // 胸挂
-         { "11070002001", {u8"尼龙挎包", DA11070002001, 2, 3161} }, // 胸挂
-         { "11070002002", {u8"HK3便携胸挂", DA11070002002, 2, 3379} }, // 胸挂
-         { "11070002003", {u8"D01轻型胸挂", DA11070002003, 2, 3444} }, // 胸挂
-         { "11070002004", {u8"通用战术胸挂", DA11070002004, 2, 4129} }, // 胸挂
-         { "11070001001", {u8"便携胸包", DA11070001001, 1, 1925} }, // 胸挂
-         { "11070001002", {u8"快速侦察胸挂", DA11070001002, 1, 1929} }, // 胸挂
-         { "11070001003", {u8"轻型战术胸挂", DA11070001003, 1, 1967} }, // 胸挂
-         { "11070001004", {u8"简易挂载包", DA11070001004, 1, 1966} }, // 胸挂
-
-         // 背包
-          { "11080006002", {u8"重型登山包", DA11080006002, 6, 591503} }, // 背包
-          { "11080006003", {u8"D7战术背包", DA11080006003, 6, 0} }, // 背包
-          { "11080006004", {u8"GTO重型战术包", DA11080006004, 6, 0} }, // 背包
-          { "11080005001", {u8"ALS背负系统", DA11080005001, 5, 98225} }, // 背包
-          { "11080005002", {u8"HLS-2重型背包", DA11080005002, 5, 98941} }, // 背包
-          { "11080005003", {u8"D3战术登山包", DA11080005003, 5, 137284} }, // 背包
-          { "11080005004", {u8"GT5野战背包", DA11080005004, 5, 179940} }, // 背包
-          { "11080004001", {u8"MAP侦察背包", DA11080004001, 4, 45753} }, // 背包
-          { "11080004002", {u8"野战徒步背包", DA11080004002, 4, 45495} }, // 背包
-          { "11080004003", {u8"D2战术登山包", DA11080004003, 4, 61134} }, // 背包
-          { "11080004004", {u8"GT1户外登山包", DA11080004004, 4, 65751} }, // 背包
-          { "11080004005", {u8"穿山甲通用战术包", DA11080004005, 4, 62589} }, // 背包
-          { "11080003001", {u8"大型登山包", DA11080003001, 3, 9599} }, // 背包
-          { "11080003002", {u8"3H战术背包", DA11080003002, 3, 14616} }, // 背包
-          { "11080003003", {u8"DASH战术背包", DA11080003003, 3, 17003} }, // 背包
-          { "11080003004", {u8"GA野战背包", DA11080003004, 3, 24356} }, // 背包
-          { "11080003005", {u8"雨林猎手背包", DA11080003005, 3, 24911} }, // 背包
-          { "11080002001", {u8"轻型户外背包", DA11080002001, 2, 7001} }, // 背包
-          { "11080002002", {u8"战术快拆背包", DA11080002002, 2, 9371} }, // 背包
-          { "11080002003", {u8"突袭战术背包", DA11080002003, 2, 8469} }, // 背包
-          { "11080002004", {u8"露营背包", DA11080002004, 2, 8460} }, // 背包
-          { "11080001001", {u8"斜挎包", DA11080001001, 1, 2748} }, // 背包
-          { "11080001002", {u8"运动背包", DA11080001002, 1, 3972} }, // 背包
-          { "11080001003", {u8"旅行背包", DA11080001003, 1, 5199} }, // 背包
-          { "11080001004", {u8"DG运动背包", DA11080001004, 1, 6123} }, // 背包
-          { "11080001005", {u8"帆布背囊", DA11080001005, 1, 4957} }, // 背包
-
-          //装备大类
-
-          //配件大类
-
-          // 弹匣
-           { "13120000049", {u8"M14 30发弹匣", DA13120000049, 4, 27128} }, // 弹匣
-           { "13120000150", {u8"SR25 20发弹匣", DA13120000150, 4, 26898} }, // 弹匣
-           { "13120000254", {u8"VSS 45发弹匣", DA13120000254, 4, 57799} }, // 弹匣
-           { "13120000260", {u8"ASh-12扩容30发弹匣", DA13120000260, 4, 50790} }, // 弹匣
-           { "13120000263", {u8"M7 45发6.8弹鼓", DA13120000263, 4, 31934} }, // 弹匣
-           { "13120000272", {u8"Vector扩容40发弹匣", DA13120000272, 4, 34559} }, // 弹匣
-           { "13120000277", {u8"MP5 50发弹鼓", DA13120000277, 4, 53870} }, // 弹匣
-           { "13120000307", {u8"勇士45发扩容弹匣", DA13120000307, 4, 21450} }, // 弹匣
-           { "13120000314", {u8"R93 15发弹匣", DA13120000314, 4, 25276} }, // 弹匣
-           { "13120000319", {u8"MP7 30发弹匣", DA13120000319, 4, 15217} }, // 弹匣
-           { "13120000320", {u8"MP7 40发弹匣", DA13120000320, 4, 36539} }, // 弹匣
-           { "13120000321", {u8"MP7 60发弹鼓", DA13120000321, 4, 53282} }, // 弹匣
-           { "13120000331", {u8"SR25 30发扩容弹匣", DA13120000331, 4, 50865} }, // 弹匣
-           { "13120000333", {u8"AR 60发扩容弹匣", DA13120000333, 4, 61708} }, // 弹匣
-           { "13120000341", {u8"新式45发扩容弹匣", DA13120000341, 4, 24317} }, // 弹匣
-           { "13120000345", {u8"45发 K437扩容弹匣", DA13120000345, 4, 51805} }, // 弹匣
-           { "13120000348", {u8"K437 60发弹鼓", DA13120000348, 4, 23263} }, // 弹匣
-           { "13120000053", {u8"M14 50发弹鼓", DA13120000053, 3, 128347} }, // 弹匣
-           { "13120000173", {u8"G3 30发弹匣", DA13120000173, 3, 15555} }, // 弹匣
-           { "13120000174", {u8"SCARH 50发弹鼓", DA13120000174, 3, 32296} }, // 弹匣
-           { "13120000234", {u8"M4扩容45发弹匣", DA13120000234, 3, 26739} }, // 弹匣
-           { "13120000235", {u8"M4弹鼓60发", DA13120000235, 3, 42956} }, // 弹匣
-           { "13120000239", {u8"AKM延长匣40发", DA13120000239, 3, 25575} }, // 弹匣
-           { "13120000241", {u8"AKM大弹鼓70发", DA13120000241, 3, 39324} }, // 弹匣
-           { "13120000245", {u8"AKS-74U延长弹匣45发", DA13120000245, 3, 26504} }, // 弹匣
-           { "13120000247", {u8"AKS-74U聚合物弹鼓75发", DA13120000247, 3, 43722} }, // 弹匣
-           { "13120000249", {u8"M14 20发弹匣", DA13120000249, 3, 16639} }, // 弹匣
-           { "13120000250", {u8"SCARH 30发弹匣", DA13120000250, 3, 27435} }, // 弹匣
-           { "13120000253", {u8"VSS30发弹匣", DA13120000253, 3, 16398} }, // 弹匣
-           { "13120000256", {u8"aug60发", DA13120000256, 3, 25842} }, // 弹匣
-           { "13120000262", {u8"M7 30发6.8弹匣", DA13120000262, 3, 23627} }, // 弹匣
-           { "13120000267", {u8"Mini-14 30发弹匣", DA13120000267, 3, 51658} }, // 弹匣
-           { "13120000271", {u8"Vector扩容30发弹匣", DA13120000271, 3, 15219} }, // 弹匣
-           { "13120000273", {u8"Vector扩容CMAG70发", DA13120000273, 3, 86590} }, // 弹匣
-           { "13120000286", {u8"M700 10发弹匣", DA13120000286, 3, 16934} }, // 弹匣
-           { "13120000291", {u8"S12K扩容24发弹鼓", DA13120000291, 3, 51757} }, // 弹匣
-           { "13120000300", {u8"SVD 20发弹匣", DA13120000300, 3, 23177} }, // 弹匣
-           { "13120000301", {u8"PKM扩容弹箱", DA13120000301, 3, 36990} }, // 弹匣
-           { "13120000317", {u8"SG552 45发扩容弹匣", DA13120000317, 3, 51595} }, // 弹匣
-           { "13120000318", {u8"SMG45 40发扩容弹匣", DA13120000318, 3, 34818} }, // 弹匣
-           { "13120000330", {u8"PSG 20发扩容弹匣", DA13120000330, 3, 25292} }, // 弹匣
-           { "13120000343", {u8"5.8新式45发 扩容弹匣", DA13120000343, 3, 22341} }, // 弹匣
-           { "13120000030", {u8"5.56*45 30发聚合物弹匣", DA13120000030, 2, 6186} }, // 弹匣
-           { "13120000035", {u8"Mini-14 20发弹匣", DA13120000035, 2, 6323} }, // 弹匣
-           { "13120000036", {u8"5.56*45 30发铝匣", DA13120000036, 2, 3442} }, // 弹匣
-           { "13120000054", {u8"G3 50发弹鼓", DA13120000054, 2, 22180} }, // 弹匣
-           { "13120000240", {u8"AK762弹匣30发（木色）", DA13120000240, 2, 7017} }, // 弹匣
-           { "13120000243", {u8"AK545口径30发弹匣", DA13120000243, 2, 3466} }, // 弹匣
-           { "13120000246", {u8"AK12聚合物30发弹匣", DA13120000246, 2, 3437} }, // 弹匣
-           { "13120000258", {u8"5.8新式60发弹鼓", DA13120000258, 2, 22597} }, // 弹匣
-           { "13120000279", {u8"UZI 35发弹匣", DA13120000279, 2, 6494} }, // 弹匣
-           { "13120000280", {u8"UZI 45发弹匣", DA13120000280, 2, 14105} }, // 弹匣
-           { "13120000282", {u8"野牛 64发弹筒", DA13120000282, 2, 11023} }, // 弹匣
-           { "13120000289", {u8"S12K扩容10发弹匣", DA13120000289, 2, 5936} }, // 弹匣
-           { "13120000293", {u8"G系手枪25发弹匣", DA13120000293, 2, 4766} }, // 弹匣
-           { "13120000294", {u8"G系手枪33发弹匣", DA13120000294, 2, 12583} }, // 弹匣
-           { "13120000296", {u8"沙鹰13发弹匣", DA13120000296, 2, 5631} }, // 弹匣
-           { "13120000298", {u8"93R 18发弹匣", DA13120000298, 2, 3820} }, // 弹匣
-           { "13120000299", {u8"93R 24发弹匣", DA13120000299, 2, 5176} }, // 弹匣
-           { "13120000313", {u8"AKM30发聚合物弹匣", DA13120000313, 2, 3396} }, // 弹匣
-           { "13120000315", {u8"SG552 30发弹匣", DA13120000315, 2, 3499} }, // 弹匣
-           { "13120000327", {u8"AKS74U 30发弹匣", DA13120000327, 2, 3433} }, // 弹匣
-           { "13120000329", {u8"5.8新式30发弹匣", DA13120000329, 2, 7008} }, // 弹匣
-           { "13120000332", {u8"M250 75发弹链", DA13120000332, 2, 12190} }, // 弹匣
-           { "13120000334", {u8"M1911 11发扩容弹匣", DA13120000334, 2, 4296} }, // 弹匣
-           { "13120000340", {u8"霰弹快速装填器", DA13120000340, 2, 7710} }, // 弹匣
-           { "13120000342", {u8"AR聚合物30发 弹匣", DA13120000342, 2, 7455} }, // 弹匣
-
-           // 瞄具
-           { "13110000066", {u8"先进热融合全息瞄准镜", DA13110000066, 6, 62425} }, // 瞄具
-           { "13110000067", {u8"先进白热成像战斗瞄准镜", DA13110000067, 6, 131014} }, // 瞄具
-           { "13110000068", {u8"八倍先进热成像狙击镜", DA13110000068, 6, 104126} }, // 瞄具
-           { "13110000051", {u8"HAMR组合瞄准镜", DA13110000051, 4, 47679} }, // 瞄具
-           { "13110000052", {u8"侦察1.5/5可调瞄准镜", DA13110000052, 4, 69162} }, // 瞄具
-           { "13110000056", {u8"光学狙击8倍瞄准镜", DA13110000056, 4, 34463} }, // 瞄具
-           { "13110000057", {u8"3/7可调倍率狙击镜", DA13110000057, 4, 85973} }, // 瞄具
-           { "13110000069", {u8"LPVO多倍率战斗瞄具", DA13110000069, 4, 56708} }, // 瞄具
-           { "13110000070", {u8"6/12神射手变倍狙击镜", DA13110000070, 4, 53658} }, // 瞄具
-           { "13110000072", {u8"1p-29俄制3倍瞄准镜", DA13110000072, 4, 40006} }, // 瞄具
-           { "13110000073", {u8"视点3倍瞄准镜", DA13110000073, 4, 68908} }, // 瞄具
-           { "13110000076", {u8"侧置全景红点瞄准镜", DA13110000076, 4, 37427} }, // 瞄具
-           { "13110000077", {u8"侧置XRO快速反应瞄准镜", DA13110000077, 4, 35999} }, // 瞄具
-           { "13110000078", {u8"侧置微型红点瞄准镜", DA13110000078, 4, 36056} }, // 瞄具
-           { "13110000079", {u8"侧置战斗红点瞄准镜", DA13110000079, 4, 35829} }, // 瞄具
-           { "13110000082", {u8"M157火控光学系统", DA13110000082, 4, 57816} }, // 瞄具
-           { "13110000088", {u8"侧置Osight微型瞄准镜", DA13110000088, 4, 38760} }, // 瞄具
-           { "13110000091", {u8"灵眼3/7测距狙击瞄准镜", DA13110000091, 4, 83809} }, // 瞄具
-           { "13110000092", {u8"灵眼6/12测距狙击瞄准镜", DA13110000092, 4, 85171} }, // 瞄具
-           { "13110000093", {u8"棱镜通用二倍光学瞄具", DA13110000093, 4, 67741} }, // 瞄具
-           { "13110000095", {u8"复合弓智能倍镜", DA13110000095, 4, 26085} }, // 瞄具
-           { "13110000043", {u8"全景红点瞄准镜", DA13110000043, 3, 37924} }, // 瞄具
-           { "13110000044", {u8"XRO快速反应瞄准镜", DA13110000044, 3, 21443} }, // 瞄具
-           { "13110000049", {u8"PSO战斗2.5倍瞄准镜", DA13110000049, 3, 20549} }, // 瞄具
-           { "13110000053", {u8"XCOG突击3.5倍瞄准镜", DA13110000053, 3, 67413} }, // 瞄具
-           { "13110000061", {u8"okp-7反射瞄准镜", DA13110000061, 3, 11950} }, // 瞄具
-           { "13110000062", {u8"微型红点瞄准镜", DA13110000062, 3, 23858} }, // 瞄具
-           { "13110000063", {u8"战斗红点瞄准镜", DA13110000063, 3, 28228} }, // 瞄具
-           { "13110000064", {u8"Cobra准直式瞄准镜", DA13110000064, 3, 21003} }, // 瞄具
-           { "13110000087", {u8"Osight微型瞄准镜", DA13110000087, 3, 34684} }, // 瞄具
-           { "13110000089", {u8"ACOG精准六倍镜", DA13110000089, 3, 63627} }, // 瞄具
-           { "13110000090", {u8"M3狙击镜", DA13110000090, 3, 77790} }, // 瞄具
-           { "13210000012", {u8"微型瞄具增高架", DA13210000012, 3, 24192} }, // 瞄具
-           { "13210000013", {u8"多用途战术增高架", DA13210000013, 3, 23606} }, // 瞄具
-           { "13110000040", {u8"全息瞄准镜", DA13110000040, 2, 5503} }, // 瞄具
-           { "13110000042", {u8"俄式准直二倍瞄准镜", DA13110000042, 2, 15917} }, // 瞄具
-           { "13110000046", {u8"反射式瞄准镜", DA13110000046, 2, 5489} }, // 瞄具
-           { "13110000065", {u8"全息二型瞄准镜", DA13110000065, 2, 5463} }, // 瞄具
-           { "13110000081", {u8"PSO狙击8倍瞄准镜", DA13110000081, 2, 11945} }, // 瞄具
-           { "13110000085", {u8"AP5000反射式瞄准镜", DA13110000085, 2, 5460} }, // 瞄具
-
-           // 护木
-           { "13050000254", {u8"SKS先进护木", DA13050000254, 4, 54531} }, // 护木
-           { "13050000325", {u8"M249脚架护木", DA13050000325, 4, 17381} }, // 护木
-           { "13200000006", {u8"AWM穹顶套件", DA13200000006, 4, 24362} }, // 护木
-           { "13220000001", {u8"95长弓平台套件", DA13220000001, 4, 20781} }, // 护木
-           { "13050000178", {u8"SR25精英护木", DA13050000178, 3, 24462} }, // 护木
-           { "13050000182", {u8"Mini-14先进枪身系统", DA13050000182, 3, 42107} }, // 护木
-           { "13050000183", {u8"M14先进枪身系统", DA13050000183, 3, 134160} }, // 护木
-           { "13050000186", {u8"M249导轨护木", DA13050000186, 3, 18598} }, // 护木
-           { "13050000233", {u8"M14聚合物一体枪托", DA13050000233, 3, 17692} }, // 护木
-           { "13050000234", {u8"M14导轨一体枪托", DA13050000234, 3, 83440} }, // 护木
-           { "13050000249", {u8"svd聚合物护木", DA13050000249, 3, 15037} }, // 护木
-           { "13050000250", {u8"SVD导轨护木", DA13050000250, 3, 48921} }, // 护木
-           { "13050000280", {u8"UZI性能护木", DA13050000280, 3, 29767} }, // 护木
-           { "13050000306", {u8"M700黑色一体枪托", DA13050000306, 3, 18997} }, // 护木
-           { "13050000307", {u8"M700稳定一体枪托", DA13050000307, 3, 20570} }, // 护木
-           { "13050000308", {u8"M700先进枪身系统", DA13050000308, 3, 18263} }, // 护木
-           { "13050000328", {u8"AKS74U导轨下护木", DA13050000328, 3, 5932} }, // 护木
-           { "13050000334", {u8"M700军规护木", DA13050000334, 3, 23150} }, // 护木
-           { "13050000338", {u8"M249军规导轨护木", DA13050000338, 3, 61766} }, // 护木
-           { "13400000002", {u8"AKS74U导轨上护木", DA13400000002, 3, 27919} }, // 护木
-           { "13050000180", {u8"Mini-14聚合物枪托", DA13050000180, 2, 11968} }, // 护木
-           { "13050000181", {u8"Mini-14聚合物一体枪托", DA13050000181, 2, 18846} }, // 护木
-           { "13050000188", {u8"M1014导轨护木", DA13050000188, 2, 12122} }, // 护木
-           { "13050000281", {u8"UZI导轨护木", DA13050000281, 2, 29242} }, // 护木
-           { "13050000285", {u8"野牛碳纤维护木", DA13050000285, 2, 24477} }, // 护木
-           { "13050000191", {u8"M870导轨护木", DA13050000191, 1, 1973} }, // 护木
-
-           // 枪管
-           { "13020000173", {u8"AR特勤一体消音组合", DA13020000173, 4, 84599} }, // 枪管
-           { "13020000355", {u8"AKM性能枪管组合", DA13020000355, 4, 39214} }, // 枪管
-           { "13020000362", {u8"K416特勤短枪管组合", DA13020000362, 4, 48479} }, // 枪管
-           { "13020000366", {u8"AUG晨零一体消音管", DA13020000366, 4, 36872} }, // 枪管
-           { "13020000378", {u8"ASh-12 歼灭高精长枪管", DA13020000378, 4, 75726} }, // 枪管
-           { "13020000379", {u8"ASh-12 CQB短枪管", DA13020000379, 4, 53862} }, // 枪管
-           { "13020000383", {u8"M7堤风超长枪管组合", DA13020000383, 4, 54679} }, // 枪管
-           { "13020000396", {u8"SR25新星超长枪管", DA13020000396, 4, 127524} }, // 枪管
-           { "13020000397", {u8"SR25追风长枪管", DA13020000397, 4, 78908} }, // 枪管
-           { "13020000398", {u8"SR25瞬息短枪管", DA13020000398, 4, 48544} }, // 枪管
-           { "13020000406", {u8"SKS截断标准枪管", DA13020000406, 4, 23973} }, // 枪管
-           { "13020000407", {u8"SKS瞬息超长枪管", DA13020000407, 4, 43616} }, // 枪管
-           { "13020000410", {u8"VSS海啸长枪管组合", DA13020000410, 4, 107873} }, // 枪管
-           { "13020000420", {u8"Vector堡垒重枪管组合", DA13020000420, 4, 47793} }, // 枪管
-           { "13020000421", {u8"Vector长剑超长枪管组合", DA13020000421, 4, 51245} }, // 枪管
-           { "13020000441", {u8"AWM天际线长枪管", DA13020000441, 4, 53844} }, // 枪管
-           { "13020000443", {u8"M700一体消音管", DA13020000443, 4, 85475} }, // 枪管
-           { "13020000449", {u8"S12K防御者短枪管组合", DA13020000449, 4, 37890} }, // 枪管
-           { "13020000451", {u8"S12K破阵长枪管组合", DA13020000451, 4, 40365} }, // 枪管
-           { "13020000474", {u8"MP5SD特勤一体消音枪管", DA13020000474, 4, 46608} }, // 枪管
-           { "13020000492", {u8"K416A8枪管组合", DA13020000492, 4, 50295} }, // 枪管
-           { "13020000493", {u8"K416A8长枪管组合", DA13020000493, 4, 57227} }, // 枪管
-           { "13020000498", {u8"MP7蜂刺长枪管组合", DA13020000498, 4, 23939} }, // 枪管
-           { "13020000500", {u8"MP7狼牙轻枪管", DA13020000500, 4, 50450} }, // 枪管
-           { "13020000512", {u8"G3平台神射枪管组合", DA13020000512, 4, 53456} }, // 枪管
-           { "13020000518", {u8"M7灵蜥短枪管", DA13020000518, 4, 24816} }, // 枪管
-           { "13020000520", {u8"M250侍卫短枪管", DA13020000520, 4, 50817} }, // 枪管
-           { "13020000524", {u8"M250钛金长枪管", DA13020000524, 4, 62000} }, // 枪管
-           { "13020000529", {u8"QJB201新式獠牙短枪管", DA13020000529, 4, 16885} }, // 枪管
-           { "13020000530", {u8"QJB201新式重锤战术枪管", DA13020000530, 4, 24226} }, // 枪管
-           { "13020000531", {u8"QCQ171新式狡兔短枪管", DA13020000531, 4, 27506} }, // 枪管
-           { "13020000532", {u8"QCQ171新式红缨战术枪管", DA13020000532, 4, 38227} }, // 枪管
-           { "13020000533", {u8"QCQ171新式渗透一体消音枪管", DA13020000533, 4, 37689} }, // 枪管
-           { "13020000541", {u8"K437断刃短枪管组合", DA13020000541, 4, 50877} }, // 枪管
-           { "13020000543", {u8"K437长矛手长枪管组合", DA13020000543, 4, 50903} }, // 枪管
-           { "13020000546", {u8"K437特攻一体消音枪管", DA13020000546, 4, 90485} }, // 枪管
-           { "13020000550", {u8"725双管霰弹枪鹰隼长枪管", DA13020000550, 4, 44600} }, // 枪管
-           { "13020000552", {u8"KC17长剑枪管", DA13020000552, 4, 74067} }, // 枪管
-           { "13020000553", {u8"KC17短刃枪管", DA13020000553, 4, 44284} }, // 枪管
-           { "13020000554", {u8"KC17影舞者消音", DA13020000554, 4, 63265} }, // 枪管
-           { "13020000230", {u8"SV98升华超长枪管", DA13020000230, 3, 90250} }, // 枪管
-           { "13020000231", {u8"SV98龙萤轻枪管", DA13020000231, 3, 95580} }, // 枪管
-           { "13020000239", {u8"M249犀牛长枪管", DA13020000239, 3, 62671} }, // 枪管
-           { "13020000291", {u8"SV98灵巧短枪管", DA13020000291, 3, 86482} }, // 枪管
-           { "13020000311", {u8"M249海湾短枪管", DA13020000311, 3, 78581} }, // 枪管
-           { "13020000320", {u8"SG552骑士重枪管", DA13020000320, 3, 32382} }, // 枪管
-           { "13020000349", {u8"AR加百列长枪管组合", DA13020000349, 3, 39698} }, // 枪管
-           { "13020000350", {u8"AR战壕标准枪管组合", DA13020000350, 3, 79261} }, // 枪管
-           { "13020000351", {u8"AR特攻短枪管组合", DA13020000351, 3, 71562} }, // 枪管
-           { "13020000356", {u8"AKM实用标准枪管组合", DA13020000356, 3, 17070} }, // 枪管
-           { "13020000357", {u8"AKM实用长枪管组合", DA13020000357, 3, 17560} }, // 枪管
-           { "13020000358", {u8"AKM超然长枪管组合", DA13020000358, 3, 39804} }, // 枪管
-           { "13020000360", {u8"K416精英重枪管组合", DA13020000360, 3, 32291} }, // 枪管
-           { "13020000364", {u8"AUG实用集成三倍镜枪管", DA13020000364, 3, 28469} }, // 枪管
-           { "13020000365", {u8"AUG尖兵标准枪管", DA13020000365, 3, 51119} }, // 枪管
-           { "13020000367", {u8"AUG精英脚架长枪管", DA13020000367, 3, 44397} }, // 枪管
-           { "13020000369", {u8"AK12前线长枪管", DA13020000369, 3, 40512} }, // 枪管
-           { "13020000370", {u8"AK12精英脚架长枪管", DA13020000370, 3, 37222} }, // 枪管
-           { "13020000373", {u8"QBZ95-1长弓枪管组合", DA13020000373, 3, 21856} }, // 枪管
-           { "13020000381", {u8"M7实用长枪管组合", DA13020000381, 3, 21791} }, // 枪管
-           { "13020000386", {u8"M14漫游标准枪管", DA13020000386, 3, 63809} }, // 枪管
-           { "13020000387", {u8"M14轻语短枪管", DA13020000387, 3, 44454} }, // 枪管
-           { "13020000388", {u8"M14洞察超长枪管", DA13020000388, 3, 132425} }, // 枪管
-           { "13020000390", {u8"SCARH海狸长枪管", DA13020000390, 3, 41719} }, // 枪管
-           { "13020000391", {u8"SCARH实用标准枪管", DA13020000391, 3, 17205} }, // 枪管
-           { "13020000392", {u8"SCARH零式短枪管", DA13020000392, 3, 35702} }, // 枪管
-           { "13020000394", {u8"G3守卫标准枪管组合", DA13020000394, 3, 31024} }, // 枪管
-           { "13020000402", {u8"svd实用长枪管", DA13020000402, 3, 15145} }, // 枪管
-           { "13020000403", {u8"SVD黑刺超长枪管", DA13020000403, 3, 40446} }, // 枪管
-           { "13020000414", {u8"PKM壕战短枪管", DA13020000414, 3, 80750} }, // 枪管
-           { "13020000416", {u8"PKM地平线重枪管", DA13020000416, 3, 89445} }, // 枪管
-           { "13020000419", {u8"Vector导轨枪管组合", DA13020000419, 3, 37743} }, // 枪管
-           { "13020000424", {u8"SMG长弩超长枪管", DA13020000424, 3, 86198} }, // 枪管
-           { "13020000425", {u8"SMG45竹鼠短枪管", DA13020000425, 3, 84371} }, // 枪管
-           { "13020000427", {u8"MP5性能枪管组合", DA13020000427, 3, 27250} }, // 枪管
-           { "13020000428", {u8"MP5战术枪管组合", DA13020000428, 3, 42558} }, // 枪管
-           { "13020000429", {u8"MP5隐蔽短枪管组合", DA13020000429, 3, 58790} }, // 枪管
-           { "13020000430", {u8"MP5斥候长枪管组合", DA13020000430, 3, 37547} }, // 枪管
-           { "13020000437", {u8"野牛伞兵短枪管", DA13020000437, 3, 37362} }, // 枪管
-           { "13020000438", {u8"野牛打击者标准枪管", DA13020000438, 3, 21362} }, // 枪管
-           { "13020000439", {u8"野牛刀锋超长枪管", DA13020000439, 3, 33468} }, // 枪管
-           { "13020000444", {u8"M700平流层长枪管", DA13020000444, 3, 99506} }, // 枪管
-           { "13020000453", {u8"M1014断点枪管", DA13020000453, 3, 34604} }, // 枪管
-           { "13020000472", {u8"P90重攻长枪管", DA13020000472, 3, 97899} }, // 枪管
-           { "13020000473", {u8"P90猎豹重枪管", DA13020000473, 3, 84216} }, // 枪管
-           { "13020000483", {u8"G3飓风短枪管组合", DA13020000483, 3, 23285} }, // 枪管
-           { "13020000486", {u8"G3加强长枪管组合", DA13020000486, 3, 24651} }, // 枪管
-           { "13020000487", {u8"R93轻盈短枪管", DA13020000487, 3, 55623} }, // 枪管
-           { "13020000488", {u8"R93裂变长枪管", DA13020000488, 3, 61135} }, // 枪管
-           { "13020000489", {u8"Mini-14增强枪管", DA13020000489, 3, 29024} }, // 枪管
-           { "13020000490", {u8"AKM海狸枪管组合", DA13020000490, 3, 39899} }, // 枪管
-           { "13020000491", {u8"AKM海狸长枪管组合", DA13020000491, 3, 28230} }, // 枪管
-           { "13020000499", {u8"MP7增强枪管组合", DA13020000499, 3, 30452} }, // 枪管
-           { "13020000506", {u8"勇士战术枪管", DA13020000506, 3, 46791} }, // 枪管
-           { "13020000507", {u8"勇士海狸枪管", DA13020000507, 3, 25623} }, // 枪管
-           { "13020000513", {u8"新式雪豹短枪管", DA13020000513, 3, 28683} }, // 枪管
-           { "13020000514", {u8"新式蛟龙战术长枪管", DA13020000514, 3, 29125} }, // 枪管
-           { "13020000515", {u8"M700猎食军规枪管", DA13020000515, 3, 97745} }, // 枪管
-           { "13020000522", {u8"SR-3M铸钢战术枪管", DA13020000522, 3, 69468} }, // 枪管
-           { "13020000523", {u8"SMG45裂变长枪管", DA13020000523, 3, 65812} }, // 枪管
-           { "13020000539", {u8"725双管霰弹枪拦截者截短枪管", DA13020000539, 3, 31490} }, // 枪管
-           { "13020000167", {u8".357口径左轮长枪管", DA13020000167, 2, 3859} }, // 枪管
-           { "13020000347", {u8"AR碳纤维枪管组合", DA13020000347, 2, 15369} }, // 枪管
-           { "13020000348", {u8"AR标准枪管组合", DA13020000348, 2, 8258} }, // 枪管
-           { "13020000372", {u8"QBZ95-1实用短枪管", DA13020000372, 2, 10871} }, // 枪管
-           { "13020000423", {u8"smg45实用重枪管", DA13020000423, 2, 22202} }, // 枪管
-           { "13020000432", {u8"UZI竞赛性能长枪管", DA13020000432, 2, 28054} }, // 枪管
-           { "13020000433", {u8"UZI突击标准枪管", DA13020000433, 2, 30095} }, // 枪管
-           { "13020000434", {u8"UZI军需长枪管", DA13020000434, 2, 28863} }, // 枪管
-           { "13020000448", {u8"S12K实用短枪管组合", DA13020000448, 2, 24905} }, // 枪管
-           { "13020000450", {u8"S12K实用长枪管组合", DA13020000450, 2, 24200} }, // 枪管
-           { "13020000456", {u8"G18冲击长枪管", DA13020000456, 2, 26665} }, // 枪管
-           { "13020000458", {u8"左轮实用短管", DA13020000458, 2, 3432} }, // 枪管
-           { "13020000459", {u8"左轮实用长管", DA13020000459, 2, 3439} }, // 枪管
-           { "13020000461", {u8"沙鹰膛线长枪管", DA13020000461, 2, 9170} }, // 枪管
-           { "13020000462", {u8"沙鹰竞技枪管", DA13020000462, 2, 9023} }, // 枪管
-           { "13020000464", {u8"93R实用长枪管", DA13020000464, 2, 3826} }, // 枪管
-           { "13020000465", {u8"93R实用重枪管", DA13020000465, 2, 3831} }, // 枪管
-           { "13020000466", {u8"93R实用轻枪管", DA13020000466, 2, 3815} }, // 枪管
-           { "13020000467", {u8"93R远射超长枪管", DA13020000467, 2, 8072} }, // 枪管
-           { "13020000476", {u8"G17轻量化枪管", DA13020000476, 2, 5683} }, // 枪管
-           { "13020000477", {u8"G17战术重枪管", DA13020000477, 2, 6698} }, // 枪管
-           { "13020000484", {u8".357左轮逐风者枪管", DA13020000484, 2, 16617} }, // 枪管
-           { "13020000485", {u8".357左轮逐风者长枪管", DA13020000485, 2, 17652} }, // 枪管
-           { "13020000494", {u8"M870扩容枪管", DA13020000494, 2, 4102} }, // 枪管
-           { "13020000505", {u8"QBZ95战术枪管", DA13020000505, 2, 11298} }, // 枪管
-           { "13020000508", {u8"93R战术枪管", DA13020000508, 2, 8339} }, // 枪管
-           { "13020000519", {u8"M1911夜鹰战术枪管", DA13020000519, 2, 8752} }, // 枪管
-           { "13020000528", {u8"QSZ92G响尾蛇战术枪管", DA13020000528, 1, 5257} }, // 枪管
-
-           // 枪口
-           { "13130000159", {u8"炽火抑制器", DA13130000159, 4, 37369} }, // 枪口
-           { "13130000160", {u8"钛金竞赛制退器", DA13130000160, 4, 63334} }, // 枪口
-           { "13130000164", {u8"轻语战术消音器", DA13130000164, 4, 74122} }, // 枪口
-           { "13130000165", {u8"海神消焰器", DA13130000165, 4, 59080} }, // 枪口
-           { "13130000166", {u8"泰坦补偿器", DA13130000166, 4, 52992} }, // 枪口
-           { "13130000167", {u8"堡垒水平补偿器", DA13130000167, 4, 33439} }, // 枪口
-           { "13130000168", {u8"沙暴垂直补偿器", DA13130000168, 4, 76862} }, // 枪口
-           { "13130000169", {u8"死寂消音器", DA13130000169, 4, 74203} }, // 枪口
-           { "13130000172", {u8"冲锋枪回声消音器", DA13130000172, 4, 52902} }, // 枪口
-           { "13130000173", {u8"PBS俄式消音器", DA13130000173, 4, 27415} }, // 枪口
-           { "13130000176", {u8"AK勇火消音器", DA13130000176, 4, 29198} }, // 枪口
-           { "13130000177", {u8"俄系冲锋枪精密消音器", DA13130000177, 4, 30563} }, // 枪口
-           { "13130000180", {u8"漩涡消焰器", DA13130000180, 4, 14215} }, // 枪口
-           { "13130000181", {u8"共鸣狙击枪消音器", DA13130000181, 4, 115097} }, // 枪口
-           { "13130000182", {u8"余烬消音器", DA13130000182, 4, 48841} }, // 枪口
-           { "13130000183", {u8"泰坦消音器", DA13130000183, 4, 75826} }, // 枪口
-           { "13130000186", {u8"霰弹枪精密消音器", DA13130000186, 4, 12870} }, // 枪口
-           { "13130000187", {u8"霰弹枪囚笼补偿器", DA13130000187, 4, 14868} }, // 枪口
-           { "13130000188", {u8"霰弹枪巨炮制退器", DA13130000188, 4, 21432} }, // 枪口
-           { "13130000189", {u8"霰弹枪涡流收束器", DA13130000189, 4, 53935} }, // 枪口
-           { "13130000190", {u8"霰弹枪回声消音器", DA13130000190, 4, 23364} }, // 枪口
-           { "13130000196", {u8"M7实用消音器", DA13130000196, 4, 39470} }, // 枪口
-           { "13130000202", {u8"DTK制退器", DA13130000202, 4, 33371} }, // 枪口
-           { "13130000208", {u8"先进多口径消音器", DA13130000208, 4, 70485} }, // 枪口
-           { "13130000209", {u8"薪火螺旋消焰器", DA13130000209, 4, 49608} }, // 枪口
-           { "13130000211", {u8"SR-3M隐击消音器", DA13130000211, 4, 39157} }, // 枪口
-           { "13130000216", {u8"725双管霰弹枪牛仔消音器", DA13130000216, 4, 35006} }, // 枪口
-           { "13130000157", {u8"实用消音器", DA13130000157, 3, 17358} }, // 枪口
-           { "13130000158", {u8"钢制膛口制退器", DA13130000158, 3, 16547} }, // 枪口
-           { "13130000175", {u8"AK实用补偿器", DA13130000175, 3, 11977} }, // 枪口
-           { "13130000201", {u8"OPS消音器", DA13130000201, 3, 18208} }, // 枪口
-           { "13130000155", {u8"实用消焰器", DA13130000155, 2, 3416} }, // 枪口
-           { "13130000174", {u8"喇叭口消焰器", DA13130000174, 2, 5172} }, // 枪口
-           { "13130000178", {u8"鸟笼消焰器", DA13130000178, 2, 5109} }, // 枪口
-           { "13130000184", {u8"实用霰弹收束器", DA13130000184, 2, 1361} }, // 枪口
-           { "13130000192", {u8"实用手枪消焰器", DA13130000192, 2, 4288} }, // 枪口
-           { "13130000193", {u8"精英手枪制退器", DA13130000193, 2, 12578} }, // 枪口
-           { "13130000195", {u8"净化手枪消音器", DA13130000195, 2, 9076} }, // 枪口
-
-           // 枪托
-           { "13030000115", {u8"禁区一体枪托", DA13030000115, 4, 34758} }, // 枪托
-           { "13030000124", {u8"svd聚合物一体枪托", DA13030000124, 4, 31586} }, // 枪托
-           { "13030000125", {u8"VSS精英一体枪托", DA13030000125, 4, 113824} }, // 枪托
-           { "13030000178", {u8"共振二代一体枪托", DA13030000178, 4, 80910} }, // 枪托
-           { "13040000007", {u8"影袭导轨枪托", DA13040000007, 4, 70674} }, // 枪托
-           { "13040000110", {u8"UR特种战术枪托", DA13040000110, 4, 56850} }, // 枪托
-           { "13040000111", {u8"416-C伸缩枪托", DA13040000111, 4, 37727} }, // 枪托
-           { "13040000118", {u8"PT1特种枪托", DA13040000118, 4, 43202} }, // 枪托
-           { "13040000121", {u8"ASh-12骨架枪托", DA13040000121, 4, 103211} }, // 枪托
-           { "13040000122", {u8"ASh-12狙击枪托", DA13040000122, 4, 111440} }, // 枪托
-           { "13040000123", {u8"Vector共振一体式枪托", DA13040000123, 4, 48164} }, // 枪托
-           { "13040000137", {u8"M249精英骨架枪托", DA13040000137, 4, 16753} }, // 枪托
-           { "13040000181", {u8"PT3死士枪托", DA13040000181, 4, 49369} }, // 枪托
-           { "13040000183", {u8"MRGS镂空枪托", DA13040000183, 4, 68580} }, // 枪托
-           { "13040000184", {u8"影袭托芯枪托", DA13040000184, 4, 74130} }, // 枪托
-           { "13040000201", {u8"725双管霰弹枪州长短枪托", DA13040000201, 4, 18520} }, // 枪托
-           { "13040000202", {u8"725双管霰弹枪守望者枪托", DA13040000202, 4, 17741} }, // 枪托
-           { "13040000219", {u8"KC17先进战斗枪托", DA13040000219, 4, 51514} }, // 枪托
-           { "13240000002", {u8"P90枪托垫", DA13240000002, 4, 55239} }, // 枪托
-           { "13290000002", {u8"M700托腮板", DA13290000002, 4, 12501} }, // 枪托
-           { "13040000006", {u8"闪电导轨枪托", DA13040000006, 3, 38794} }, // 枪托
-           { "13040000100", {u8"G3枪托", DA13040000100, 3, 15076} }, // 枪托
-           { "13040000107", {u8"枢机稳固枪托", DA13040000107, 3, 39479} }, // 枪托
-           { "13040000108", {u8"侵掠核心枪托", DA13040000108, 3, 37855} }, // 枪托
-           { "13040000109", {u8"精英轻型枪托", DA13040000109, 3, 23078} }, // 枪托
-           { "13040000112", {u8"416轻型枪托", DA13040000112, 3, 38335} }, // 枪托
-           { "13040000113", {u8"416稳固枪托", DA13040000113, 3, 40071} }, // 枪托
-           { "13040000132", {u8"1014伸缩托（展开）", DA13040000132, 3, 88985} }, // 枪托
-           { "13040000133", {u8"1014伸缩托（折叠）", DA13040000133, 3, 54623} }, // 枪托
-           { "13040000134", {u8"1014固定枪托", DA13040000134, 3, 24944} }, // 枪托
-           { "13040000135", {u8"S12K撞火枪托", DA13040000135, 3, 50106} }, // 枪托
-           { "13040000139", {u8"PKM泽宁特枪托", DA13040000139, 3, 54393} }, // 枪托
-           { "13040000167", {u8"枢机先进战斗枪托", DA13040000167, 3, 41042} }, // 枪托
-           { "13040000173", {u8"Vector枪托尾盖", DA13040000173, 3, 7536} }, // 枪托
-           { "13040000176", {u8"M14EBR枪托", DA13040000176, 3, 71061} }, // 枪托
-           { "13040000182", {u8"AK19枪托", DA13040000182, 3, 27069} }, // 枪托
-           { "13040000185", {u8"骨架狙击枪托", DA13040000185, 3, 44848} }, // 枪托
-           { "13040000194", {u8"AS Val枪托尾盖", DA13040000194, 3, 7570} }, // 枪托
-           { "13040000196", {u8"MP7枪托尾盖", DA13040000196, 3, 7561} }, // 枪托
-           { "13240000005", {u8"AUG枪托垫", DA13240000005, 3, 54705} }, // 枪托
-           { "13290000001", {u8"通用托腮板", DA13290000001, 3, 13991} }, // 枪托
-           { "13290000003", {u8"QBZ托腮板", DA13290000003, 3, 26255} }, // 枪托
-           { "13040000009", {u8"核心导轨枪托", DA13040000009, 2, 15958} }, // 枪托
-           { "13040000091", {u8"SG552枪托尾盖", DA13040000091, 2, 3553} }, // 枪托
-           { "13040000092", {u8"SMG45枪托尾盖", DA13040000092, 2, 3490} }, // 枪托
-           { "13040000104", {u8"实用稳定枪托", DA13040000104, 2, 3426} }, // 枪托
-           { "13040000105", {u8"实用战术枪托", DA13040000105, 2, 15645} }, // 枪托
-           { "13040000106", {u8"实用轻型枪托", DA13040000106, 2, 3426} }, // 枪托
-           { "13040000114", {u8"M16A4稳定枪托", DA13040000114, 2, 14178} }, // 枪托
-           { "13040000116", {u8"AK聚合物枪托", DA13040000116, 2, 3425} }, // 枪托
-           { "13040000117", {u8"AK折叠枪托", DA13040000117, 2, 15726} }, // 枪托
-           { "13040000119", {u8"AK骨架枪托", DA13040000119, 2, 3448} }, // 枪托
-           { "13040000127", {u8"MP5尾盖", DA13040000127, 2, 3490} }, // 枪托
-           { "13040000128", {u8"G3伸缩枪托", DA13040000128, 2, 3449} }, // 枪托
-           { "13040000129", {u8"MP5K折叠枪托", DA13040000129, 2, 15805} }, // 枪托
-           { "13040000130", {u8"UZI枪托", DA13040000130, 2, 5150} }, // 枪托
-           { "13040000138", {u8"M249尾盖", DA13040000138, 2, 5498} }, // 枪托
-           { "13040000172", {u8"AK枪托尾盖", DA13040000172, 2, 1714} }, // 枪托
-           { "13040000178", {u8".357左轮逐风者枪托", DA13040000178, 2, 7203} }, // 枪托
-           { "13040000179", {u8"M4缓冲托芯", DA13040000179, 2, 5431} }, // 枪托
-           { "13040000189", {u8"G3稳定枪托", DA13040000189, 2, 15762} }, // 枪托
-           { "13040000190", {u8"MP5伸缩枪托", DA13040000190, 2, 20303} }, // 枪托
-           { "13040000193", {u8"SCAR-H枪托尾盖", DA13040000193, 2, 5482} }, // 枪托
-           { "13040000195", {u8"SR-3M枪托尾盖", DA13040000195, 2, 5416} }, // 枪托
-           { "13040000197", {u8"UZI枪托尾盖", DA13040000197, 2, 1704} }, // 枪托
-           { "13040000198", {u8"PKM枪托尾盖", DA13040000198, 2, 5468} }, // 枪托
-           { "13240000006", {u8"AK枪托缓冲垫", DA13240000006, 2, 2194} }, // 枪托
-
-           // 前握把
-           { "13140000022", {u8"相位战斗前握把", DA13140000022, 4, 67372} }, // 前握把
-           { "13140000024", {u8"竞赛阻手器", DA13140000024, 4, 38679} }, // 前握把
-           { "13140000026", {u8"斜角阻手器", DA13140000026, 4, 29514} }, // 前握把
-           { "13140000027", {u8"战术三角握把", DA13140000027, 4, 29779} }, // 前握把
-           { "13140000029", {u8"RK-0前握把", DA13140000029, 4, 39519} }, // 前握把
-           { "13140000030", {u8"密令斜角握把", DA13140000030, 4, 32600} }, // 前握把
-           { "13140000032", {u8"战术垂直握把", DA13140000032, 4, 21257} }, // 前握把
-           { "13140000033", {u8"幻影垂直握把", DA13140000033, 4, 30666} }, // 前握把
-           { "13140000034", {u8"共振人体工程握把", DA13140000034, 4, 75786} }, // 前握把
-           { "13140000035", {u8"X25U斜侧战斗握把", DA13140000035, 4, 43916} }, // 前握把
-           { "13140000036", {u8"K1精英斜角握把", DA13140000036, 4, 17597} }, // 前握把
-           { "13140000038", {u8"伸缩脚架握把", DA13140000038, 4, 27487} }, // 前握把
-           { "13140000039", {u8"共振二代前握把", DA13140000039, 4, 74421} }, // 前握把
-           { "13140000040", {u8"CR棱镜阻手器", DA13140000040, 4, 40690} }, // 前握把
-           { "13140000041", {u8"破晓垂直手电握把", DA13140000041, 4, 24133} }, // 前握把
-           { "13140000042", {u8"黎明三角手电握把", DA13140000042, 4, 54904} }, // 前握把
-           { "13140000025", {u8"VFG骑士前握把", DA13140000025, 3, 13964} }, // 前握把
-           { "13140000037", {u8"折叠握把", DA13140000037, 3, 13886} }, // 前握把
-           { "13140000021", {u8"实用垂直握把", DA13140000021, 2, 3424} }, // 前握把
-           { "13140000023", {u8"迷你阻手器", DA13140000023, 2, 3440} }, // 前握把
-           { "13140000028", {u8"ZFSG战术握把", DA13140000028, 2, 3411} }, // 前握把
-
-           // 后握把
-           { "13030000106", {u8"G3后握把", DA13030000106, 4, 23917} }, // 后握把
-           { "13030000111", {u8"幻影后握把", DA13030000111, 4, 52678} }, // 后握把
-           { "13030000112", {u8"侵袭后握把", DA13030000112, 4, 41314} }, // 后握把
-           { "13030000164", {u8"MP7平衡后握把", DA13030000164, 4, 53851} }, // 后握把
-           { "13030000165", {u8"MP7稳固后握把", DA13030000165, 4, 32322} }, // 后握把
-           { "13030000166", {u8"AR重塔握把", DA13030000166, 4, 25263} }, // 后握把
-           { "13030000167", {u8"AK重塔握把", DA13030000167, 4, 52598} }, // 后握把
-           { "13030000168", {u8"AK镂空握把", DA13030000168, 4, 51904} }, // 后握把
-           { "13030000169", {u8"RK3后握把", DA13030000169, 4, 29669} }, // 后握把
-           { "13030000170", {u8"天蝎座后握把", DA13030000170, 4, 67229} }, // 后握把
-           { "13030000172", {u8"G3镂空握把", DA13030000172, 4, 22492} }, // 后握把
-           { "13030000180", {u8"新式尖兵轻型握把", DA13030000180, 4, 13710} }, // 后握把
-           { "13030000181", {u8"新式侍剑重型握把", DA13030000181, 4, 13785} }, // 后握把
-           { "13030000189", {u8"兵锋新式握把", DA13030000189, 4, 26005} }, // 后握把
-           { "13330000001", {u8"稳固握把底座", DA13330000001, 4, 16193} }, // 后握把
-           { "13330000002", {u8"平衡握把底座", DA13330000002, 4, 31687} }, // 后握把
-           { "13030000113", {u8"飓风D-1后握把", DA13030000113, 3, 13884} }, // 后握把
-           { "13030000114", {u8"射手D-2后握把", DA13030000114, 3, 15402} }, // 后握把
-           { "13030000117", {u8"实用AK后握把", DA13030000117, 3, 18450} }, // 后握把
-           { "13030000121", {u8"射手AK后握把", DA13030000121, 3, 20287} }, // 后握把
-           { "13030000122", {u8"稳定AK后握把", DA13030000122, 3, 20060} }, // 后握把
-           { "13030000129", {u8"XK竞技后握", DA13030000129, 3, 25716} }, // 后握把
-           { "13030000171", {u8"PSG-1后握把", DA13030000171, 3, 14049} }, // 后握把
-           { "13030000187", {u8"AR MOE后握把", DA13030000187, 3, 26122} }, // 后握把
-           { "13030000060", {u8"左轮狙击后握", DA13030000060, 2, 3538} }, // 后握把
-           { "13030000109", {u8"416实用后握把", DA13030000109, 2, 3400} }, // 后握把
-           { "13030000110", {u8"M7稳定后握把", DA13030000110, 2, 3410} }, // 后握把
-           { "13030000127", {u8"XK防滑纹后握", DA13030000127, 2, 12447} }, // 后握把
-           { "13030000128", {u8"XK橡胶套后握", DA13030000128, 2, 12027} }, // 后握把
-           { "13030000130", {u8"沙鹰竞技后握", DA13030000130, 2, 5631} }, // 后握把
-           { "13030000131", {u8"M9黑色均衡后握", DA13030000131, 2, 5063} }, // 后握把
-           { "13030000132", {u8"M9木色稳定后握", DA13030000132, 2, 5065} }, // 后握把
-           { "13030000133", {u8"M9肉色操控后握", DA13030000133, 2, 5055} }, // 后握把
-           { "13030000174", {u8".357左轮逐风者后握把", DA13030000174, 2, 7525} }, // 后握把
-           { "13030000184", {u8"SVD握把转接", DA13030000184, 2, 7365} }, // 后握把
-           { "13030000185", {u8"M1911夜鹰战术后握把", DA13030000185, 2, 5651} }, // 后握把
-
-           // 功能性配件
-           { "13160000005", {u8"PEQ-2红色激光镭指", DA13160000005, 4, 26776} }, // 功能性配件
-           { "13160000006", {u8"LA-3C绿色激光镭指", DA13160000006, 4, 28846} }, // 功能性配件
-           { "13160000007", {u8"耀斑战术手电", DA13160000007, 4, 33942} }, // 功能性配件
-           { "13160000009", {u8"PERST-7蓝色激光镭指", DA13160000009, 4, 27811} }, // 功能性配件
-           { "13160000010", {u8"DBAL-X2紫色激光镭指", DA13160000010, 4, 26757} }, // 功能性配件
-           { "13160000014", {u8"OLIGHT Baldr Pro R多功能手电", DA13160000014, 4, 39657} }, // 功能性配件
-           { "13160000016", {u8"OLIGHT Odin S战术手电", DA13160000016, 4, 30183} }, // 功能性配件
-           { "13160000018", {u8"OLIGHT WARRIOR 3S战术手电", DA13160000018, 4, 45700} }, // 功能性配件
-           { "13170000011", {u8"QJB201脚架", DA13170000011, 4, 19879} }, // 功能性配件
-           { "13250000005", {u8"PSG-1精确扳机", DA13250000005, 4, 99922} }, // 功能性配件
-           { "13370000001", {u8"蜂网遮光罩", DA13370000001, 4, 26182} }, // 功能性配件
-           { "13390000002", {u8"新式腾龙高速导气箍", DA13390000002, 4, 35066} }, // 功能性配件
-           { "13390000003", {u8"新式腾龙稳固导气箍", DA13390000003, 4, 14778} }, // 功能性配件
-           { "13440000002", {u8"复合弓轻型弓臂", DA13440000002, 4, 45014} }, // 功能性配件
-           { "13440000003", {u8"复合弓重型弓臂", DA13440000003, 4, 54103} }, // 功能性配件
-           { "13450000002", {u8"复合弓均衡握把片", DA13450000002, 4, 19010} }, // 功能性配件
-           { "13450000003", {u8"复合弓增强握把片", DA13450000003, 4, 19576} }, // 功能性配件
-           { "13470000002", {u8"复合弓增强弓弦", DA13470000002, 4, 119187} }, // 功能性配件
-           { "13500000002", {u8"复合弓竞赛箭台", DA13500000002, 4, 92972} }, // 功能性配件
-           { "13510000001", {u8"复合弓竞赛平衡杆", DA13510000001, 4, 13316} }, // 功能性配件
-           { "13510000002", {u8"复合弓稳定平衡杆", DA13510000002, 4, 13244} }, // 功能性配件
-           { "13160000008", {u8"实用枪灯", DA13160000008, 3, 12100} }, // 功能性配件
-           { "13160000015", {u8"下挂手枪灯", DA13160000015, 3, 9163} }, // 功能性配件
-           { "13170000001", {u8"AWM两脚架", DA13170000001, 3, 23161} }, // 功能性配件
-           { "13170000002", {u8"PKM两脚架", DA13170000002, 3, 10010} }, // 功能性配件
-           { "13170000004", {u8"实用两脚架", DA13170000004, 3, 15579} }, // 功能性配件
-           { "13170000005", {u8"AUG脚架", DA13170000005, 3, 12497} }, // 功能性配件
-           { "13170000008", {u8"AK12脚架", DA13170000008, 3, 10010} }, // 功能性配件
-           { "13250000006", {u8"M1911夜鹰战术扳机", DA13250000006, 3, 8406} }, // 功能性配件
-           { "13380000002", {u8"M1911夜鹰战术击锤", DA13380000002, 3, 8747} }, // 功能性配件
-           { "13390000006", {u8"QJB201新式高速导气箍", DA13390000006, 3, 26273} }, // 功能性配件
-           { "13390000007", {u8"QJB201新式稳固导气箍", DA13390000007, 3, 9102} }, // 功能性配件
-           { "13160000013", {u8"CAR15绑手电", DA13160000013, 2, 2817} }, // 功能性配件
-           { "13170000003", {u8"SV98两脚架", DA13170000003, 2, 11909} }, // 功能性配件
-           { "13320000001", {u8"游侠护木片", DA13320000001, 2, 5402} }, // 功能性配件
-           { "13320000005", {u8"KC猎犬护木片", DA13320000005, 2, 5395} }, // 功能性配件
-           { "13320000010", {u8"DD蟒蛇护木片", DA13320000010, 2, 5395} }, // 功能性配件
-           { "13320000015", {u8"狂蜂护木片", DA13320000015, 2, 5409} }, // 功能性配件
-           { "13320000020", {u8"组合式护木片", DA13320000020, 2, 5422} }, // 功能性配件
-           { "13340000001", {u8"蜜獾小口径快拔套(黑)", DA13340000001, 2, 5396} }, // 功能性配件
-           { "13340000002", {u8"野蜂冲锋枪快拔套(黑)", DA13340000002, 2, 5423} }, // 功能性配件
-           { "13340000003", {u8"郊狼中间威力口径快拔套(黑)", DA13340000003, 2, 5401} }, // 功能性配件
-           { "13340000004", {u8"灰熊全威力口径快拔套(黑)", DA13340000004, 2, 5394} }, // 功能性配件
-           { "13340000005", {u8"蜜獾小口径快拔套(绿)", DA13340000005, 2, 5413} }, // 功能性配件
-           { "13340000006", {u8"野蜂冲锋枪快拔套(绿)", DA13340000006, 2, 5428} }, // 功能性配件
-           { "13340000007", {u8"郊狼中间威力快拔套(绿)", DA13340000007, 2, 5430} }, // 功能性配件
-           { "13340000008", {u8"灰熊全威力快拔套(绿)", DA13340000008, 2, 5400} }, // 功能性配件
-           { "13340000009", {u8"蜜獾小口径快拔套(沙)", DA13340000009, 2, 5402} }, // 功能性配件
-           { "13340000010", {u8"野蜂冲锋枪快拔套(沙)", DA13340000010, 2, 5419} }, // 功能性配件
-           { "13340000011", {u8"郊狼中间威力快拔套(沙)", DA13340000011, 2, 5403} }, // 功能性配件
-           { "13340000012", {u8"灰熊全威力快拔套(沙)", DA13340000012, 2, 5398} }, // 功能性配件
-           { "13410000001", {u8"R93枪管隔热网", DA13410000001, 2, 3480} }, // 功能性配件
-           { "13420000002", {u8"QCQ171新式高射速化枪机", DA13420000002, 2, 15177} }, // 功能性配件
-           { "13420000003", {u8"QCQ171新式稳固枪机", DA13420000003, 2, 27106} }, // 功能性配件
-           { "13430000001", {u8"泽宁特拉机柄帽", DA13430000001, 2, 1694} }, // 功能性配件
-
-           //配件大类
-
-           //弹药大类
-
-           // .357 Magnum
-               { "37220400001", {u8".357 Magnum FMJ", DA357Magnum, 4, 496} }, // .357 Magnum
-               { "37220000001", {u8".357 Magnum 9号霰射鼠弹", DA357Magnum, 3, 195} }, // .357 Magnum
-               { "37220300001", {u8".357 Magnum JHP", DA357Magnum, 3, 391} }, // .357 Magnum
-               { "37220200001", {u8".357 Magnum HP", DA357Magnum, 2, 100} }, // .357 Magnum
-
-               // .45 ACP
-               { "37190400001", {u8".45 ACP AP", DA45ACP, 4, 1721} }, // .45 ACP
-               { "37190000001", {u8".45 ACP RIP", DA45ACP, 3, 760} }, // .45 ACP
-               { "37190300001", {u8".45 ACP FMJ", DA45ACP, 3, 572} }, // .45 ACP
-               { "37190200001", {u8".45 ACP JHP", DA45ACP, 2, 114} }, // .45 ACP
-               { "37190100001", {u8".45 ACP HS", DA45ACP, 1, 42} }, // .45 ACP
-
-               // .50 AE
-               { "37230400001", {u8".50 AE FMJ", DA50AE, 4, 959} }, // .50 AE
-               { "37230300001", {u8".50 AE JHP", DA50AE, 3, 389} }, // .50 AE
-               { "37230200001", {u8".50 AE HP", DA50AE, 2, 121} }, // .50 AE
-
-               // 12 Gauge
-               { "37250400002", {u8"12 Gauge独头 AP-20", DA12Gauge, 4, 657} }, // 12 Gauge
-               { "37250000001", {u8"12 Gauge 8.5毫米鹿弹", DA12Gauge, 3, 372} }, // 12 Gauge
-               { "37250300001", {u8"12 Gauge 箭形弹", DA12Gauge, 3, 575} }, // 12 Gauge
-               { "37250300002", {u8"12 Gauge独头 FTX", DA12Gauge, 3, 584} }, // 12 Gauge
-               { "37250000002", {u8"12 Gauge独头 RIP", DA12Gauge, 2, 181} }, // 12 Gauge
-               { "37250200002", {u8"12 Gauge独头 GT", DA12Gauge, 2, 43} }, // 12 Gauge
-               { "37250100001", {u8"12 Gauge 7毫米鹿弹", DA12Gauge, 1, 22} }, // 12 Gauge
-
-               // 12.7x55mm
-               { "37160500001", {u8"12.7x55mm PS12B", DA127x55mm, 5, 5350} }, // 12.7x55mm
-               { "37160400001", {u8"12.7x55mm PS12", DA127x55mm, 4, 2582} }, // 12.7x55mm
-               { "37160400002", {u8"12.7x55mm PD12双头弹", DA127x55mm, 4, 3273} }, // 12.7x55mm
-               { "37160300001", {u8"12.7x55mm PS12A", DA127x55mm, 3, 721} }, // 12.7x55mm
-
-               // 5.45x39mm
-               { "37120500001", {u8"5.45x39mm BS", DA545x39mm, 5, 2879} }, // 5.45x39mm
-               { "37120400001", {u8"5.45x39mm BT", DA545x39mm, 4, 1114} }, // 5.45x39mm
-               { "37120300001", {u8"5.45x39mm PS", DA545x39mm, 3, 538} }, // 5.45x39mm
-               { "37120200001", {u8"5.45x39mm T", DA545x39mm, 2, 99} }, // 5.45x39mm
-               { "37120100001", {u8"5.45x39mm PRS", DA545x39mm, 1, 36} }, // 5.45x39mm
-
-               // 5.56x45mm
-               { "37100500001", {u8"5.56x45mm M995", DA556x45mm, 5, 2984} }, // 5.56x45mm
-               { "37100400001", {u8"5.56x45mm M855A1", DA556x45mm, 4, 1168} }, // 5.56x45mm
-               { "37100300001", {u8"5.56x45mm M855", DA556x45mm, 3, 439} }, // 5.56x45mm
-               { "37100200001", {u8"5.56x45mm FMJ", DA556x45mm, 2, 77} }, // 5.56x45mm
-               { "37100100001", {u8"5.56x45mm RRLP", DA556x45mm, 1, 33} }, // 5.56x45mm
-
-               // 5.7x28mm
-               { "37210500001", {u8"5.7x28mm SS190", DA57x28mm, 5, 3274} }, // 5.7x28mm
-               { "37210400001", {u8"5.7x28mm SS193", DA57x28mm, 4, 1568} }, // 5.7x28mm
-               { "37210000001", {u8"5.7x28mm R37.F", DA57x28mm, 3, 628} }, // 5.7x28mm
-               { "37210300001", {u8"5.7x28mm L191", DA57x28mm, 3, 528} }, // 5.7x28mm
-               { "37210200001", {u8"5.7x28mm SS197SR", DA57x28mm, 2, 101} }, // 5.7x28mm
-               { "37210100001", {u8"5.7x28mm SS198LF", DA57x28mm, 1, 37} }, // 5.7x28mm
-
-               // 5.8x42mm
-               { "37130500001", {u8"5.8x42mm DVC12", DA58x42mm, 5, 3143} }, // 5.8x42mm
-               { "37130400001", {u8"5.8x42mm DBP10", DA58x42mm, 4, 1681} }, // 5.8x42mm
-               { "37130300001", {u8"5.8x42mm DVP88", DA58x42mm, 3, 560} }, // 5.8x42mm
-               { "37130200001", {u8"5.8x42mm DBP87", DA58x42mm, 2, 92} }, // 5.8x42mm
-
-               // 6.8x51mm
-               { "37150600001", {u8"6.8x51mm AP", DA68x51mm, 6, 0} }, // 6.8x51mm
-               { "37150500001", {u8"6.8x51mm Hybrid", DA68x51mm, 5, 4714} }, // 6.8x51mm
-               { "37150400001", {u8"6.8x51mm FMJ", DA68x51mm, 4, 1991} }, // 6.8x51mm
-
-               // 7.62x39mm
-               { "37110500001", {u8"7.62x39mm AP", DA762x39mm, 5, 3622} }, // 7.62x39mm
-               { "37110400001", {u8"7.62x39mm BP", DA762x39mm, 4, 1688} }, // 7.62x39mm
-               { "37110300001", {u8"7.62x39mm PS", DA762x39mm, 3, 362} }, // 7.62x39mm
-               { "37110200001", {u8"7.62x39mm T45M", DA762x39mm, 2, 107} }, // 7.62x39mm
-               { "37110100001", {u8"7.62x39mm LP", DA762x39mm, 1, 42} }, // 7.62x39mm
-
-               // 7.62x51mm
-               { "37170600001", {u8"7.62x51mm M61", DA762x51mm, 6, 0} }, // 7.62x51mm
-               { "37170500001", {u8"7.62x51mm M62", DA762x51mm, 5, 5006} }, // 7.62x51mm
-               { "37170400001", {u8"7.62x51mm M80", DA762x51mm, 4, 1905} }, // 7.62x51mm
-               { "37170300001", {u8"7.62x51mm BPZ", DA762x51mm, 3, 415} }, // 7.62x51mm
-               { "37170200001", {u8"7.62x51mm UN", DA762x51mm, 2, 113} }, // 7.62x51mm
-
-               // 7.62x54mm
-               { "37180600001", {u8"7.62x54R SNB", DA762x54mm, 6, 0} }, // 7.62x54mm
-               { "37180500001", {u8"7.62x54R BT", DA762x54mm, 5, 3654} }, // 7.62x54mm
-               { "37180400001", {u8"7.62x54R LPS", DA762x54mm, 4, 1736} }, // 7.62x54mm
-               { "37180300001", {u8"7.62x54R T46M", DA762x54mm, 3, 372} }, // 7.62x54mm
-
-
-               // 9x19mm
-               { "37200400001", {u8"9x19mm PBP", DA9x19mm, 4, 1432} }, // 9x19mm
-               { "37200000001", {u8"9x19mm RIP", DA9x19mm, 3, 736} }, // 9x19mm
-               { "37200300001", {u8"9x19mm AP6.3", DA9x19mm, 3, 500} }, // 9x19mm
-               { "37200200001", {u8"9x19mm Pst", DA9x19mm, 2, 81} }, // 9x19mm
-               { "37200100001", {u8"9x19mm PSO", DA9x19mm, 1, 28} }, // 9x19mm
-
-               // 9x39mm
-               { "37140500001", {u8"9x39mm BP", DA9x39mm, 5, 4208} }, // 9x39mm
-               { "37140400001", {u8"9x39mm SP6", DA9x39mm, 4, 1970} }, // 9x39mm
-               { "37140300001", {u8"9x39mm SP5", DA9x39mm, 3, 610} }, // 9x39mm
-
-               // 4.6x30mm
-                { "37260500001", {u8"4.6x30mm AP SX", DA46x30mm, 5, 2762} }, // 4.6x30mm
-                { "37260400001", {u8"4.6x30mm FMJ SX", DA46x30mm, 4, 1396} }, // 4.6x30mm
-                { "37260300001", {u8"4.6x30mm Subsonic SX", DA46x30mm, 3, 532} }, // 4.6x30mm
-
-                // .338 Lap Mag
-                { "37240700001", {u8".338 Lap Mag AP", DA338, 6, 0} }, // .338 Lap Mag
-
-                //弹药大类
-
-
-
-                //收集品大类
-
-                // 收集品
-                   { "15010050001", {u8"黄金瞪羚", DA15010050001, 6, 427838} }, // 收集品
-                   { "15020010031", {u8"强化碳纤维板", DA15020010031, 6, 2185778} }, // 收集品
-                   { "15020010033", {u8"火箭燃料", DA15020010033, 6, 0} }, // 收集品
-                   { "15030010012", {u8"摄影机", DA15030010012, 6, 618559} }, // 收集品
-                   { "15030050001", {u8"显卡", DA15030050001, 6, 331001} }, // 收集品
-                   { "15030050002", {u8"军用无人机", DA15030050002, 6, 532212} }, // 收集品
-                   { "15030050004", {u8"军用电台", DA15030050004, 6, 970794} }, // 收集品
-                   { "15030050007", {u8"笔记本电脑", DA15030050007, 6, 1764286} }, // 收集品
-                   { "15030050008", {u8"刀片服务器", DA15030050008, 6, 1420960} }, // 收集品
-                   { "15030050012", {u8"高速磁盘阵列", DA15030050012, 6, 1554589} }, // 收集品
-                   { "15030050013", {u8"G.T.I卫星通信天线", DA15030050013, 6, 0} }, // 收集品
-                   { "15030050014", {u8"飞行记录仪", DA15030050014, 6, 1430052} }, // 收集品
-                   { "15030050017", {u8"军用炮弹", DA15030050017, 6, 1441139} }, // 收集品
-                   { "15030050018", {u8"军用控制终端", DA15030050018, 6, 384131} }, // 收集品
-                   { "15040050002", {u8"克劳迪乌斯半身像", DA15040050002, 6, 1273924} }, // 收集品
-                   { "15060040004", {u8"呼吸机", DA15060040004, 6, 443944} }, // 收集品
-                   { "15060080015", {u8"奥莉薇娅香槟", DA15060080015, 6, 336662} }, // 收集品
-                   { "15070040003", {u8"实验数据", DA15070040003, 6, 226099} }, // 收集品
-                   { "15070050001", {u8"量子存储", DA15070050001, 6, 274523} }, // 收集品
-                   { "15080040001", {u8"棘龙爪化石", DA15080040001, 6, 345791} }, // 收集品
-                   { "15080050003", {u8"滑膛枪展品", DA15080050003, 6, 691815} }, // 收集品
-                   { "15080050006", {u8"非洲之心", DA15080050006, 6, 12992658} }, // 收集品
-                   { "15080050010", {u8"万足金条", DA15080050010, 6, 329840} }, // 收集品
-                   { "15080050014", {u8"赛伊德的怀表", DA15080050014, 6, 213935} }, // 收集品
-                   { "15080050030", {u8"曼德尔超算单元", DA15080050030, 6, 1998229} }, // 收集品
-                   { "15080050031", {u8"便携军用雷达", DA15080050031, 6, 2087214} }, // 收集品
-                   { "15080050032", {u8"军用信息终端", DA15080050032, 6, 889166} }, // 收集品
-                   { "15080050040", {u8"主战坦克模型", DA15080050040, 6, 2114731} }, // 收集品
-                   { "15080050041", {u8"步战车模型", DA15080050041, 6, 1299591} }, // 收集品
-                   { "15080050042", {u8"名贵机械表", DA15080050042, 6, 209873} }, // 收集品
-                   { "15080050044", {u8"绝密服务器", DA15080050044, 6, 2060896} }, // 收集品
-                   { "15080050058", {u8"自动体外除颤器", DA15080050058, 6, 1558955} }, // 收集品
-                   { "15080050061", {u8"云存储阵列", DA15080050061, 6, 1416121} }, // 收集品
-                   { "15080050066", {u8"扫拖一体机器人", DA15080050066, 6, 1956725} }, // 收集品
-                   { "15080050067", {u8"强力吸尘器", DA15080050067, 6, 1422889} }, // 收集品
-                   { "15080050069", {u8"高级咖啡豆", DA15080050069, 6, 0} }, // 收集品
-                   { "15080050097", {u8"复苏呼吸机", DA15080050097, 6, 8897448} }, // 收集品
-                   { "15080050098", {u8"微型反应炉", DA15080050098, 6, 3628994} }, // 收集品
-                   { "15080050099", {u8"装甲车电池", DA15080050099, 6, 2660546} }, // 收集品
-                   { "15080050100", {u8"动力电池组", DA15080050100, 6, 1828040} }, // 收集品
-                   { "15080050113", {u8"医疗机械人", DA15080050113, 6, 1254905} }, // 收集品
-                   { "15080050120", {u8"雷斯的留声机", DA15080050120, 6, 1260979} }, // 收集品
-                   { "15080050121", {u8"万金泪冠", DA15080050121, 6, 3292602} }, // 收集品
-                   { "15080050122", {u8"“天圆地方”", DA15080050122, 6, 553158} }, // 收集品
-                   { "15080050123", {u8"“纵横”", DA15080050123, 6, 3225490} }, // 收集品
-                   { "15080050128", {u8"ECMO", DA15080050128, 6, 2245495} }, // 收集品
-                   { "15080050131", {u8"“钻石”鱼子酱", DA15080050131, 6, 173646} }, // 收集品
-                   { "15080050142", {u8"海洋之泪", DA15080050142, 6, 21950167} }, // 收集品
-                   { "15080050144", {u8"浮力补偿设备", DA15080050144, 6, 0} }, // 收集品
-                   { "15080050151", {u8"潮汐监狱地图-4", DA15080050151, 6, 309420} }, // 收集品
-                   { "15080050161", {u8"Alpha脑机实验数据-渡鸦", DA15080050161, 6, 179086} }, // 收集品
-                   { "15200000034", {u8"乙巳玄武", DA15200000034, 6, 0} }, // 收集品
-                   { "15200000049", {u8"炫彩麦小蛋", DA15200000049, 6, 0} }, // 收集品
-                   { "15200000058", {u8"幸运木雕", DA15200000058, 6, 0} }, // 收集品
-                   { "15200000059", {u8"吴彦祖之镜", DA15200000059, 6, 0} }, // 收集品
-                   { "15200000069", {u8"炫彩克小圈", DA15200000069, 6, 0} }, // 收集品
-                   { "15200000071", {u8"手办-阿米娅（近卫）", DA15200000071, 6, 0} }, // 收集品
-                   { "15200000072", {u8"至纯源石", DA15200000072, 6, 0} }, // 收集品
-                   { "15020010036", {u8"燃料电池", DA15020010036, 5, 366843} }, // 收集品
-                   { "15030040001", {u8"镜头", DA15030040001, 5, 165854} }, // 收集品
-                   { "15030040003", {u8"CPU", DA15030040003, 5, 63911} }, // 收集品
-                   { "15030040013", {u8"手机", DA15030040013, 5, 61139} }, // 收集品
-                   { "15030050003", {u8"可编程处理器", DA15030050003, 5, 122810} }, // 收集品
-                   { "15030050006", {u8"数码相机", DA15030050006, 5, 72422} }, // 收集品
-                   { "15030050019", {u8"军用炸药", DA15030050019, 5, 128883} }, // 收集品
-                   { "15040010019", {u8"E型滤毒罐", DA15040010019, 5, 55705} }, // 收集品
-                   { "15040010023", {u8"移动电缆", DA15040010023, 5, 399044} }, // 收集品
-                   { "15060040001", {u8"静脉定位器", DA15060040001, 5, 78456} }, // 收集品
-                   { "15060040003", {u8"血氧仪", DA15060040003, 5, 62119} }, // 收集品
-                   { "15060080014", {u8"咖啡", DA15060080014, 5, 68383} }, // 收集品
-                   { "15070040001", {u8"资料：设计图纸", DA15070040001, 5, 67078} }, // 收集品
-                   { "15080050002", {u8"纯金打火机", DA15080050002, 5, 61527} }, // 收集品
-                   { "15080050004", {u8"功绩勋章", DA15080050004, 5, 81328} }, // 收集品
-                   { "15080050009", {u8"亮闪闪的海盗金币", DA15080050009, 5, 57586} }, // 收集品
-                   { "15080050013", {u8"雷斯的乐谱本", DA15080050013, 5, 104954} }, // 收集品
-                   { "15080050015", {u8"阿萨拉特色酒杯", DA15080050015, 5, 62570} }, // 收集品
-                   { "15080050025", {u8"高级子弹生产零件", DA15080050025, 5, 0} }, // 收集品
-                   { "15080050033", {u8"军用卫星通讯仪", DA15080050033, 5, 230791} }, // 收集品
-                   { "15080050034", {u8"单反相机", DA15080050034, 5, 129245} }, // 收集品
-                   { "15080050035", {u8"军用望远镜", DA15080050035, 5, 93330} }, // 收集品
-                   { "15080050062", {u8"阵列服务器", DA15080050062, 5, 1141395} }, // 收集品
-                   { "15080050063", {u8"哈夫克机密档案", DA15080050063, 5, 0} }, // 收集品
-                   { "15080050071", {u8"盒装挂耳咖啡", DA15080050071, 5, 213067} }, // 收集品
-                   { "15080050082", {u8"本地特色首饰", DA15080050082, 5, 392358} }, // 收集品
-                   { "15080050083", {u8"座钟", DA15080050083, 5, 203045} }, // 收集品
-                   { "15080050088", {u8"大型电台", DA15080050088, 5, 779731} }, // 收集品
-                   { "15080050089", {u8"军用弹道计算机", DA15080050089, 5, 91217} }, // 收集品
-                   { "15080050090", {u8"高速固态硬盘", DA15080050090, 5, 74679} }, // 收集品
-                   { "15080050092", {u8"卫队金扳指", DA15080050092, 5, 103562} }, // 收集品
-                   { "15080050093", {u8"优秀雇员奖杯", DA15080050093, 5, 68377} }, // 收集品
-                   { "15080050094", {u8"赛伊德的手弩", DA15080050094, 5, 183309} }, // 收集品
-                   { "15080050095", {u8"脑机控制端子", DA15080050095, 5, 57326} }, // 收集品
-                   { "15080050101", {u8"固体燃料", DA15080050101, 5, 68181} }, // 收集品
-                   { "15080050115", {u8"体内除颤器", DA15080050115, 5, 57849} }, // 收集品
-                   { "15080050118", {u8"紫外线灯", DA15080050118, 5, 91895} }, // 收集品
-                   { "15080050126", {u8"卫星电话", DA15080050126, 5, 84187} }, // 收集品
-                   { "15080050129", {u8"心脏支架", DA15080050129, 5, 76486} }, // 收集品
-                   { "15080050132", {u8"“蓝宝石”龙舌兰", DA15080050132, 5, 80639} }, // 收集品
-                   { "15080050133", {u8"珠宝头冠", DA15080050133, 5, 143446} }, // 收集品
-                   { "15080050135", {u8"荷美尔陶俑", DA15080050135, 5, 90471} }, // 收集品
-                   { "15080050137", {u8"发条八音盒", DA15080050137, 5, 58569} }, // 收集品
-                   { "15080050138", {u8"金枝桂冠", DA15080050138, 5, 84769} }, // 收集品
-                   { "15080050140", {u8"藏秘筒", DA15080050140, 5, 56992} }, // 收集品
-                   { "15080050143", {u8"三角蚌小珍珠", DA15080050143, 5, 55951} }, // 收集品
-                   { "15080050148", {u8"潮汐监狱地图-1", DA15080050148, 5, 10037} }, // 收集品
-                   { "15080050149", {u8"潮汐监狱地图-2", DA15080050149, 5, 24916} }, // 收集品
-                   { "15080050150", {u8"潮汐监狱地图-3", DA15080050150, 5, 76937} }, // 收集品
-                   { "15080050162", {u8"营养粥罐头", DA15080050162, 5, 59055} }, // 收集品
-                   { "15080050163", {u8"海鲜粥罐头", DA15080050163, 5, 57903} }, // 收集品
-                   { "15080050164", {u8"渡鸦项坠", DA15080050164, 5, 60080} }, // 收集品
-                   { "15090010040", {u8"机械工蜂模型", DA15090010040, 5, 0} }, // 收集品
-                   { "15200000031", {u8"脑机relink医疗报告", DA15200000031, 5, 513263} }, // 收集品
-                   { "15200000032", {u8"心灵感应.魔方", DA15200000032, 5, 181515} }, // 收集品
-                   { "15200000048", {u8"麦小蛋", DA15200000048, 5, 0} }, // 收集品
-                   { "15200000068", {u8"克小圈", DA15200000068, 5, 0} }, // 收集品
-                   { "15200000070", {u8"手办-阿米娅", DA15200000070, 5, 0} }, // 收集品
-                   { "15200000075", {u8"明日方舟OST-1", DA15200000075, 5, 0} }, // 收集品
-                   { "15020010024", {u8"高出力粉碎钳", DA15020010024, 4, 55199} }, // 收集品
-                   { "15020010035", {u8"高级燃料", DA15020010035, 4, 0} }, // 收集品
-                   { "15020050001", {u8"自旋型手锯", DA15020050001, 4, 54184} }, // 收集品
-                   { "15020050003", {u8"聚乙烯纤维", DA15020050003, 4, 47153} }, // 收集品
-                   { "15020050004", {u8"防弹陶瓷", DA15020050004, 4, 0} }, // 收集品
-                   { "15020050005", {u8"特种钢", DA15020050005, 4, 44805} }, // 收集品
-                   { "15020050006", {u8"钛合金", DA15020050006, 4, 0} }, // 收集品
-                   { "15030040005", {u8"固态硬盘", DA15030040005, 4, 33639} }, // 收集品
-                   { "15030040006", {u8"内存条", DA15030040006, 4, 26127} }, // 收集品
-                   { "15030040007", {u8"ASOS电脑主板", DA15030040007, 4, 47207} }, // 收集品
-                   { "15030040012", {u8"收音机", DA15030040012, 4, 23915} }, // 收集品
-                   { "15030040014", {u8"电子干扰器", DA15030040014, 4, 11983} }, // 收集品
-                   { "15030050005", {u8"HIFI声卡", DA15030050005, 4, 24980} }, // 收集品
-                   { "15030050011", {u8"GS5 手柄", DA15030050011, 4, 29317} }, // 收集品
-                   { "15040010014", {u8"阿萨拉风情水壶", DA15040010014, 4, 31964} }, // 收集品
-                   { "15040010015", {u8"间谍笔", DA15040010015, 4, 20952} }, // 收集品
-                   { "15040040007", {u8"电动车电池", DA15040040007, 4, 82482} }, // 收集品
-                   { "15040050003", {u8"已损坏的热像仪", DA15040050003, 4, 46700} }, // 收集品
-                   { "15060040002", {u8"血压仪", DA15060040002, 4, 36755} }, // 收集品
-                   { "15060080005", {u8"生津柠檬茶", DA15060080005, 4, 14912} }, // 收集品
-                   { "15060080008", {u8"清新橘味能量凝胶", DA15060080008, 4, 27495} }, // 收集品
-                   { "15070050002", {u8"资料：军事情报", DA15070050002, 4, 12479} }, // 收集品
-                   { "15080040002", {u8"海盗弯刀", DA15080040002, 4, 22750} }, // 收集品
-                   { "15080040003", {u8"犄角墙饰", DA15080040003, 4, 17029} }, // 收集品
-                   { "15080050001", {u8"后妃耳环", DA15080050001, 4, 13927} }, // 收集品
-                   { "15080050016", {u8"阿萨拉特色酒壶", DA15080050016, 4, 24586} }, // 收集品
-                   { "15080050018", {u8"黄金饰章", DA15080050018, 4, 20368} }, // 收集品
-                   { "15080050024", {u8"中级子弹生产零件", DA15080050024, 4, 0} }, // 收集品
-                   { "15080050036", {u8"军用热像仪", DA15080050036, 4, 70234} }, // 收集品
-                   { "15080050037", {u8"广角镜头", DA15080050037, 4, 51514} }, // 收集品
-                   { "15080050038", {u8"专业声卡", DA15080050038, 4, 44363} }, // 收集品
-                   { "15080050043", {u8"仪典匕首", DA15080050043, 4, 104488} }, // 收集品
-                   { "15080050045", {u8"加密路由器", DA15080050045, 4, 44884} }, // 收集品
-                   { "15080050057", {u8"无菌敷料包", DA15080050057, 4, 21193} }, // 收集品
-                   { "15080050064", {u8"阿萨拉卫队机密档案", DA15080050064, 4, 23659} }, // 收集品
-                   { "15080050068", {u8"胶囊咖啡机套组", DA15080050068, 4, 38473} }, // 收集品
-                   { "15080050070", {u8"三角洲特种部队：黑鹰坠落（盒装版）", DA15080050070, 4, 0} }, // 收集品
-                   { "15080050091", {u8"便携音响", DA15080050091, 4, 26830} }, // 收集品
-                   { "15080050102", {u8"信号棒", DA15080050102, 4, 22690} }, // 收集品
-                   { "15080050103", {u8"燃气喷灯", DA15080050103, 4, 33288} }, // 收集品
-                   { "15080050105", {u8"军用露营灯", DA15080050105, 4, 44882} }, // 收集品
-                   { "15080050106", {u8"便携生存套组", DA15080050106, 4, 23899} }, // 收集品
-                   { "15080050114", {u8"人工膝关节", DA15080050114, 4, 23981} }, // 收集品
-                   { "15080050117", {u8"离心机", DA15080050117, 4, 59859} }, // 收集品
-                   { "15080050119", {u8"植物样本", DA15080050119, 4, 17578} }, // 收集品
-                   { "15080050124", {u8"阿萨拉特色提灯", DA15080050124, 4, 35823} }, // 收集品
-                   { "15080050127", {u8"生化培养箱", DA15080050127, 4, 55749} }, // 收集品
-                   { "15080050130", {u8"电动马达", DA15080050130, 4, 0} }, // 收集品
-                   { "15080050134", {u8"马赛克灯台", DA15080050134, 4, 119093} }, // 收集品
-                   { "15080050136", {u8"鳄鱼蛋", DA15080050136, 4, 22607} }, // 收集品
-                   { "15080050139", {u8"图腾箭矢", DA15080050139, 4, 14436} }, // 收集品
-                   { "15200000044", {u8"OLIGHT WARRIOR 3S联名手电", DA15200000044, 4, 19714} }, // 收集品
-                   { "15200000061", {u8"鳄鱼血样", DA15200000061, 4, 0} }, // 收集品
-                   { "15200000074", {u8"高级情报凭证", DA15200000074, 4, 0} }, // 收集品
-                   { "15020010015", {u8"一包水泥", DA15020010015, 3, 53394} }, // 收集品
-                   { "15020010016", {u8"一桶油漆", DA15020010016, 3, 21371} }, // 收集品
-                   { "15020010018", {u8"机械破障锤", DA15020010018, 3, 29728} }, // 收集品
-                   { "15020010023", {u8"高精数显卡尺", DA15020010023, 3, 15116} }, // 收集品
-                   { "15020010025", {u8"高分子布料", DA15020010025, 3, 0} }, // 收集品
-                   { "15020010028", {u8"燃油", DA15020010028, 3, 0} }, // 收集品
-                   { "15020010034", {u8"低级燃料", DA15020010034, 3, 14370} }, // 收集品
-                   { "15020010037", {u8"燃气罐", DA15020010037, 3, 21622} }, // 收集品
-                   { "15020040001", {u8"工具箱", DA15020040001, 3, 0} }, // 收集品
-                   { "15020040002", {u8"芳纶纤维", DA15020040002, 3, 25232} }, // 收集品
-                   { "15020050002", {u8"无线便携电钻", DA15020050002, 3, 31113} }, // 收集品
-                   { "15020050008", {u8"继电器", DA15020050008, 3, 9589} }, // 收集品
-                   { "15030010001", {u8"军用移动电源", DA15030010001, 3, 9581} }, // 收集品
-                   { "15030010008", {u8"音频播放器", DA15030010008, 3, 10156} }, // 收集品
-                   { "15030040002", {u8"摄像头", DA15030040002, 3, 11804} }, // 收集品
-                   { "15030040010", {u8"液晶显示屏", DA15030040010, 3, 25085} }, // 收集品
-                   { "15030050016", {u8"太阳能板", DA15030050016, 3, 33513} }, // 收集品
-                   { "15040010017", {u8"火药", DA15040010017, 3, 20287} }, // 收集品
-                   { "15040010021", {u8"枪械零件", DA15040010021, 3, 17542} }, // 收集品
-                   { "15040010022", {u8"转换插座", DA15040010022, 3, 10399} }, // 收集品
-                   { "15060010004", {u8"额温枪", DA15060010004, 3, 11507} }, // 收集品
-                   { "15060010006", {u8"听诊器", DA15060010006, 3, 17066} }, // 收集品
-                   { "15060010007", {u8"医用酒精", DA15060010007, 3, 8851} }, // 收集品
-                   { "15060080010", {u8"香喷喷炒面", DA15060080010, 3, 8716} }, // 收集品
-                   { "15060080011", {u8"可乐", DA15060080011, 3, 13260} }, // 收集品
-                   { "15060080013", {u8"军用罐头", DA15060080013, 3, 18055} }, // 收集品
-                   { "15060080016", {u8"大豆蛋白粉包", DA15060080016, 3, 12623} }, // 收集品
-                   { "15070010001", {u8"U盘", DA15070010001, 3, 11976} }, // 收集品
-                   { "15070010002", {u8"存储卡", DA15070010002, 3, 7426} }, // 收集品
-                   { "15070040002", {u8"资料：商业文件", DA15070040002, 3, 7436} }, // 收集品
-                   { "15070050003", {u8"情报文件", DA15070050003, 3, 15900} }, // 收集品
-                   { "15080050008", {u8"古怪的海盗银币", DA15080050008, 3, 9568} }, // 收集品
-                   { "15080050011", {u8"古老的海盗望远镜", DA15080050011, 3, 11371} }, // 收集品
-                   { "15080050012", {u8"“起舞的女郎”挂饰", DA15080050012, 3, 15817} }, // 收集品
-                   { "15080050021", {u8"阿萨拉时尚周刊", DA15080050021, 3, 16674} }, // 收集品
-                   { "15080050023", {u8"初级子弹生产零件", DA15080050023, 3, 20799} }, // 收集品
-                   { "15080050026", {u8"三角洲特种部队：黑鹰坠落-战队之刃", DA15080050026, 3, 9029} }, // 收集品
-                   { "15080050027", {u8"三角洲特种部队：刺刀特遣队", DA15080050027, 3, 11337} }, // 收集品
-                   { "15080050039", {u8"电子温度计", DA15080050039, 3, 18100} }, // 收集品
-                   { "15080050065", {u8"骨锯", DA15080050065, 3, 21428} }, // 收集品
-                   { "15080050072", {u8"摩卡咖啡壶", DA15080050072, 3, 14893} }, // 收集品
-                   { "15080050073", {u8"维生素泡腾片", DA15080050073, 3, 9877} }, // 收集品
-                   { "15080050074", {u8"英式袋泡茶", DA15080050074, 3, 10072} }, // 收集品
-                   { "15080050075", {u8"木雕烟斗", DA15080050075, 3, 49305} }, // 收集品
-                   { "15080050076", {u8"糖三角", DA15080050076, 3, 12440} }, // 收集品
-                   { "15080050096", {u8"军情录音", DA15080050096, 3, 29383} }, // 收集品
-                   { "15080050107", {u8"狩猎火柴", DA15080050107, 3, 12687} }, // 收集品
-                   { "15080050108", {u8"多用途电池", DA15080050108, 3, 8848} }, // 收集品
-                   { "15080050109", {u8"轻型户外炉具", DA15080050109, 3, 22854} }, // 收集品
-                   { "15080050116", {u8"电子显微镜", DA15080050116, 3, 15080} }, // 收集品
-                   { "15090010041", {u8"医疗无人机", DA15090010041, 3, 34767} }, // 收集品
-                   { "15200000073", {u8"源石碎片", DA15200000073, 3, 0} }, // 收集品
-                   { "15010010013", {u8"电火机", DA15010010013, 2, 2782} }, // 收集品
-                   { "15010010015", {u8"迷你氢电池", DA15010010015, 2, 22439} }, // 收集品
-                   { "15020010005", {u8"螺丝刀", DA15020010005, 2, 2859} }, // 收集品
-                   { "15020010007", {u8"电动爆破锤", DA15020010007, 2, 4012} }, // 收集品
-                   { "15020010008", {u8"原木木板", DA15020010008, 2, 4199} }, // 收集品
-                   { "15020010012", {u8"电线", DA15020010012, 2, 2026} }, // 收集品
-                   { "15020010017", {u8"便携液压扳手", DA15020010017, 2, 2159} }, // 收集品
-                   { "15020010019", {u8"尖嘴钳", DA15020010019, 2, 2473} }, // 收集品
-                   { "15020010020", {u8"电笔", DA15020010020, 2, 2199} }, // 收集品
-                   { "15020010021", {u8"角磨机", DA15020010021, 2, 4070} }, // 收集品
-                   { "15020010026", {u8"波纹软管", DA15020010026, 2, 2349} }, // 收集品
-                   { "15020010027", {u8"模拟温度计", DA15020010027, 2, 2135} }, // 收集品
-                   { "15020010030", {u8"喷漆", DA15020010030, 2, 3899} }, // 收集品
-                   { "15020010032", {u8"LED灯管", DA15020010032, 2, 3328} }, // 收集品
-                   { "15020040003", {u8"压力计", DA15020040003, 2, 4294} }, // 收集品
-                   { "15020040004", {u8"水平仪", DA15020040004, 2, 4230} }, // 收集品
-                   { "15020050007", {u8"电容", DA15020050007, 2, 2193} }, // 收集品
-                   { "15030010002", {u8"手机电池", DA15030010002, 2, 1879} }, // 收集品
-                   { "15030010007", {u8"DVD光驱", DA15030010007, 2, 3918} }, // 收集品
-                   { "15030010011", {u8"电源", DA15030010011, 2, 5975} }, // 收集品
-                   { "15030010013", {u8"印刷电路板", DA15030010013, 2, 2703} }, // 收集品
-                   { "15030010014", {u8"键盘", DA15030010014, 2, 2518} }, // 收集品
-                   { "15030010018", {u8"风冷散热器", DA15030010018, 2, 2839} }, // 收集品
-                   { "15030010019", {u8"机械硬盘", DA15030010019, 2, 2806} }, // 收集品
-                   { "15030040011", {u8"超高频读卡器", DA15030040011, 2, 2238} }, // 收集品
-                   { "15040010003", {u8"古老的斯芬克斯像", DA15040010003, 2, 5277} }, // 收集品
-                   { "15040010012", {u8"插座", DA15040010012, 2, 2032} }, // 收集品
-                   { "15060010001", {u8"盐溶液", DA15060010001, 2, 2005} }, // 收集品
-                   { "15060010002", {u8"手术镊子", DA15060010002, 2, 2520} }, // 收集品
-                   { "15060010003", {u8"小药瓶", DA15060010003, 2, 2710} }, // 收集品
-                   { "15060010010", {u8"注射器", DA15060010010, 2, 2145} }, // 收集品
-                   { "15060010012", {u8"输液工具", DA15060010012, 2, 2291} }, // 收集品
-                   { "15060080001", {u8"苹果", DA15060080001, 2, 2398} }, // 收集品
-                   { "15060080004", {u8"无糖缓释能量棒", DA15060080004, 2, 1698} }, // 收集品
-                   { "15060080006", {u8"纯净水", DA15060080006, 2, 2191} }, // 收集品
-                   { "15060080009", {u8"野外能量棒", DA15060080009, 2, 2983} }, // 收集品
-                   { "15070010005", {u8"建筑图纸1号", DA15070010005, 2, 3076} }, // 收集品
-                   { "15070010006", {u8"建筑图纸2号", DA15070010006, 2, 3919} }, // 收集品
-                   { "15070010007", {u8"建筑图纸3号", DA15070010007, 2, 3410} }, // 收集品
-                   { "15070010008", {u8"建筑图纸4号", DA15070010008, 2, 4169} }, // 收集品
-                   { "15070010009", {u8"建筑图纸5号", DA15070010009, 2, 3305} }, // 收集品
-                   { "15080010003", {u8"非洲鼓", DA15080010003, 2, 4273} }, // 收集品
-                   { "15080010004", {u8"太阳碟", DA15080010004, 2, 5463} }, // 收集品
-                   { "15080040004", {u8"残弹挂坠", DA15080040004, 2, 3488} }, // 收集品
-                   { "15080040005", {u8"非洲木雕", DA15080040005, 2, 4363} }, // 收集品
-                   { "15080050007", {u8"锈迹斑斑的海盗铜币", DA15080050007, 2, 2273} }, // 收集品
-                   { "15080050017", {u8"阿萨拉特色陶瓷", DA15080050017, 2, 6111} }, // 收集品
-                   { "15080050019", {u8"酒店宣传海报", DA15080050019, 2, 4736} }, // 收集品
-                   { "15080050020", {u8"阿萨拉新闻周刊", DA15080050020, 2, 6070} }, // 收集品
-                   { "15080050022", {u8"阿萨拉娱乐月刊", DA15080050022, 2, 5142} }, // 收集品
-                   { "15080050077", {u8"调料套组", DA15080050077, 2, 7073} }, // 收集品
-                   { "15080050078", {u8"袋装咖啡豆", DA15080050078, 2, 5448} }, // 收集品
-                   { "15080050079", {u8"当地再制咖啡", DA15080050079, 2, 2570} }, // 收集品
-                   { "15080050080", {u8"强力胶", DA15080050080, 2, 2933} }, // 收集品
-                   { "15080050084", {u8"石工锤", DA15080050084, 2, 13508} }, // 收集品
-                   { "15080050087", {u8"手锯", DA15080050087, 2, 12658} }, // 收集品
-                   { "15080050110", {u8"充电电池组", DA15080050110, 2, 3858} }, // 收集品
-                   { "15080050111", {u8"9V电池", DA15080050111, 2, 2850} }, // 收集品
-                   { "15090910017", {u8"私密笔记簿", DA15090910017, 2, 5072} }, // 收集品
-                   { "15090910022", {u8"签章联运单", DA15090910022, 2, 4624} }, // 收集品
-                   { "15090910023", {u8"个人信笺", DA15090910023, 2, 2938} }, // 收集品
-                   { "15010010004", {u8"含氟牙膏", DA15010010004, 1, 2156} }, // 收集品
-                   { "15010010008", {u8"火柴", DA15010010008, 1, 1018} }, // 收集品
-                   { "15020010001", {u8"精密工具组", DA15020010001, 1, 1080} }, // 收集品
-                   { "15020010002", {u8"防水胶布", DA15020010002, 1, 1073} }, // 收集品
-                   { "15020010003", {u8"布基胶带", DA15020010003, 1, 1275} }, // 收集品
-                   { "15020010004", {u8"油漆刷", DA15020010004, 1, 1302} }, // 收集品
-                   { "15020010006", {u8"工具刀", DA15020010006, 1, 2292} }, // 收集品
-                   { "15020010010", {u8"音波测距卷尺", DA15020010010, 1, 1073} }, // 收集品
-                   { "15020010014", {u8"直角尺", DA15020010014, 1, 2585} }, // 收集品
-                   { "15030010009", {u8"鼠标", DA15030010009, 1, 921} }, // 收集品
-                   { "15040010007", {u8"扑克牌-J", DA15040010007, 1, 2505} }, // 收集品
-                   { "15040010008", {u8"扑克牌-Q", DA15040010008, 1, 10621} }, // 收集品
-                   { "15040010009", {u8"扑克牌-K", DA15040010009, 1, 10698} }, // 收集品
-                   { "15040010016", {u8"网线", DA15040010016, 1, 1065} }, // 收集品
-                   { "15060010008", {u8"手术剪刀", DA15060010008, 1, 1011} }, // 收集品
-                   { "15060010009", {u8"外科手套", DA15060010009, 1, 1116} }, // 收集品
-                   { "15060080002", {u8"酸奶", DA15060080002, 1, 944} }, // 收集品
-                   { "15060080003", {u8"基础蛋白粉", DA15060080003, 1, 961} }, // 收集品
-                   { "15060080007", {u8"昴星干脆面", DA15060080007, 1, 919} }, // 收集品
-                   { "15080050046", {u8"扑克牌-10", DA15080050046, 1, 1975} }, // 收集品
-                   { "15080050047", {u8"扑克牌-9", DA15080050047, 1, 1881} }, // 收集品
-                   { "15080050048", {u8"扑克牌-8", DA15080050048, 1, 12323} }, // 收集品
-                   { "15080050049", {u8"扑克牌-7", DA15080050049, 1, 2485} }, // 收集品
-                   { "15080050050", {u8"扑克牌-6", DA15080050050, 1, 2150} }, // 收集品
-                   { "15080050051", {u8"扑克牌-5", DA15080050051, 1, 2150} }, // 收集品
-                   { "15080050052", {u8"扑克牌-4", DA15080050052, 1, 2399} }, // 收集品
-                   { "15080050053", {u8"扑克牌-3", DA15080050053, 1, 12605} }, // 收集品
-                   { "15080050054", {u8"扑克牌-2", DA15080050054, 1, 11974} }, // 收集品
-                   { "15080050055", {u8"扑克牌-A", DA15080050055, 1, 7929} }, // 收集品
-                   { "15080050056", {u8"资料残页", DA15080050056, 1, 903} }, // 收集品
-                   { "15080050059", {u8"扑克牌-小王", DA15080050059, 1, 13379} }, // 收集品
-                   { "15080050060", {u8"扑克牌-大王", DA15080050060, 1, 12968} }, // 收集品
-                   { "15080050081", {u8"胡椒瓶", DA15080050081, 1, 1766} }, // 收集品
-                   { "15080050085", {u8"羊角锤", DA15080050085, 1, 3632} }, // 收集品
-                   { "15080050086", {u8"一盒钉子", DA15080050086, 1, 2663} }, // 收集品
-                   { "15080050112", {u8"盒装蜡烛", DA15080050112, 1, 2263} }, // 收集品
-                   { "15090010024", {u8"军情照片", DA15090010024, 1, 2152} }, // 收集品
-                   { "15090010026", {u8"人像照片", DA15090010026, 1, 2053} }, // 收集品
-                   { "15090010077", {u8"样本试管", DA15090010077, 1, 1976} }, // 收集品
-                   { "15090910016", {u8"当地小报", DA15090910016, 1, 1944} }, // 收集品
-                   { "15090910019", {u8"物流信息单", DA15090910019, 1, 1038} }, // 收集品
-
-                   // 消耗品
-               { "14060000003", {u8"高级头盔维修组合", DA14060000003, 6, 244225} }, // 消耗品
-               { "14060000004", {u8"高级护甲维修组合", DA14060000004, 6, 563026} }, // 消耗品
-               { "14020000006", {u8"战地医疗箱", DA14020000006, 5, 103056} }, // 消耗品
-               { "14060000001", {u8"精密头盔维修包", DA14060000001, 5, 141408} }, // 消耗品
-               { "14060000002", {u8"精密护甲维修包", DA14060000002, 5, 209971} }, // 消耗品
-               { "14020000005", {u8"户外医疗箱", DA14020000005, 4, 47615} }, // 消耗品
-               { "14030000003", {u8"DEK野战手术包", DA14030000003, 4, 26054} }, // 消耗品
-               { "14050000003", {u8"DVE止疼片", DA14050000003, 4, 23341} }, // 消耗品
-               { "14060000005", {u8"标准头盔维修包", DA14060000005, 4, 33822} }, // 消耗品
-               { "14060000006", {u8"标准护甲维修包", DA14060000006, 4, 80903} }, // 消耗品
-               { "14070000003", {u8"M2肌肉注射剂", DA14070000003, 4, 16510} }, // 消耗品
-               { "14070000005", {u8"感知强化剂", DA14070000005, 4, 30203} }, // 消耗品
-               { "14070000007", {u8"体能强化剂", DA14070000007, 4, 82904} }, // 消耗品
-               { "14020000004", {u8"野战急救包", DA14020000004, 3, 15907} }, // 消耗品
-               { "14060000007", {u8"自制头盔维修包", DA14060000007, 3, 16011} }, // 消耗品
-               { "14060000008", {u8"自制护甲维修包", DA14060000008, 3, 19915} }, // 消耗品
-               { "14070000001", {u8"M1肌肉强化针", DA14070000001, 3, 8043} }, // 消耗品
-               { "14070000004", {u8"感知激活针", DA14070000004, 3, 17732} }, // 消耗品
-               { "14070000006", {u8"体能激活针", DA14070000006, 3, 27240} }, // 消耗品
-               { "14070000008", {u8"OE2战斗兴奋剂", DA14070000008, 3, 30669} }, // 消耗品
-               { "14070000009", {u8"去甲肾上腺素", DA14070000009, 3, 8850} }, // 消耗品
-               { "14020000003", {u8"强效注射器", DA14020000003, 2, 7158} }, // 消耗品
-               { "14030000002", {u8"战术快拆手术包", DA14030000002, 2, 8934} }, // 消耗品
-               { "14050000002", {u8"瓶装抗生素", DA14050000002, 2, 6555} }, // 消耗品
-               { "14020000001", {u8"简易注射器", DA14020000001, 1, 1587} }, // 消耗品
-               { "14020000002", {u8"车载急救包", DA14020000002, 1, 3037} }, // 消耗品
-               { "14030000001", {u8"简易手术包", DA14030000001, 1, 2350} }, // 消耗品
-               { "14040000001", {u8"CAT止血带", DA14040000001, 1, 2507} }, // 消耗品
-               { "14040000002", {u8"弹力绷带", DA14040000002, 1, 1039} }, // 消耗品
-               { "14050000001", {u8"缓释止痛片", DA14050000001, 1, 1960} }, // 消耗品
-
-               //消耗品大类
-
-
-               //钥匙大类
-
-               // 钥匙
-               // 钥匙
-                  { "15050100008", {u8"变电站技术室", DA零号大坝白卡, 6, 3613050} }, // 钥匙
-                  { "15050100019", {u8"东楼经理室", DA零号大坝金卡, 6, 4212541} }, // 钥匙
-                  { "15050200001", {u8"总裁室会客厅", DA航天基地金卡, 6, 7077879} }, // 钥匙
-                  { "15050200004", {u8"黑室服务器室", DA航天基地白卡, 6, 4056129} }, // 钥匙
-                  { "15050200005", {u8"蓝室核心", DA航天基地白卡, 6, 4162410} }, // 钥匙
-                  { "15050300001", {u8"酒店国王房", DA长弓溪谷金卡, 6, 4594744} }, // 钥匙
-                  { "15050300013", {u8"雷达站无人机平台", DA长弓溪谷金卡, 6, 4006798} }, // 钥匙
-                  { "15050400001", {u8"地下金库储藏间", DA巴克什金卡, 6, 3414306} }, // 钥匙
-                  { "15050400002", {u8"博物馆展厅套间", DA巴克什白卡, 6, 1711804} }, // 钥匙
-                  { "15050400005", {u8"老浴场贵宾室", DA巴克什白卡, 6, 1835820} }, // 钥匙
-                  { "15050400006", {u8"旅店用餐间", DA巴克什白卡, 6, 2326554} }, // 钥匙
-                  { "15050400013", {u8"总裁会议室", DA巴克什白卡, 6, 3247104} }, // 钥匙
-                  { "15050500002", {u8"生物样本室", DA15050500002, 6, 5395769} }, // 钥匙
-                  { "15050500004", {u8"典狱长收藏室", DA15050500004, 6, 5684335} }, // 钥匙
-                  { "15050500013", {u8"三级监狱权限卡", DA15050500013, 6, 5583075} }, // 钥匙
-                  { "15050100013", {u8"西楼调控房", DA零号大坝白卡, 5, 1317784} }, // 钥匙
-                  { "15050100014", {u8"西楼监视室", DA零号大坝白卡, 5, 481025} }, // 钥匙
-                  { "15050100016", {u8"设备领用室", DA零号大坝白卡, 5, 372112} }, // 钥匙
-                  { "15050200002", {u8"东区吊桥", DA航天基地白卡, 5, 1382240} }, // 钥匙
-                  { "15050200003", {u8"蓝室数据中心", DA航天基地白卡, 5, 1968792} }, // 钥匙
-                  { "15050300005", {u8"酒店王子房", DA长弓溪谷白卡, 5, 1697248} }, // 钥匙
-                  { "15050300008", {u8"酒店黑桃房", DA长弓溪谷白卡, 5, 1457225} }, // 钥匙
-                  { "15050300011", {u8"酒店方片房", DA长弓溪谷白卡, 5, 1102652} }, // 钥匙
-                  { "15050300014", {u8"雷达站控制室", DA长弓溪谷白卡, 5, 1210851} }, // 钥匙
-                  { "15050300015", {u8"雷达站数据中心", DA长弓溪谷白卡, 5, 1576100} }, // 钥匙
-                  { "15050300019", {u8"实验楼资料室", DA长弓溪谷白卡, 5, 1677231} }, // 钥匙
-                  { "15050300020", {u8"实验楼办公室", DA长弓溪谷白卡, 5, 1196680} }, // 钥匙
-                  { "15050300032", {u8"酒店将军房", DA长弓溪谷白卡, 5, 1130303} }, // 钥匙
-                  { "15050400003", {u8"博物馆废弃展厅", DA巴克什白卡, 5, 1123542} }, // 钥匙
-                  { "15050400004", {u8"博物馆监控室", DA巴克什白卡, 5, 243070} }, // 钥匙
-                  { "15050400011", {u8"1号审讯室", DA巴克什白卡, 5, 877424} }, // 钥匙
-                  { "15050400014", {u8"巴别塔供电权限卡", DA巴克什白卡, 5, 527425} }, // 钥匙
-                  { "15050400015", {u8"生物数据机房", DA巴克什白卡, 5, 424877} }, // 钥匙
-                  { "15050400016", {u8"Relink植入手术室", DA巴克什白卡, 5, 1792190} }, // 钥匙
-                  { "15050400017", {u8"医疗会议室", DA巴克什白卡, 5, 1154787} }, // 钥匙
-                  { "15050400018", {u8"门诊室", DA巴克什白卡, 5, 652159} }, // 钥匙
-                  { "15050500001", {u8"监狱审讯室", DA15050500001, 5, 2899148} }, // 钥匙
-                  { "15050500005", {u8"人偶影印室", DA15050500005, 5, 1999222} }, // 钥匙
-                  { "15050500010", {u8"水位控制室", DA15050500010, 5, 2312673} }, // 钥匙
-                  { "15050500012", {u8"二级监狱权限卡", DA15050500012, 5, 2706341} }, // 钥匙
-                  { "15050100001", {u8"水泥厂办公室", DA零号大坝白卡, 4, 373298} }, // 钥匙
-                  { "15050100003", {u8"水泥厂宿舍201", DA零号大坝白卡, 4, 387552} }, // 钥匙
-                  { "15050100004", {u8"军营保管室", DA零号大坝白卡, 4, 443739} }, // 钥匙
-                  { "15050100006", {u8"售票办公室", DA零号大坝白卡, 4, 557461} }, // 钥匙
-                  { "15050100007", {u8"中心贵宾室", DA零号大坝白卡, 4, 344005} }, // 钥匙
-                  { "15050100022", {u8"地下通道钥匙", DA零号大坝白卡, 4, 208552} }, // 钥匙
-                  { "15050200006", {u8"浮力室医务间", DA航天基地白卡, 4, 413955} }, // 钥匙
-                  { "15050200007", {u8"西区大门", DA航天基地白卡, 4, 808943} }, // 钥匙
-                  { "15050200008", {u8"中控室三楼", DA航天基地白卡, 4, 565558} }, // 钥匙
-                  { "15050200009", {u8"员工通道", DA航天基地白卡, 4, 1001393} }, // 钥匙
-                  { "15050200010", {u8"组装车间二楼实验室", DA航天基地白卡, 4, 801020} }, // 钥匙
-                  { "15050200011", {u8"蓝室玻璃房", DA航天基地白卡, 4, 1092185} }, // 钥匙
-                  { "15050200012", {u8"3号宿舍里屋", DA航天基地白卡, 4, 1057755} }, // 钥匙
-                  { "15050300017", {u8"雷达站会议室", DA长弓溪谷白卡, 4, 463243} }, // 钥匙
-                  { "15050300025", {u8"运输机会议室", DA长弓溪谷白卡, 4, 468712} }, // 钥匙
-                  { "15050300026", {u8"小镇餐厅", DA长弓溪谷白卡, 4, 715081} }, // 钥匙
-                  { "15050400007", {u8"旅店员工休息室", DA巴克什白卡, 4, 324206} }, // 钥匙
-                  { "15050400008", {u8"西城民宅卧室", DA巴克什白卡, 4, 222794} }, // 钥匙
-                  { "15050400009", {u8"东城民宅卧室", DA巴克什白卡, 4, 323908} }, // 钥匙
-                  { "15050400010", {u8"老浴场餐厅", DA巴克什白卡, 4, 424963} }, // 钥匙
-                  { "15050400012", {u8"海洋监测厅", DA巴克什白卡, 4, 555146} }, // 钥匙
-                  { "15050500003", {u8"监狱体检室", DA15050500003, 4, 856509} }, // 钥匙
-                  { "15050500006", {u8"顶层办公间", DA15050500006, 4, 738163} }, // 钥匙
-                  { "15050500007", {u8"仓库区监控房", DA15050500007, 4, 729879} }, // 钥匙
-                  { "15050500008", {u8"监狱服务器房", DA15050500008, 4, 838838} }, // 钥匙
-                  { "15050500009", {u8"食堂洗碗间", DA15050500009, 4, 1348015} }, // 钥匙
-                  { "15050500011", {u8"一级监狱权限卡", DA15050500011, 4, 859074} }, // 钥匙
-                  { "15050100009", {u8"变电站宿舍", DA零号大坝白卡, 3, 38626} }, // 钥匙
-                  { "15050100011", {u8"西楼医务室", DA零号大坝白卡, 3, 119963} }, // 钥匙
-                  { "15050300021", {u8"雷达侧门钥匙", DA长弓溪谷白卡, 3, 221046} }, // 钥匙
-                  { "15050300029", {u8"检查站库房", DA长弓溪谷白卡, 3, 231926} }, // 钥匙
-                  { "15050300031", {u8"牧场管理房", DA长弓溪谷白卡, 3, 47294} }, // 钥匙
-                  { "15050300033", {u8"铁脊车站售票室", DA长弓溪谷白卡, 3, 38754} }, // 钥匙
-
-
-                  { "15110400001", {u8"青铜身份牌", NULL,3, 1500} }, // 身份牌
-                  { "15110400002", {u8"白银身份牌",NULL, 3, 1500} }, // 身份牌
-                  { "15110400003", {u8"黄金身份牌",NULL, 3, 1500} }, // 身份牌
-                  { "15110400004", {u8"铂金身份牌",NULL, 3, 1500} }, // 身份牌
-                  { "15110400005", {u8"钻石身份牌",NULL, 3, 1500} }, // 身份牌
-                  { "15110400006", {u8"黑鹰身份牌",NULL, 3, 1500} }, // 身份牌
-                  { "15110400007", {u8"巅峰身份牌",NULL, 3, 1500} }, // 身份牌
-
-                  { "15059990002",{u8"塞伊德黑卡", NULL,6, 20000} }, //零号大坝万能卡
-                  { "15059990003",{u8"雷斯黑卡",NULL, 6, 20000} }, //长弓溪谷万能卡
-                   { "15059900004", {u8"巴克什万能钥匙",NULL, 6, 20000} },
-                   { "15059900005", {u8"航天基地万能钥匙",NULL, 6, 20000} },
-                   { "15059900006", {u8"潮汐监狱万能钥匙",NULL, 6, 20000} },
-                   { "15059900001", {u8"万能钥匙", NULL,6, 200000} },
-
-                   { "16110900003", {u8"隐秘协议箱#L4",NULL, 5, 5000} },
-                   { "16110900004", {u8"隐秘协议箱#L1",NULL, 5, 5000} },
-                   { "16110900005", {u8"隐秘协议箱#L2",NULL, 5, 5000} },
-                   { "16110900006", {u8"隐秘协议箱#L3",NULL, 5, 5000} },
-                   { "16110900008", {u8"隐秘协议箱#D4",NULL, 5, 5000} },
-                   { "16110900009", {u8"隐秘协议箱#D1",NULL, 5, 5000} },
-                   { "16110900010", {u8"隐秘协议箱#D2",NULL, 5, 5000} },
-                   { "16110900011", {u8"隐秘协议箱#D3",NULL, 5, 5000} },
-                   { "16110900012", {u8"隐秘协议箱#D5",NULL, 5, 5000} },
-                   { "16110900013", {u8"隐秘协议箱#L5",NULL, 5, 5000} },
-                   { "16110900014", {u8"隐秘协议箱#S1",NULL, 5, 5000} },
-                   { "16110900015", {u8"隐秘协议箱#S2",NULL, 5, 5000} },
-                   { "16110900016", {u8"隐秘协议箱#S3",NULL, 5, 5000} },
-                   { "16110900017", {u8"隐秘协议箱#L6",NULL, 5, 5000} },
-                   { "16110900019", {u8"隐秘协议箱#B1",NULL, 5, 5000} },
-                   { "16110900020", {u8"隐秘协议箱#B2",NULL, 5, 5000} },
-                   { "16110900021", {u8"隐秘协议箱#B3",NULL, 5, 5000} },
-                   { "16110900023", {u8"隐秘协议箱#D6",NULL, 5, 5000} },
-                   { "16110900026", {u8"隐秘协议箱#B4",NULL, 5, 5000} },
-                   { "16110900027", {u8"隐秘协议箱#X1",NULL, 5, 5000} },
-                   { "16110900028", {u8"隐秘协议箱#X2",NULL, 5, 5000} },
-                   { "16110900029", {u8"隐秘协议箱#X3",NULL, 5, 5000} },
-                   { "16110900030", {u8"隐秘协议箱#X4",NULL, 5, 5000} },
-                   { "16110900031", {u8"隐秘协议箱#B5",NULL, 5, 5000} },
-                   { "16110900033", {u8"隐秘协议箱#L7",NULL, 5, 5000} },
-                   { "16110900034", {u8"隐秘协议箱#D7",NULL, 5, 5000} },
-                   { "16110900035", {u8"隐秘协议箱#S4",NULL, 5, 5000} },
-                   { "16110900036", {u8"隐秘协议箱#B6",NULL, 5, 5000} },
-                   { "16110900037", {u8"隐秘协议箱#D8", NULL,5, 5000} },
-                   { "16110900038", {u8"隐秘协议箱#T1",NULL, 5, 5000} },
-                   { "16110900039", {u8"隐秘协议箱#T2",NULL, 5, 5000} },
-                   { "16110900040", {u8"隐秘协议箱#T3",NULL, 5, 5000} },
-                   { "16110900041", {u8"隐秘协议箱#T4",NULL, 5, 5000} },
-                   { "16110900051", {u8"隐秘协议箱#D9",NULL, 5, 5000} },
-                   { "16110900052", {u8"隐秘协议箱#D10",NULL, 5, 5000} },
-                   { "16110900053", {u8"隐秘协议箱#D11",NULL, 5, 5000} },
-                   { "16110900054", {u8"隐秘协议箱#D12", NULL,5, 5000} },
-                   { "16110900055", {u8"隐秘协议箱#D13", NULL,5, 5000} },
-                   { "15050901001", {u8"???#L1-3",NULL, 5, 6000} },
-                   { "15050901002", {u8"???#L2-3", NULL,5, 6000} },
-                   { "15050901003", {u8"???#L3-3",NULL, 5, 6000} },
-                   { "15050901004", {u8"???#L0-0",NULL, 5, 6000} },
-                   { "15050901006", {u8"???#D1-3",NULL, 5, 6000} },
-                   { "15050901007", {u8"???#D2-3",NULL, 5, 6000} },
-                   { "15050901008", {u8"???#D3-3",NULL, 5, 6000} },
-
-                  //钥匙大类
-
-                  // 曼德尔砖
-                  { "16110000014", {u8"曼德尔砖-棱镜攻势", DA16110000014, 6, 0} }, // 曼德尔砖
-                  { "16110000017", {u8"曼德尔砖-美杜莎", DA16110000014, 6, 0} }, // 曼德尔砖
-                  { "16110000018", {u8"曼德尔砖-电玩高手", DA16110000014, 6, 0} }, // 曼德尔砖
+        // 弹药
+        {"37100100001", {u8"5.56x45mm RRLP", DA556x45mm, 1, 30}},
+        {"37100200001", {u8"5.56x45mm FMJ", DA556x45mm, 2, 64}},
+        {"37100300001", {u8"5.56x45mm M855", DA556x45mm, 3, 226}},
+        {"37100300002", {u8"5.56x45mm M855 APC", DA37100300002, 3, 182}},
+        {"37100400001", {u8"5.56x45mm M855A1", DA556x45mm, 4, 591}},
+        {"37100400002", {u8"5.56x45mm M855A1 APC+", DA37100400002, 4, 475}},
+        {"37100400003", {u8"5.56x45mm CINDER", DA37100400003, 4, 475}},
+        {"37100500001", {u8"5.56x45mm M995", DA556x45mm, 5, 1287}},
+        {"37110100001", {u8"7.62x39mm LP", DA762x39mm, 1, 38}},
+        {"37110200001", {u8"7.62x39mm T45M", DA762x39mm, 2, 96}},
+        {"37110300001", {u8"7.62x39mm PS", DA762x39mm, 3, 281}},
+        {"37110400001", {u8"7.62x39mm BP", DA762x39mm, 4, 666}},
+        {"37110400002", {u8"7.62x39mm SUB", DA37110400002, 4, 596}},
+        {"37110500001", {u8"7.62x39mm AP", DA762x39mm, 5, 1446}},
+        {"37110500002", {u8"7.62x39mm SUB", DA37110500002, 5, 1292}},
+        {"37120100001", {u8"5.45x39mm PRS", DA545x39mm, 1, 35}},
+        {"37120200001", {u8"5.45x39mm T", DA545x39mm, 2, 85}},
+        {"37120300001", {u8"5.45x39mm PS", DA545x39mm, 3, 249}},
+        {"37120400001", {u8"5.45x39mm BT", DA545x39mm, 4, 491}},
+        {"37120400002", {u8"5.45x39mm BT +P", DA37120400002, 4, 701}},
+        {"37120400003", {u8"5.45x39mm BT ST", DA37120400003, 4, 687}},
+        {"37120400004", {u8"5.45x39mm SPALL", DA37120400004, 4, 687}},
+        {"37120500001", {u8"5.45x39mm BS", DA545x39mm, 5, 1064}},
+        {"37120500002", {u8"5.45x39mm BS +P", DA37120500002, 5, 0}},
+        {"37120500003", {u8"5.45 x 39mm BS ST+", DA37120500003, 5, 1037}},
+        {"37130000001", {u8"5.8x42mm DBR30", DA37130000001, 4, 0}},
+        {"37130200001", {u8"5.8x42mm DBP87", DA58x42mm, 2, 79}},
+        {"37130300001", {u8"5.8x42mm DVP88", DA58x42mm, 3, 253}},
+        {"37130400001", {u8"5.8x42mm DBP10", DA58x42mm, 4, 623}},
+        {"37130400002", {u8"5.8x42mm DBP10 +P", DA37130400002, 4, 686}},
+        {"37130500001", {u8"5.8x42mm DVC12", DA58x42mm, 5, 1365}},
+        {"37130500002", {u8"5.8x42mm DVC12 +P", DA37130500002, 5, 1433}},
+        {"37140300001", {u8"9x39mm SP5", DA9x39mm, 3, 304}},
+        {"37140300002", {u8"9x39mm PAB-7", DA37140300002, 3, 276}},
+        {"37140400001", {u8"9x39mm SP6", DA9x39mm, 4, 721}},
+        {"37140400002", {u8"9x39mm PAB-9", DA37140400002, 4, 651}},
+        {"37140500001", {u8"9x39mm BP", DA9x39mm, 5, 1299}},
+        {"37150300002", {u8"6.8x51mm PLY-I", DA37150300002, 3, 331}},
+        {"37150400001", {u8"6.8x51mm FMJ", DA68x51mm, 4, 854}},
+        {"37150400002", {u8"6.8x51mm PLY-II", DA37150400002, 4, 684}},
+        {"37150500001", {u8"6.8x51mm Hybrid", DA68x51mm, 5, 1844}},
+        {"37150500002", {u8"6.8x51mm PLY-III", DA37150500002, 5, 1476}},
+        {"37150600001", {u8"6.8x51mm AP", DA68x51mm, 6, 4034}},
+        {"37160300001", {u8"12.7x55mm PS12A", DA127x55mm, 3, 659}},
+        {"37160400001", {u8"12.7x55mm PS12", DA127x55mm, 4, 1602}},
+        {"37160400002", {u8"12.7x55mm PD12双头弹", DA127x55mm, 4, 1967}},
+        {"37160500001", {u8"12.7x55mm PS12B", DA127x55mm, 5, 3523}},
+        {"37170200001", {u8"7.62x51mm Ultra Nosler", DA762x51mm, 2, 99}},
+        {"37170300001", {u8"7.62x51mm BPZ", DA762x51mm, 3, 308}},
+        {"37170400001", {u8"7.62x51mm M80", DA762x51mm, 4, 738}},
+        {"37170500001", {u8"7.62x51mm M62", DA762x51mm, 5, 1967}},
+        {"37170500002", {u8"7.62x51mm LS", DA37170500002, 5, 2045}},
+        {"37170600001", {u8"7.62x51mm M61", DA762x51mm, 6, 6973}},
+        {"37180300001", {u8"7.62x54R T46M", DA762x54mm, 3, 322}},
+        {"37180400001", {u8"7.62x54R LPS", DA762x54mm, 4, 770}},
+        {"37180500001", {u8"7.62x54R BT", DA762x54mm, 5, 2374}},
+        {"37180600001", {u8"7.62x54R SNB", DA762x54mm, 6, 7589}},
+        {"37190000001", {u8".45 ACP RIP", DA45ACP, 3, 215}},
+        {"37190000002", {u8".45 ACP CT", DA37190000002, 4, 856}},
+        {"37190100001", {u8".45 ACP HS", DA45ACP, 1, 38}},
+        {"37190200001", {u8".45 ACP JHP", DA45ACP, 2, 96}},
+        {"37190300001", {u8".45 ACP FMJ", DA45ACP, 3, 281}},
+        {"37190400001", {u8".45 ACP AP", DA45ACP, 4, 665}},
+        {"37190500001", {u8".45 ACP Super", DA37190500001, 5, 1297}},
+        {"37200000001", {u8"9x19mm RIP", DA9x19mm, 3, 198}},
+        {"37200000002", {u8"9x19mm CT", DA37200000002, 4, 733}},
+        {"37200100001", {u8"9x19mm PSO", DA9x19mm, 1, 27}},
+        {"37200200001", {u8"9x19mm Pst", DA9x19mm, 2, 68}},
+        {"37200300001", {u8"9x19mm AP6.3", DA9x19mm, 3, 246}},
+        {"37200400001", {u8"9x19mm PBP", DA9x19mm, 4, 586}},
+        {"37200500001", {u8"9x19mm 7N21", DA37200500001, 5, 1171}},
+        {"37200500002", {u8"9x19mm 7N30", DA37200500002, 5, 937}},
+        {"37210000001", {u8"5.7x28mm R37.F", DA57x28mm, 3, 177}},
+        {"37210100001", {u8"5.7x28mm SS198LF", DA57x28mm, 1, 33}},
+        {"37210200001", {u8"5.7x28mm SS197SR", DA57x28mm, 2, 82}},
+        {"37210300001", {u8"5.7x28mm L191", DA57x28mm, 3, 240}},
+        {"37210300002", {u8"5.7x28mm HT", DA37210300002, 3, 242}},
+        {"37210400001", {u8"5.7x28mm SS193", DA57x28mm, 4, 573}},
+        {"37210400002", {u8"5.7x28mm HT+", DA37210400002, 4, 576}},
+        {"37210500001", {u8"5.7x28mm SS190", DA57x28mm, 5, 1257}},
+        {"37220000001", {u8".357 Magnum 9号霰射\"鼠弹\"", DA357Magnum, 3, 98}},
+        {"37220200001", {u8".357 Magnum HP", DA357Magnum, 2, 122}},
+        {"37220300001", {u8".357 Magnum JHP", DA357Magnum, 3, 359}},
+        {"37220400001", {u8".357 Magnum FMJ", DA357Magnum, 4, 860}},
+        {"37230200001", {u8".50 AE HP", DA50AE, 2, 124}},
+        {"37230300001", {u8".50 AE JHP", DA50AE, 3, 364}},
+        {"37230400001", {u8".50 AE FMJ", DA50AE, 4, 875}},
+        {"37230500001", {u8".50 AE AP", DA37230500001, 5, 1493}},
+        {"37240700001", {u8".338 Lap Mag AP", DA338, 6, 35532}},
+        {"37250000001", {u8"12 Gauge 8.5毫米鹿弹", DA12Gauge, 3, 98}},
+        {"37250000002", {u8"12 Gauge 独头 RIP", DA12Gauge, 2, 63}},
+        {"37250100001", {u8"12 Gauge 7毫米鹿弹", DA12Gauge, 1, 18}},
+        {"37250200002", {u8"12 Gauge 独头 GT", DA12Gauge, 2, 52}},
+        {"37250300001", {u8"12 Gauge 箭形弹", DA12Gauge, 3, 268}},
+        {"37250300002", {u8"12 Gauge 独头 FTX", DA12Gauge, 3, 319}},
+        {"37250400002", {u8"12 Gauge 独头 AP-20", DA12Gauge, 4, 711}},
+        {"37250400003", {u8"12 Gauge 龙息弹", DA37250400003, 4, 800}},
+        {"37250400004", {u8"12 Gauge 独头 APX", DA37250400004, 4, 908}},
+        {"37250400005", {u8"12 Gauge DART", DA37250400005, 4, 800}},
+        {"37250500002", {u8"12 Gauge 独头 APZ", DA37250500002, 5, 0}},
+        {"37260000002", {u8"4.6x30mm CT", DA37260000002, 4, 733}},
+        {"37260200001", {u8"4.6x30mm Action SX", DA37260200001, 2, 69}},
+        {"37260300001", {u8"4.6x30mm Subsonic SX", DA46x30mm, 3, 207}},
+        {"37260400001", {u8"4.6x30mm FMJ SX", DA46x30mm, 4, 495}},
+        {"37260400002", {u8"4.6x30mm FMJ ST", DA37260400002, 4, 497}},
+        {"37260500001", {u8"4.6x30mm AP SX", DA46x30mm, 5, 1082}},
+        {"37260500002", {u8"4.6x30mm AP ST", DA37260500002, 5, 1071}},
+        {"37260600001", {u8"4.6x30mm Ultra SX", DA37260600001, 6, 0}},
+        {"37270300001", {u8"玻纤柳叶箭矢", DA37270300001, 3, 559}},
+        {"37270400001", {u8"碳纤维刺骨箭矢", DA37270400001, 4, 1364}},
+        {"37270500001", {u8"碳纤维穿甲箭矢", DA37270500001, 5, 2894}},
+        {"37270500002", {u8"碳纤维散射箭矢", DA37270500002, 5, 2491}},
+        {"37280300001", {u8".300 BLK V-Max", DA37280300001, 3, 287}},
+        {"37280300002", {u8".300 BLK SUB", DA37280300002, 3, 249}},
+        {"37280400001", {u8".300 BLK FMJ", DA37280400001, 4, 672}},
+        {"37280400002", {u8".300 BLK SUB", DA37280400002, 4, 586}},
+        {"37280400003", {u8".300 BLK TIV", DA37280400003, 4, 672}},
+        {"37280500001", {u8".300 BLK TAC-TX", DA37280500001, 5, 1443}},
+        {"37280500003", {u8".300 BLK TTV", DA37280500003, 5, 1587}},
+        {"37290300001", {u8"45-70 Govt RN", DA37290300001, 3, 524}},
+        {"37290400001", {u8"45-70 Govt FMJ", DA37290400001, 4, 1213}},
+        {"37290500001", {u8"45-70 Govt FTX", DA37290500001, 5, 2715}},
+        {"37300500001", {u8".50BMG Full Metal Jacket", NULL, 5, 287}},
+        {"37300600001", {u8".50 BMG M10 RAZOR", DA37300600001, 6, 9096}},
+        {"37300600002", {u8".50 BMG M3 K-0", DA37300600002, 6, 9096}},
+        {"37300700001", {u8".50 BMG M903 SLAP", DA37300700001, 6, 26649}},
+        {"37310100001", {u8"标准亮片", DA37310100001, 1, 0}},
+        {"37310200001", {u8"高对比刺激亮片", DA37310200001, 2, 0}},
+        {"37310200002", {u8"荧光震动亮片", DA37310200002, 2, 0}},
+        {"37310300001", {u8"精准猎食拟饵", DA37310300001, 3, 0}},
+        {"37310300002", {u8"深水探测拟饵", DA37310300002, 3, 0}},
+        {"37310400001", {u8"高频摆尾软饵", DA37310400001, 4, 0}},
+        {"37310400002", {u8"领地刺激拟饵", DA37310400002, 4, 0}},
+        {"37310500001", {u8"深潜巨物震动饵", DA37310500001, 5, 0}},
+        {"37310500002", {u8"钢珠声诱拟饵", DA37310500002, 5, 0}},
+        {"37310600001", {u8"镀金竞技级拟饵", DA37310600001, 6, 0}},
+        {"37320100001", {u8"基础谷物团饵", DA37320100001, 1, 0}},
+        {"37320300001", {u8"强化诱食团饵", DA37320300001, 3, 0}},
+        {"37320400001", {u8"精制竞技团饵", DA37320400001, 4, 0}},
+        {"37320500001", {u8"精制竞技团饵", DA37320500001, 5, 0}},
+        {"37320600001", {u8"红虫秘制饵", DA37320600001, 6, 0}},
 
     };
 }
