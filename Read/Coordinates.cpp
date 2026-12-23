@@ -309,11 +309,12 @@ bool EnsureShadowKey(DecoderState& st, bool force = false) {
             if (st.shadow.valid) {
                 if (was || !st.shadow_logged) {
                     fprintf(stderr,
-                            "[ACE-shadow] valid=1 anon=0x%llX r13=0x%llX hThread=0x%llX mac=0x%016llX key=%s(%s)\n",
+                            "[ACE-shadow] valid=1 anon=0x%llX r13=0x%llX hThread=0x%llX mac=0x%016llX layout=%s key=%s(%s)\n",
                             (unsigned long long)st.shadow.anon_base,
                             (unsigned long long)st.shadow.manager_r13,
                             (unsigned long long)st.shadow.anchor_handle,
                             (unsigned long long)st.shadow.mac_tag,
+                            st.shadow.layout.from_signature ? "signature" : "hardcoded",
                             st.shadow.has_key ? (st.shadow.key_mac_ok ? "mac-ok" : "mac-bad") : "none",
                             st.shadow.key_source);
                     st.shadow_logged=true;

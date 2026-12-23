@@ -18,6 +18,7 @@
 #include "coord_offsets.hpp"
 #include "coord_types.hpp"
 #include "generated_slot_tables.hpp"
+#include "shadow_signature_layout.hpp"
 
 namespace coord_shadow {
 
@@ -201,6 +202,7 @@ class ShadowContext {
   bool valid = false;
   Address anon_base = 0;
   Address manager_r13 = 0;
+  ShadowLayout layout{};
   std::uint64_t key_salt = 0;
   Address anchor_handle = 0;
   Address ymm15_ram_ptr = 0;
@@ -229,32 +231,53 @@ class ShadowContext {
     Address callback_entry = 0;
     if (!reader(base + coord_current::CallbackSlotRva, &callback_entry,
                 sizeof(callback_entry)) ||
-        callback_entry <= CallbackEntryOffset || !Ptr(callback_entry)) {
+        !Ptr(callback_entry)) {
       return false;
     }
-    anon_base = callback_entry - CallbackEntryOffset;
-    Address self_base = 0;
-    if (!reader(anon_base + SelfBaseOffset, &self_base, sizeof(self_base)) ||
-        self_base != anon_base) {
-      anon_base = 0;
-      return false;
+    const auto decode_manager = [](std::uint64_t enc, bool mode1) noexcept {
+      return DeobfManager(enc, mode1);
+    };
+    layout = ShadowLayout{};
+    bool have_layout = false;
+    if (callback_entry > layout.callback_entry_offset) {
+      const Address hardcoded_anon = callback_entry - layout.callback_entry_offset;
+      if (Ptr(hardcoded_anon) &&
+          layout_scan::ValidateLayout(reader, hardcoded_anon, layout,
+                                      decode_manager)) {
+        anon_base = hardcoded_anon;
+        have_layout = true;
+      }
+    }
+    if (!have_layout) {
+      ShadowLayout signature_layout;
+      Address signature_anon = 0;
+      if (!layout_scan::ResolveBySignature(reader, base, callback_entry,
+                                           decode_manager, signature_layout,
+                                           signature_anon)) {
+        return false;
+      }
+      layout = signature_layout;
+      anon_base = signature_anon;
     }
 
     std::uint64_t encoded_r13 = 0;
-    if (!reader(anon_base + Layer1ModeOffset, &layer1_mode,
+    if (!reader(anon_base + layout.layer1_mode_offset, &layer1_mode,
                 sizeof(layer1_mode)) ||
-        !reader(anon_base + Layer2ModeOffset, &layer2_mode,
+        !reader(anon_base + layout.layer2_mode_offset, &layer2_mode,
                 sizeof(layer2_mode)) ||
-        !reader(anon_base + AesEnableOffset, &aes_enable, sizeof(aes_enable)) ||
-        !reader(anon_base + Path1DisabledOffset, &path1_disabled,
+        !reader(anon_base + layout.aes_enable_offset, &aes_enable,
+                sizeof(aes_enable)) ||
+        !reader(anon_base + layout.path1_disabled_offset, &path1_disabled,
                 sizeof(path1_disabled)) ||
-        !reader(anon_base + FlsIndexOffset, &fls_index, sizeof(fls_index)) ||
-        !reader(anon_base + AnchorThreadHandleOffset, &anchor_handle,
+        !reader(anon_base + layout.fls_index_offset, &fls_index,
+                sizeof(fls_index)) ||
+        !reader(anon_base + layout.anchor_thread_handle_offset, &anchor_handle,
                 sizeof(anchor_handle)) ||
-        !reader(anon_base + Ymm15RamPtrOffset, &ymm15_ram_ptr,
+        !reader(anon_base + layout.ymm15_ram_ptr_offset, &ymm15_ram_ptr,
                 sizeof(ymm15_ram_ptr)) ||
-        !reader(anon_base + Ymm15MacTagOffset, &mac_tag, sizeof(mac_tag)) ||
-        !reader(anon_base + EncodedManagerOffset, &encoded_r13,
+        !reader(anon_base + layout.ymm15_mac_tag_offset, &mac_tag,
+                sizeof(mac_tag)) ||
+        !reader(anon_base + layout.encoded_manager_offset, &encoded_r13,
                 sizeof(encoded_r13))) {
       return false;
     }
@@ -263,9 +286,10 @@ class ShadowContext {
     if (!Ptr(manager_r13) ||
         !reader(manager_r13 + ManagerKeySaltOffset, &key_salt,
                 sizeof(key_salt)) ||
-        !reader(anon_base + CategorySlotMapOffset, category_map.data(),
+        !reader(anon_base + layout.category_slot_map_offset,
+                category_map.data(),
                 category_map.size() * sizeof(std::uint64_t)) ||
-        !reader(anon_base + AesConstantsOffset, aes_consts.data(),
+        !reader(anon_base + layout.aes_constants_offset, aes_consts.data(),
                 aes_consts.size() * 16)) {
       return false;
     }
@@ -302,10 +326,10 @@ class ShadowContext {
     std::uint64_t mac = 0;
     return reader(base + coord_current::CallbackSlotRva, &callback,
                   sizeof(callback)) &&
-           callback == anon_base + CallbackEntryOffset &&
-           reader(anon_base + AnchorThreadHandleOffset, &anchor,
+           callback == anon_base + layout.callback_entry_offset &&
+           reader(anon_base + layout.anchor_thread_handle_offset, &anchor,
                   sizeof(anchor)) &&
-           reader(anon_base + Ymm15MacTagOffset, &mac, sizeof(mac)) &&
+           reader(anon_base + layout.ymm15_mac_tag_offset, &mac, sizeof(mac)) &&
            anchor == anchor_handle && mac == mac_tag;
   }
 
@@ -338,7 +362,7 @@ class ShadowContext {
       return st;
     };
     res.crypto = check(
-        AesConstantsOffset, 0x380u,
+        layout.aes_constants_offset, 0x380u,
         "b675ece84315a2a36a4135b9aee5625f238782c46ea1e1a30f47f54d6e4744de");
     res.pxor = check(
         PxorTableOffset, 0x290u,

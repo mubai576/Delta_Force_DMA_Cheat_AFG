@@ -408,6 +408,134 @@ bool TestSnapshotCountChangeAtAddress() {
     return true;
 }
 
+struct ShadowFixture {
+    static constexpr Address kRegionBase = 0x30000000ULL;
+    static constexpr Address kManager = 0x19D680000ULL;
+    static constexpr std::uint64_t kSalt = 0x1122334455667788ULL;
+    static constexpr std::uint64_t kMac = 0xFEDCBA9876543210ULL;
+    static constexpr std::uint64_t kAnchor = 0x123456789ABCULL;
+    static constexpr std::uint64_t kEncodedManager = 0xAF3C49A2C3716FA0ULL;
+
+    std::vector<std::uint8_t> region = std::vector<std::uint8_t>(0x200000, 0);
+    std::vector<std::uint8_t> manager =
+        std::vector<std::uint8_t>(coord_shadow::ManagerKeySaltOffset + 8, 0);
+    Address callback_entry = 0;
+    Address callback_offset = 0;
+    Address self_offset = 0;
+    Address aes_offset = 0;
+    Address map_offset = 0;
+    Address manager_field_offset = 0;
+
+    static void Put(std::vector<std::uint8_t>& buf, std::size_t off,
+                    const void* src, std::size_t size) {
+        std::memcpy(buf.data() + off, src, size);
+    }
+
+    template <class T>
+    static void PutValue(std::vector<std::uint8_t>& buf, std::size_t off,
+                         T value) {
+        Put(buf, off, &value, sizeof(value));
+    }
+
+    void Setup(bool moved) {
+        callback_offset =
+            moved ? 0x7A120ULL : coord_shadow::CallbackEntryOffset;
+        self_offset = moved ? coord_shadow::SelfBaseOffset + 0x8000ULL
+                            : coord_shadow::SelfBaseOffset;
+        aes_offset = moved ? coord_shadow::AesConstantsOffset + 0x1000ULL
+                           : coord_shadow::AesConstantsOffset;
+        map_offset = moved ? coord_shadow::CategorySlotMapOffset + 0x2000ULL
+                           : coord_shadow::CategorySlotMapOffset;
+        manager_field_offset =
+            moved ? self_offset + 0x2A0ULL
+                  : coord_shadow::EncodedManagerOffset;
+        callback_entry = kRegionBase + callback_offset;
+
+        PutValue<std::uint64_t>(region, self_offset, kRegionBase);
+        region[self_offset + 0x50] = 1;
+        region[self_offset + 0x51] = 1;
+        PutValue<std::uint32_t>(region, self_offset - 0x20, 1);
+        PutValue<std::uint64_t>(region, self_offset - 0x28, kAnchor);
+        PutValue<std::uint64_t>(region, self_offset - 0x10, 0);
+        PutValue<std::uint64_t>(region, self_offset - 0x8, kMac);
+        PutValue<std::uint64_t>(region, manager_field_offset, kEncodedManager);
+
+        PutValue<std::uint32_t>(region, aes_offset - 0x10, 0xFFFFFFFFu);
+        PutValue<std::uint32_t>(region, aes_offset - 0x0C, 0xB7u);
+        Put(region, aes_offset, coord_shadow::layout_scan::kAesPrefix.data(),
+            coord_shadow::layout_scan::kAesPrefix.size());
+
+        for (std::size_t i = 0; i < coord_shadow::CategoryCount; ++i) {
+            const std::uint64_t slot =
+                i == 0 ? 0x32ULL
+                       : static_cast<std::uint64_t>((i * 7u) % 0x32u);
+            PutValue<std::uint64_t>(region, map_offset + i * 8u, slot);
+        }
+        PutValue<std::uint64_t>(manager, coord_shadow::ManagerKeySaltOffset,
+                                kSalt);
+    }
+
+    dfcoord::Reader reader() {
+        return [this](Address address, void* output, std::size_t size) {
+            if (address == kBase + coord_current::CallbackSlotRva &&
+                size == sizeof(callback_entry)) {
+                std::memcpy(output, &callback_entry, sizeof(callback_entry));
+                return true;
+            }
+            if (address >= kRegionBase &&
+                address - kRegionBase <= region.size() &&
+                size <= region.size() - (address - kRegionBase)) {
+                std::memcpy(output, region.data() + (address - kRegionBase),
+                            size);
+                return true;
+            }
+            if (address >= kManager && address - kManager <= manager.size() &&
+                size <= manager.size() - (address - kManager)) {
+                std::memcpy(output, manager.data() + (address - kManager),
+                            size);
+                return true;
+            }
+            return false;
+        };
+    }
+};
+
+bool TestShadowSignatureFallback() {
+    ShadowFixture hardcoded;
+    hardcoded.Setup(false);
+    auto hardcodedReader = hardcoded.reader();
+    coord_shadow::ShadowContext context;
+    CHECK(context.Init(hardcodedReader, kBase));
+    CHECK(context.valid && !context.layout.from_signature);
+    CHECK(context.anon_base == ShadowFixture::kRegionBase);
+    CHECK(context.manager_r13 == ShadowFixture::kManager);
+    CHECK(context.key_salt == ShadowFixture::kSalt);
+    CHECK(context.anchor_handle == ShadowFixture::kAnchor);
+    CHECK(context.mac_tag == ShadowFixture::kMac);
+    CHECK(context.path1_disabled == 0xFFFFFFFFu && context.fls_index == 0xB7u);
+    CHECK(context.IsCurrent(hardcodedReader, kBase));
+
+    ShadowFixture moved;
+    moved.Setup(true);
+    auto movedReader = moved.reader();
+    coord_shadow::ShadowContext movedContext;
+    CHECK(movedContext.Init(movedReader, kBase));
+    CHECK(movedContext.valid && movedContext.layout.from_signature);
+    CHECK(movedContext.anon_base == ShadowFixture::kRegionBase);
+    CHECK(movedContext.layout.callback_entry_offset == moved.callback_offset);
+    CHECK(movedContext.layout.self_base_offset == moved.self_offset);
+    CHECK(movedContext.layout.aes_constants_offset == moved.aes_offset);
+    CHECK(movedContext.layout.category_slot_map_offset == moved.map_offset);
+    CHECK(movedContext.layout.encoded_manager_offset ==
+          moved.manager_field_offset);
+    CHECK(movedContext.manager_r13 == ShadowFixture::kManager);
+    CHECK(movedContext.key_salt == ShadowFixture::kSalt);
+    CHECK(movedContext.anchor_handle == ShadowFixture::kAnchor);
+    CHECK(movedContext.mac_tag == ShadowFixture::kMac);
+    CHECK(movedContext.IsCurrent(movedReader, kBase));
+    return true;
+}
+
 bool TestLayoutConstantsAndRootMask() {
     CHECK(game_coordinates::RootPointerMask == 0xFFFFFFFFFFULL);
     CHECK(game_coordinates::ActorRootOffset == 0x180ULL);
@@ -422,7 +550,7 @@ bool TestLayoutConstantsAndRootMask() {
 } // namespace
 
 int main() {
-    const std::array<std::pair<const char*, bool (*)()>, 8> tests{{
+    const std::array<std::pair<const char*, bool (*)()>, 9> tests{{
         {"fixed backend vectors", &TestFixedBackendVectors},
         {"key-chain statuses", &TestKeyChainStatuses},
         {"plain position and validation", &TestPlainPositionAndValidation},
@@ -431,6 +559,7 @@ int main() {
         {"snapshot metadata and generation", &TestSnapshotDoubleSampleMetadataAndGeneration},
         {"snapshot count change", &TestSnapshotCountChangeAtAddress},
         {"layout constants and root mask", &TestLayoutConstantsAndRootMask},
+        {"shadow signature fallback", &TestShadowSignatureFallback},
     }};
     std::size_t passed = 0;
     for (const auto& test : tests) {
