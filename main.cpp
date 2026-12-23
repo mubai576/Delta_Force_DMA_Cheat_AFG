@@ -6,6 +6,8 @@
 #include "main.h"
 #include "ImguiBase/imguibase.h"
 #include "Memory/Mem.h"
+#include "Memory/Atkf1Backend.h"
+#include "Memory/BackendConfig.h"
 #include "Function/Function.h"
 #include "Read/Read.h"
 #include "RTModel/RTModel.h"
@@ -53,8 +55,10 @@ static bool EnableDebugPrivilege() {
 
 namespace {
 void PrintUsage() {
-    std::cout << "Usage: AFG-Cheat-SJZ.exe [--backend sjz|local|dma] (default: sjz) [--probe]\n"
+    std::cout << "Usage: AFG-Cheat-SJZ.exe [--backend sjz|local|dma|atkf1] (default: sjz) [--probe]\n"
+                 "       [--atkf1-device <spec>] (default: atkf1; QUIC: atkf1://quic=HOST:PORT[,...])\n"
                  "       [--log-level trace|debug|info|warn|error|fatal|off] (default: Config.ini, then info)\n"
+                 "       Optional Backend.ini: Backend=, Atkf1Device= (CLI arguments override it)\n"
                  "       AFG-Cheat-SJZ.exe --help\n";
 }
 int ReadChoice(const char* prompt,int fallback) {
@@ -67,6 +71,7 @@ int ReadChoice(const char* prompt,int fallback) {
     if (strcmp(input,"1")==0) return 1;
     if (strcmp(input,"2")==0) return 2;
     if (strcmp(input,"3")==0) return 3;
+    if (strcmp(input,"4")==0) return 4;
     return fallback;
 }
 }
@@ -78,6 +83,7 @@ int main(int argc,char** argv)
     auto logLevel=app_log::Level::Info;
     bool explicitLogLevel=false;
     bool explicitBackend=false,probe=false;
+    bool explicitAtkf1Device=false;
     for (int i=1;i<argc;++i) {
         if (strcmp(argv[i],"--help")==0 || strcmp(argv[i],"-h")==0) { PrintUsage();return 0; }
         if (strcmp(argv[i],"--probe")==0) {probe=true;continue;}
@@ -94,18 +100,69 @@ int main(int argc,char** argv)
             if (strcmp(value,"dma")==0) backend=mem::ReaderBackend::Dma;
             else if (strcmp(value,"local")==0) backend=mem::ReaderBackend::IntelLocal;
             else if (strcmp(value,"sjz")==0) backend=mem::ReaderBackend::SjzCoord;
+            else if (strcmp(value,"atkf1")==0) backend=mem::ReaderBackend::Atkf1;
             else { PrintUsage();return 2; }
             explicitBackend=true;continue;
         }
+        if (strcmp(argv[i],"--atkf1-device")==0) {
+            if (i+1>=argc) { PrintUsage();return 2; }
+            std::string error;
+            if (!atkf1_backend::SetDeviceSpec(argv[++i], &error)) {
+                std::cerr << error << "\n";
+                PrintUsage();return 2;
+            }
+            explicitAtkf1Device=true;
+            continue;
+        }
         PrintUsage();return 2;
+    }
+    {
+        std::string configPath = "Backend.ini";
+        std::error_code ec;
+        if (!std::filesystem::exists(configPath, ec)) {
+            wchar_t exePath[MAX_PATH]{};
+            if (GetModuleFileNameW(nullptr, exePath, MAX_PATH) > 0) {
+                const auto candidate = std::filesystem::path(exePath).parent_path() / "Backend.ini";
+                if (std::filesystem::exists(candidate, ec)) configPath = candidate.string();
+            }
+        }
+        backend_config::Values configValues;
+        bool configFound = false;
+        std::string configError;
+        if (!backend_config::LoadFile(configPath, configValues, configFound, &configError)) {
+            std::cerr << configError << "\n";
+            return 2;
+        }
+        if (configFound) {
+            if (configValues.hasAtkf1Device && !explicitAtkf1Device) {
+                if (!atkf1_backend::SetDeviceSpec(configValues.atkf1Device.c_str(), &configError)) {
+                    std::cerr << configPath << ": " << configError << "\n";
+                    return 2;
+                }
+            }
+            if (configValues.hasBackend && !explicitBackend) {
+                const auto& value = configValues.backend;
+                if (value == "sjz") backend = mem::ReaderBackend::SjzCoord;
+                else if (value == "local") backend = mem::ReaderBackend::IntelLocal;
+                else if (value == "dma") backend = mem::ReaderBackend::Dma;
+                else if (value == "atkf1") backend = mem::ReaderBackend::Atkf1;
+                else {
+                    std::cerr << configPath << ": invalid Backend '" << value
+                              << "' (expected sjz|local|dma|atkf1)\n";
+                    return 2;
+                }
+                explicitBackend = true;
+            }
+        }
     }
     if (explicitLogLevel) app_log::SetLevel(logLevel);
     else app_log::LoadConfigLevel("Config.ini");
     ElevateToHigh();
     if (!explicitBackend) {
-        const int choice=ReadChoice("请选择读取方式:\n 1. DMA\n 2. 本地 Intel vt_hook 驱动\n 3. 本地 SJZCoord 驱动（解密1203，默认）\n> ",3);
+        const int choice=ReadChoice("请选择读取方式:\n 1. DMA\n 2. 本地 Intel vt_hook 驱动\n 3. 本地 SJZCoord 驱动（解密1203，默认）\n 4. 本地 ATKF1 驱动（LeechCore/VMM）\n> ",3);
         backend = choice==2 ? mem::ReaderBackend::IntelLocal :
-                   choice==3 ? mem::ReaderBackend::SjzCoord : mem::ReaderBackend::Dma;
+                   choice==3 ? mem::ReaderBackend::SjzCoord :
+                   choice==4 ? mem::ReaderBackend::Atkf1 : mem::ReaderBackend::Dma;
     }
     if (!mem::SelectBackend(backend)) return 1;
     if (mem::IsLocal()) {
@@ -118,26 +175,38 @@ int main(int argc,char** argv)
         LOG_INFO(mem::UseSjzCoord() ? "SjzCoord" : "IntelLocal", "本地读取设备及协议检查通过。");
         if (probe) {mem::CloseLocal();return 0;}
     } else {
-        // DMA DLLs are delay-loaded so local mode starts without this stack.
+        const bool atkf1Backend = mem::UseAtkf1();
+        const char* vmmTag = atkf1Backend ? "ATKF1" : "DMA";
+        // VMM DLLs are delay-loaded so local mode starts without this stack.
         // Load explicitly here to report missing dependencies before first call.
         if (!LoadLibraryW(L"leechcore.dll") || !LoadLibraryW(L"vmm.dll")) {
-            LOG_FATAL("DMA", "加载 leechcore.dll/vmm.dll 失败，Win32 error=%lu", GetLastError());
+            LOG_FATAL(vmmTag, "加载 leechcore.dll/vmm.dll 失败，Win32 error=%lu", GetLastError());
             return 1;
         }
-        mem::isCr3=ReadChoice("请选择是否需要处理动态CR3:\n 1.需要\n 2.不需要（默认）\n> ",2)==1;
-        if (mem::isCr3)
-            mem::NewisCr3=ReadChoice("请选择CR3类型:\n 1.变种Cr3\n 2.正常Cr3（默认）\n> ",2)==1;
+        if (atkf1Backend) {
+            std::string runtimeError;
+            if (!atkf1_backend::LoadRuntime(&runtimeError)) {
+                LOG_FATAL(vmmTag, "ATKF1 runtime error: %s", runtimeError.c_str());
+                return 1;
+            }
+            LOG_INFO(vmmTag, "ATKF1 device spec: %s", atkf1_backend::DeviceSpec().c_str());
+            mem::isCr3=false;mem::NewisCr3=false;
+        } else {
+            mem::isCr3=ReadChoice("请选择是否需要处理动态CR3:\n 1.需要\n 2.不需要（默认）\n> ",2)==1;
+            if (mem::isCr3)
+                mem::NewisCr3=ReadChoice("请选择CR3类型:\n 1.变种Cr3\n 2.正常Cr3（默认）\n> ",2)==1;
+        }
         DmaData::vHandle=mem::DMA_Initialize();
         if (probe) {
-            if (!DmaData::vHandle) {LOG_FATAL("DMA", "设备连接失败。");return 1;}
-            LOG_INFO("DMA", "设备连接成功。");
+            if (!DmaData::vHandle) {LOG_FATAL(vmmTag, "设备连接失败。");return 1;}
+            LOG_INFO(vmmTag, "设备连接成功。");
             VMMDLL_Close(DmaData::vHandle);DmaData::vHandle=nullptr;return 0;
         }
         while (!DmaData::vHandle) {
-            LOG_WARN("DMA", "设备连接失败，2 秒后重试。");
+            LOG_WARN(vmmTag, "设备连接失败，2 秒后重试。");
             Sleep(2000);DmaData::vHandle=mem::DMA_Initialize();
         }
-        LOG_INFO("DMA", "设备连接成功。");
+        LOG_INFO(vmmTag, "设备连接成功。");
     }
 
     EnableDebugPrivilege();
@@ -161,8 +230,9 @@ int main(int argc,char** argv)
             lastWaitLog=waitNow;
         }
         if (!mem::IsLocal() && !mem::isCr3) {
-            LOG_DEBUG("DMA", "尝试修补 CR3。");
-            if (mem::FixCr3()) LOG_INFO("DMA", "CR3 修补成功，可继续读取。");
+            const char* vmmTag = mem::UseAtkf1() ? "ATKF1" : "DMA";
+            LOG_DEBUG(vmmTag, "尝试修补 CR3。");
+            if (mem::FixCr3()) LOG_INFO(vmmTag, "CR3 修补成功，可继续读取。");
         }
         DmaData::PID=mem::Get_Process_Id(Process);
         mem::Baseaddr=mem::Get_Moduleaddr(DmaData::vHandle,DmaData::PID,Process);

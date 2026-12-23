@@ -77,6 +77,12 @@
     <ClCompile Include="Memory\Mem.cpp">
       <Filter>Memory</Filter>
     </ClCompile>
+    <ClCompile Include="Memory\Atkf1Backend.cpp">
+      <Filter>Memory</Filter>
+    </ClCompile>
+    <ClCompile Include="Memory\BackendConfig.cpp">
+      <Filter>Memory</Filter>
+    </ClCompile>
     <ClCompile Include="Memory\SjzCoordClient.cpp">
       <Filter>Memory</Filter>
     </ClCompile>
@@ -176,6 +182,12 @@
       <Filter>UE4Math</Filter>
     </ClInclude>
     <ClInclude Include="Memory\Mem.h">
+      <Filter>Memory</Filter>
+    </ClInclude>
+    <ClInclude Include="Memory\Atkf1Backend.h">
+      <Filter>Memory</Filter>
+    </ClInclude>
+    <ClInclude Include="Memory\BackendConfig.h">
       <Filter>Memory</Filter>
     </ClInclude>
     <ClInclude Include="Memory\SjzCoordClient.h">

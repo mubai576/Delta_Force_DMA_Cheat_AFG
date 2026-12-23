@@ -1,4 +1,5 @@
 ﻿#include"Mem.h"
+#include "Atkf1Backend.h"
 #include "ExactReader.hpp"
 #include "../Function/Logger.h"
 #include <array>
@@ -19,6 +20,13 @@ std::shared_mutex mutexDec;
 VMM_HANDLE mem::DMA_Initialize()
 {
     if (IsLocal()) return nullptr;
+    if (UseAtkf1()) {
+        const auto owned = atkf1_backend::BuildVmmArgs();
+        vector<LPCSTR> args;
+        args.reserve(owned.size());
+        for (const auto& arg : owned) args.push_back(arg.c_str());
+        return VMMDLL_Initialize(static_cast<DWORD>(args.size()), args.data());
+    }
     // Create a vector of command-line arguments
     vector<LPCSTR> args = { "-norefresh", "-device", "FPGA" };
     // Initialize the VMM library with these arguments and get the handle
@@ -29,6 +37,7 @@ unsigned char abort2[4] = { 0x10, 0x00, 0x10, 0x00 };
 bool mem::SetFPGA()
 {
     if (IsLocal()) return false;
+    if (UseAtkf1()) return true;
     ULONG64 qwID = 0, qwVersionMajor = 0, qwVersionMinor = 0;
     if (!VMMDLL_ConfigGet(DmaData::vHandle, LC_OPT_FPGA_FPGA_ID, &qwID) ||
         !VMMDLL_ConfigGet(DmaData::vHandle, LC_OPT_FPGA_VERSION_MAJOR, &qwVersionMajor) ||
@@ -64,11 +73,20 @@ bool mem::DMA_Init() {
     if (IsLocal()) return false;
 
     vector<LPCSTR> args = { "-norefresh", "-device", "fpga://algo=0" };
+    vector<string> atkf1Args;
+    if (UseAtkf1()) {
+        atkf1Args = atkf1_backend::BuildVmmArgs();
+        args.clear();
+        for (const auto& arg : atkf1Args) args.push_back(arg.c_str());
+    }
 
     DmaData::vHandle = VMMDLL_Initialize(args.size(), args.data());
     if (!DmaData::vHandle)
     {
         return false;
+    }
+    if (UseAtkf1()) {
+        return true;
     }
 
     ULONG64 FPGA_ID = 0, DEVICE_ID = 0;

@@ -207,6 +207,7 @@ bool IsLocal() {
     return backend==ReaderBackend::IntelLocal || backend==ReaderBackend::SjzCoord;
 }
 bool UseSjzCoord() { return selected.load()==ReaderBackend::SjzCoord; }
+bool UseAtkf1() { return selected.load()==ReaderBackend::Atkf1; }
 bool InitializeLocal() { return IsLocal() && DriverOpen(); }
 bool LocalDeviceReady() { return DriverReady(); }
 void CloseLocal() { DriverClose(); }
