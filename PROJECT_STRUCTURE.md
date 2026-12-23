@@ -2,13 +2,14 @@
 
 ## 1. 项目概览
 
-`Delta_Force_DMA_Cheat_AFG` 是 Visual Studio（`v143` / C++17 / x64）构建的 Windows 控制台 + DirectX 11 Overlay 工程（[AFG-Cheat-SJZ.sln](AFG-Cheat-SJZ.sln) / [AFG-Cheat-SJZ.vcxproj](AFG-Cheat-SJZ.vcxproj)）。目标进程为 `DeltaForceClient-Win64-Shipping.exe`。内存读取支持三条后端，启动时一次性选择：
+`Delta_Force_DMA_Cheat_AFG` 是 Visual Studio（`v143` / C++17 / x64）构建的 Windows 控制台 + DirectX 11 Overlay 工程（[AFG-Cheat-SJZ.sln](AFG-Cheat-SJZ.sln) / [AFG-Cheat-SJZ.vcxproj](AFG-Cheat-SJZ.vcxproj)）。目标进程为 `DeltaForceClient-Win64-Shipping.exe`。内存读取支持四条后端，启动时一次性选择：
 
 | 后端 | 启动参数 | 默认 | 说明 |
 |---|---|---|---|
 | **SjzCoord** | `--backend sjz` | **是** | 本地 `\\.\SJZCoordLab`（1203 `CL_*` 协议，优先）或旧 `\\.\SJZCoordMemory`（`COORD_*`） |
 | IntelLocal | `--backend local` | 否 | 本地 vt_hook 驱动 `\\.\KtCtlBroker`（`0x22E000` / `VT_HOOK_*`） |
 | DMA | `--backend dma` | 否 | `leechcore.dll` + `vmm.dll`（MemProcFS，延迟加载） |
+| ATKF1 | `--backend atkf1` | 否 | 本地 ATKF1 驱动，经 `leechcore_device_atkf1.dll` + `atkf1.dll` + `atkf1d.exe` 接入 VMM；可用 `--atkf1-device` 指定 QUIC 设备串 |
 
 不传参数时显示交互菜单，默认选中 SjzCoord；`--probe` 只做设备/协议探测后退出。后端细节见 [INTEL_LOCAL_BACKEND.md](INTEL_LOCAL_BACKEND.md)。
 
@@ -22,6 +23,8 @@ Delta_Force_DMA_Cheat_AFG/
 ├── Memory/                        # 读取层
 │   ├── Mem.h / Mem.cpp            # DMA（VMMDLL / LeechCore）封装 + 本地转发
 │   ├── Backend.h / Backend.cpp    # 后端选择与本地 scatter 注册表（shared_mutex）
+│   ├── Atkf1Backend.*             # ATKF1 LeechCore 设备串与 VMM 初始化（atkf1 / QUIC）
+│   ├── BackendConfig.*            # Backend.ini 解析（Backend / Atkf1Device）
 │   ├── IntelLocalClient.*         # vt_hook 客户端
 │   ├── IntelLocalProtocol.h       # vt_hook 线协议（0x10130 请求结构）
 │   ├── SjzCoordClient.*           # SJZCoordLab / SJZCoordMemory 客户端（shared_mutex 并发读）
@@ -44,7 +47,8 @@ Delta_Force_DMA_Cheat_AFG/
 ├── Function/                      # 投影、FName 缓存、配置读写、物资/武器字典
 ├── UE4Math/                       # 向量/旋转/矩阵/变换数学库
 ├── Driver/IntelLocal/             # vt_hook 线协议驱动桥接源码 + 后端生命周期
-└── tests/                         # IntelLocalClient / LocalScatter / Backend / CoordinateReader 等测试
+├── Driver/ATKF1/                  # ATKF1 适配说明与运行库同步脚本
+└── tests/                         # IntelLocalClient / LocalScatter / Backend / Atkf1Backend / CoordinateReader 等测试
 ```
 
 ## 3. 线程模型与并发
@@ -98,6 +102,7 @@ Delta_Force_DMA_Cheat_AFG/
 
 - `tests/LoggerTests.cpp` / `LoggerTestPeer.cpp`：日志级别、跨编译单元共享设置、解析、过滤/路由、长消息和单行格式、OFF、8 线程 800 条并发输出测试，运行 `pwsh -NoProfile -File .\tests\RunLoggerTests.ps1`。
 - `tests/IntelLocalClientTests.cpp`：vt_hook 协议 mock 测试（握手、绑定/PID 复用、单读、>64 KiB 拆分、批量打包、部分失败、回退、短读清零、1024 项上限、模块基址、未绑定拒绝），已用 MSVC `/W4 /WX` 编译运行通过。
+- `tests/Atkf1BackendTests.cpp`：ATKF1 LeechCore 设备串校验、默认值、VMM 启动参数与失败保留旧值测试，运行 `powershell -NoProfile -File .\\tests\\RunAtkf1BackendTests.ps1`。
 - `tests/LocalScatterTests.cpp`、`NamePoolTests.cpp`、`ExactReaderTests.cpp`、`CoordinateReaderTests.cpp`、`IntelLocalBackendTests.c`（7 个场景）：均已用 MSVC 编译运行通过。
 - 其它测试脚本：`RunLocalScatterTests.ps1`、`RunNamePoolTests.ps1`、`RunExactReaderTests.ps1`、`RunCoordinateTests.ps1`、`RunIntelLocalBackendTests.ps1`（脚本默认 `clang++`）。本机无 `clang++` 时，可用 `vcvars64.bat` + `cl /std:c++17 /EHsc /W4 /WX` 手动编译上述 C++ 测试；C 测试使用 `/std:c11 /W4 /WX /Itests\intel_local_stubs /IMemory`。
 

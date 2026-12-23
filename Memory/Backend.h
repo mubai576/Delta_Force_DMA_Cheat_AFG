@@ -6,7 +6,7 @@
 namespace mem {
 // Dma: leechcore/VMM FPGA 后端。IntelLocal: IntelLocalReader 驱动后端。
 // SjzCoord: 解密1203 的 SJZCoordMemory 只读驱动后端（本地驱动类）。
-enum class ReaderBackend { Dma, IntelLocal, SjzCoord };
+enum class ReaderBackend { Dma, IntelLocal, SjzCoord, Atkf1 };
 // Selected once, before worker threads start. DMA remains the default.
 bool SelectBackend(ReaderBackend backend);
 // IsLocal() 表示当前使用任意“本地驱动”后端（IntelLocal 或 SjzCoord），
@@ -14,6 +14,8 @@ bool SelectBackend(ReaderBackend backend);
 bool IsLocal();
 // UseSjzCoord() 在 IsLocal() 为真时区分具体走哪一个本地驱动。
 bool UseSjzCoord();
+// UseAtkf1() 为真时使用 ATKF1 驱动（经 LeechCore 设备适配器 + VMM）。
+bool UseAtkf1();
 bool InitializeLocal();
 bool LocalDeviceReady();
 void CloseLocal();
