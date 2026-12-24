@@ -12,12 +12,35 @@
 
 namespace dfcoord {
 using Address = std::uint64_t;
-// Reader is callable like the old std::function alias, and carries an optional
-// invalidate() hook so cached readers (see Coordinates.cpp) can drop stale
-// blocks before Watch::stable() re-reads for ABA checks.
+struct ReadSpan {
+  Address address = 0;
+  std::size_t size = 0;
+};
+// Declarative pointer-chain read used by cached readers (ATKF1 backend):
+// apply Offsets[0..hopCount) to Base and read a pointer after each offset,
+// then read FinalLength bytes at (last pointer + FinalOffset).
+inline constexpr std::size_t kMaxReadChainHops = 16;
+struct ReadChain {
+  Address base = 0;
+  std::int64_t finalOffset = 0;
+  std::size_t finalLength = 0;
+  std::uint32_t hopCount = 0;
+  std::int64_t offsets[kMaxReadChainHops] = {};
+};
+// Reader is callable like the old std::function alias, and carries optional
+// hooks for cached readers (see Coordinates.cpp):
+//  - invalidate()      drop volatile blocks, keep session-static module blocks
+//  - invalidateAll()   drop every cached block (used by Watch::stable ABA checks)
+//  - prefetch()        fetch all needed blocks in one scatter batch
+//  - chainPrefetch()   resolve dependent pointer chains in one ATKF1 batch
+//  - pin()             keep a validated session-static block across invalidations
 struct Reader {
   std::function<bool(Address, void *, std::size_t)> fn;
   std::function<void()> invalidate;
+  std::function<void()> invalidateAll;
+  std::function<void(const ReadSpan *, std::size_t)> prefetch;
+  std::function<void(const ReadChain *, std::size_t)> chainPrefetch;
+  std::function<void(Address)> pin;
   Reader() = default;
   Reader(const Reader &) = default;
   Reader(Reader &&) = default;

@@ -177,6 +177,8 @@
     <ClCompile Include="Memory\Mem.cpp" />
     <ClCompile Include="Memory\Backend.cpp" />
     <ClCompile Include="Memory\Atkf1Backend.cpp" />
+    <ClCompile Include="Memory\Atkf1Chain.cpp" />
+    <ClCompile Include="Memory\Atkf1ThreadXState.cpp" />
     <ClCompile Include="Memory\BackendConfig.cpp" />
     <ClCompile Include="Memory\IntelLocalClient.cpp" />
     <ClCompile Include="Memory\SjzCoordClient.cpp" />
@@ -233,6 +235,10 @@
     <ClInclude Include="Memory\ExactReader.hpp" />
     <ClInclude Include="Memory\Backend.h" />
     <ClInclude Include="Memory\Atkf1Backend.h" />
+    <ClInclude Include="Memory\Atkf1Chain.h" />
+    <ClInclude Include="Memory\Atkf1ChainWire.h" />
+    <ClInclude Include="Memory\Atkf1ThreadXState.h" />
+    <ClInclude Include="Memory\Atkf1ThreadXStateWire.h" />
     <ClInclude Include="Memory\BackendConfig.h" />
     <ClInclude Include="Memory\IntelLocalClient.h" />
     <ClInclude Include="Memory\SjzCoordClient.h" />

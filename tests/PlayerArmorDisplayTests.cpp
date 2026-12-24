@@ -38,6 +38,8 @@ int main()
             "invalid armor array count was accepted");
     Require(armor_data::ValidInfoCount(1) == 1 && armor_data::HasInfoSlot(1, 0) &&
             !armor_data::HasInfoSlot(1, 1) && armor_data::HasInfoSlot(2, 1) &&
+            armor_data::ValidInfoCount(16) == 16 && armor_data::HasInfoSlot(16, 15) &&
+            !armor_data::HasInfoSlot(16, 16) &&
             !armor_data::HasInfoSlot(-1, 0) && !armor_data::HasInfoSlot(17, 0),
             "armor array slot count is incorrect");
     const ImU32 colors[] = {

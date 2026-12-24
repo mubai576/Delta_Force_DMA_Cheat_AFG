@@ -66,6 +66,90 @@ struct SparseMemory {
     }
 };
 
+// Emulates the cached reader's chainPrefetch hook: follows pointer chains
+// against SparseMemory and exposes successful final spans to the reader.
+struct ChainCacheReader {
+    SparseMemory* memory = nullptr;
+    std::unordered_map<Address, std::vector<std::uint8_t>> spans;
+    int chainCalls = 0;
+    int chainItems = 0;
+
+    static bool AddSigned(Address base, std::int64_t offset, Address& out) {
+        if (offset >= 0) {
+            const Address delta = static_cast<Address>(offset);
+            if (base > UINT64_MAX - delta) return false;
+            out = base + delta;
+        } else {
+            const Address delta = static_cast<Address>(-(offset + 1)) + 1u;
+            if (base < delta) return false;
+            out = base - delta;
+        }
+        return true;
+    }
+    static bool Canonical(Address address) {
+        const Address top = address >> 47;
+        return top == 0u || top == 0x1FFFFULL;
+    }
+    bool Read(Address address, void* output, std::size_t size) {
+        for (const auto& entry : spans) {
+            const Address base = entry.first;
+            const auto& bytes = entry.second;
+            if (address < base) continue;
+            const Address offset = address - base;
+            if (offset > bytes.size() || size > bytes.size() - offset) continue;
+            std::memcpy(output, bytes.data() + offset, size);
+            return true;
+        }
+        return memory->read(address, output, size);
+    }
+    dfcoord::Reader reader() {
+        dfcoord::Reader r;
+        r.fn = [this](Address address, void* output, std::size_t size) {
+            return Read(address, output, size);
+        };
+        r.invalidate = [this]() { spans.clear(); };
+        r.invalidateAll = [this]() { spans.clear(); };
+        r.chainPrefetch = [this](const dfcoord::ReadChain* chains,
+                                 std::size_t count) {
+            ++chainCalls;
+            for (std::size_t i = 0; i < count; ++i) {
+                ++chainItems;
+                const auto& chain = chains[i];
+                if (!chain.finalLength ||
+                    chain.finalLength > 0x10000u ||
+                    chain.hopCount > dfcoord::kMaxReadChainHops) {
+                    continue;
+                }
+                Address address = chain.base;
+                bool ok = true;
+                for (std::uint32_t hop = 0; hop < chain.hopCount; ++hop) {
+                    Address readAddress = 0;
+                    if (!AddSigned(address, chain.offsets[hop], readAddress)) {
+                        ok = false;
+                        break;
+                    }
+                    Address next = 0;
+                    if (!memory->read(readAddress, &next, sizeof(next)) ||
+                        next == 0 || !Canonical(next)) {
+                        ok = false;
+                        break;
+                    }
+                    address = next;
+                }
+                if (!ok) continue;
+                Address finalAddress = 0;
+                if (!AddSigned(address, chain.finalOffset, finalAddress)) continue;
+                std::vector<std::uint8_t> bytes(chain.finalLength);
+                if (!memory->read(finalAddress, bytes.data(), bytes.size())) {
+                    continue;
+                }
+                spans[finalAddress] = std::move(bytes);
+            }
+        };
+        return r;
+    }
+};
+
 #define CHECK(condition) do { \
     if (!(condition)) { \
         std::cerr << "  CHECK failed: " #condition " (line " << __LINE__ << ")\n"; \
@@ -500,6 +584,37 @@ struct ShadowFixture {
     }
 };
 
+bool TestSnapshotWithChainPrefetchHook() {
+    SnapshotFixture fixture;
+    SetupSnapshot(fixture, 0, 0);
+    ChainCacheReader chain;
+    chain.memory = &fixture.memory;
+    const auto reader = chain.reader();
+    coord_new::ExternalSnapshotDecoder decoder(reader, fixture.base);
+    const auto result = decoder.Decode(fixture.root, 4);
+    if (!result.ok) {
+        std::cerr << "  chain snapshot result: " << result.reason
+                  << " attempts=" << result.sample_attempts << "\n";
+    }
+    CHECK(result.ok && result.transformed);
+    CHECK(std::string(result.reason) == "snapshot-key-double-sampled");
+    CHECK(result.key == 0);
+    CHECK(chain.chainCalls > 0);
+    CHECK(chain.chainItems >= 6);
+
+    // Multi-node key chains still work when only the first node came from the
+    // chain prefetch.
+    SetupSnapshot(fixture, 0, 0, 2);
+    fixture.memory.put<Address>(fixture.node + 8, fixture.node2);
+    fixture.memory.put<std::uint64_t>(fixture.node2, 0x1122334455667788ULL);
+    chain.spans.clear();
+    coord_new::ExternalSnapshotDecoder multi(reader, fixture.base);
+    const auto multiResult = multi.Decode(fixture.root, 4);
+    CHECK(multiResult.ok);
+    CHECK(multiResult.key != 0);
+    return true;
+}
+
 bool TestShadowSignatureFallback() {
     ShadowFixture hardcoded;
     hardcoded.Setup(false);
@@ -550,7 +665,7 @@ bool TestLayoutConstantsAndRootMask() {
 } // namespace
 
 int main() {
-    const std::array<std::pair<const char*, bool (*)()>, 9> tests{{
+    const std::array<std::pair<const char*, bool (*)()>, 10> tests{{
         {"fixed backend vectors", &TestFixedBackendVectors},
         {"key-chain statuses", &TestKeyChainStatuses},
         {"plain position and validation", &TestPlainPositionAndValidation},
@@ -558,6 +673,7 @@ int main() {
         {"fast flag and backend routing", &TestFastFlagAndBackendRouting},
         {"snapshot metadata and generation", &TestSnapshotDoubleSampleMetadataAndGeneration},
         {"snapshot count change", &TestSnapshotCountChangeAtAddress},
+        {"snapshot with chain prefetch hook", &TestSnapshotWithChainPrefetchHook},
         {"layout constants and root mask", &TestLayoutConstantsAndRootMask},
         {"shadow signature fallback", &TestShadowSignatureFallback},
     }};

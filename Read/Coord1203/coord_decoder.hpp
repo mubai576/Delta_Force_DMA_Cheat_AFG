@@ -40,6 +40,47 @@ struct Result {
 inline bool Ptr(Address p) {
   return p >= 0x10000 && p <= 0x7FFFFFFFFFFFULL;
 }
+inline dfcoord::ReadChain ChainRead0(Address base, std::size_t length) {
+  dfcoord::ReadChain chain{};
+  chain.base = base;
+  chain.finalLength = length;
+  return chain;
+}
+inline dfcoord::ReadChain ChainRead1(Address base, std::int64_t offset0,
+                                     std::int64_t finalOffset,
+                                     std::size_t length) {
+  dfcoord::ReadChain chain{};
+  chain.base = base;
+  chain.hopCount = 1;
+  chain.offsets[0] = offset0;
+  chain.finalOffset = finalOffset;
+  chain.finalLength = length;
+  return chain;
+}
+inline dfcoord::ReadChain ChainRead2(Address base, std::int64_t offset0,
+                                     std::int64_t offset1,
+                                     std::int64_t finalOffset,
+                                     std::size_t length) {
+  dfcoord::ReadChain chain{};
+  chain.base = base;
+  chain.hopCount = 2;
+  chain.offsets[0] = offset0;
+  chain.offsets[1] = offset1;
+  chain.finalOffset = finalOffset;
+  chain.finalLength = length;
+  return chain;
+}
+// Fetch the packed-key header (context+0x10) and first node key in one chain
+// request. When count <= 1 this is the whole key read; larger chains fall back
+// to the normal loop after the header is available.
+inline void PrefetchPackedKey(const dfcoord::Reader &reader, Address context) {
+  if (!reader.chainPrefetch || !coord_20261105::KeyPointer(context, 0x1c))
+    return;
+  std::array<dfcoord::ReadChain, 2> chains{};
+  chains[0] = ChainRead0(context + 0x10, 12);
+  chains[1] = ChainRead1(context, 0x10, 0, 8);
+  reader.chainPrefetch(chains.data(), chains.size());
+}
 // 单次读取快照：记录每个已读地址的字节副本，stable() 重新读取并逐字节比较，
 // 用于发现读取期间发生的 ABA/节点替换；被 DecodeFastInline 与
 // ExternalSnapshotDecoder 使用。
@@ -63,9 +104,21 @@ struct Watch {
     return bytes(a, &v, sizeof(v));
   }
   bool stable() const {
-    // Drop any block/read cache before re-reading; otherwise a cached reader
-    // would return the first sample again and mask ABA/snapshot changes.
-    if (reader.invalidate) reader.invalidate();
+    // Drop every block/read cache before re-reading; otherwise a cached reader
+    // would return the first sample again and mask ABA/snapshot changes. This
+    // must also drop session-static pinned blocks because they are Watch items.
+    if (reader.invalidateAll) reader.invalidateAll();
+    else if (reader.invalidate) reader.invalidate();
+    // Re-read all watched spans in one scatter batch, then compare from the
+    // cache. This turns N sequential round trips into one request while keeping
+    // every byte a fresh live sample.
+    if (reader.prefetch && !items.empty()) {
+      std::vector<dfcoord::ReadSpan> spans;
+      spans.reserve(items.size());
+      for (const auto &i : items)
+        spans.push_back(dfcoord::ReadSpan{i.address, i.bytes.size()});
+      reader.prefetch(spans.data(), spans.size());
+    }
     for (const auto &i : items) {
       std::vector<std::uint8_t> b(i.bytes.size());
       if (!reader(i.address, b.data(), b.size()) || b != i.bytes)
@@ -156,6 +209,7 @@ inline Result DecodeFastInline(const dfcoord::Reader &reader, Address base,
     r.reason = "fast-inline unchanged (candidate)";
     return r;
   }
+  PrefetchPackedKey(reader, context);
   const auto key_result = coord_20261105::ReadKey3189410(
       [&](Address a, void *out, std::size_t n) { return w.bytes(a, out, n); },
       context);
@@ -230,6 +284,20 @@ inline Result DecodeCurrentValue(
   const unsigned selector = (h[3] >> 3) & 1;
   const Address bank = base + coord_current::BankBaseRva +
                        coord_current::BankStride * bank_index;
+  if (reader.chainPrefetch) {
+    std::array<dfcoord::ReadChain, 3> chains{};
+    std::size_t count = 0;
+    if (bank_index != 6) {
+      chains[count++] =
+          ChainRead0(bank + coord_current::BankCallbackFlagOffset, 1);
+    }
+    const Address metaSlot =
+        bank + coord_current::MetadataTablesOffset + 0x18ULL * selector;
+    chains[count++] = ChainRead0(metaSlot, 8);
+    chains[count++] = ChainRead1(
+        metaSlot, 0, static_cast<std::int64_t>(0x28ULL * entry_index), 0x28);
+    reader.chainPrefetch(chains.data(), count);
+  }
   std::uint8_t bank_flag = 0;
   if (bank_index != 6) {
     if (!w.get(bank + coord_current::BankCallbackFlagOffset, bank_flag)) {
@@ -337,6 +405,13 @@ inline Result DecodeCurrentValue(
   const Address context_offset = (bank_index == 6 && type != 1)
                                      ? coord_current::ContextSecondaryOffset
                                      : coord_current::ContextPrimaryOffset;
+  if (reader.chainPrefetch) {
+    std::array<dfcoord::ReadChain, 3> chains{};
+    chains[0] = ChainRead0(bank + context_offset, 8);
+    chains[1] = ChainRead1(bank + context_offset, 0, 0, 8);
+    chains[2] = ChainRead2(bank + context_offset, 0, 0, 8, 8);
+    reader.chainPrefetch(chains.data(), chains.size());
+  }
   Address context = 0, vtable = 0, key_getter = 0;
   if (!w.get(bank + context_offset, context) || !Ptr(context) ||
       !w.get(context, vtable) || !Ptr(vtable) ||
@@ -345,6 +420,7 @@ inline Result DecodeCurrentValue(
     return r;
   }
 
+  PrefetchPackedKey(reader, context);
   const auto first = coord_20261105::ReadKey3189410(
       [&](Address a, void *out, std::size_t n) { return w.bytes(a, out, n); },
       context);
@@ -357,6 +433,7 @@ inline Result DecodeCurrentValue(
   // This second sample must be a live re-read, not the block cache filled by
   // the first Watch sample, or the double-sample guard compares stale bytes.
   if (reader.invalidate) reader.invalidate();
+  PrefetchPackedKey(reader, context);
   const auto second = coord_20261105::ReadKey3189410(reader, context);
   if (!second || first.key != second.key || first.count != second.count) {
     r.reason = "current-value key samples differ";
@@ -477,10 +554,17 @@ class ExternalSnapshotDecoder {
   }
   bool Backend(Watch &w) const {
     Address object = 0, vtable = 0, method = 0;
-    return w.get(base_ + coord_current::BackendGlobalRva, object) &&
-           object == base_ + coord_current::ExpectedBackendRva &&
-           w.get(object, vtable) && w.get(vtable + 0x30, method) &&
-           method == base_ + coord_current::BackendCoreRva;
+    if (!w.get(base_ + coord_current::BackendGlobalRva, object) ||
+        object != base_ + coord_current::ExpectedBackendRva ||
+        !w.get(object, vtable) || !w.get(vtable + 0x30, method) ||
+        method != base_ + coord_current::BackendCoreRva)
+      return false;
+    // The validated backend vtable lives in the module image and is stable for
+    // the session. Pin its block after validation; Watch::stable() still
+    // re-reads it live on every attempt via invalidateAll().
+    if (reader_.pin && vtable)
+      reader_.pin(vtable);
+    return true;
   }
 
  public:
@@ -488,9 +572,12 @@ class ExternalSnapshotDecoder {
                           const coord_shadow::ShadowContext *shadow = nullptr)
       : reader_(std::move(reader)), base_(base), shadow_(shadow) {}
 
-  // 解码入口：先校验 root/base，读取 root+0x240 handler，按 h[3] 分支选择
+  // Decode 入口：先校验 root/base，读取 root+0x240 handler，按 h[3] 分支选择
   // direct-index / bank 快照 / 双采样密钥路径；被 DecodeRootCoordinate() 调用。
-  Result Decode(Address root, std::uint32_t max_attempts = 4096) {
+  // `already_invalidated` lets PositionReader reuse the root block it just read
+  // for the handler check on the first attempt instead of dropping and re-reading it.
+  Result Decode(Address root, std::uint32_t max_attempts = 4096,
+                bool already_invalidated = false) {
     Result r;
     if (!Ptr(root) || (root & 7) || root > 0x7FFFFFFFFFFFULL - 0x244 ||
         !Ptr(base_) ||
@@ -507,7 +594,9 @@ class ExternalSnapshotDecoder {
       // Each retry must re-read live memory. The session reader's 1 KiB block
       // cache otherwise serves the previous attempt's snapshot (e.g. a stale
       // "frame being replaced" references counter) and burns retries.
-      if (reader_.invalidate) reader_.invalidate();
+      if (attempt != 0 || !already_invalidated) {
+        if (reader_.invalidate) reader_.invalidate();
+      }
       Watch w{reader_, {}};
       std::array<std::uint8_t, 4> h{};
       if (!w.bytes(root + 0x240, h.data(), h.size())) {
@@ -549,6 +638,27 @@ class ExternalSnapshotDecoder {
       const unsigned bi = index >> 13, selector = (h[3] >> 3) & 1;
       const Address bank =
           base_ + coord_current::BankBaseRva + coord_current::BankStride * bi;
+      if (reader_.chainPrefetch) {
+        std::array<dfcoord::ReadChain, 6> chains{};
+        std::size_t chainCount = 0;
+        if (bi != 6) {
+          chains[chainCount++] = ChainRead0(
+              bank + coord_current::BankCallbackFlagOffset, 1);
+        }
+        chains[chainCount++] =
+            ChainRead0(bank + coord_current::FrameGenerationOffset, 4);
+        const Address metaSlot =
+            bank + coord_current::MetadataTablesOffset + 0x18ULL * selector;
+        chains[chainCount++] = ChainRead0(metaSlot, 8);
+        chains[chainCount++] = ChainRead1(
+            metaSlot, 0,
+            static_cast<std::int64_t>(0x28ULL * (index & 0xfff)), 0x28);
+        const Address getterSlot =
+            base_ + coord_current::SnapshotAccessorSlotRva;
+        chains[chainCount++] = ChainRead0(getterSlot, 8);
+        chains[chainCount++] = ChainRead1(getterSlot, 0, 0, 4);
+        reader_.chainPrefetch(chains.data(), chainCount);
+      }
       std::uint8_t bank_flag = 0;
       if (bi != 6) {
         if (!w.get(bank + coord_current::BankCallbackFlagOffset, bank_flag)) {
@@ -571,6 +681,20 @@ class ExternalSnapshotDecoder {
       }
       const Address frame = bank + coord_current::FrameBaseOffset +
                             coord_current::FrameStride * (generation & 3);
+      if (reader_.chainPrefetch) {
+        std::array<dfcoord::ReadChain, 7> chains{};
+        std::size_t chainCount = 0;
+        chains[chainCount++] = ChainRead0(frame, 4);
+        chains[chainCount++] = ChainRead0(frame + 8, 8);
+        chains[chainCount++] = ChainRead0(frame + 0x28, 8);
+        chains[chainCount++] = ChainRead0(frame + 0x3c, 1);
+        chains[chainCount++] = ChainRead1(
+            frame + 8, 0,
+            static_cast<std::int64_t>(0x10ULL * (index & 0xfff)), 16);
+        chains[chainCount++] = ChainRead1(frame + 0x28, 0, 0, 8);
+        chains[chainCount++] = ChainRead2(frame + 0x28, 0, 0, 8, 8);
+        reader_.chainPrefetch(chains.data(), chainCount);
+      }
       std::int32_t references = -1;
       // 引用计数只判断是否处于可读状态，不把其他线程增减引用误认为内容变化。
       if (!reader_(frame, &references, 4) || references < 0) {
@@ -584,8 +708,27 @@ class ExternalSnapshotDecoder {
         r.reason = "frame unreadable";
         continue;
       }
-      std::array<std::uint8_t, 16> entry{};
       const Address entry_address = table + 0x10ULL * (index & 0xfff);
+      Address metadata = 0;
+      const bool metadata_ptr_ok =
+          w.get(bank + coord_current::MetadataTablesOffset + 0x18ULL * selector,
+                metadata) && Ptr(metadata);
+      // The entry, metadata record and context block are independent live
+      // reads. Fetch them in one scatter batch instead of three round trips;
+      // Watch still re-reads every watched byte in stable() for ABA checking.
+      if (reader_.prefetch) {
+        std::array<dfcoord::ReadSpan, 3> spans{};
+        std::size_t span_count = 0;
+        spans[span_count++] = dfcoord::ReadSpan{entry_address, 16};
+        if (metadata_ptr_ok)
+          spans[span_count++] = dfcoord::ReadSpan{
+              metadata + 0x28ULL * (index & 0xfff), 0x28};
+        if (Ptr(context))
+          spans[span_count++] = dfcoord::ReadSpan{context, 8};
+        if (span_count)
+          reader_.prefetch(spans.data(), span_count);
+      }
+      std::array<std::uint8_t, 16> entry{};
       if (!w.bytes(entry_address, entry.data(), entry.size())) {
         r.reason = "snapshot entry unreadable";
         continue;
@@ -615,12 +758,8 @@ class ExternalSnapshotDecoder {
         r.reason = "coordinate high half unreadable";
         continue;
       }
-      Address metadata = 0;
       std::array<std::uint8_t, 0x28> record{};
-      if (!w.get(
-              bank + coord_current::MetadataTablesOffset + 0x18ULL * selector,
-              metadata) ||
-          !Ptr(metadata) ||
+      if (!metadata_ptr_ok ||
           !w.bytes(metadata + 0x28ULL * (index & 0xfff), record.data(),
                    record.size())) {
         r.reason = "metadata unreadable";
@@ -724,6 +863,7 @@ class ExternalSnapshotDecoder {
         // Fresh key-chain read after the Watch fields above; the block cache
         // must not answer this with a block captured earlier in the attempt.
         if (reader_.invalidate) reader_.invalidate();
+        PrefetchPackedKey(reader_, context);
         const auto read_key = ReadPackedKey(reader_, context);
         if (!read_key) {
           r.reason = coord_20261105::KeyStatusName(read_key.status);

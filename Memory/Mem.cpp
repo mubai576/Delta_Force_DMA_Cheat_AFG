@@ -647,23 +647,45 @@ VMMDLL_SCATTER_HANDLE mem::scatterInit() {
     return VMMDLL_Scatter_Initialize(DmaData::vHandle, DmaData::PID, VMMDLL_FLAG_NOCACHE | VMMDLL_FLAG_ZEROPAD_ON_FAIL);
 }
 
-void mem::ReadBatch(ReadSpec* specs, size_t count)
+bool mem::ReadBatchChecked(ReadSpec* specs, size_t count, bool* ok)
 {
-    if (!specs || !count) return;
+    if (ok) {
+        for (size_t i = 0; i < count; ++i) ok[i] = false;
+    }
+    if (!specs || !count) return false;
     static thread_local VMMDLL_SCATTER_HANDLE h = nullptr;
     if (!h) h = scatterInit();
+    if (!h) return false;
     for (size_t i = 0; i < count; ++i) {
         if (!specs[i].addr || !specs[i].buf || !specs[i].size) continue;
         scatterPrep(h, specs[i].addr, static_cast<int>(specs[i].size));
     }
     scatterExec(h);
+    const bool local = IsLocal();
+    bool allOk = true;
     for (size_t i = 0; i < count; ++i) {
         if (!specs[i].addr || !specs[i].buf || !specs[i].size) continue;
         DWORD bytesRead = 0;
-        scatterRead(h, specs[i].addr, static_cast<DWORD>(specs[i].size),
-            static_cast<PBYTE>(specs[i].buf), &bytesRead);
+        bool itemOk = false;
+        if (local) {
+            scatterRead(h, specs[i].addr, static_cast<DWORD>(specs[i].size),
+                static_cast<PBYTE>(specs[i].buf), &bytesRead);
+            itemOk = bytesRead == specs[i].size;
+        } else {
+            itemOk = VMMDLL_Scatter_Read(h, specs[i].addr, specs[i].size,
+                static_cast<PBYTE>(specs[i].buf), &bytesRead) != FALSE &&
+                bytesRead == specs[i].size;
+        }
+        if (ok) ok[i] = itemOk;
+        allOk = allOk && itemOk;
     }
     scatterClear(h);
+    return allOk;
+}
+
+void mem::ReadBatch(ReadSpec* specs, size_t count)
+{
+    (void)ReadBatchChecked(specs, count, nullptr);
 }
 
 void mem::scatterDestroy(VMMDLL_SCATTER_HANDLE h) {

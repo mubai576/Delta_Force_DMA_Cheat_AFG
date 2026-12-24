@@ -1,8 +1,8 @@
 ﻿#pragma once
-// ACE 影子上下文与密钥模块。调用关系：
+// ACE shadow context and key module. Call graph:
 //   CollectorContext::RefreshShadowKey() ->
-//   ShadowContext::Init/IsCurrent/ClearKey ProbeProcessThreadsXStateYmm15 /
-//   ProbeDriverThreadSnapshots -> VerifyYmm15Mac/SetKey
+//   ShadowContext::Init/IsCurrent/ClearKey / ProbeDriverThreadSnapshots ->
+//   VerifyYmm15Mac/SetKey
 //   CollectorContext::DecodeRoot() 将 &shadow_ctx 传入 ExternalSnapshotDecoder
 //   与 DecodeRootCoordinate。
 #include <intrin.h>
@@ -324,17 +324,28 @@ class ShadowContext {
       return false;
     Address callback = 0, anchor = 0;
     std::uint64_t mac = 0;
-    return reader(base + coord_current::CallbackSlotRva, &callback,
-                  sizeof(callback)) &&
+    const Address callback_addr = base + coord_current::CallbackSlotRva;
+    const Address anchor_addr = anon_base + layout.anchor_thread_handle_offset;
+    const Address mac_addr = anon_base + layout.ymm15_mac_tag_offset;
+    // These three fields live in two blocks; fetch both in one scatter batch
+    // instead of two sequential round trips (called once per decoded component
+    // when the ACE shadow route is active).
+    if (reader.prefetch) {
+      const dfcoord::ReadSpan spans[3] = {
+          {callback_addr, sizeof(callback)},
+          {anchor_addr, sizeof(anchor)},
+          {mac_addr, sizeof(mac)}};
+      reader.prefetch(spans, 3);
+    }
+    return reader(callback_addr, &callback, sizeof(callback)) &&
            callback == anon_base + layout.callback_entry_offset &&
-           reader(anon_base + layout.anchor_thread_handle_offset, &anchor,
-                  sizeof(anchor)) &&
-           reader(anon_base + layout.ymm15_mac_tag_offset, &mac, sizeof(mac)) &&
+           reader(anchor_addr, &anchor, sizeof(anchor)) &&
+           reader(mac_addr, &mac, sizeof(mac)) &&
            anchor == anchor_handle && mac == mac_tag;
   }
 
-  // 写入通过 MAC 校验的 YMM15_hi 密钥及其来源（xstate/driver-xstate 等）；
-  // 调用方：ProbeProcessThreadsXStateYmm15()、ProbeDriverThreadSnapshots()。
+  // Set a MAC-verified YMM15_hi key and its source (ram/driver-xstate/...);
+  // caller: ShadowContext::Init(), ProbeDriverThreadSnapshots().
   void SetKey(const std::array<std::uint8_t, 16> &key,
               const char *source) noexcept {
     ymm15_key = key;
@@ -375,8 +386,8 @@ class ShadowContext {
 
   // Reconstructs 0x94FDB17C60 4-round AES-NI MAC check over YMM15_hi vs
   // [anon_base + 0xF2308].
-  // 验证候选 YMM15_hi 密钥的 MAC 标签是否匹配影子上下文；
-  // 调用方：ProbeProcessThreadsXStateYmm15()、ProbeDriverThreadSnapshots()。
+  // Verify a candidate YMM15_hi key's MAC tag against the shadow context;
+  // caller: ShadowContext::Init() (via SetKey), ProbeDriverThreadSnapshots().
   bool VerifyYmm15Mac(const std::array<std::uint8_t, 16> &key) const noexcept {
     if (!AesNiSupported())
       return false;
