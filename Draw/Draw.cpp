@@ -188,10 +188,14 @@ const BigMapAvatarTexture* BigMapGetAvatar(uint64_t HeroId)
 void DrawBigMapPlayerMarker(ImDrawList* Draw, const FVector2D& s, const FVector2D& a,
                             const ImColor& color, bool downed, bool hasVitals,
                             float healthFrac, bool isLocal, uint64_t heroId,
-                            const std::string& rawName, bool fog = false)
+                            const std::string& rawName, bool fog = false,
+                            bool avatarOnly = false)
 {
     // 原默认圆点大小=10 时半径都只有 10px，头像偏小；按 1.8 倍放大（默认 18px）。
-    const float radius = (std::max)(10.0f, (std::min)(32.0f, 开关.大地图雷达圆点大小 * 1.8f));
+    // 小地图头像在紧凑尺寸基础上放大 15%，避免遮挡原生地图内容。
+    const float radius = avatarOnly
+        ? (std::max)(6.44f, (std::min)(14.49f, 开关.大地图雷达圆点大小 * 0.966f))
+        : (std::max)(10.0f, (std::min)(32.0f, 开关.大地图雷达圆点大小 * 1.8f));
     const float lw = (std::max)(2.5f, radius * 0.25f);
     const ImVec2 center(s.X, s.Y);
     const ImColor markerColor = fog
@@ -201,7 +205,7 @@ void DrawBigMapPlayerMarker(ImDrawList* Draw, const FVector2D& s, const FVector2
         : (hasVitals ? ImColor(0x8a, 0x96, 0x9e) : color);
     const ImColor ringFill = markerColor;
 
-    if (!downed) {
+    if (!avatarOnly && !downed) {
         const float dx = a.X - s.X, dy = a.Y - s.Y;
         const float len = std::sqrt(dx * dx + dy * dy);
         if (len > 0.001f) {
@@ -239,14 +243,23 @@ void DrawBigMapPlayerMarker(ImDrawList* Draw, const FVector2D& s, const FVector2
         if (downed)
             Draw->AddCircleFilled(center, inner, ImColor(123, 135, 144, 118), 32);
     } else {
-        const std::string mark = BigMapFirstChar(shortName);
-        const float markSize = (std::max)(8.0f, radius * 0.9f);
-        const ImVec2 markTextSize = ImGui::CountTextSize(font::calibri_bold_hint, mark.c_str(), markSize);
         Draw->AddCircleFilled(center, (std::max)(1.0f, radius - 1.0f),
                               ImColor(markerColor.Value.x, markerColor.Value.y, markerColor.Value.z, 0.72f), 32);
-        Draw->AddText(font::calibri_bold_hint, markSize,
-                      ImVec2(s.X - markTextSize.x * 0.5f, s.Y - markTextSize.y * 0.5f),
-                      IM_COL32(255, 255, 255, 255), mark.c_str());
+        if (!avatarOnly) {
+            const std::string mark = BigMapFirstChar(shortName);
+            const float markSize = (std::max)(8.0f, radius * 0.9f);
+            const ImVec2 markTextSize = ImGui::CountTextSize(font::calibri_bold_hint, mark.c_str(), markSize);
+            Draw->AddText(font::calibri_bold_hint, markSize,
+                          ImVec2(s.X - markTextSize.x * 0.5f, s.Y - markTextSize.y * 0.5f),
+                          IM_COL32(255, 255, 255, 255), mark.c_str());
+        }
+    }
+
+    if (avatarOnly) {
+        Draw->AddCircle(center, radius, markerColor, 32, lw);
+        if (isLocal)
+            Draw->AddCircle(center, radius + lw, ImColor(255, 255, 255, 166), 32, 1.0f);
+        return;
     }
 
     if (fog) {
@@ -616,20 +629,6 @@ void Draw()
         }
     }
 
-    if ((!开关.靶场 && !开关.大战场) && !Map::DrawMap)
-    {
-        FVector2D s;
-        FVector2D a;
-        Map::GetMiniMapScreenPos(selfMapPos, DrawCam.Rotation.Yaw, s, a);
-        if (s.X != 0 && s.Y != 0)
-        {
-            Draw->AddLine({ s.X, s.Y }, { a.X, a.Y }, ImColor(255, 0, 0, 255), 3);
-            Draw->AddCircleFilled({ s.X,s.Y }, 8, ImColor(255, 0, 0, 255));
-        }
-    }
-
-
-    //人物绘制
     for (size_t i = 0; i < ACharacter.size(); i++)
     {
         if (开关.场景 == 1 || 开关.当前地图 == u8"大厅")
@@ -715,20 +714,30 @@ void Draw()
             }
         }
 
-        //迷你小地图雷达
-        if (!Player.bIsAI && !Map::DrawMap && !Player.BisMyTeam)
+        // 迷你小地图雷达：沿用大地图的头像标记，只保留头像和队伍色描边。
+        if (!Map::DrawMap && !开关.靶场 && !开关.大战场)
         {
-            FVector2D s, a;
-            ImColor selectedColor = GetTeamColor(Player.TeamId); // 默认颜色
-            Map::GetMiniMapScreenPos(Player.FActor.Translation, Player.RotationYaw, s, a);
-
-            if (s.X != 0 && s.Y != 0)
+            const uint64_t selfPawn = GData::APawn.load(std::memory_order_relaxed);
+            const bool isLocal = Player.bisMy ||
+                (selfPawn != 0 && static_cast<uint64_t>(Player.Objaddr) == selfPawn);
+            if (!isLocal && (!Player.bIsAI || 开关.绘制人机雷达))
             {
-                auto Size = ImGui::CountTextSize(font::calibri_bold_hint, std::to_string(Player.TeamId).c_str(), 开关.大地图雷达字体大小);
-                ImColor color = Player.bIsAI ? ImColor(255, 255, 255, 255) : selectedColor; // AI 使用白色，非 AI 使用队伍颜色
-                Draw->AddLine({ s.X, s.Y }, { a.X, a.Y }, color, 3);
-                Draw->AddCircleFilled({ s.X, s.Y }, 开关.大地图雷达圆点大小, color);
-                绘制字体描边(开关.大地图雷达字体大小, s.X - 开关.大地图雷达圆点大小 + Size.x / 2, s.Y - 开关.大地图雷达圆点大小, ImColor(255, 255, 255, 255), std::to_string(Player.TeamId).c_str());
+                FVector2D s, a;
+                Map::GetMiniMapScreenPos(Player.FActor.Translation, Player.RotationYaw, s, a);
+                if (BigMapOnScreen(s))
+                {
+                    const bool downed = (Player.IsAlive == 3);
+                    const ImColor color = Player.bIsAI
+                        ? ImColor(0xff, 0x9f, 0x43)
+                        : (Player.TeamId > 0
+                            ? BigMapTeamColor(static_cast<int>(Player.TeamId))
+                            : ImColor(0xe5, 0xed, 0xf2));
+                    const std::string label = Player.PlayerNamePrivate.empty()
+                        ? (Player.bIsAI ? std::string(u8"人机") : std::string(u8"玩家"))
+                        : Player.PlayerNamePrivate;
+                    DrawBigMapPlayerMarker(Draw, s, a, color, downed, false, 0.0f, false,
+                                           static_cast<uint64_t>(Player.HeroID), label, false, true);
+                }
             }
         }
 

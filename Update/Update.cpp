@@ -665,6 +665,19 @@ void GameData::UpdateData(uintptr_t Base)
               || pawnCls.find("AI_DT") != std::string::npos)         scene = 3;
         开关.场景 = scene;
         开关.是否对局 = (scene == 3);
+        // SafeHouse GameState is shared by the lobby and training range, so
+        // use the possessed Pawn to publish the correct OSD map label.
+        if (scene == 1) {
+            开关.靶场 = false;
+            开关.大战场 = false;
+            开关.当前地图 = u8"大厅";
+        } else if (scene == 2) {
+            开关.靶场 = true;
+            开关.大战场 = false;
+            开关.当前地图 = u8"靶场";
+        } else if (scene == 3) {
+            开关.靶场 = false;
+        }
         static int lastScene = -1;
         static std::string lastMap;
         const auto mapName = 开关.当前地图.get();
