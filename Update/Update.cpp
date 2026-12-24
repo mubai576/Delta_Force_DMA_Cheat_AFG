@@ -5,6 +5,7 @@
 #include "../Read/Coordinates.h"
 #include "../Read/CoordinateReader.hpp"
 #include "../Read/Coord1203/coord_offsets.hpp"
+#include "../Memory/Atkf1Chain.h"
 #include "ArmorArrayLayout.h"
 
 // SJZSDK1206: ArmorInfo 布局来自 Struct.cpp —— ItemID@0x08、ArmorHP@0x18、元素大小 0x88
@@ -36,54 +37,63 @@ struct ArmorStats {
     int bodyType = 0;
 };
 
-static ArmorStats ResolveArmorStats(int count, uint8_t type0, uint64_t id0, float hp0, uint8_t level0,
-                                    uint8_t type1, uint64_t id1, float hp1, uint8_t level1,
+struct ArmorSlotFields {
+    uint64_t id = 0;
+    float hp = 0.0f;
+    uint8_t type = 0;
+    uint8_t level = 0;
+};
+
+struct EquipmentDurabilityFields {
+    uint64_t itemId = 0;
+    float durability = 0.0f;
+};
+
+static ArmorStats ResolveArmorStats(int count, const ArmorSlotFields* slots,
                                     float bodyArmorAttr, float helmetArmorAttr) {
     ArmorStats result{};
     count = armor_data::ValidInfoCount(count);
-    if (count < 1) {
-        type0 = 0;
-        id0 = 0;
-        hp0 = 0.0f;
-        level0 = 0;
-    }
-    if (count < 2) {
-        type1 = 0;
-        id1 = 0;
-        hp1 = 0.0f;
-        level1 = 0;
-    }
-    if (count >= 1) ResolveArmorSlot(type0, id0, hp0, level0);
-    if (count >= 2) ResolveArmorSlot(type1, id1, hp1, level1);
-
     uint64_t bodyId = 0, helmetId = 0;
     float bodyHp = 0.0f, helmetHp = 0.0f;
     bool hasBody = false, hasHelmet = false;
-    const int id0HelmetLevel = getArmorLevel(id0);
-    const int id0BodyLevel = getHelmetLevel(id0);
-    const int id1HelmetLevel = getArmorLevel(id1);
-    const int id1BodyLevel = getHelmetLevel(id1);
-    const bool slot0Helmet = type0 == 1 || (type0 != 5 && id0HelmetLevel > 0 && id0BodyLevel == 0);
-    const bool slot0Body = type0 == 5 || (type0 != 1 && id0BodyLevel > 0 && id0HelmetLevel == 0);
-    const bool slot1Helmet = type1 == 1 || (type1 != 5 && id1HelmetLevel > 0 && id1BodyLevel == 0);
-    const bool slot1Body = type1 == 5 || (type1 != 1 && id1BodyLevel > 0 && id1HelmetLevel == 0);
-    if (slot0Helmet) { helmetId = id0; helmetHp = hp0; hasHelmet = true; }
-    else if (slot0Body) { bodyId = id0; bodyHp = hp0; hasBody = true; }
-    if (slot1Helmet && !hasHelmet) { helmetId = id1; helmetHp = hp1; hasHelmet = true; }
-    else if (slot1Body && !hasBody) { bodyId = id1; bodyHp = hp1; hasBody = true; }
 
-    if (!hasBody && !hasHelmet) {
-        if (count >= 1) {
-            bodyId = id0;
-            bodyHp = hp0;
-            hasBody = id0 != 0;
-        }
-        if (count >= 2) {
-            helmetId = id1;
-            helmetHp = hp1;
-            hasHelmet = id1 != 0;
+    if (slots) {
+        for (int index = 0; index < count; ++index) {
+            ArmorSlotFields slot = slots[index];
+            ResolveArmorSlot(slot.type, slot.id, slot.hp, slot.level);
+            const int helmetLevel = getArmorLevel(slot.id);
+            const int bodyLevel = getHelmetLevel(slot.id);
+            const bool isHelmet = slot.type == 1 ||
+                (slot.type != 5 && helmetLevel > 0 && bodyLevel == 0);
+            const bool isBody = slot.type == 5 ||
+                (slot.type != 1 && bodyLevel > 0 && helmetLevel == 0);
+
+            if (isHelmet && !hasHelmet) {
+                helmetId = slot.id;
+                helmetHp = slot.hp;
+                result.helmetLevel = helmetLevel ? helmetLevel : slot.level;
+                hasHelmet = true;
+            } else if (isBody && !hasBody) {
+                bodyId = slot.id;
+                bodyHp = slot.hp;
+                result.bodyLevel = bodyLevel ? bodyLevel : slot.level;
+                hasBody = true;
+            }
         }
     }
+
+    // Legacy two-element arrays omitted EquipmentType and used body, then helmet.
+    if (!hasBody && !hasHelmet && count == 2 && slots) {
+        bodyId = slots[0].id;
+        bodyHp = slots[0].hp;
+        result.bodyLevel = slots[0].level;
+        helmetId = slots[1].id;
+        helmetHp = slots[1].hp;
+        result.helmetLevel = slots[1].level;
+        hasBody = bodyId != 0;
+        hasHelmet = helmetId != 0;
+    }
+
     if (bodyHp <= 0.0f && bodyArmorAttr > 0.0f) bodyHp = bodyArmorAttr;
     if (helmetHp <= 0.0f && helmetArmorAttr > 0.0f) helmetHp = helmetArmorAttr;
     if (!hasBody && bodyArmorAttr > 0.0f) {
@@ -95,15 +105,28 @@ static ArmorStats ResolveArmorStats(int count, uint8_t type0, uint64_t id0, floa
         hasHelmet = true;
     }
 
-    result.helmetLevel = getArmorLevel(helmetId);
-    result.bodyLevel = getHelmetLevel(bodyId);
-    if (!result.helmetLevel) result.helmetLevel = (type0 == 1 ? level0 : (type1 == 1 ? level1 : 0));
-    if (!result.bodyLevel) result.bodyLevel = (type0 == 5 ? level0 : (type1 == 5 ? level1 : 0));
+    if (!result.helmetLevel) result.helmetLevel = getArmorLevel(helmetId);
+    if (!result.bodyLevel) result.bodyLevel = getHelmetLevel(bodyId);
     result.helmetHp = helmetHp;
     result.bodyHp = bodyHp;
     result.helmetType = hasHelmet || result.helmetLevel ? 1 : 0;
     result.bodyType = hasBody || result.bodyLevel ? 5 : 0;
     return result;
+}
+
+static void PreferEquipmentSlot(ArmorStats& armor, const EquipmentDurabilityFields& slot, bool helmet) {
+    if (!slot.itemId || !std::isfinite(slot.durability) || slot.durability < 0.0f) return;
+    if (helmet) {
+        armor.helmetType = 1;
+        armor.helmetHp = slot.durability;
+        const int level = getArmorLevel(slot.itemId);
+        if (level) armor.helmetLevel = level;
+    } else {
+        armor.bodyType = 5;
+        armor.bodyHp = slot.durability;
+        const int level = getHelmetLevel(slot.itemId);
+        if (level) armor.bodyLevel = level;
+    }
 }
 
 // [血量/存活持久缓存] Character 每帧重建且 LOD(SkipDecode) 帧不读血量 -> CurHealth 默认0 -> 血条空闪。
@@ -870,9 +893,9 @@ void Character::Update()
     bIsAI = !mem::IsValidPointer(APlayerState);
 
     struct L1Fields {
-        uintptr_t GPAttributeSetHealth, EquipedArmorInfoArray, PlayerNamePtr;
+        uintptr_t GPAttributeSetHealth, EquipedArmorInfoArray, EquipmentInfoArray, PlayerNamePtr;
         int cotne;
-        int EquipedArmorInfoArrayCount;
+        int EquipedArmorInfoArrayCount, EquipmentInfoArrayCount;
         bool bIsPlayerAI;
         DWORD32 TeamId, camp;
         uint64_t HeroID;
@@ -881,8 +904,16 @@ void Character::Update()
     std::vector<mem::ReadSpec> r1;
     r1.reserve(8);
     r1.push_back({ HealthComp + Off.GPAttributeSetHealth, &l1.GPAttributeSetHealth, sizeof(uintptr_t) });
-    r1.push_back({ CharacterEquip + Off.EquipedArmorInfoArray, &l1.EquipedArmorInfoArray, sizeof(uintptr_t) });
-    r1.push_back({ CharacterEquip + Off.EquipedArmorInfoArray + 0x8, &l1.EquipedArmorInfoArrayCount, sizeof(int) });
+    if (mem::IsValidPointer(CharacterEquip)) {
+        r1.push_back({ CharacterEquip + Off.EquipedArmorInfoArray, &l1.EquipedArmorInfoArray, sizeof(uintptr_t) });
+        r1.push_back({ CharacterEquip + Off.EquipedArmorInfoArray + 0x8, &l1.EquipedArmorInfoArrayCount, sizeof(int) });
+        if (GameCoordinates::CurrentBuild()) {
+            r1.push_back({ CharacterEquip + coord_current::CharacterEquipEquipmentArrayOffset,
+                           &l1.EquipmentInfoArray, sizeof(uintptr_t) });
+            r1.push_back({ CharacterEquip + coord_current::CharacterEquipEquipmentArrayOffset + 0x8,
+                           &l1.EquipmentInfoArrayCount, sizeof(int) });
+        }
+    }
     r1.push_back({ USkeletalMeshComponent + Off.BoneArray + 0x8, &l1.cotne, sizeof(int) });
     if (!bIsAI) {
         if (Off.bIsPlayerAI) r1.push_back({ APlayerState + Off.bIsPlayerAI, &l1.bIsPlayerAI, sizeof(bool) });
@@ -898,6 +929,8 @@ void Character::Update()
     GPAttributeSetHealth = ResolveHealthSetPointer(l1.GPAttributeSetHealth);
     EquipedArmorInfoArray = l1.EquipedArmorInfoArray & 0xFFFFFFFFFFULL;
     EquipedArmorInfoArray_Count = static_cast<DWORD32>(armor_data::ValidInfoCount(l1.EquipedArmorInfoArrayCount));
+    const uintptr_t equipmentInfoArray = l1.EquipmentInfoArray & 0xFFFFFFFFFFULL;
+    const int equipmentInfoCount = armor_data::ValidInfoCount(l1.EquipmentInfoArrayCount);
     cotne = l1.cotne;
 
     if (!bIsAI) {
@@ -920,9 +953,9 @@ void Character::Update()
     }
 
     struct L2Fields {
-        float IsAlive, MaxHealth, ArmorHP0, ArmorHP1, BodyArmorAttr, HelmetArmorAttr;
-        uint64_t armor0, armor1;
-        uint8_t armorType0, armorType1, armorLevel0, armorLevel1;
+        float IsAlive = 0.0f, MaxHealth = 0.0f, BodyArmorAttr = 0.0f, HelmetArmorAttr = 0.0f;
+        ArmorSlotFields armor[armor_data::kMaxInfoCount]{};
+        EquipmentDurabilityFields equipmentHelmet{}, equipmentArmor{};
         wchar_t name[18];
     } l2{};
     std::vector<mem::ReadSpec> r2;
@@ -934,17 +967,34 @@ void Character::Update()
         r2.push_back({ GPAttributeSetHealth + 0x68 + 0x08, &l2.BodyArmorAttr, sizeof(float) });
         r2.push_back({ GPAttributeSetHealth + 0x90 + 0x08, &l2.HelmetArmorAttr, sizeof(float) });
         if (mem::IsValidPointer(EquipedArmorInfoArray)) {
-            if (armor_data::HasInfoSlot(static_cast<int>(EquipedArmorInfoArray_Count), 0)) {
-                r2.push_back({ EquipedArmorInfoArray + kArmorInfoType, &l2.armorType0, sizeof(uint8_t) });
-                r2.push_back({ EquipedArmorInfoArray + kArmorInfoItemID, &l2.armor0, sizeof(uint64_t) });
-                r2.push_back({ EquipedArmorInfoArray + kArmorInfoArmorHP, &l2.ArmorHP0, sizeof(float) });
-                r2.push_back({ EquipedArmorInfoArray + kArmorInfoLevel, &l2.armorLevel0, sizeof(uint8_t) });
+            const int armorCount = armor_data::ValidInfoCount(static_cast<int>(EquipedArmorInfoArray_Count));
+            for (int index = 0; index < armorCount; ++index) {
+                const uintptr_t item = EquipedArmorInfoArray + static_cast<uintptr_t>(index) * kArmorInfoSize;
+                auto& slot = l2.armor[index];
+                r2.push_back({ item + kArmorInfoType, &slot.type, sizeof(slot.type) });
+                r2.push_back({ item + kArmorInfoItemID, &slot.id, sizeof(slot.id) });
+                r2.push_back({ item + kArmorInfoArmorHP, &slot.hp, sizeof(slot.hp) });
+                r2.push_back({ item + kArmorInfoLevel, &slot.level, sizeof(slot.level) });
             }
-            if (armor_data::HasInfoSlot(static_cast<int>(EquipedArmorInfoArray_Count), 1)) {
-                r2.push_back({ EquipedArmorInfoArray + kArmorInfoSize + kArmorInfoType, &l2.armorType1, sizeof(uint8_t) });
-                r2.push_back({ EquipedArmorInfoArray + kArmorInfoSize + kArmorInfoItemID, &l2.armor1, sizeof(uint64_t) });
-                r2.push_back({ EquipedArmorInfoArray + kArmorInfoSize + kArmorInfoArmorHP, &l2.ArmorHP1, sizeof(float) });
-                r2.push_back({ EquipedArmorInfoArray + kArmorInfoSize + kArmorInfoLevel, &l2.armorLevel1, sizeof(uint8_t) });
+        }
+        if (mem::IsValidPointer(equipmentInfoArray)) {
+            const int helmetIndex = coord_current::EquipmentSlotHelmet;
+            const int armorIndex = coord_current::EquipmentSlotBodyArmor;
+            if (armor_data::HasInfoSlot(equipmentInfoCount, static_cast<size_t>(helmetIndex))) {
+                const uintptr_t item = equipmentInfoArray + static_cast<uintptr_t>(helmetIndex) *
+                    coord_current::EquipmentInfoStride;
+                r2.push_back({ item + coord_current::EquipmentInfoItemIdOffset,
+                               &l2.equipmentHelmet.itemId, sizeof(l2.equipmentHelmet.itemId) });
+                r2.push_back({ item + coord_current::EquipmentInfoDurabilityOffset,
+                               &l2.equipmentHelmet.durability, sizeof(l2.equipmentHelmet.durability) });
+            }
+            if (armor_data::HasInfoSlot(equipmentInfoCount, static_cast<size_t>(armorIndex))) {
+                const uintptr_t item = equipmentInfoArray + static_cast<uintptr_t>(armorIndex) *
+                    coord_current::EquipmentInfoStride;
+                r2.push_back({ item + coord_current::EquipmentInfoItemIdOffset,
+                               &l2.equipmentArmor.itemId, sizeof(l2.equipmentArmor.itemId) });
+                r2.push_back({ item + coord_current::EquipmentInfoDurabilityOffset,
+                               &l2.equipmentArmor.durability, sizeof(l2.equipmentArmor.durability) });
             }
         }
     }
@@ -959,16 +1009,19 @@ void Character::Update()
     }
     if (this->Objaddr) {
         MaxHealth = l2.MaxHealth;
-        const ArmorStats armor = ResolveArmorStats(EquipedArmorInfoArray_Count,
-            l2.armorType0, l2.armor0, l2.ArmorHP0, l2.armorLevel0,
-            l2.armorType1, l2.armor1, l2.ArmorHP1, l2.armorLevel1,
+        const ArmorStats armor = ResolveArmorStats(static_cast<int>(EquipedArmorInfoArray_Count), l2.armor,
             l2.BodyArmorAttr, l2.HelmetArmorAttr);
-        EquipTarryType[0] = armor.helmetType;
-        EquipTarryType[1] = armor.bodyType;
-        EquipTarryLevel[0] = armor.helmetLevel;
-        EquipTarryLevel[1] = armor.bodyLevel;
-        ArmorHP[0] = armor.helmetHp;
-        ArmorHP[1] = armor.bodyHp;
+        ArmorStats resolvedArmor = armor;
+        if (GameCoordinates::CurrentBuild()) {
+            PreferEquipmentSlot(resolvedArmor, l2.equipmentHelmet, true);
+            PreferEquipmentSlot(resolvedArmor, l2.equipmentArmor, false);
+        }
+        EquipTarryType[0] = resolvedArmor.helmetType;
+        EquipTarryType[1] = resolvedArmor.bodyType;
+        EquipTarryLevel[0] = resolvedArmor.helmetLevel;
+        EquipTarryLevel[1] = resolvedArmor.bodyLevel;
+        ArmorHP[0] = resolvedArmor.helmetHp;
+        ArmorHP[1] = resolvedArmor.bodyHp;
     }
 }
 
@@ -1018,9 +1071,9 @@ void Character::UpdateBatch(std::vector<Character>& list)
     }
 
     struct L1Fields {
-        uintptr_t GPAttributeSetHealth, EquipedArmorInfoArray, PlayerNamePtr;
+        uintptr_t GPAttributeSetHealth, EquipedArmorInfoArray, EquipmentInfoArray, PlayerNamePtr;
         int cotne;
-        int EquipedArmorInfoArrayCount;
+        int EquipedArmorInfoArrayCount, EquipmentInfoArrayCount;
         bool bIsPlayerAI;
         DWORD32 TeamId, camp;
         uint64_t HeroID;
@@ -1032,8 +1085,16 @@ void Character::UpdateBatch(std::vector<Character>& list)
         auto& c = list[i];
         if (!c.Objaddr) continue;
         specs.push_back({ c.HealthComp + Off.GPAttributeSetHealth, &l1[i].GPAttributeSetHealth, sizeof(uintptr_t) });
-        specs.push_back({ c.CharacterEquip + Off.EquipedArmorInfoArray, &l1[i].EquipedArmorInfoArray, sizeof(uintptr_t) });
-        specs.push_back({ c.CharacterEquip + Off.EquipedArmorInfoArray + 0x8, &l1[i].EquipedArmorInfoArrayCount, sizeof(int) });
+        if (mem::IsValidPointer(c.CharacterEquip)) {
+            specs.push_back({ c.CharacterEquip + Off.EquipedArmorInfoArray, &l1[i].EquipedArmorInfoArray, sizeof(uintptr_t) });
+            specs.push_back({ c.CharacterEquip + Off.EquipedArmorInfoArray + 0x8, &l1[i].EquipedArmorInfoArrayCount, sizeof(int) });
+            if (GameCoordinates::CurrentBuild()) {
+                specs.push_back({ c.CharacterEquip + coord_current::CharacterEquipEquipmentArrayOffset,
+                                  &l1[i].EquipmentInfoArray, sizeof(uintptr_t) });
+                specs.push_back({ c.CharacterEquip + coord_current::CharacterEquipEquipmentArrayOffset + 0x8,
+                                  &l1[i].EquipmentInfoArrayCount, sizeof(int) });
+            }
+        }
         specs.push_back({ c.USkeletalMeshComponent + Off.BoneArray + 0x8, &l1[i].cotne, sizeof(int) });
         if (!c.bIsAI) {
             if (Off.bIsPlayerAI) specs.push_back({ c.APlayerState + Off.bIsPlayerAI, &l1[i].bIsPlayerAI, sizeof(bool) });
@@ -1073,13 +1134,14 @@ void Character::UpdateBatch(std::vector<Character>& list)
     }
 
     struct L2Fields {
-        float IsAlive, MaxHealth, ArmorHP0, ArmorHP1, BodyArmorAttr, HelmetArmorAttr;
-        uint64_t armor0, armor1;
-        uint8_t armorType0, armorType1, armorLevel0, armorLevel1;
+        float IsAlive = 0.0f, MaxHealth = 0.0f, BodyArmorAttr = 0.0f, HelmetArmorAttr = 0.0f;
+        ArmorSlotFields armor[armor_data::kMaxInfoCount]{};
+        EquipmentDurabilityFields equipmentHelmet{}, equipmentArmor{};
         wchar_t name[18];
     };
     std::vector<L2Fields> l2(n);
     specs.clear();
+    specs.reserve(n * 72);
     for (size_t i = 0; i < n; ++i) {
         auto& c = list[i];
         specs.push_back({ c.GPAttributeSetHealth + Off.IsAlive, &l2[i].IsAlive, sizeof(float) });
@@ -1089,17 +1151,38 @@ void Character::UpdateBatch(std::vector<Character>& list)
             specs.push_back({ c.GPAttributeSetHealth + 0x68 + 0x08, &l2[i].BodyArmorAttr, sizeof(float) });
             specs.push_back({ c.GPAttributeSetHealth + 0x90 + 0x08, &l2[i].HelmetArmorAttr, sizeof(float) });
             if (mem::IsValidPointer(c.EquipedArmorInfoArray)) {
-                if (armor_data::HasInfoSlot(static_cast<int>(c.EquipedArmorInfoArray_Count), 0)) {
-                    specs.push_back({ c.EquipedArmorInfoArray + kArmorInfoType, &l2[i].armorType0, sizeof(uint8_t) });
-                    specs.push_back({ c.EquipedArmorInfoArray + kArmorInfoItemID, &l2[i].armor0, sizeof(uint64_t) });
-                    specs.push_back({ c.EquipedArmorInfoArray + kArmorInfoArmorHP, &l2[i].ArmorHP0, sizeof(float) });
-                    specs.push_back({ c.EquipedArmorInfoArray + kArmorInfoLevel, &l2[i].armorLevel0, sizeof(uint8_t) });
+                const int armorCount = armor_data::ValidInfoCount(static_cast<int>(c.EquipedArmorInfoArray_Count));
+                for (int index = 0; index < armorCount; ++index) {
+                    const uintptr_t item = c.EquipedArmorInfoArray + static_cast<uintptr_t>(index) * kArmorInfoSize;
+                    auto& slot = l2[i].armor[index];
+                    specs.push_back({ item + kArmorInfoType, &slot.type, sizeof(slot.type) });
+                    specs.push_back({ item + kArmorInfoItemID, &slot.id, sizeof(slot.id) });
+                    specs.push_back({ item + kArmorInfoArmorHP, &slot.hp, sizeof(slot.hp) });
+                    specs.push_back({ item + kArmorInfoLevel, &slot.level, sizeof(slot.level) });
                 }
-                if (armor_data::HasInfoSlot(static_cast<int>(c.EquipedArmorInfoArray_Count), 1)) {
-                    specs.push_back({ c.EquipedArmorInfoArray + kArmorInfoSize + kArmorInfoType, &l2[i].armorType1, sizeof(uint8_t) });
-                    specs.push_back({ c.EquipedArmorInfoArray + kArmorInfoSize + kArmorInfoItemID, &l2[i].armor1, sizeof(uint64_t) });
-                    specs.push_back({ c.EquipedArmorInfoArray + kArmorInfoSize + kArmorInfoArmorHP, &l2[i].ArmorHP1, sizeof(float) });
-                    specs.push_back({ c.EquipedArmorInfoArray + kArmorInfoSize + kArmorInfoLevel, &l2[i].armorLevel1, sizeof(uint8_t) });
+            }
+            if (GameCoordinates::CurrentBuild()) {
+                const uintptr_t equipmentInfoArray = l1[i].EquipmentInfoArray & 0xFFFFFFFFFFULL;
+                const int equipmentInfoCount = armor_data::ValidInfoCount(l1[i].EquipmentInfoArrayCount);
+                if (mem::IsValidPointer(equipmentInfoArray)) {
+                    const int helmetIndex = coord_current::EquipmentSlotHelmet;
+                    const int armorIndex = coord_current::EquipmentSlotBodyArmor;
+                    if (armor_data::HasInfoSlot(equipmentInfoCount, static_cast<size_t>(helmetIndex))) {
+                        const uintptr_t item = equipmentInfoArray + static_cast<uintptr_t>(helmetIndex) *
+                            coord_current::EquipmentInfoStride;
+                        specs.push_back({ item + coord_current::EquipmentInfoItemIdOffset,
+                                          &l2[i].equipmentHelmet.itemId, sizeof(l2[i].equipmentHelmet.itemId) });
+                        specs.push_back({ item + coord_current::EquipmentInfoDurabilityOffset,
+                                          &l2[i].equipmentHelmet.durability, sizeof(l2[i].equipmentHelmet.durability) });
+                    }
+                    if (armor_data::HasInfoSlot(equipmentInfoCount, static_cast<size_t>(armorIndex))) {
+                        const uintptr_t item = equipmentInfoArray + static_cast<uintptr_t>(armorIndex) *
+                            coord_current::EquipmentInfoStride;
+                        specs.push_back({ item + coord_current::EquipmentInfoItemIdOffset,
+                                          &l2[i].equipmentArmor.itemId, sizeof(l2[i].equipmentArmor.itemId) });
+                        specs.push_back({ item + coord_current::EquipmentInfoDurabilityOffset,
+                                          &l2[i].equipmentArmor.durability, sizeof(l2[i].equipmentArmor.durability) });
+                    }
                 }
             }
         }
@@ -1116,16 +1199,19 @@ void Character::UpdateBatch(std::vector<Character>& list)
         }
         if (c.Objaddr) {
             c.MaxHealth = l2[i].MaxHealth;
-            const ArmorStats armor = ResolveArmorStats(c.EquipedArmorInfoArray_Count,
-                l2[i].armorType0, l2[i].armor0, l2[i].ArmorHP0, l2[i].armorLevel0,
-                l2[i].armorType1, l2[i].armor1, l2[i].ArmorHP1, l2[i].armorLevel1,
+            const ArmorStats armor = ResolveArmorStats(static_cast<int>(c.EquipedArmorInfoArray_Count), l2[i].armor,
                 l2[i].BodyArmorAttr, l2[i].HelmetArmorAttr);
-            c.EquipTarryType[0] = armor.helmetType;
-            c.EquipTarryType[1] = armor.bodyType;
-            c.EquipTarryLevel[0] = armor.helmetLevel;
-            c.EquipTarryLevel[1] = armor.bodyLevel;
-            c.ArmorHP[0] = armor.helmetHp;
-            c.ArmorHP[1] = armor.bodyHp;
+            ArmorStats resolvedArmor = armor;
+            if (GameCoordinates::CurrentBuild()) {
+                PreferEquipmentSlot(resolvedArmor, l2[i].equipmentHelmet, true);
+                PreferEquipmentSlot(resolvedArmor, l2[i].equipmentArmor, false);
+            }
+            c.EquipTarryType[0] = resolvedArmor.helmetType;
+            c.EquipTarryType[1] = resolvedArmor.bodyType;
+            c.EquipTarryLevel[0] = resolvedArmor.helmetLevel;
+            c.EquipTarryLevel[1] = resolvedArmor.bodyLevel;
+            c.ArmorHP[0] = resolvedArmor.helmetHp;
+            c.ArmorHP[1] = resolvedArmor.bodyHp;
         }
     }
 
@@ -1162,6 +1248,41 @@ void Character::Scatter_Prepare(VMMDLL_SCATTER_HANDLE Handle)
 }
 
 float Character::GetBulletSpeed() {
+    FireRecoil = 0;
+    if (atkf1_chain::Available() && mem::IsValidPointer(CurrentWeapon)) {
+        atkf1_chain::Item items[2]{};
+        atkf1_chain::Result results[2]{};
+        float bulletSpeed = 0.0f;
+        uintptr_t recoilObj = 0;
+        items[0].baseAddress = CurrentWeapon;
+        items[0].hopCount = 5;
+        items[0].offsets[0] = static_cast<std::int64_t>(Off.UWeaponDataComponentFiring);
+        items[0].offsets[1] = static_cast<std::int64_t>(Off.UGPWeaponFireRecoilBase);
+        items[0].offsets[2] = static_cast<std::int64_t>(Off.UGPWeaponFuncComponentFiring);
+        items[0].offsets[3] = static_cast<std::int64_t>(Off.UGPWeaponFireModeBase);
+        items[0].offsets[4] = static_cast<std::int64_t>(Off.UGPWeaponFireModeParamsBase);
+        items[0].finalOffset = static_cast<std::int64_t>(Off.BulletBaseParam);
+        items[0].finalLength = sizeof(bulletSpeed);
+        items[0].outputBuffer = &bulletSpeed;
+        std::size_t count = 1;
+        if (Off.FireShakeComponent && Off.FireShakeRecoil) {
+            items[1].baseAddress = CurrentWeapon;
+            items[1].hopCount = 1;
+            items[1].offsets[0] = static_cast<std::int64_t>(Off.FireShakeComponent);
+            items[1].finalOffset = static_cast<std::int64_t>(Off.FireShakeRecoil);
+            items[1].finalLength = sizeof(recoilObj);
+            items[1].outputBuffer = &recoilObj;
+            count = 2;
+        }
+        if (atkf1_chain::ReadBatch(items, count, results) &&
+            results[0].status == atkf1_chain::kStatusOk) {
+            if (count > 1 && results[1].status == atkf1_chain::kStatusOk &&
+                mem::IsValidPointer(recoilObj)) {
+                FireRecoil = recoilObj;
+            }
+            return bulletSpeed;
+        }
+    }
     uintptr_t UWeaponDataComponentFiring = mem::ReadEx<uintptr_t>(CurrentWeapon + Off.UWeaponDataComponentFiring) & 0xFFFFFFFFFFULL;
     uintptr_t UGPWeaponFireRecoilBase = mem::ReadEx<uintptr_t>(UWeaponDataComponentFiring + Off.UGPWeaponFireRecoilBase) & 0xFFFFFFFFFFULL;
     uintptr_t UGPWeaponFuncComponentFiring = mem::ReadEx<uintptr_t>(UGPWeaponFireRecoilBase + Off.UGPWeaponFuncComponentFiring) & 0xFFFFFFFFFFULL;

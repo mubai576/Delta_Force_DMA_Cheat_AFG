@@ -114,6 +114,10 @@ namespace mem
     // （本地后端按单次 64K 上限自动分片，每条 IOCTL 只 attach 一次目标进程）。
     struct ReadSpec { uint64_t addr; void* buf; uint32_t size; };
     void ReadBatch(ReadSpec* specs, size_t count);
+    // Same as ReadBatch but reports per-item completion; returns true only when
+    // every valid item completed its full size. Used by the coordinate block
+    // prefetcher so failed blocks are not inserted into the cache.
+    bool ReadBatchChecked(ReadSpec* specs, size_t count, bool* ok);
     void scatterPrep(VMMDLL_SCATTER_HANDLE h, uint64_t address, int size);
     void scatterRead(VMMDLL_SCATTER_HANDLE hS, QWORD va, DWORD cb, PBYTE pb, PDWORD pcbRead);
     uint64_t FindAddr(uint64_t addr);

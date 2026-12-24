@@ -1,6 +1,7 @@
 ﻿#include"Read.h"
 #include "../Function/Logger.h"
 #include "../Memory/Mem.h"
+#include "../Memory/Atkf1Chain.h"
 #include "../Imguibase/imguibase.h"
 #include "../Function/Function.h"
 #include "../Draw/Draw.h"
@@ -38,17 +39,61 @@ namespace Map {
         //   PlayerController ->(+MyHUD 0x400) MyHUD(BaseHUD) ->(+0x4A8) HudManager
         //   ->(+0x130) HudEntity ->(+0x28) HudControllerMap(TMap<FName, controller*>)
         //   逐元素(stride 0x18: +0=FName key, +8=controller*) -> controller(+0x228) MapHUDView(控件)
-        uintptr_t MyHUD = mem::ReadEx<uintptr_t>(PlayerController + Off.MyHUD);
-        uintptr_t hudMgr = MyHUD ? mem::ReadEx<uintptr_t>(MyHUD + Off.HudManager) : 0;
-        uintptr_t hudEnt = hudMgr ? mem::ReadEx<uintptr_t>(hudMgr + Off.HudEntity) : 0;
+        uintptr_t MyHUD = 0, hudMgr = 0, hudEnt = 0, elData = 0;
+        int elMax = 0;
+        bool chainDone = false;
+        if (atkf1_chain::Available() && mem::IsValidPointer(PlayerController)) {
+            atkf1_chain::Item items[5]{};
+            atkf1_chain::Result results[5]{};
+            const std::int64_t oHud = static_cast<std::int64_t>(Off.MyHUD);
+            const std::int64_t oMgr = static_cast<std::int64_t>(Off.HudManager);
+            const std::int64_t oEnt = static_cast<std::int64_t>(Off.HudEntity);
+            items[0].baseAddress = PlayerController;
+            items[0].finalOffset = oHud;
+            items[0].finalLength = sizeof(MyHUD);
+            items[0].outputBuffer = &MyHUD;
+            items[1].baseAddress = PlayerController;
+            items[1].hopCount = 1;
+            items[1].offsets[0] = oHud;
+            items[1].finalOffset = oMgr;
+            items[1].finalLength = sizeof(hudMgr);
+            items[1].outputBuffer = &hudMgr;
+            items[2].baseAddress = PlayerController;
+            items[2].hopCount = 2;
+            items[2].offsets[0] = oHud;
+            items[2].offsets[1] = oMgr;
+            items[2].finalOffset = oEnt;
+            items[2].finalLength = sizeof(hudEnt);
+            items[2].outputBuffer = &hudEnt;
+            for (int i = 3; i < 5; ++i) {
+                items[i].baseAddress = PlayerController;
+                items[i].hopCount = 3;
+                items[i].offsets[0] = oHud;
+                items[i].offsets[1] = oMgr;
+                items[i].offsets[2] = oEnt;
+                items[i].finalOffset = static_cast<std::int64_t>(
+                    i == 3 ? Off.HudEntityData : Off.HudEntityCount);
+                items[i].finalLength = i == 3 ? sizeof(elData) : sizeof(elMax);
+                items[i].outputBuffer = i == 3 ? static_cast<void*>(&elData)
+                                               : static_cast<void*>(&elMax);
+            }
+            chainDone = atkf1_chain::ReadBatch(items, 5, results);
+        }
+        if (!chainDone) {
+            MyHUD = mem::ReadEx<uintptr_t>(PlayerController + Off.MyHUD);
+            hudMgr = MyHUD ? mem::ReadEx<uintptr_t>(MyHUD + Off.HudManager) : 0;
+            hudEnt = hudMgr ? mem::ReadEx<uintptr_t>(hudMgr + Off.HudEntity) : 0;
+        }
         static auto lastP = std::chrono::steady_clock::now();
         auto np = std::chrono::steady_clock::now();
         bool pnow = app_log::IsEnabled(app_log::Level::Trace) &&
             std::chrono::duration_cast<std::chrono::seconds>(np - lastP).count() >= 3;
         if (pnow) { lastP = np; LOG_TRACE("MAPOBJ", "PC=0x%llX MyHUDoff=0x%llX MyHUD=0x%llX hudMgr=0x%llX hudEnt=0x%llX", (unsigned long long)PlayerController, (unsigned long long)Off.MyHUD, (unsigned long long)MyHUD, (unsigned long long)hudMgr, (unsigned long long)hudEnt); }
         if (hudEnt < 0x10000ULL || hudEnt > 0x7FFFFFFFFFFFULL) return false;
-        uintptr_t elData = mem::ReadEx<uintptr_t>(hudEnt + Off.HudEntityData);
-        int elMax = mem::ReadEx<int>(hudEnt + Off.HudEntityCount);
+        if (!chainDone) {
+            elData = mem::ReadEx<uintptr_t>(hudEnt + Off.HudEntityData);
+            elMax = mem::ReadEx<int>(hudEnt + Off.HudEntityCount);
+        }
         if (pnow) { LOG_TRACE("MAPOBJ", "elData=0x%llX elMax=%d", (unsigned long long)elData, elMax); }
         if (elData < 0x10000ULL || elData > 0x7FFFFFFFFFFFULL || elMax <= 0 || elMax > 5000) return false;
         int dumped = 0;

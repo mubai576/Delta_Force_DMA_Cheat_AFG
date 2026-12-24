@@ -70,7 +70,7 @@ public:
             // route. 4 attempts was too low once each retry really re-reads
             // live memory (frame replacement + key double-sampling can need
             // more than 4 passes under snapshot churn).
-            result=snapshot_.Decode(component, 64u);
+            result=snapshot_.Decode(component, 64u, true);
             const char* snap_reason=result.reason; const unsigned snap_att=result.sample_attempts;
             const int snap_ok=result.ok; const unsigned snap_ks=result.key_step; const unsigned long long snap_ea=(unsigned long long)result.error_address;
             if (!result.ok) {

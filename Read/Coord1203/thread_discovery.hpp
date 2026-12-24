@@ -146,7 +146,9 @@ inline bool ParseSystemThreads(const void *data, std::size_t size, DWORD pid,
 }
 
 // 汇总多个来源发现目标进程候选线程；返回带句柄的 Candidate 列表与锚点线程信息。
-// 调用方：ProbeProcessThreadsXStateYmm15()、ProbeDriverThreadSnapshots()。
+// 调用方：ProbeDriverThreadSnapshots() ->
+//   ShadowContext::Init/IsCurrent/ClearKey /
+//   VerifyYmm15Mac/SetKey
 inline Discovery Discover(DWORD pid, std::uint64_t anchor_handle = 0,
                           DWORD explicit_tid = 0) {
   Discovery result;

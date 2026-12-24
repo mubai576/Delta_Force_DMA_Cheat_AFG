@@ -80,6 +80,12 @@
     <ClCompile Include="Memory\Atkf1Backend.cpp">
       <Filter>Memory</Filter>
     </ClCompile>
+    <ClCompile Include="Memory\Atkf1Chain.cpp">
+      <Filter>Memory</Filter>
+    </ClCompile>
+    <ClCompile Include="Memory\Atkf1ThreadXState.cpp">
+      <Filter>Memory</Filter>
+    </ClCompile>
     <ClCompile Include="Memory\BackendConfig.cpp">
       <Filter>Memory</Filter>
     </ClCompile>
@@ -185,6 +191,18 @@
       <Filter>Memory</Filter>
     </ClInclude>
     <ClInclude Include="Memory\Atkf1Backend.h">
+      <Filter>Memory</Filter>
+    </ClInclude>
+    <ClInclude Include="Memory\Atkf1Chain.h">
+      <Filter>Memory</Filter>
+    </ClInclude>
+    <ClInclude Include="Memory\Atkf1ChainWire.h">
+      <Filter>Memory</Filter>
+    </ClInclude>
+    <ClInclude Include="Memory\Atkf1ThreadXState.h">
+      <Filter>Memory</Filter>
+    </ClInclude>
+    <ClInclude Include="Memory\Atkf1ThreadXStateWire.h">
       <Filter>Memory</Filter>
     </ClInclude>
     <ClInclude Include="Memory\BackendConfig.h">

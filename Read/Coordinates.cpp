@@ -1,6 +1,8 @@
 ﻿#include "Coordinates.h"
 #include "CoordinateReader.hpp"
 #include "CoordShadowProbe.hpp"
+#include "../Memory/Atkf1Chain.h"
+#include "../Memory/Atkf1ThreadXState.h"
 #include "../Memory/Backend.h"
 #include "../Update/Update.h"
 #include <Windows.h>
@@ -58,6 +60,7 @@ ULONGLONG ShadowCheckIntervalMs() {
     }();
     return interval;
 }
+
 thread_local DecoderState state;
 
 bool SessionMatches(int pid, std::uint64_t base, std::uint64_t identity,
@@ -72,23 +75,266 @@ bool SessionMatches(int pid, std::uint64_t base, std::uint64_t identity,
 // blocks instead: one READ_BATCH IOCTL covers all fields of a structure. The
 // cache is cleared at the start of every Decode/Resolve and by Watch::stable()
 // before its ABA re-reads, so it never hides a live change.
+//
+// Session-static module blocks (backend binding + snapshot getter code) are
+// pinned across volatile invalidations; Watch::stable() still clears and
+// re-reads them live on every attempt, so pinning cannot mask a change.
 constexpr std::uint64_t kReadBlockSize = 0x400ULL;
 struct ReadBlock {
     std::uint64_t base = 0;
+    bool pinned = false;
     std::array<std::uint8_t, kReadBlockSize> data{};
+};
+struct ExactSpan {
+    std::uint64_t address = 0;
+    std::vector<std::uint8_t> bytes;
 };
 struct ReadBlockCache {
     std::vector<ReadBlock> blocks;
-    ReadBlockCache() { blocks.reserve(32); }
-    void Clear() { blocks.clear(); }
+    std::vector<ExactSpan> exact;
+    std::vector<std::uint64_t> pinned_bases;
+    int pinned_pid = 0;
+    std::uint64_t pinned_base = 0;
+    std::uint64_t pinned_identity = 0;
+    bool pinned_cr3 = false;
+    ReadBlockCache() {
+        blocks.reserve(64);
+        exact.reserve(32);
+        pinned_bases.reserve(16);
+    }
+    bool IsPinned(std::uint64_t base) const {
+        return std::find(pinned_bases.begin(), pinned_bases.end(), base) != pinned_bases.end();
+    }
+    void PinBlock(std::uint64_t address) {
+        const std::uint64_t base = address & ~(kReadBlockSize - 1ULL);
+        if (base < 0x10000ULL || IsPinned(base)) return;
+        if (pinned_bases.size() >= 32) pinned_bases.erase(pinned_bases.begin());
+        pinned_bases.push_back(base);
+        for (auto& b : blocks) {
+            if (b.base == base) b.pinned = true;
+        }
+    }
+    void PinModule(int pid, std::uint64_t base, std::uint64_t identity, bool isCr3) {
+        if (!base) return;
+        if (pinned_pid == pid && pinned_base == base && pinned_identity == identity && pinned_cr3 == isCr3)
+            return;
+        pinned_pid = pid; pinned_base = base; pinned_identity = identity; pinned_cr3 = isCr3;
+        pinned_bases.clear();
+        blocks.erase(std::remove_if(blocks.begin(), blocks.end(),
+            [](const ReadBlock& b) { return b.pinned; }), blocks.end());
+        PinBlock(base + coord_current::BackendGlobalRva);
+        PinBlock(base + coord_current::ExpectedBackendRva);
+        PinBlock(base + coord_current::SnapshotAccessorSlotRva);
+        PinBlock(base + coord_current::SnapshotAccessorRva);
+        PinBlock(base + coord_current::DispatcherRva);
+    }
+    void ClearAll() { blocks.clear(); exact.clear(); }
+    void ClearVolatile() {
+        blocks.erase(std::remove_if(blocks.begin(), blocks.end(),
+            [](const ReadBlock& b) { return !b.pinned; }), blocks.end());
+        exact.clear();
+    }
+    bool FindExact(std::uint64_t address, std::size_t size, const std::uint8_t** out) const {
+        if (!size) return false;
+        for (auto it = exact.rbegin(); it != exact.rend(); ++it) {
+            const auto& span = *it;
+            if (address < span.address) continue;
+            const std::uint64_t offset = address - span.address;
+            if (offset > span.bytes.size() || size > span.bytes.size() - offset) continue;
+            if (out) *out = span.bytes.data() + offset;
+            return true;
+        }
+        return false;
+    }
+    void StoreExact(std::uint64_t address, const std::uint8_t* data, std::size_t size) {
+        if (!data || !size || address < 0x10000ULL ||
+            address > UINT64_MAX - (size - 1ULL)) return;
+        const std::uint64_t end = address + size;
+        exact.erase(std::remove_if(exact.begin(), exact.end(),
+            [&](const ExactSpan& span) {
+                const std::uint64_t spanEnd = span.address + span.bytes.size();
+                return span.address < end && address < spanEnd;
+            }), exact.end());
+        ExactSpan span;
+        span.address = address;
+        span.bytes.assign(data, data + size);
+        exact.push_back(std::move(span));
+    }
+    bool IsCovered(std::uint64_t address, std::size_t size) const {
+        if (!size || address > UINT64_MAX - (size - 1ULL)) return false;
+        if (FindExact(address, size, nullptr)) return true;
+        if (size > kReadBlockSize) return false;
+        const std::uint64_t first = address & ~(kReadBlockSize - 1ULL);
+        const std::uint64_t last = (address + size - 1ULL) & ~(kReadBlockSize - 1ULL);
+        if (last < first || (last - first) / kReadBlockSize >= 4ULL) return false;
+        for (std::uint64_t b = first; b <= last; b += kReadBlockSize) {
+            if (!Find(b)) return false;
+        }
+        return true;
+    }
+    // Resolve dependent pointer chains through the ATKF1 chain API in one
+    // request and store each successful result as an exact span. Normal
+    // Read()/Prefetch() callers then hit that span; Watch::stable() clears
+    // them via invalidateAll() before its ABA re-reads.
+    void ChainPrefetch(const dfcoord::ReadChain* chains, std::size_t count) {
+        if (!chains || !count || !atkf1_chain::Available()) return;
+        struct Pending {
+            std::size_t offset = 0;
+            std::size_t length = 0;
+        };
+        std::vector<Pending> pending;
+        pending.reserve(count);
+        std::vector<atkf1_chain::Item> items;
+        items.reserve(count);
+        std::size_t totalBytes = 0;
+        for (std::size_t i = 0; i < count; ++i) {
+            const auto& chain = chains[i];
+            if (!chain.finalLength || chain.finalLength > atkf1_chain::kMaxFinalBytes ||
+                chain.hopCount > dfcoord::kMaxReadChainHops ||
+                chain.base < 0x10000ULL) continue;
+            if (totalBytes > atkf1_chain::kMaxTotalBytes - chain.finalLength) break;
+            atkf1_chain::Item item{};
+            item.baseAddress = chain.base;
+            item.finalOffset = chain.finalOffset;
+            item.flags = atkf1_chain::kFlagVirtual;
+            item.hopCount = chain.hopCount;
+            item.finalLength = static_cast<std::uint32_t>(chain.finalLength);
+            for (std::uint32_t h = 0; h < chain.hopCount; ++h) {
+                item.offsets[h] = chain.offsets[h];
+            }
+            items.push_back(item);
+            pending.push_back(Pending{totalBytes, chain.finalLength});
+            totalBytes += chain.finalLength;
+        }
+        if (items.empty()) return;
+        std::vector<std::uint8_t> staging(totalBytes);
+        for (std::size_t i = 0; i < items.size(); ++i) {
+            items[i].outputBuffer = staging.data() + pending[i].offset;
+        }
+        std::vector<atkf1_chain::Result> results(items.size());
+        if (!atkf1_chain::ReadBatch(items.data(), items.size(), results.data())) return;
+        for (std::size_t i = 0; i < items.size(); ++i) {
+            if (results[i].status != atkf1_chain::kStatusOk ||
+                results[i].bytesRead != items[i].finalLength) continue;
+            StoreExact(results[i].resolvedAddress, staging.data() + pending[i].offset,
+                       items[i].finalLength);
+        }
+    }
+    void StoreBlock(std::uint64_t base, const std::uint8_t* data) {
+        const bool pin = IsPinned(base);
+        for (auto& b : blocks) {
+            if (b.base == base) {
+                std::memcpy(b.data.data(), data, kReadBlockSize);
+                b.pinned = b.pinned || pin;
+                return;
+            }
+        }
+        if (blocks.size() >= 64) {
+            auto it = std::find_if(blocks.begin(), blocks.end(),
+                [](const ReadBlock& b) { return !b.pinned; });
+            if (it == blocks.end()) return;
+            blocks.erase(it);
+        }
+        ReadBlock blk;
+        blk.base = base;
+        blk.pinned = pin;
+        std::memcpy(blk.data.data(), data, kReadBlockSize);
+        blocks.push_back(std::move(blk));
+    }
     const ReadBlock* Find(std::uint64_t base) const {
         for (const auto& b : blocks) {
             if (b.base == base) return &b;
         }
         return nullptr;
     }
+    // Fetch every missing 1 KiB block touched by `spans` in one scatter batch
+    // (chunked to 64 items = driver max). Failed blocks are simply left
+    // uncached so the normal Read() path retries them individually.
+    void Prefetch(const dfcoord::ReadSpan* spans, std::size_t count) {
+        if (!spans || !count) return;
+        std::vector<std::uint64_t> bases;
+        bases.reserve(count * 2);
+        for (std::size_t i = 0; i < count; ++i) {
+            const auto& s = spans[i];
+            if (!s.size || s.size > kReadBlockSize || s.address < 0x10000ULL ||
+                s.address > UINT64_MAX - (s.size - 1ULL)) continue;
+            if (IsCovered(s.address, s.size)) continue;
+            const std::uint64_t end = s.address + s.size - 1ULL;
+            const std::uint64_t first = s.address & ~(kReadBlockSize - 1ULL);
+            const std::uint64_t last = end & ~(kReadBlockSize - 1ULL);
+            const std::uint64_t span = last - first + kReadBlockSize;
+            if (first < 0x10000ULL || span > 4ULL * kReadBlockSize) continue;
+            for (std::uint64_t b = first; ; b += kReadBlockSize) {
+                if (!Find(b) && std::find(bases.begin(), bases.end(), b) == bases.end())
+                    bases.push_back(b);
+                if (b >= last) break;
+            }
+        }
+        if (bases.empty()) return;
+        std::sort(bases.begin(), bases.end());
+        struct Run { std::uint64_t first; std::uint32_t blocks; };
+        std::vector<Run> runs;
+        runs.reserve(bases.size());
+        for (std::size_t i = 0; i < bases.size();) {
+            std::size_t j = i + 1;
+            // Coalesce contiguous 1 KiB blocks into one read (up to 64 KiB,
+            // the driver's max scatter item) so the forwarder/driver sees one
+            // contiguous run instead of many single-page window maps.
+            while (j < bases.size() && j - i < 64 &&
+                   bases[j] == bases[j - 1] + kReadBlockSize) {
+                ++j;
+            }
+            runs.push_back(Run{bases[i], static_cast<std::uint32_t>(j - i)});
+            i = j;
+        }
+        std::size_t runPos = 0;
+        while (runPos < runs.size()) {
+            std::size_t runEnd = runPos;
+            std::size_t totalBytes = 0;
+            while (runEnd < runs.size() && runEnd - runPos < 64) {
+                const std::size_t bytes =
+                    static_cast<std::size_t>(runs[runEnd].blocks) * kReadBlockSize;
+                if (runEnd > runPos && totalBytes + bytes > 1024ULL * 1024ULL) break;
+                totalBytes += bytes;
+                ++runEnd;
+            }
+            const std::size_t n = runEnd - runPos;
+            std::vector<std::uint8_t> buffer(totalBytes);
+            std::vector<mem::ReadSpec> specs(n);
+            std::size_t offset = 0;
+            for (std::size_t i = 0; i < n; ++i) {
+                const Run& r = runs[runPos + i];
+                const std::size_t bytes = static_cast<std::size_t>(r.blocks) * kReadBlockSize;
+                specs[i] = { r.first, buffer.data() + offset,
+                             static_cast<std::uint32_t>(bytes) };
+                offset += bytes;
+            }
+            std::array<bool, 64> ok{};
+            mem::ReadBatchChecked(specs.data(), n, ok.data());
+            offset = 0;
+            for (std::size_t i = 0; i < n; ++i) {
+                const Run& r = runs[runPos + i];
+                const std::size_t bytes = static_cast<std::size_t>(r.blocks) * kReadBlockSize;
+                if (ok[i]) {
+                    for (std::uint32_t b = 0; b < r.blocks; ++b) {
+                        StoreBlock(r.first + static_cast<std::uint64_t>(b) * kReadBlockSize,
+                                   buffer.data() + offset + static_cast<std::size_t>(b) * kReadBlockSize);
+                    }
+                }
+                offset += bytes;
+            }
+            runPos = runEnd;
+        }
+    }
     bool Read(std::uint64_t address, void* out, std::size_t size) {
         if (!out || size == 0) return false;
+        if (size <= kReadBlockSize) {
+            const std::uint8_t* exactBytes = nullptr;
+            if (FindExact(address, size, &exactBytes)) {
+                std::memcpy(out, exactBytes, size);
+                return true;
+            }
+        }
         if (size > kReadBlockSize) return mem::Read(address, out, size);
         const std::uint64_t first = address & ~(kReadBlockSize - 1ULL);
         const std::uint64_t last = (address + size - 1ULL) & ~(kReadBlockSize - 1ULL);
@@ -110,11 +356,7 @@ struct ReadBlockCache {
                 [&](const ReadBlock& b) { return b.base >= first && b.base <= last; }),
                 blocks.end());
             for (std::uint64_t b = first; b <= last; b += kReadBlockSize) {
-                if (blocks.size() >= 64) blocks.erase(blocks.begin());
-                ReadBlock blk;
-                blk.base = b;
-                std::memcpy(blk.data.data(), tmp.data() + (b - first), kReadBlockSize);
-                blocks.push_back(std::move(blk));
+                StoreBlock(b, tmp.data() + (b - first));
             }
         }
         std::size_t off = 0;
@@ -142,13 +384,27 @@ bool ReadRootHandler(std::uint64_t c, std::uint8_t handler[4]) {
 dfcoord::Reader MakeSessionReader(int pid, std::uint64_t base,
                                   std::uint64_t identity, bool isCr3,
                                   std::uint64_t world) {
+    if (coord_new::Ptr(base)) g_read_cache.PinModule(pid, base, identity, isCr3);
     dfcoord::Reader reader;
     reader.fn = [=](dfcoord::Address a, void* out, std::size_t n) -> bool {
         if (!SessionMatches(pid,base,identity,isCr3,world)) return false;
         if (!g_read_cache.Read(a, out, n)) return false;
         return SessionMatches(pid,base,identity,isCr3,world);
     };
-    reader.invalidate = []() { g_read_cache.Clear(); };
+    reader.invalidate = []() { g_read_cache.ClearVolatile(); };
+    reader.invalidateAll = []() { g_read_cache.ClearAll(); };
+    reader.prefetch = [=](const dfcoord::ReadSpan* spans, std::size_t count) {
+        if (!spans || !count) return;
+        if (!SessionMatches(pid,base,identity,isCr3,world)) return;
+        g_read_cache.Prefetch(spans, count);
+    };
+    reader.chainPrefetch = [=](const dfcoord::ReadChain* chains, std::size_t count) {
+        if (!chains || !count) return;
+        if (!SessionMatches(pid,base,identity,isCr3,world)) return;
+        g_read_cache.ChainPrefetch(chains, count);
+        if (!SessionMatches(pid,base,identity,isCr3,world)) g_read_cache.ClearAll();
+    };
+    reader.pin = [](dfcoord::Address address) { g_read_cache.PinBlock(address); };
     return reader;
 }
 
@@ -281,10 +537,10 @@ std::uint64_t DiscoverProtectedPointerKey(std::uint64_t world) {
 }
 
 // Initialize/refresh the ACE shadow context and obtain the YMM15_hi key via
-// user-mode XState probing, matching the 解密1203 collector flow.
+// remote XState probing / driver thread snapshots, matching the 解密1203 collector flow.
 bool EnsureShadowKey(DecoderState& st, bool force = false) {
     if (!CurrentBuild()) return false;
-    g_read_cache.Clear();
+    g_read_cache.ClearVolatile();
     const int pid=st.pid;
     const auto base=st.base;
     const auto identity=st.identity;
@@ -331,17 +587,30 @@ bool EnsureShadowKey(DecoderState& st, bool force = false) {
     st.key_probe_attempted=true;
     st.last_key_probe=now;
     for (int generation_attempt = 0; generation_attempt < 2; ++generation_attempt) {
-        if (!(st.shadow.has_key && st.shadow.key_mac_ok)) {
-            const auto probe=game_coordinates::ProbeProcessThreadsXStateYmm15(
-                static_cast<DWORD>(pid), st.shadow);
-            if (!(st.shadow.has_key && st.shadow.key_mac_ok)) {
-                fprintf(stderr,
-                        "[ACE-shadow] XState probe: api=%d threads=%u open=%u ctx=%u matched=%lu last_err=%lu key=%s(%s)\n",
-                        probe.api_ok?1:0, probe.threads_total, probe.open_ok, probe.ctx_ok,
-                        probe.matched_tid, probe.last_err,
-                        st.shadow.has_key ? (st.shadow.key_mac_ok ? "mac-ok" : "mac-bad") : "none",
-                        st.shadow.key_source);
+        if (!(st.shadow.has_key && st.shadow.key_mac_ok) && mem::UseAtkf1()) {
+            std::vector<atkf1_xstate::Candidate> candidates;
+            atkf1_xstate::ProbeSummary rsum{};
+            const bool remote_ok = atkf1_xstate::Probe(
+                static_cast<std::uint32_t>(pid), st.shadow.anchor_handle,
+                atkf1_xstate::kMaxCandidates, &candidates, &rsum);
+            DWORD matched_tid = 0;
+            std::uint32_t matched_flags = 0;
+            if (remote_ok) {
+                for (const auto& candidate : candidates) {
+                    if (st.shadow.VerifyYmm15Mac(candidate.ymm15_hi)) {
+                        st.shadow.SetKey(candidate.ymm15_hi, "remote-xstate");
+                        matched_tid = candidate.thread_id;
+                        matched_flags = candidate.flags;
+                        break;
+                    }
+                }
             }
+            fprintf(stderr,
+                    "[ACE-shadow] remote XState probe: ok=%d candidates=%u matched_tid=%lu flags=0x%X win32=%ld key=%s(%s)\n",
+                    remote_ok?1:0, rsum.candidate_count, matched_tid, matched_flags,
+                    static_cast<long>(rsum.win32_error),
+                    st.shadow.has_key ? (st.shadow.key_mac_ok ? "mac-ok" : "mac-bad") : "none",
+                    st.shadow.key_source);
         }
         if (!st.shadow.IsCurrent(reader, base)) {
             st.shadow.Init(reader, base, nullptr);
@@ -441,7 +710,7 @@ void InvalidateProtectedPointerKey() {
 
 std::uint64_t ResolveRootComponent(std::uint64_t actor, std::uint64_t raw) {
     if (!CurrentBuild()) return raw;
-    g_read_cache.Clear();
+    g_read_cache.ClearVolatile();
     const auto mask=game_coordinates::RootPointerMask;
     const auto low=raw & mask;
     const auto handler_ok=[&](std::uint64_t c) {
