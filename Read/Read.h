@@ -7,6 +7,8 @@
 void GetData();
 std::string GetFname(int Index);
 void ScatterData();
+// 每秒采集玩家坐标数据的次数（ScatterData 采集循环的实际频率，包含解密开销）。
+float CoordinateCollectFps();
 void ScatterBoxData();
 void UpMode();
 void 雷达线程();

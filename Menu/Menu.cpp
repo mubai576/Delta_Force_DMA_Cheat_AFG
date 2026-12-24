@@ -9,6 +9,7 @@
 #include "../KmBox/Net/kmboxNet.h"
 #include "../Memory/Mem.h"
 #include "../Read/Coordinates.h"
+#include "../Read/Read.h"
 #include "../Update/Update.h"
 #include <algorithm>
 #include <array>
@@ -116,7 +117,10 @@ void AutoLoadConfigs() {
 }
 
 void RenderWatermark() {
-    std::string fpsLine = u8"当前每秒FPS值:" + std::to_string(static_cast<int>(ImGui::GetIO().Framerate));
+    const int drawFps = static_cast<int>(ImGui::GetIO().Framerate + 0.5f);
+    const int collectDps = static_cast<int>(CoordinateCollectFps() + 0.5f);
+    std::string fpsLine = u8"FPS: " + std::to_string(drawFps) +
+                          u8"  DPS: " + std::to_string(collectDps);
 
     std::string keyLine = std::string(MenuUI::KeyName(开关.菜单按键)) + u8" 显示/隐藏  " +
                           MenuUI::KeyName(开关.退出按键) + u8" 退出辅助";
