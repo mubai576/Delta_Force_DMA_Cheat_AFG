@@ -246,6 +246,70 @@ struct NetPrt {
     uint64_t tmp = 0;
 };
 
+namespace {
+using StaticRefreshClock = std::chrono::steady_clock;
+constexpr auto kStaticObjectRefreshInterval = std::chrono::milliseconds(200); // 5 Hz
+
+template <typename T>
+struct TimedStaticEntry {
+    T value;
+    StaticRefreshClock::time_point last{};
+    uint64_t seenFrame = 0;
+};
+
+template <typename T, typename CreateFn, typename PositionFn>
+T& GetOrRefreshTimedObject(
+    std::unordered_map<uint64_t, TimedStaticEntry<T>>& cache,
+    uint64_t key, StaticRefreshClock::time_point now, uint64_t frameNo,
+    const FVector& viewer, float maxDistanceMeters,
+    CreateFn&& create, PositionFn&& positionOf)
+{
+    auto it = cache.find(key);
+    if (it == cache.end()) {
+        auto inserted = cache.emplace(
+            key, TimedStaticEntry<T>{ create(), now, frameNo });
+        return inserted.first->second.value;
+    }
+    auto& entry = it->second;
+    entry.seenFrame = frameNo;
+    if ((now - entry.last) < kStaticObjectRefreshInterval) {
+        return entry.value;
+    }
+    bool within = true;
+    const FVector& p = positionOf(entry.value);
+    const bool viewerValid =
+        std::fabs(viewer.X) > 1.f || std::fabs(viewer.Y) > 1.f || std::fabs(viewer.Z) > 1.f;
+    const bool posValid =
+        std::fabs(p.X) > 1.f || std::fabs(p.Y) > 1.f || std::fabs(p.Z) > 1.f;
+    if (viewerValid && posValid && maxDistanceMeters > 0.f) {
+        const float dx = p.X - viewer.X;
+        const float dy = p.Y - viewer.Y;
+        const float dz = p.Z - viewer.Z;
+        const float distMeters = std::sqrt(dx * dx + dy * dy + dz * dz) * 0.01f;
+        within = distMeters <= maxDistanceMeters + 15.f;
+    }
+    if (within) {
+        entry.value = create();
+        entry.last = now;
+    }
+    return entry.value;
+}
+
+template <typename T>
+void PruneTimedCache(std::unordered_map<uint64_t, TimedStaticEntry<T>>& cache,
+                     uint64_t frameNo, uint64_t maxAgeFrames)
+{
+    for (auto it = cache.begin(); it != cache.end();) {
+        if (it->second.seenFrame + maxAgeFrames < frameNo) it = cache.erase(it);
+        else ++it;
+    }
+}
+
+bool ZeroPosition(const FVector& p) {
+    return p.X == 0.f && p.Y == 0.f && p.Z == 0.f;
+}
+} // namespace
+
 
 void GetData() {
     LOG_DEBUG("Thread", "GetData tid=%lu", GetCurrentThreadId());
@@ -259,7 +323,21 @@ void GetData() {
     // actors never re-read Off.FName every 30 Hz frame.
     static std::unordered_map<std::uint64_t, int> s_fnameCache;
 
+    // Shared across enumeration frames so static world objects (loot, boxes,
+    // dead bodies, locks, exits) keep their last values between refreshes.
+    std::unordered_map<uint64_t, TimedStaticEntry<Pickup>> pickupCache;
+    std::unordered_map<uint64_t, TimedStaticEntry<Box>> boxCache;
+    std::unordered_map<uint64_t, TimedStaticEntry<Box>> deadBoxCache;
+    std::unordered_map<uint64_t, TimedStaticEntry<CodedLock>> codedLockCache;
+    std::unordered_map<uint64_t, TimedStaticEntry<Exit>> exitCache;
+    std::unordered_map<uint64_t, GActor> actorInfoCache;
+    uint64_t getDataFrameNo = 0;
+
     while (!g_exitRequested.load(std::memory_order_relaxed)) {
+        const auto staticNow = StaticRefreshClock::now();
+        ++getDataFrameNo;
+        FVector viewer{};
+        { std::shared_lock<std::shared_mutex> cl(CamLock); viewer = GData::ACamera.Location; }
         const long long _gi0 = intel_local::ThreadIoCount();
         const long long _gc0 = sjz_coord::g_coordReadIoctls.load(std::memory_order_relaxed);
         // 世界枚举每轮都做：降频会让角色发现/消失滞后于转身，画面出现名单抖动(闪烁)。
@@ -281,6 +359,12 @@ void GetData() {
                 AFPrt.clear(); ValidArrayAddrs.clear(); ValidArrayCounts.clear();
                 ClearFnameCache();
                 s_fnameCache.clear();
+                pickupCache.clear();
+                boxCache.clear();
+                deadBoxCache.clear();
+                codedLockCache.clear();
+                exitCache.clear();
+                actorInfoCache.clear();
                 Map::ResetForWorld();
                 {
                     std::unique_lock<std::shared_mutex> pl(PlayerLock);
@@ -290,7 +374,21 @@ void GetData() {
             }
         }
 
-        std::vector<GActor> AActor;
+        auto resolvePickupCached = [&](uint64_t objaddr) -> Pickup& {
+            return GetOrRefreshTimedObject(
+                pickupCache, objaddr, staticNow, getDataFrameNo, viewer,
+                开关.物品显示距离,
+                [&]() {
+                    Pickup p(objaddr);
+                    p.UpPickupData();
+                    if (!GameCoordinates::CurrentBuild()) {
+                        p.UpItemRow(p.FDFMCommonItemRow);
+                    }
+                    return p;
+                },
+                [](const Pickup& p) -> const FVector& { return p.RelativeLocation; });
+        };
+
         std::vector<Character> ACharacter;
         std::vector<Pickup> APickup;
         std::vector<Pickup> ADbug;
@@ -437,28 +535,28 @@ void GetData() {
 
         } // legacy NetDriver/level selection
 
+        std::unordered_set<uint64_t> seenActors;
+        seenActors.reserve(static_cast<size_t>(count));
         for (int i = 0; i < count; i++)
         {
-            uint64_t objadr = actors[i];
-            int objadrID = valuesAt0x24Array[i];
-            bool isDuplicate = false;
-
-            for (int j = 0; j < AFPrt.size(); j++)
-            {
-                if (objadr == AFPrt[j].Objaddr)
-                {
-                    isDuplicate = true;
-                    break;
-                }
+            const uint64_t objadr = actors[i];
+            const int objadrID = valuesAt0x24Array[i];
+            if (!mem::IsValidPointer(objadr)) continue;
+            if (!seenActors.insert(objadr).second) continue;
+            auto cached = actorInfoCache.find(objadr);
+            if (cached != actorInfoCache.end() && cached->second.ID == objadrID) {
+                if (cached->second.Type != 0) AFPrt.push_back(cached->second);
+                continue;
             }
-
-            if (!isDuplicate) {
-                if (!mem::IsValidPointer(objadr))continue;
-                GActor Actor = GActor(objadr, objadrID);
-                Actor.ClassName = GetFname(objadrID);
-                if (!Actor.IsAActor()) continue;
-                AFPrt.push_back(Actor);
+            GActor Actor(objadr, objadrID);
+            Actor.ClassName = GetFname(objadrID);
+            if (!Actor.IsAActor()) {
+                actorInfoCache[objadr] = Actor;
+                continue;
             }
+            actorInfoCache[objadr] = Actor;
+            AFPrt.push_back(std::move(Actor));
+            if (actorInfoCache.size() > 8192) actorInfoCache.clear();
         }
 
 
@@ -521,10 +619,9 @@ void GetData() {
         }
         const long long _gi2 = intel_local::ThreadIoCount();
         const long long _gc2 = sjz_coord::g_coordReadIoctls.load(std::memory_order_relaxed);
-        AActor = AFPrt;
 
-        for (size_t i = 0; i < AActor.size(); i++) {
-            GActor Actor = AActor[i];
+        for (size_t i = 0; i < AFPrt.size(); i++) {
+            const GActor& Actor = AFPrt[i];
 
             //是角色
             if (Actor.Type == 1)
@@ -546,248 +643,276 @@ void GetData() {
                 //是物品
                 if (Actor.Type == 2)
                 {
-
-                    Pickup AAPickup = Pickup(Actor.Objaddr);
-
-                    AAPickup.UpPickupData();
-                    if (AAPickup.RelativeLocation.X == 0 && AAPickup.RelativeLocation.Y == 0 && AAPickup.RelativeLocation.Z == 0)continue;
-                    AAPickup.UpItemRow(AAPickup.FDFMCommonItemRow);
-
-                    if (AAPickup.Objaddr)//上面更新的过滤会将Objaddr=0
-                        APickup.push_back(AAPickup);
+                    const Pickup& AAPickup = resolvePickupCached(Actor.Objaddr);
+                    if (!AAPickup.Objaddr || !mem::IsValidPointer(AAPickup.Objaddr)) continue;
+                    if (ZeroPosition(AAPickup.RelativeLocation)) continue;
+                    APickup.push_back(AAPickup);
                 }
 
                 //是电脑 / 密码门
                 if (Actor.Type == 3) {
-                    CodedLock AACodedLock = CodedLock(Actor.Objaddr);
-                    if (!GameCoordinates::ReadActor(Actor.Objaddr, AACodedLock.RelativeLocation)) continue;
-
-                    const bool _isCodedLock = Actor.ClassName.find("CodedLock") != Actor.ClassName.npos;
-                    const bool _isPc = !_isCodedLock && (Actor.ClassName.find("BP_Interact_PC_") != Actor.ClassName.npos
-                        || Actor.ClassName.find("BP_Interact_Computer") != Actor.ClassName.npos
-                        || CheckClassName(Actor.ClassName, { 'B', '_','n','e','a', 't','C', 'm', 'u' }));
-
-                    if (_isPc) {
-                        // 电脑密码：优先从 OptExecuteComponents / BlueprintCreatedComponents 中找
-                        // InteractorOptHackPCMorseCodeExecuteComponent::Password(0x178) 或
-                        // InteractorGeneratePasswordComponent::VerifyPassword(0x108)
-                        auto _readCompPwd = [&](uintptr_t _arrOff) -> uint32_t {
-                            if (!Off.MorseCodePassword && !Off.GeneratePasswordVerify) return 0;
-                            uintptr_t _data = mem::ReadEx<uintptr_t>(Actor.Objaddr + _arrOff);
-                            int32_t _cnt = mem::ReadEx<int32_t>(Actor.Objaddr + _arrOff + 8);
-                            if (!mem::IsValidPointer(_data) || _cnt <= 0 || _cnt > 64) return 0;
-                            for (int _ci = 0; _ci < _cnt; ++_ci) {
-                                uintptr_t _comp = mem::ReadEx<uintptr_t>(_data + _ci * 8);
-                                if (!mem::IsValidPointer(_comp)) continue;
-                                std::string _ccn = GetFname(mem::ReadEx<int>(_comp + Off.FName));
-                                if (Off.MorseCodePassword && _ccn.find("MorseCode") != std::string::npos) {
-                                    uint32_t _v = mem::ReadEx<uint32_t>(_comp + Off.MorseCodePassword);
-                                    if (_v) return _v;
-                                }
-                                if (Off.GeneratePasswordVerify && _ccn.find("GeneratePassword") != std::string::npos) {
-                                    uint32_t _v = mem::ReadEx<uint32_t>(_comp + Off.GeneratePasswordVerify);
-                                    if (_v) return _v;
-                                }
+                    const CodedLock& AACodedLock = GetOrRefreshTimedObject(
+                        codedLockCache, Actor.Objaddr, staticNow, getDataFrameNo,
+                        viewer, 45.f,
+                        [&]() {
+                            CodedLock lock(Actor.Objaddr);
+                            if (!GameCoordinates::ReadActor(Actor.Objaddr, lock.RelativeLocation)) {
+                                lock.Objaddr = 0;
+                                return lock;
                             }
-                            return 0;
-                        };
-                        AACodedLock.PwdSum = _readCompPwd(Off.OptExecuteComponents);   // InteractorBaseProxy::OptExecuteComponents
-                        if (!AACodedLock.PwdSum) AACodedLock.PwdSum = _readCompPwd(Off.BlueprintCreatedComponents); // Actor::BlueprintCreatedComponents
-                        if (!AACodedLock.PwdSum) AACodedLock.PwdSum = mem::ReadEx<uint32_t>(Actor.Objaddr + Off.Password); // Oscilloscope::Password
-                    }
-                    else {
-                        // 密码门：Interactor_CodedLock::PwdSum (SDK1206 0x1200)
-                        AACodedLock.PwdSum = mem::ReadEx<uint32_t>(Actor.Objaddr + Off.PwdSum);
-                    }
+                            const bool _isCodedLock = Actor.ClassName.find("CodedLock") != Actor.ClassName.npos;
+                            const bool _isPc = !_isCodedLock && (Actor.ClassName.find("BP_Interact_PC_") != Actor.ClassName.npos
+                                || Actor.ClassName.find("BP_Interact_Computer") != Actor.ClassName.npos
+                                || CheckClassName(Actor.ClassName, { 'B', '_','n','e','a', 't','C', 'm', 'u' }));
 
-                    if (Off.PwdDigitsNum) {
-                        uint32_t _digits = mem::ReadEx<uint32_t>(Actor.Objaddr + Off.PwdDigitsNum);
-                        if (_digits >= 1 && _digits <= 12) AACodedLock.Digits = _digits;
-                    }
+                            if (_isPc) {
+                                // 电脑密码：优先从 OptExecuteComponents / BlueprintCreatedComponents 中找
+                                // InteractorOptHackPCMorseCodeExecuteComponent::Password(0x178) 或
+                                // InteractorGeneratePasswordComponent::VerifyPassword(0x108)
+                                auto _readCompPwd = [&](uintptr_t _arrOff) -> uint32_t {
+                                    if (!Off.MorseCodePassword && !Off.GeneratePasswordVerify) return 0;
+                                    uintptr_t _data = mem::ReadEx<uintptr_t>(Actor.Objaddr + _arrOff);
+                                    int32_t _cnt = mem::ReadEx<int32_t>(Actor.Objaddr + _arrOff + 8);
+                                    if (!mem::IsValidPointer(_data) || _cnt <= 0 || _cnt > 64) return 0;
+                                    for (int _ci = 0; _ci < _cnt; ++_ci) {
+                                        uintptr_t _comp = mem::ReadEx<uintptr_t>(_data + _ci * 8);
+                                        if (!mem::IsValidPointer(_comp)) continue;
+                                        std::string _ccn = GetFname(mem::ReadEx<int>(_comp + Off.FName));
+                                        if (Off.MorseCodePassword && _ccn.find("MorseCode") != std::string::npos) {
+                                            uint32_t _v = mem::ReadEx<uint32_t>(_comp + Off.MorseCodePassword);
+                                            if (_v) return _v;
+                                        }
+                                        if (Off.GeneratePasswordVerify && _ccn.find("GeneratePassword") != std::string::npos) {
+                                            uint32_t _v = mem::ReadEx<uint32_t>(_comp + Off.GeneratePasswordVerify);
+                                            if (_v) return _v;
+                                        }
+                                    }
+                                    return 0;
+                                };
+                                lock.PwdSum = _readCompPwd(Off.OptExecuteComponents);   // InteractorBaseProxy::OptExecuteComponents
+                                if (!lock.PwdSum) lock.PwdSum = _readCompPwd(Off.BlueprintCreatedComponents); // Actor::BlueprintCreatedComponents
+                                if (!lock.PwdSum) lock.PwdSum = mem::ReadEx<uint32_t>(Actor.Objaddr + Off.Password); // Oscilloscope::Password
+                            }
+                            else {
+                                // 密码门：Interactor_CodedLock::PwdSum (SDK1206 0x1200)
+                                lock.PwdSum = mem::ReadEx<uint32_t>(Actor.Objaddr + Off.PwdSum);
+                            }
 
-                    if (AACodedLock.PwdSum == 0 && AACodedLock.Digits == 0) continue; // 无有效密码不绘制
+                            if (Off.PwdDigitsNum) {
+                                uint32_t _digits = mem::ReadEx<uint32_t>(Actor.Objaddr + Off.PwdDigitsNum);
+                                if (_digits >= 1 && _digits <= 12) lock.Digits = _digits;
+                            }
+
+                            if (lock.PwdSum == 0 && lock.Digits == 0) lock.Objaddr = 0; // 无有效密码不绘制
+                            return lock;
+                        },
+                        [](const CodedLock& l) -> const FVector& { return l.RelativeLocation; });
+                    if (!AACodedLock.Objaddr) continue;
                     ACodedLock.push_back(AACodedLock);
                 }
 
                 //是容器
                 if (Actor.Type == 4)// Todo ::前置条件的 IsDeadBox 需要加一个偏移，用来判断一下是否是容器 ，用||
                 {
-                    Box AABox = Box(Actor.Objaddr);
-                    AABox.boxId = mem::ReadEx<uint32_t>(Actor.Objaddr + Off.boxId);
-                    // SDK1206: Interactor_SingleItemContainer::DustbinBoxID(0x1238) / SafeBoxId(0x127C) 兜底
-                    if ((AABox.boxId < 50 || AABox.boxId >= 1000) && Off.DustbinBoxID) {
-                        uint32_t _bid = mem::ReadEx<uint32_t>(Actor.Objaddr + Off.DustbinBoxID);
-                        if (_bid >= 50 && _bid < 1000) AABox.boxId = _bid;
-                        else if (Off.SafeBoxId) {
-                            uint32_t _sid = mem::ReadEx<uint32_t>(Actor.Objaddr + Off.SafeBoxId);
-                            if (_sid >= 50 && _sid < 1000) AABox.boxId = _sid;
-                        }
-                    }
-                    if (AABox.boxId >= 50 && AABox.boxId < 1000)
-                    {
-                        AABox.ID = Actor.ID;
-                        auto pb = GetIsPBoxinfo(AABox.boxId);
-                        AABox.Name = pb.Name;
-                        AABox.Image = pb.Image;
-                        AABox.Color = pb.Color;
-
-                        if (AABox.Name != "None")
-                        {
-                            AABox.UpBoxData();
-                            if (AABox.RelativeLocation.X == 0 && AABox.RelativeLocation.Y == 0 && AABox.RelativeLocation.Z == 0)continue;
-                            ABox.push_back(AABox);
-                        }
-                    }
+                    const float boxMaxDist = (std::max)(开关.容器显示距离, 开关.容器内显示距离);
+                    const Box& AABox = GetOrRefreshTimedObject(
+                        boxCache, Actor.Objaddr, staticNow, getDataFrameNo,
+                        viewer, boxMaxDist,
+                        [&]() {
+                            Box box(Actor.Objaddr);
+                            box.boxId = mem::ReadEx<uint32_t>(Actor.Objaddr + Off.boxId);
+                            // SDK1206: Interactor_SingleItemContainer::DustbinBoxID(0x1238) / SafeBoxId(0x127C) 兜底
+                            if ((box.boxId < 50 || box.boxId >= 1000) && Off.DustbinBoxID) {
+                                uint32_t _bid = mem::ReadEx<uint32_t>(Actor.Objaddr + Off.DustbinBoxID);
+                                if (_bid >= 50 && _bid < 1000) box.boxId = _bid;
+                                else if (Off.SafeBoxId) {
+                                    uint32_t _sid = mem::ReadEx<uint32_t>(Actor.Objaddr + Off.SafeBoxId);
+                                    if (_sid >= 50 && _sid < 1000) box.boxId = _sid;
+                                }
+                            }
+                            if (box.boxId >= 50 && box.boxId < 1000) {
+                                box.ID = Actor.ID;
+                                auto pb = GetIsPBoxinfo(box.boxId);
+                                box.Name = pb.Name;
+                                box.Image = pb.Image;
+                                box.Color = pb.Color;
+                                if (box.Name != "None") {
+                                    box.UpBoxData();
+                                    if (!ZeroPosition(box.RelativeLocation)) return box;
+                                }
+                            }
+                            box.Objaddr = 0;
+                            return box;
+                        },
+                        [](const Box& b) -> const FVector& { return b.RelativeLocation; });
+                    if (!AABox.Objaddr) continue;
+                    ABox.push_back(AABox);
                 }
 
                 //死亡盒子：InventoryPickup_DeadBody 自身继承自 InventoryPickup_Container，
                 //直接读该 Actor 的坐标/名称/开启状态，不再误按 Character 读 HealthComp -> LootingBox。
                 if (Actor.Type == 5)
                 {
-                    Box AADBox = Box(Actor.Objaddr);
-                    AADBox.bHasOpened = false;
-                    if (!GameCoordinates::ReadActor(Actor.Objaddr, AADBox.RelativeLocation)) continue;
-                    if (AADBox.RelativeLocation.X == 0 && AADBox.RelativeLocation.Y == 0 && AADBox.RelativeLocation.Z == 0) continue;
-
-                    const auto readFlag = [](uint64_t address) {
-                        uint8_t value = 0;
-                        const bool success = mem::Read(address, &value, sizeof(value));
-                        return dead_body::ReadFlag(success, value);
-                    };
-                    dead_body::Evidence identity;
-                    if (Off.DeadBodyIsAI)
-                        identity.actorAI = readFlag(Actor.Objaddr + Off.DeadBodyIsAI);
-
-                    std::string playerName;
-                    if (Off.DeadBodyPlayerName)
-                    {
-                        const auto wideName = dead_body::ReadPlayerName(Actor.Objaddr + Off.DeadBodyPlayerName,
-                            [](uint64_t address, void* buffer, size_t size) {
-                                return mem::Read(address, buffer, size);
-                            }, [](uint64_t pointer) { return mem::IsValidPointer(pointer); });
-                        if (!wideName.empty()) playerName = WstringToUTF8(wideName.c_str());
-                    }
-                    identity.hasPlayerName = !playerName.empty();
-
-                    uint64_t ownerState = 0;
-                    if (dead_body::HasIdentityLayout(Off.DeadBodyPlayerName, Off.DeadBodyIsAI))
-                    {
-                        // Victim identity is independent of the box's replicated bIsAI byte.
-                        dead_body::VictimFlags flags{};
-                        const bool gotFlags = mem::Read(Actor.Objaddr + dead_body::sdk1206::kKillInfo +
-                            dead_body::sdk1206::kTakerFlags, &flags, sizeof(flags));
-                        identity.victim = dead_body::VictimKind(gotFlags, flags);
-
-                        if (mem::Read(Actor.Objaddr + dead_body::sdk1206::kOwnerPlayerState,
-                            &ownerState, sizeof(ownerState)) && mem::IsValidPointer(ownerState))
-                        {
-                            if (Off.bIsPlayerAI)
-                                identity.ownerPlayerStateAI = readFlag(ownerState + Off.bIsPlayerAI);
-                        }
-                    }
-
-                    if (dead_body::Classify(identity) == dead_body::Kind::AI)
-                    {
-                        bool isBoss = false;
-                        if (Off.DeadBodyOwner && Off.AICharacterTags)
-                        {
-                            uint64_t owner = mem::ReadEx<uint64_t>(Actor.Objaddr + Off.DeadBodyOwner);
-                            if (!mem::IsValidPointer(owner))
-                            {
-                                const auto key = GameCoordinates::ProtectedPointerKey();
-                                owner = ((owner & 0xFFFFFFFFFFULL) ^ key) & 0xFFFFFFFFFFULL;
+                    const float deadMaxDist = (std::max)(开关.尸体显示距离, 开关.盒内显示距离);
+                    const Box& AADBox = GetOrRefreshTimedObject(
+                        deadBoxCache, Actor.Objaddr, staticNow, getDataFrameNo,
+                        viewer, deadMaxDist,
+                        [&]() {
+                            Box box(Actor.Objaddr);
+                            box.bHasOpened = false;
+                            if (!GameCoordinates::ReadActor(Actor.Objaddr, box.RelativeLocation) ||
+                                ZeroPosition(box.RelativeLocation)) {
+                                box.Objaddr = 0;
+                                return box;
                             }
-                            if (mem::IsValidPointer(owner))
+
+                            const auto readFlag = [](uint64_t address) {
+                                uint8_t value = 0;
+                                const bool success = mem::Read(address, &value, sizeof(value));
+                                return dead_body::ReadFlag(success, value);
+                            };
+                            dead_body::Evidence identity;
+                            if (Off.DeadBodyIsAI)
+                                identity.actorAI = readFlag(Actor.Objaddr + Off.DeadBodyIsAI);
+
+                            std::string playerName;
+                            if (Off.DeadBodyPlayerName)
                             {
-                                const uint64_t tags = mem::ReadEx<uint64_t>(owner + Off.AICharacterTags);
-                                if (mem::IsValidPointer(tags))
-                                    isBoss = mem::ReadEx<uint8_t>(tags) == 10;
+                                const auto wideName = dead_body::ReadPlayerName(Actor.Objaddr + Off.DeadBodyPlayerName,
+                                    [](uint64_t address, void* buffer, size_t size) {
+                                        return mem::Read(address, buffer, size);
+                                    }, [](uint64_t pointer) { return mem::IsValidPointer(pointer); });
+                                if (!wideName.empty()) playerName = WstringToUTF8(wideName.c_str());
                             }
-                        }
-                        identity.ownerBoss = isBoss;
-                    }
-                    AADBox.DeadBodyKind = dead_body::Classify(identity);
-                    switch (AADBox.DeadBodyKind)
-                    {
-                    case dead_body::Kind::Boss:
-                        AADBox.Name = u8"BOSS盒子";
-                        break;
-                    case dead_body::Kind::AI:
-                        AADBox.Name = u8"人机盒子";
-                        break;
-                    case dead_body::Kind::Player:
-                        if (开关.尸体名称 && playerName.empty() && mem::IsValidPointer(ownerState) && Off.PlayerNamePrivate)
-                        {
-                            const auto wideName = dead_body::ReadPlayerName(ownerState + Off.PlayerNamePrivate,
-                                [](uint64_t address, void* buffer, size_t size) {
-                                    return mem::Read(address, buffer, size);
-                                }, [](uint64_t pointer) { return mem::IsValidPointer(pointer); });
-                            if (!wideName.empty()) playerName = WstringToUTF8(wideName.c_str());
-                        }
-                        if (开关.尸体名称 && !playerName.empty())
-                            AADBox.Name = playerName + u8"的盒子";
-                        else
-                            AADBox.Name = u8"玩家盒子";
-                        break;
-                    default:
-                        AADBox.Name = u8"未知盒子";
-                        break;
-                    }
-                    if (identity.actorAI == dead_body::Flag::Yes && AADBox.DeadBodyKind == dead_body::Kind::Player)
-                    {
-                        static auto lastIdentityLog = std::chrono::steady_clock::time_point{};
-                        const auto now = std::chrono::steady_clock::now();
-                        if (now - lastIdentityLog >= std::chrono::seconds(5))
-                        {
-                            LOG_DEBUG("DeadBox", "Player evidence overrides bIsAI: box=0x%llX victim=%d ownerAI=%d name=%d",
-                                static_cast<unsigned long long>(Actor.Objaddr), static_cast<int>(identity.victim),
-                                static_cast<int>(identity.ownerPlayerStateAI), identity.hasPlayerName ? 1 : 0);
-                            lastIdentityLog = now;
-                        }
-                    }
-                    AADBox.Objaddr = Actor.Objaddr;
-                    if (Off.bLooted)
-                        AADBox.bHasOpened = mem::ReadEx<uint8_t>(Actor.Objaddr + Off.bLooted) != 0;
+                            identity.hasPlayerName = !playerName.empty();
+
+                            uint64_t ownerState = 0;
+                            if (dead_body::HasIdentityLayout(Off.DeadBodyPlayerName, Off.DeadBodyIsAI))
+                            {
+                                // Victim identity is independent of the box's replicated bIsAI byte.
+                                dead_body::VictimFlags flags{};
+                                const bool gotFlags = mem::Read(Actor.Objaddr + dead_body::sdk1206::kKillInfo +
+                                    dead_body::sdk1206::kTakerFlags, &flags, sizeof(flags));
+                                identity.victim = dead_body::VictimKind(gotFlags, flags);
+
+                                if (mem::Read(Actor.Objaddr + dead_body::sdk1206::kOwnerPlayerState,
+                                    &ownerState, sizeof(ownerState)) && mem::IsValidPointer(ownerState))
+                                {
+                                    if (Off.bIsPlayerAI)
+                                        identity.ownerPlayerStateAI = readFlag(ownerState + Off.bIsPlayerAI);
+                                }
+                            }
+
+                            if (dead_body::Classify(identity) == dead_body::Kind::AI)
+                            {
+                                bool isBoss = false;
+                                if (Off.DeadBodyOwner && Off.AICharacterTags)
+                                {
+                                    uint64_t owner = mem::ReadEx<uint64_t>(Actor.Objaddr + Off.DeadBodyOwner);
+                                    if (!mem::IsValidPointer(owner))
+                                    {
+                                        const auto key = GameCoordinates::ProtectedPointerKey();
+                                        owner = ((owner & 0xFFFFFFFFFFULL) ^ key) & 0xFFFFFFFFFFULL;
+                                    }
+                                    if (mem::IsValidPointer(owner))
+                                    {
+                                        const uint64_t tags = mem::ReadEx<uint64_t>(owner + Off.AICharacterTags);
+                                        if (mem::IsValidPointer(tags))
+                                            isBoss = mem::ReadEx<uint8_t>(tags) == 10;
+                                    }
+                                }
+                                identity.ownerBoss = isBoss;
+                            }
+                            box.DeadBodyKind = dead_body::Classify(identity);
+                            switch (box.DeadBodyKind)
+                            {
+                            case dead_body::Kind::Boss:
+                                box.Name = u8"BOSS盒子";
+                                break;
+                            case dead_body::Kind::AI:
+                                box.Name = u8"人机盒子";
+                                break;
+                            case dead_body::Kind::Player:
+                                if (开关.尸体名称 && playerName.empty() && mem::IsValidPointer(ownerState) && Off.PlayerNamePrivate)
+                                {
+                                    const auto wideName = dead_body::ReadPlayerName(ownerState + Off.PlayerNamePrivate,
+                                        [](uint64_t address, void* buffer, size_t size) {
+                                            return mem::Read(address, buffer, size);
+                                        }, [](uint64_t pointer) { return mem::IsValidPointer(pointer); });
+                                    if (!wideName.empty()) playerName = WstringToUTF8(wideName.c_str());
+                                }
+                                if (开关.尸体名称 && !playerName.empty())
+                                    box.Name = playerName + u8"的盒子";
+                                else
+                                    box.Name = u8"玩家盒子";
+                                break;
+                            default:
+                                box.Name = u8"未知盒子";
+                                break;
+                            }
+                            if (identity.actorAI == dead_body::Flag::Yes && box.DeadBodyKind == dead_body::Kind::Player)
+                            {
+                                static auto lastIdentityLog = std::chrono::steady_clock::time_point{};
+                                const auto now = std::chrono::steady_clock::now();
+                                if (now - lastIdentityLog >= std::chrono::seconds(5))
+                                {
+                                    LOG_DEBUG("DeadBox", "Player evidence overrides bIsAI: box=0x%llX victim=%d ownerAI=%d name=%d",
+                                        static_cast<unsigned long long>(Actor.Objaddr), static_cast<int>(identity.victim),
+                                        static_cast<int>(identity.ownerPlayerStateAI), identity.hasPlayerName ? 1 : 0);
+                                    lastIdentityLog = now;
+                                }
+                            }
+                            box.Objaddr = Actor.Objaddr;
+                            if (Off.bLooted)
+                                box.bHasOpened = mem::ReadEx<uint8_t>(Actor.Objaddr + Off.bLooted) != 0;
+                            return box;
+                        },
+                        [](const Box& b) -> const FVector& { return b.RelativeLocation; });
+                    if (!AADBox.Objaddr) continue;
                     ADBox.push_back(AADBox);
                 }
                 //撤离点显示  拉闸点显示
                 if (Actor.Type == 7)
                 {
-                    if (开关.撤离点显示 && (Actor.ClassName.find("PlayerExit") != Actor.ClassName.npos
-                        || Actor.ClassName.find("EvacArea") != Actor.ClassName.npos))
-                    {
-                        Exit AAExit = Exit(Actor.Objaddr);
-                        if (!GameCoordinates::ReadActor(Actor.Objaddr, AAExit.RelativeLocation)) continue;
-                        if (AAExit.RelativeLocation.X == 0 && AAExit.RelativeLocation.Y == 0 && AAExit.RelativeLocation.Z == 0)continue;
-
-                        // SDK1206: PlayerExitBase::bExitActive(0xC88) / bIsTriggerActive(0xBA8)
-                        if (Off.bExitActive) AAExit.bIsTriggerActive = mem::ReadEx<char>(Actor.Objaddr + Off.bExitActive) != 0;
-                        else if (Off.bIsTriggerActive) AAExit.bIsTriggerActive = mem::ReadEx<char>(Actor.Objaddr + Off.bIsTriggerActive) != 0;
-
-                        AAExit.Name = u8"撤离点";
-                        AExit.push_back(AAExit);
-                    }
-
-                    if (开关.拉闸点显示 && Actor.ClassName.find("ExitTrigger") != Actor.ClassName.npos)
-                    {
-                        Exit AAExit = Exit(Actor.Objaddr);
-                        if (!GameCoordinates::ReadActor(Actor.Objaddr, AAExit.RelativeLocation)) continue;
-                        if (AAExit.RelativeLocation.X == 0 && AAExit.RelativeLocation.Y == 0 && AAExit.RelativeLocation.Z == 0)continue;
-                        AAExit.Name = u8"拉闸点";
-                        AExit.push_back(AAExit);
+                    const bool isExit = 开关.撤离点显示 &&
+                        (Actor.ClassName.find("PlayerExit") != Actor.ClassName.npos
+                         || Actor.ClassName.find("EvacArea") != Actor.ClassName.npos);
+                    const bool isTrigger = 开关.拉闸点显示 &&
+                        Actor.ClassName.find("ExitTrigger") != Actor.ClassName.npos;
+                    if (isExit || isTrigger) {
+                        const Exit& AAExit = GetOrRefreshTimedObject(
+                            exitCache, Actor.Objaddr, staticNow, getDataFrameNo,
+                            viewer, 0.f,
+                            [&]() {
+                                Exit exitObj(Actor.Objaddr);
+                                if (!GameCoordinates::ReadActor(Actor.Objaddr, exitObj.RelativeLocation) ||
+                                    ZeroPosition(exitObj.RelativeLocation)) {
+                                    exitObj.Objaddr = 0;
+                                    return exitObj;
+                                }
+                                if (isExit) {
+                                    // SDK1206: PlayerExitBase::bExitActive(0xC88) / bIsTriggerActive(0xBA8)
+                                    if (Off.bExitActive) exitObj.bIsTriggerActive = mem::ReadEx<char>(Actor.Objaddr + Off.bExitActive) != 0;
+                                    else if (Off.bIsTriggerActive) exitObj.bIsTriggerActive = mem::ReadEx<char>(Actor.Objaddr + Off.bIsTriggerActive) != 0;
+                                    exitObj.Name = u8"撤离点";
+                                } else {
+                                    exitObj.Name = u8"拉闸点";
+                                }
+                                return exitObj;
+                            },
+                            [](const Exit& e) -> const FVector& { return e.RelativeLocation; });
+                        if (AAExit.Objaddr) AExit.push_back(AAExit);
                     }
                 }
 
                 //调试模式
                 if (Actor.Type == 6)
                 {
-                    Pickup AAPickup = Pickup(Actor.Objaddr);
-                    AAPickup.UpPickupData();
-                    if (AAPickup.RelativeLocation.X == 0 && AAPickup.RelativeLocation.Y == 0 && AAPickup.RelativeLocation.Z == 0)continue;
-
-                    AAPickup.ClassName = Actor.ClassName;
-                    if (AAPickup.Objaddr)//上面更新的过滤会将Objaddr=0
-                        ADbug.push_back(AAPickup);
+                    const Pickup& AAPickup = resolvePickupCached(Actor.Objaddr);
+                    if (!AAPickup.Objaddr || ZeroPosition(AAPickup.RelativeLocation)) continue;
+                    Pickup dbg = AAPickup;
+                    dbg.ClassName = Actor.ClassName;
+                    ADbug.push_back(std::move(dbg));
                 }
 
             }
@@ -819,11 +944,9 @@ void GetData() {
                         for (const auto& item : APickup) seenPickups.insert(item.Objaddr);
                         for (const uint64_t actor : pickupActors) {
                             if (!mem::IsValidPointer(actor) || !seenPickups.insert(actor).second) continue;
-                            Pickup item(actor);
-                            item.UpPickupData();
-                            if (!item.Objaddr ||
-                                (item.RelativeLocation.X == 0.f && item.RelativeLocation.Y == 0.f && item.RelativeLocation.Z == 0.f)) continue;
-                            APickup.push_back(std::move(item));
+                            const Pickup& item = resolvePickupCached(actor);
+                            if (!item.Objaddr || ZeroPosition(item.RelativeLocation)) continue;
+                            APickup.push_back(item);
                         }
                     }
                 }
@@ -871,6 +994,14 @@ void GetData() {
                 { std::shared_lock<std::shared_mutex> pl(PlayerLock); pcSnap = GData::LPlayere.PlayerController; }
                 Map::GetMapObject(pcSnap);
             }
+        }
+
+        if ((getDataFrameNo % 300u) == 0u) {
+            PruneTimedCache(pickupCache, getDataFrameNo, 300);
+            PruneTimedCache(boxCache, getDataFrameNo, 300);
+            PruneTimedCache(deadBoxCache, getDataFrameNo, 300);
+            PruneTimedCache(codedLockCache, getDataFrameNo, 300);
+            PruneTimedCache(exitCache, getDataFrameNo, 300);
         }
 
         // 检查是否达到 20 秒重置时间
@@ -932,6 +1063,14 @@ static void UpdateWorldOriginFromWorld(uint64_t world) {
     GameCoordinates::SetWorldOrigin((float)origin[0], (float)origin[1], (float)origin[2]);
 }
 
+namespace {
+std::atomic<float> g_coordinate_collect_fps{ 0.0f };
+}
+
+float CoordinateCollectFps() {
+    return g_coordinate_collect_fps.load(std::memory_order_relaxed);
+}
+
 void ScatterData() {
     LOG_DEBUG("Thread", "ScatterData tid=%lu", GetCurrentThreadId());
     // [限速] ESP 数据线程最高 120Hz
@@ -950,6 +1089,7 @@ void ScatterData() {
         std::uint64_t weaponID = 0, weaponGUID = 0;
         std::uint64_t currentWeapon = 0, currentWeaponDesc = 0, weaponPartNodes = 0;
         std::uint64_t lastSeenFrame = 0;
+        std::uint64_t lastDecodeFrame = 0;
     };
     static std::unordered_map<std::uint64_t, SpatialCacheEntry> g_spatialCache;
     static std::unordered_map<std::uint64_t, std::array<FVector, 19>> g_boneCache;
@@ -965,6 +1105,9 @@ void ScatterData() {
     static std::uint64_t g_cacheWorld = 0;
     static std::uint64_t g_frameNo = 0;
     static std::uint64_t g_cursor = 0;//分散初始化
+    constexpr size_t kDecodeBudget = 64;
+    std::array<FTransform, 64> boneScratch{};
+    std::array<std::uint8_t, 1024> weaponScratch{};
 
     while (!g_exitRequested.load(std::memory_order_relaxed))
     {
@@ -1168,6 +1311,87 @@ void ScatterData() {
         ACharacter = GData::ACharacter;
         DataA.unlock();
 
+        // LOD selection must happen before Scatter_Prepare: skipped characters
+        // only prepare the few fields their SkipDecode path reads.
+        std::vector<char> hasSpatial(ACharacter.size(), 0);
+        {
+            ++g_frameNo;
+            std::uint64_t worldNow = 0;
+            { std::shared_lock<std::shared_mutex> gl(GameLock); worldNow = GData::Game.Uworld; }
+            if (worldNow != g_cacheWorld) {
+                // Actor addresses are recycled across matches; never carry a
+                // spatial/orientation snapshot into a new world.
+                g_cacheWorld = worldNow;
+                g_spatialCache.clear();
+                g_boneCache.clear();
+                g_lastGood.clear();
+                g_targetVel.clear();
+                g_cursor = 0;
+                Map::ResetForWorld();
+            }
+            UpdateWorldOriginFromWorld(worldNow);
+            const float camX = camSnap.Location.X, camY = camSnap.Location.Y, camZ = camSnap.Location.Z;
+            const size_t n = ACharacter.size();
+            std::vector<char> dec(n, 0);
+
+            // 1) Restore complete cached spatial state (and cached weapon /
+            //    visibility aux fields) before selection.
+            for (size_t ci = 0; ci < n; ++ci) {
+                auto& c = ACharacter[ci];
+                if (!c.Objaddr) continue;
+                auto it = g_spatialCache.find(c.Objaddr);
+                if (it == g_spatialCache.end()) continue;
+                c.FActor = it->second.actor;
+                c.RelativeLocation = c.FActor.Translation;
+                c.RotationYaw = it->second.yaw;
+                c.PositionValid = std::isfinite(c.FActor.Translation.X) &&
+                    std::isfinite(c.FActor.Translation.Y) && std::isfinite(c.FActor.Translation.Z) &&
+                    (c.FActor.Translation.X != 0.f || c.FActor.Translation.Y != 0.f || c.FActor.Translation.Z != 0.f);
+                if (!c.bIsAI) {
+                    c.LastRenderTimeOnScreen = it->second.lastRender;
+                    c.LastSubmitTime = it->second.lastSubmit;
+                    c.WeaponID = it->second.weaponID;
+                    c.WeaponGUID = it->second.weaponGUID;
+                    c.CurrentWeapon = it->second.currentWeapon;
+                    c.CurrentWeaponDesc = it->second.currentWeaponDesc;
+                    c.WeaponPartNodes = it->second.weaponPartNodes;
+                }
+                hasSpatial[ci] = 1;
+                it->second.lastSeenFrame = g_frameNo;
+            }
+
+            // 2) Decode real players in real time every frame so coordinates
+            //    (ESP, big map markers, teammate vitals) never freeze/skip.
+            //    The 64-player cap is only a safety bound; normal matches have
+            //    fewer than 20 real players and decode all of them.
+            std::vector<std::pair<float, size_t>> players;
+            players.reserve(n);
+            for (size_t ci = 0; ci < n; ++ci) {
+                const auto& c = ACharacter[ci];
+                if (c.bIsAI || !c.Objaddr) continue;
+                const float dx = c.FActor.Translation.X - camX;
+                const float dy = c.FActor.Translation.Y - camY;
+                const float dz = c.FActor.Translation.Z - camZ;
+                const float distSq = (std::isfinite(dx) && std::isfinite(dy) && std::isfinite(dz))
+                    ? (dx * dx + dy * dy + dz * dz) : 1.0e30f;
+                players.emplace_back(distSq, ci);
+            }
+            if (players.size() > kDecodeBudget) {
+                std::partial_sort(players.begin(), players.begin() + kDecodeBudget, players.end(),
+                    [](const std::pair<float, size_t>& a, const std::pair<float, size_t>& b) {
+                        return a.first < b.first;
+                    });
+                players.resize(kDecodeBudget);
+            }
+            for (const auto& pl : players) dec[pl.second] = 1;
+
+            // 3) Apply skip flags; aux fields are already restored above.
+            for (size_t ci = 0; ci < n; ++ci) {
+                auto& c = ACharacter[ci];
+                c.SkipDecode = c.bIsAI || !dec[ci];
+            }
+        }
+
         //分散hp,坐标等等
         bool anyPrep = false;
         for (size_t i = 0; i < ACharacter.size(); i++)
@@ -1358,121 +1582,15 @@ void ScatterData() {
 
         //printf("X->%.1f|Y->%.1f|W->%.1f|H->%.1f|MapX->%.1f|MapY->%.1f\n", Map::Map.X, Map::Map.Y, Map::Map.W, Map::Map.H, Map::Map.MapX, Map::Map.MapY);
 
-        // Reject a failed encrypted position before preparing bones or
-        // publishing the entity. Ciphertext can otherwise look like finite XYZ.
-        // === LOD 降采样(严格预算版)：每帧最多解码 kDecodeBudget 个角色(轮转保证公平刷新)，其余沿用缓存；
-        //     永远额外解码"离准心最近的 1 个敌人"以保瞄准；首次出现的角色也必解。IOCTL 有硬上限，单位再多帧率也稳。 ===
+        // Real-time decode: no wall-clock cutoff may turn a player into
+        // SkipDecode after Scatter_Prepare (that made map markers vanish).
         auto _rdS0 = std::chrono::steady_clock::now();
         const long long _ioS0 = (sjz_coord::g_coordReadIoctls.load(std::memory_order_relaxed) + intel_local::ThreadIoCount());
         {
-            ++g_frameNo;
-            std::uint64_t worldNow = 0;
-            { std::shared_lock<std::shared_mutex> gl(GameLock); worldNow = GData::Game.Uworld; }
-            if (worldNow != g_cacheWorld) {
-                // Actor addresses are recycled across matches; never carry a
-                // spatial/orientation snapshot into a new world.
-                g_cacheWorld = worldNow;
-                g_spatialCache.clear();
-                g_boneCache.clear();
-                g_lastGood.clear();
-                g_targetVel.clear();
-                g_cursor = 0;
-                Map::ResetForWorld();
-            }
-            UpdateWorldOriginFromWorld(worldNow);
-            // Keep normal-match player transforms fresh across the whole roster;
-            // extra actors still use the round-robin cache below.
-            constexpr size_t kDecodeBudget = 64;
-            constexpr size_t kNearPriority = 4;
-            const float camX = camSnap.Location.X, camY = camSnap.Location.Y;
-            const size_t n = ACharacter.size();
-            const bool bigMapOpen = Map::DrawMap.load(std::memory_order_relaxed) != 0;
-            // Big map markers must reflect live positions for every real player;
-            // bypass the LOD round-robin budget while the map is open.
-            const size_t decodeBudget = bigMapOpen ? n : kDecodeBudget;
-            std::vector<char> dec(n, 0);
-            std::vector<char> hasSpatial(n, 0);
-
-            // 1) Restore complete cached spatial state BEFORE selection, so
-            //    distance priority sees real positions and skipped frames keep
-            //    translation, rotation, scale and yaw from one consistent frame.
-            for (size_t ci = 0; ci < n; ++ci) {
+            for (size_t ci = 0; ci < ACharacter.size(); ++ci) {
                 auto& c = ACharacter[ci];
-                if (!c.Objaddr) continue;
-                auto it = g_spatialCache.find(c.Objaddr);
-                if (it == g_spatialCache.end()) continue;
-                c.FActor = it->second.actor;
-                c.RelativeLocation = c.FActor.Translation;
-                c.RotationYaw = it->second.yaw;
-                c.PositionValid = std::isfinite(c.FActor.Translation.X) &&
-                    std::isfinite(c.FActor.Translation.Y) && std::isfinite(c.FActor.Translation.Z) &&
-                    (c.FActor.Translation.X != 0.f || c.FActor.Translation.Y != 0.f || c.FActor.Translation.Z != 0.f);
-                hasSpatial[ci] = 1;
-                it->second.lastSeenFrame = g_frameNo;
+                c.Scatter_Read(data, !c.SkipDecode && hasSpatial[ci] != 0);
             }
-
-            // 2) First-sight non-AI characters must be decoded now.
-            for (size_t ci = 0; ci < n; ++ci) {
-                auto& c = ACharacter[ci];
-                if (c.bIsAI) continue;
-                if (c.Objaddr && !hasSpatial[ci]) dec[ci] = 1;
-            }
-
-            // 3) Keep the closest players fresh every frame (distance is now
-            //    computed from restored coordinates, not all-zero defaults).
-            std::vector<std::pair<float, size_t>> nearCand;
-            nearCand.reserve(n);
-            for (size_t ci = 0; ci < n; ++ci) {
-                const auto& c = ACharacter[ci];
-                if (c.bIsAI || !c.Objaddr || dec[ci] || !hasSpatial[ci]) continue;
-                const float dx = c.FActor.Translation.X - camX;
-                const float dy = c.FActor.Translation.Y - camY;
-                if (!std::isfinite(dx) || !std::isfinite(dy)) continue;
-                nearCand.emplace_back(dx * dx + dy * dy, ci);
-            }
-            if (nearCand.size() > kNearPriority) {
-                std::partial_sort(nearCand.begin(), nearCand.begin() + kNearPriority, nearCand.end(),
-                    [](const std::pair<float, size_t>& a, const std::pair<float, size_t>& b) {
-                        return a.first < b.first;
-                    });
-                nearCand.resize(kNearPriority);
-            }
-            for (const auto& nc : nearCand) dec[nc.second] = 1;
-
-            // 4) Fill the remaining budget round-robin. Advance the cursor by
-            //    positions actually scanned, not by the budget, so priority
-            //    selections do not skip characters in the rotation.
-            size_t picked = 0;
-            for (size_t ci = 0; ci < n; ++ci) if (dec[ci]) ++picked;
-            size_t scanned = 0;
-            while (scanned < n && picked < decodeBudget) {
-                const size_t ci = (g_cursor + scanned) % n;
-                ++scanned;
-                if (ACharacter[ci].bIsAI || dec[ci]) continue;
-                dec[ci] = 1;
-                ++picked;
-            }
-            if (n) g_cursor = (g_cursor + scanned) % n;
-
-            // 5) Apply skip flags; skipped non-AI keep the restored snapshot.
-            for (size_t ci = 0; ci < n; ++ci) {
-                auto& c = ACharacter[ci];
-                c.SkipDecode = c.bIsAI || !dec[ci];
-                if (c.SkipDecode && !c.bIsAI && hasSpatial[ci]) {
-                    const auto it = g_spatialCache.find(c.Objaddr);
-                    if (it != g_spatialCache.end()) {
-                        c.LastRenderTimeOnScreen = it->second.lastRender;
-                        c.LastSubmitTime = it->second.lastSubmit;
-                        c.WeaponID = it->second.weaponID;
-                        c.WeaponGUID = it->second.weaponGUID;
-                        c.CurrentWeapon = it->second.currentWeapon;
-                        c.CurrentWeaponDesc = it->second.currentWeaponDesc;
-                        c.WeaponPartNodes = it->second.weaponPartNodes;
-                    }
-                }
-            }
-            for (size_t ci = 0; ci < n; ++ci)
-                ACharacter[ci].Scatter_Read(data, !ACharacter[ci].SkipDecode && hasSpatial[ci] != 0);
 
             // [移动靶速度兜底] 靶场轨道靶/脚本位移目标的 CharacterMovement.Velocity 恒为 0，
             // 用角色世界位置历史估算速度写回 Velocity；真实玩家引擎速度有效时保留原值。
@@ -1528,13 +1646,14 @@ void ScatterData() {
             }
 
             // 6) Store complete valid spatial state for decoded characters.
-            for (size_t ci = 0; ci < n; ++ci) {
+            for (size_t ci = 0; ci < ACharacter.size(); ++ci) {
                 auto& c = ACharacter[ci];
                 if (!c.SkipDecode && c.PositionValid && c.Objaddr) {
                     auto& e = g_spatialCache[c.Objaddr];
                     e.actor = c.FActor;
                     e.yaw = c.RotationYaw;
                     e.lastSeenFrame = g_frameNo;
+                    e.lastDecodeFrame = g_frameNo;
                 }
             }
             // 7) Periodic stale-entry sweep; world change clears immediately.
@@ -1552,63 +1671,56 @@ void ScatterData() {
         // 否则单帧解密失败会让角色从绘制列表里消失 → 闪烁。有效判定在快照阶段处理。
 
         //拿基础信息的同时分散骨骼信息
-        static std::uint64_t g_boneFrame = 0;
-        static std::uint64_t g_boneCursor = 0;
-        ++g_boneFrame;
         std::vector<char> bonePrepMask(ACharacter.size(), 0);
+        bool anyBonePrep = false;
         {
-            const float bcx = camSnap.Location.X, bcy = camSnap.Location.Y;
-            // 骨骼预算提高，覆盖全部可见角色：之前 budget=8 时 16 个角色只有 8 个读到骨骼，
-            // 另外 8 个永远缺骨架；且"最近 8 个"随相机/角色移动而变化，导致某角色在
-            // "有骨架/无骨架"之间逐帧切换 = 骨骼闪烁。现在 40 足够覆盖常规可见目标数，
-            // 只有极端人多时才会轮转(下面用游标真正轮转)，并另有骨骼缓存补位兜底。
-            constexpr size_t kBoneBudget = 40;
+            const float bcx = camSnap.Location.X;
+            const float bcy = camSnap.Location.Y;
+            const float bcz = camSnap.Location.Z;
+            // Bone refresh is distance/UI-filtered for both real players and AI:
+            // only characters inside the relevant UI display distance are read,
+            // and at most the nearest kVisibleBoneBudget characters per frame.
+            // The bone cache below covers skipped frames without flicker.
+            constexpr size_t kBoneBudget = 32;
             const size_t bn = ACharacter.size();
-            std::vector<size_t> forcedBones;
-            std::vector<size_t> cand;
-            forcedBones.reserve(bn);
+            std::vector<std::pair<float, size_t>> cand;
             cand.reserve(bn);
             for (size_t i = 0; i < bn; i++) {
-                if (!ACharacter[i].PositionValid) continue;
-                if (ACharacter[i].FActor.Translation.X == 0 && ACharacter[i].FActor.Translation.Y == 0 && ACharacter[i].FActor.Translation.Z == 0) continue;
-                if (ACharacter[i].IsAlive == 3) ACharacter[i].CurHealth = ACharacter[i].DeathHealth;
-                ACharacter[i].bIsVisual = !(ACharacter[i].LastRenderTimeOnScreen - ACharacter[i].LastSubmitTime >= 0.028);
-                if (!ACharacter[i].bIsAI && !ACharacter[i].SkipDecode) {
-                    // Actors decoded this frame refresh their skeletons so the
-                    // bone cache is up to date when later frames skip them.
-                    forcedBones.push_back(i);
-                    continue;
-                }
-                // LOD-skipped non-AI actors reuse g_boneCache in the block after
-                // Bone_Read; only AI (raw C2W each frame) joins the budget pool.
-                if (!ACharacter[i].bIsAI) continue;
-                cand.push_back(i);
+                auto& c = ACharacter[i];
+                if (!c.PositionValid || c.BisMyTeam) continue;
+                if (c.FActor.Translation.X == 0 && c.FActor.Translation.Y == 0 && c.FActor.Translation.Z == 0) continue;
+                if (c.IsAlive == 3) c.CurHealth = c.DeathHealth;
+                c.bIsVisual = !(c.LastRenderTimeOnScreen - c.LastSubmitTime >= 0.028);
+                if (c.IsAlive == 2.0f) continue;
+                const float dx = c.FActor.Translation.X - bcx;
+                const float dy = c.FActor.Translation.Y - bcy;
+                const float dz = c.FActor.Translation.Z - bcz;
+                if (!std::isfinite(dx) || !std::isfinite(dy) || !std::isfinite(dz)) continue;
+                const float distSq = dx * dx + dy * dy + dz * dz;
+                const float distM = std::sqrt(distSq) * 0.01f;
+                float maxDist = 0.f;
+                if (!c.bIsAI) maxDist = 开关.玩家显示距离;
+                else if (c.PlayerNamePrivate == "Boss") maxDist = 开关.老大显示距离;
+                else maxDist = 开关.人机显示距离;
+                if (!(maxDist > 0.f) || distM >= maxDist) continue;
+                cand.emplace_back(distSq, i);
             }
-            for (size_t idx : forcedBones)
-                bonePrepMask[idx] = ACharacter[idx].Bone_Prepare(bone) ? 1 : 0;
-
-            std::sort(cand.begin(), cand.end(), [&](size_t a, size_t b) {
-                float ax = ACharacter[a].FActor.Translation.X - bcx, ay = ACharacter[a].FActor.Translation.Y - bcy;
-                float bx = ACharacter[b].FActor.Translation.X - bcx, by = ACharacter[b].FActor.Translation.Y - bcy;
-                return (ax*ax+ay*ay) < (bx*bx+by*by);
-            });
-            const size_t budgetLeft = forcedBones.size() < kBoneBudget ? kBoneBudget - forcedBones.size() : 0;
-            const size_t total = cand.size();
-            const size_t take = (total <= budgetLeft) ? total : budgetLeft;
-            size_t start = 0;
-            if (take > 0 && total > budgetLeft) {
-                start = g_boneCursor % total;
-                g_boneCursor = (g_boneCursor + take) % total;
-            }
+            std::sort(cand.begin(), cand.end(),
+                [](const std::pair<float, size_t>& a, const std::pair<float, size_t>& b) {
+                    return a.first < b.first;
+                });
+            const size_t take = (std::min)(cand.size(), kBoneBudget);
             for (size_t k = 0; k < take; ++k) {
-                size_t idx = cand[(start + k) % total];
-                bonePrepMask[idx] = ACharacter[idx].Bone_Prepare(bone) ? 1 : 0;
+                const size_t idx = cand[k].second;
+                const bool prepared = ACharacter[idx].Bone_Prepare(bone);
+                bonePrepMask[idx] = prepared ? 1 : 0;
+                anyBonePrep = anyBonePrep || prepared;
             }
         }
 
         auto _rdBone0 = std::chrono::steady_clock::now();
         const long long _ioB0 = (sjz_coord::g_coordReadIoctls.load(std::memory_order_relaxed) + intel_local::ThreadIoCount());
-        if (ACharacter.size())
+        if (anyBonePrep)
             mem::scatterExec(bone);
         auto _rdBone1 = std::chrono::steady_clock::now();
         const long long _ioB1 = (sjz_coord::g_coordReadIoctls.load(std::memory_order_relaxed) + intel_local::ThreadIoCount());
@@ -1616,7 +1728,8 @@ void ScatterData() {
         for (size_t i = 0; i < ACharacter.size(); i++)
         {
             if (bonePrepMask[i])
-                ACharacter[i].Bone_Read(bone);
+                ACharacter[i].Bone_Read(bone, boneScratch.data(),
+                                       weaponScratch.data(), weaponScratch.size());
             // Save auxiliary snapshot fields after Bone_Read filled weapon data.
             auto& c = ACharacter[i];
             if (!c.SkipDecode && c.PositionValid && c.Objaddr) {
@@ -1777,8 +1890,10 @@ void ScatterData() {
                 double _kbps = (double)(_curB - _lastBytes) / 1024.0 * 1000.0 / _wall;
                 _lastBytes = _curB;
                 _lastIoctl = _cur;
+                const double _hz = _rdN * 1000.0 / _wall;
+                g_coordinate_collect_fps.store(static_cast<float>(_hz), std::memory_order_relaxed);
                 LOG_DEBUG("READ-FPS", "Hz=%.1f S1prep=%.1f S2execD=%.1f S3mid=%.1f Sread=%.1f S4execB=%.1f S5tail=%.1f IOCTL/cyc=%.0f IOCTL/s=%.0f BYTES/cyc=%.0f KB/s=%.0f BATCH=%d",
-                    _rdN * 1000.0 / _wall, _s1 / _rdN, _s2 / _rdN, _s3 / _rdN, _sS / _rdN, _s4 / _rdN, _s5 / _rdN, _ioPerCycle, _ioPerSec, _bytesPerCycle, _kbps,
+                    _hz, _s1 / _rdN, _s2 / _rdN, _s3 / _rdN, _sS / _rdN, _s4 / _rdN, _s5 / _rdN, _ioPerCycle, _ioPerSec, _bytesPerCycle, _kbps,
                     mem::UseSjzCoord() ? sjz_coord::g_scatterState.load(std::memory_order_relaxed)
                                        : intel_local::g_batchState.load(std::memory_order_relaxed));
                 LOG_DEBUG("SIO", "prep=%.0f execD=%.0f mid=%.0f read=%.0f execB=%.0f tail=%.0f (IOCTL/周期)",
@@ -2274,7 +2389,7 @@ void ScatterCamera() {
         }
 
         // [限速 240Hz] 4ms 周期
-        _camNext += std::chrono::microseconds(4167);
+        _camNext += std::chrono::microseconds(8333); // 120Hz
         auto _camNow = std::chrono::steady_clock::now();
         if (_camNext > _camNow) {
             auto _us = std::chrono::duration_cast<std::chrono::microseconds>(_camNext - _camNow).count();
