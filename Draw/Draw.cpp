@@ -58,6 +58,20 @@ ImColor BigMapQualityColor(int Quality)
     return colors[0];
 }
 
+int TacticalWeaponQuality(uint64_t weaponID)
+{
+    // 1203 items_quality.json 中枪械类物品（1801~1807）品质均为 5（金色）。
+    if (weaponID >= 18010000000ULL && weaponID <= 18070000033ULL) return 5;
+    return 0;
+}
+
+ImU32 TacticalWeaponColor(uint64_t weaponID)
+{
+    const int quality = TacticalWeaponQuality(weaponID);
+    if (quality >= 1 && quality <= 6) return static_cast<ImU32>(BigMapQualityColor(quality));
+    return IM_COL32(0xd9, 0xed, 0xf8, 255);
+}
+
 // UTF-8 取前 MaxChars 个字符（超出加省略号），对应 1203 雷达 shortName。
 std::string BigMapShortName(const std::string& Name, size_t MaxChars = 10)
 {
@@ -359,10 +373,459 @@ void DrawBigMapHighValueLoot(ImDrawList* Draw, const std::vector<Pickup>& pickup
         }
     }
 }
+
+// ===== 战术面板：玩家列表（样式参考解密1203队伍编组面板，长按 F1 显示） =====
+ImU32 TacticalLevelColor(int level)
+{
+    switch (level) {
+    case 1: return IM_COL32(0xff, 0xff, 0xff, 255);
+    case 2: return IM_COL32(0x66, 0xd1, 0x7a, 255);
+    case 3: return IM_COL32(0x4d, 0xb7, 0xff, 255);
+    case 4: return IM_COL32(0xbd, 0x7d, 0xff, 255);
+    case 5: return IM_COL32(0xff, 0xd1, 0x5c, 255);
+    case 6: return IM_COL32(0xff, 0x5d, 0x73, 255);
+    default: return IM_COL32(0x8a, 0x9a, 0xa5, 255);
+    }
+}
+
+ImU32 TacticalHealthColor(float hp, float maxHp)
+{
+    if (!std::isfinite(hp) || !std::isfinite(maxHp) || maxHp <= 0.01f)
+        return IM_COL32(0x8a, 0xa5, 0xb3, 255);
+    const float q = hp / maxHp;
+    if (q > 0.6f) return IM_COL32(0x48, 0xe9, 0x8a, 255);
+    if (q > 0.3f) return IM_COL32(0xff, 0xd1, 0x66, 255);
+    return IM_COL32(0xff, 0x53, 0x68, 255);
+}
+
+void DrawTacticalText(ImDrawList* dl, float x, float y, ImU32 color, float size, const std::string& text)
+{
+    dl->AddText(font::calibri_bold_hint, size, ImVec2(x + 1.f, y + 1.f),
+                IM_COL32(2, 8, 12, 190), text.c_str());
+    dl->AddText(font::calibri_bold_hint, size, ImVec2(x, y), color, text.c_str());
+}
+
+float DrawTacticalTag(ImDrawList* dl, float x, float y, const char* text, ImU32 bg, ImU32 fg)
+{
+    const float size = 9.5f;
+    const ImVec2 ts = ImGui::CountTextSize(font::calibri_bold_hint, text, size);
+    const float w = ts.x + 10.0f;
+    const float h = 15.0f;
+    dl->AddRectFilled(ImVec2(x, y), ImVec2(x + w, y + h), bg, 4.0f);
+    dl->AddText(font::calibri_bold_hint, size,
+                ImVec2(x + 5.0f, y + (h - ts.y) * 0.5f - 0.5f), fg, text);
+    return w;
+}
+
+void DrawTacticalPanel(const std::vector<Character>& characters,
+                       const FVector& selfPos, uint32_t selfTeamId, uint64_t selfHeroId,
+                       const Character& selfInfo)
+{
+    if (!TacticalPanelVisible()) return;
+    const ImVec2 display = ImGui::GetIO().DisplaySize;
+    if (display.x < 300.0f || display.y < 260.0f) return;
+
+    struct GroupData {
+        int teamId = 0;
+        bool own = false;
+        std::vector<const Character*> players;
+    };
+
+    std::map<int, GroupData> groupMap;
+    int totalPlayers = 0, alivePlayers = 0, deadPlayers = 0;
+    bool localSeen = false;
+    const uint64_t selfPawn = GData::APawn.load(std::memory_order_relaxed);
+    const uint64_t selfAddr = selfInfo.Objaddr;
+
+    auto isDead = [](const Character& c) {
+        return c.IsAlive == 2.0f || c.IsAlive == 3.0f ||
+               (std::isfinite(c.MaxHealth) && c.MaxHealth > 0.01f && c.CurHealth <= 0.f);
+    };
+
+    auto addPlayer = [&](const Character* cp, bool local) {
+        if (!cp) return;
+        const Character& c = *cp;
+        if (local) localSeen = true;
+        GroupData& g = groupMap[static_cast<int>(c.TeamId)];
+        g.teamId = static_cast<int>(c.TeamId);
+        const bool dead = isDead(c);
+        if (local || c.BisMyTeam || c.bisMy ||
+            (selfTeamId > 0 && c.TeamId == selfTeamId)) {
+            g.own = true;
+        }
+        g.players.push_back(cp);
+        ++totalPlayers;
+        if (dead) ++deadPlayers; else ++alivePlayers;
+    };
+
+    for (const auto& c : characters) {
+        if (!c.Objaddr) continue;
+        if (c.bIsAI) {
+            const bool boss = (c.PlayerNamePrivate == "Boss");
+            if (!boss && !开关.绘制人机雷达) continue;
+        }
+        const bool local = c.bisMy || (selfPawn != 0 && c.Objaddr == selfPawn) ||
+                           (selfAddr != 0 && c.Objaddr == selfAddr);
+        addPlayer(&c, local);
+    }
+    if (!localSeen && (selfAddr != 0 || selfPawn != 0)) {
+        addPlayer(&selfInfo, true);
+    }
+
+    constexpr int kCols = 3;
+    constexpr float kCardGap = 10.0f;
+    constexpr float kCardH = 76.0f;
+    constexpr float kHeaderH = 72.0f;
+    constexpr float kGroupHeadH = 28.0f;
+    constexpr float kGroupGap = 12.0f;
+    constexpr float kBottomPad = 4.0f;
+
+    float estimatedContentH = kHeaderH;
+    if (groupMap.empty()) {
+        estimatedContentH += 50.0f;
+    } else {
+        for (const auto& kv : groupMap) {
+            const int rows = static_cast<int>((kv.second.players.size() + kCols - 1) / kCols);
+            estimatedContentH += static_cast<float>(kGroupHeadH) +
+                static_cast<float>(rows) * kCardH +
+                static_cast<float>(rows - 1) * kCardGap + kGroupGap;
+        }
+    }
+    estimatedContentH += kBottomPad;
+
+    const float maxWinW = (std::max)(300.0f, display.x - 40.0f);
+    const float minWinW = (std::min)(780.0f, maxWinW);
+    const float winW = std::clamp(display.x * 0.82f, minWinW, (std::min)(1480.0f, maxWinW));
+    const float maxWinH = (std::max)(260.0f, display.y - 80.0f);
+    const float minWinH = (std::min)(120.0f, maxWinH);
+    const float desiredWinH = estimatedContentH + 2.0f;
+    const bool willScroll = desiredWinH > maxWinH;
+    const float winH = std::clamp(desiredWinH, minWinH, maxWinH);
+
+    ImGui::SetNextWindowPos(ImVec2((display.x - winW) * 0.5f,
+                                   (std::max)(20.0f, (display.y - winH) * 0.5f)),
+                            ImGuiCond_Always);
+    ImGui::SetNextWindowSize(ImVec2(winW, winH), ImGuiCond_Always);
+    ImGui::PushStyleVar(ImGuiStyleVar_WindowRounding, 16.0f);
+    ImGui::PushStyleVar(ImGuiStyleVar_WindowBorderSize, 1.0f);
+    ImGui::PushStyleVar(ImGuiStyleVar_WindowPadding, ImVec2(0.0f, 0.0f));
+    ImGui::PushStyleColor(ImGuiCol_WindowBg, ImVec4(0.024f, 0.063f, 0.094f, 0.70f));
+    ImGui::PushStyleColor(ImGuiCol_Border, ImVec4(0.27f, 0.84f, 1.0f, 0.38f));
+    ImGui::PushStyleColor(ImGuiCol_ScrollbarBg, ImVec4(0.02f, 0.05f, 0.075f, 0.0f));
+    ImGui::PushStyleColor(ImGuiCol_ScrollbarGrab, ImVec4(0.25f, 0.55f, 0.70f, 0.40f));
+    ImGui::PushStyleColor(ImGuiCol_ScrollbarGrabHovered, ImVec4(0.30f, 0.70f, 0.90f, 0.62f));
+    ImGui::PushStyleColor(ImGuiCol_ScrollbarGrabActive, ImVec4(0.35f, 0.80f, 1.0f, 0.82f));
+    const ImGuiWindowFlags flags = ImGuiWindowFlags_NoTitleBar | ImGuiWindowFlags_NoResize |
+        ImGuiWindowFlags_NoMove | ImGuiWindowFlags_NoCollapse | ImGuiWindowFlags_NoSavedSettings |
+        ImGuiWindowFlags_NoFocusOnAppearing | ImGuiWindowFlags_NoNav;
+
+    if (ImGui::Begin("##tactical_player_list", nullptr, flags)) {
+        ImDrawList* dl = ImGui::GetWindowDrawList();
+        const ImVec2 winPos = ImGui::GetWindowPos();
+        const float fullW = ImGui::GetWindowSize().x;
+        const float padX = 16.0f;
+        const float scrollReserve = willScroll ? 14.0f : 0.0f;
+        const float contentW = (std::max)(120.0f, fullW - padX * 2.0f - scrollReserve);
+        const float contentRight = winPos.x + padX + contentW;
+        const float scrollY = ImGui::GetScrollY();
+        float y = winPos.y + 12.0f - scrollY;
+
+        dl->AddRectFilled(ImVec2(winPos.x + padX, winPos.y + 1.0f),
+                          ImVec2(contentRight, winPos.y + 3.0f),
+                          IM_COL32(69, 214, 255, 82), 1.0f);
+
+        dl->AddRectFilled(ImVec2(winPos.x + padX, y + 2.0f),
+                          ImVec2(winPos.x + padX + 3.0f, y + 19.0f),
+                          IM_COL32(69, 211, 255, 255), 1.5f);
+        DrawTacticalText(dl, winPos.x + padX + 12.0f, y,
+                         IM_COL32(235, 244, 250, 255), 19.0f, u8"玩家列表");
+
+        const char* hint = u8"松开 F1 隐藏";
+        constexpr float hintFont = 11.0f;
+        const ImVec2 hintSz = ImGui::CountTextSize(font::calibri_bold_hint, hint, hintFont);
+        const float hintW = hintSz.x + 16.0f;
+        const float hintH = 20.0f;
+        const ImVec2 hintMin(contentRight - hintW, y + 2.0f);
+        dl->AddRectFilled(hintMin, ImVec2(contentRight, hintMin.y + hintH),
+                          IM_COL32(69, 214, 255, 20), 5.0f);
+        dl->AddRect(hintMin, ImVec2(contentRight, hintMin.y + hintH),
+                    IM_COL32(69, 214, 255, 56), 5.0f);
+        DrawTacticalText(dl, hintMin.x + 8.0f, hintMin.y + (hintH - hintSz.y) * 0.5f,
+                         IM_COL32(154, 205, 226, 238), hintFont, hint);
+        y += 26.0f;
+
+        char meta[160]{};
+        std::snprintf(meta, sizeof(meta), u8"%zu 支队伍  ·  %d 名玩家  ·  存活 %d  ·  阵亡 %d",
+                      groupMap.size(), totalPlayers, alivePlayers, deadPlayers);
+        DrawTacticalText(dl, winPos.x + padX, y,
+                         IM_COL32(143, 172, 191, 235), 11.5f, meta);
+        y += 20.0f;
+        dl->AddLine(ImVec2(winPos.x + padX, y), ImVec2(contentRight, y),
+                    IM_COL32(69, 214, 255, 40), 1.0f);
+        y += 14.0f;
+
+        if (groupMap.empty()) {
+            const char* emptyText = u8"暂无玩家";
+            const ImVec2 es = ImGui::CountTextSize(font::calibri_bold_hint, emptyText, 14.0f);
+            DrawTacticalText(dl, winPos.x + (fullW - es.x) * 0.5f, y + 14.0f,
+                             IM_COL32(156, 178, 194, 230), 14.0f, emptyText);
+            y += 50.0f;
+        } else {
+            std::vector<GroupData*> groups;
+            groups.reserve(groupMap.size());
+            for (auto& kv : groupMap) groups.push_back(&kv.second);
+            std::sort(groups.begin(), groups.end(), [](const GroupData* a, const GroupData* b) {
+                if (a->own != b->own) return a->own;
+                if (a->teamId == 0 && b->teamId != 0) return false;
+                if (a->teamId != 0 && b->teamId == 0) return true;
+                return a->teamId < b->teamId;
+            });
+
+            const float cardW = (std::max)(80.0f, (contentW - kCardGap * (kCols - 1)) / kCols);
+            const float infoXOffset = 60.0f;
+            const float rightInset = 12.0f;
+
+            for (auto* g : groups) {
+                auto& players = g->players;
+                std::sort(players.begin(), players.end(), [&](const Character* a, const Character* b) {
+                    const bool aLocal = a->bisMy || (selfPawn != 0 && a->Objaddr == selfPawn) ||
+                                        (selfAddr != 0 && a->Objaddr == selfAddr);
+                    const bool bLocal = b->bisMy || (selfPawn != 0 && b->Objaddr == selfPawn) ||
+                                        (selfAddr != 0 && b->Objaddr == selfAddr);
+                    if (aLocal != bLocal) return aLocal;
+                    const bool ad = isDead(*a), bd = isDead(*b);
+                    if (ad != bd) return !ad;
+                    return a->PlayerNamePrivate < b->PlayerNamePrivate;
+                });
+
+                int gAlive = 0;
+                for (const auto* p : players) if (!isDead(*p)) ++gAlive;
+
+                const ImColor swatch = g->own ? ImColor(0x45, 0xd6, 0xff) : BigMapTeamColor(g->teamId);
+                dl->AddRectFilled(ImVec2(winPos.x + padX, y + 4.0f),
+                                  ImVec2(winPos.x + padX + 4.0f, y + 19.0f), swatch, 2.0f);
+                std::string gTitle = g->teamId > 0
+                    ? std::string(g->own ? u8"己方" : u8"敌方") + u8" · 队伍 " + std::to_string(g->teamId)
+                    : std::string(g->own ? u8"己方" : u8"未知阵营");
+                DrawTacticalText(dl, winPos.x + padX + 12.0f, y,
+                                 IM_COL32(225, 237, 246, 255), 13.5f, gTitle);
+                char gStats[64]{};
+                std::snprintf(gStats, sizeof(gStats), u8"存活 %d / %zu", gAlive, players.size());
+                constexpr float gStatsFont = 11.0f;
+                const float gStatsW = ImGui::CountTextSize(font::calibri_bold_hint, gStats, gStatsFont).x;
+                DrawTacticalText(dl, contentRight - gStatsW, y + 3.0f,
+                                 IM_COL32(145, 170, 188, 230), gStatsFont, gStats);
+                y += kGroupHeadH;
+
+                for (size_t idx = 0; idx < players.size(); ++idx) {
+                    const Character* cp = players[idx];
+                    const Character& c = *cp;
+                    const bool local = c.bisMy || (selfPawn != 0 && c.Objaddr == selfPawn) ||
+                                       (selfAddr != 0 && c.Objaddr == selfAddr);
+                    const bool dead = isDead(c);
+                    const bool downed = (c.IsAlive == 3.0f);
+                    const int col = static_cast<int>(idx % kCols);
+                    const int row = static_cast<int>(idx / kCols);
+                    const float cardX = winPos.x + padX + col * (cardW + kCardGap);
+                    const float cardY = y + row * (kCardH + kCardGap);
+                    const ImColor teamCol = dead ? ImColor(0x8a, 0x96, 0x9e) : BigMapTeamColor(g->teamId);
+
+                    dl->PushClipRect(ImVec2(cardX, cardY),
+                                     ImVec2(cardX + cardW, cardY + kCardH), true);
+                    dl->AddRectFilled(ImVec2(cardX, cardY), ImVec2(cardX + cardW, cardY + kCardH),
+                                      dead ? IM_COL32(11, 22, 31, 172) : IM_COL32(9, 25, 37, 178), 10.0f);
+                    dl->AddRect(ImVec2(cardX, cardY), ImVec2(cardX + cardW, cardY + kCardH),
+                                dead ? IM_COL32(100, 114, 124, 95) : IM_COL32(69, 214, 255, 34),
+                                10.0f, 0, 1.0f);
+                    dl->AddRectFilled(ImVec2(cardX, cardY + 12.0f),
+                                      ImVec2(cardX + 3.0f, cardY + kCardH - 12.0f), teamCol, 1.5f);
+
+                    const ImVec2 avatarC(cardX + 30.0f, cardY + kCardH * 0.5f);
+                    const float avatarR = 20.0f;
+                    dl->AddCircleFilled(avatarC, avatarR + 2.5f, IM_COL32(7, 18, 27, 255), 36);
+                    const BigMapAvatarTexture* avatar = BigMapGetAvatar(c.HeroID);
+                    if (avatar && avatar->srv && avatar->width > 0 && avatar->height > 0) {
+                        const float iw = static_cast<float>(avatar->width);
+                        const float ih = static_cast<float>(avatar->height);
+                        const float side = (std::min)(iw, ih);
+                        const float sx0 = (iw - side) * 0.5f;
+                        const float sy0 = (ih - side) * 0.5f;
+                        const ImU32 tint = dead ? IM_COL32(150, 160, 168, 190) : IM_COL32(255, 255, 255, 255);
+                        dl->AddImageRounded(reinterpret_cast<ImTextureID>(avatar->srv),
+                                            ImVec2(avatarC.x - avatarR, avatarC.y - avatarR),
+                                            ImVec2(avatarC.x + avatarR, avatarC.y + avatarR),
+                                            ImVec2(sx0 / iw, sy0 / ih),
+                                            ImVec2((sx0 + side) / iw, (sy0 + side) / ih),
+                                            tint, avatarR, ImDrawFlags_RoundCornersAll);
+                    } else {
+                        const std::string avatarName = c.PlayerNamePrivate.empty()
+                            ? std::string("?") : c.PlayerNamePrivate;
+                        const std::string mark = BigMapFirstChar(avatarName);
+                        const ImVec2 ms = ImGui::CountTextSize(font::calibri_bold_hint, mark.c_str(), 15.0f);
+                        dl->AddCircleFilled(avatarC, avatarR, dead ? IM_COL32(60, 72, 82, 255)
+                                                                   : IM_COL32(16, 38, 52, 255), 36);
+                        dl->AddText(font::calibri_bold_hint, 15.0f,
+                                    ImVec2(avatarC.x - ms.x * 0.5f, avatarC.y - ms.y * 0.5f),
+                                    IM_COL32(235, 244, 250, 255), mark.c_str());
+                    }
+                    dl->AddCircle(avatarC, avatarR + 2.5f, teamCol, 36, 1.8f);
+
+                    const float infoX = cardX + infoXOffset;
+                    const float rightEdge = cardX + cardW - rightInset;
+                    const float infoW = rightEdge - infoX;
+                    const float nameY = cardY + 9.0f;
+                    const float tagY = cardY + 29.0f;
+
+                    auto drawClippedText = [&](float tx, float ty, ImU32 color, float fontSize,
+                                               const std::string& text, float clipRight) {
+                        if (clipRight <= tx + 2.0f) return;
+                        dl->PushClipRect(ImVec2(tx, ty - 2.0f),
+                                         ImVec2(clipRight, ty + fontSize + 8.0f), true);
+                        DrawTacticalText(dl, tx, ty, color, fontSize, text);
+                        dl->PopClipRect();
+                    };
+
+                    bool hasDist = false;
+                    char distBuf[32]{};
+                    float distW = 0.0f;
+                    if (std::isfinite(selfPos.X) && std::isfinite(selfPos.Y) &&
+                        std::isfinite(selfPos.Z) && (std::fabs(selfPos.X) > 1.f || std::fabs(selfPos.Y) > 1.f)) {
+                        const float dx = c.FActor.Translation.X - selfPos.X;
+                        const float dy = c.FActor.Translation.Y - selfPos.Y;
+                        const float dz = c.FActor.Translation.Z - selfPos.Z;
+                        const float dist = std::sqrt(dx * dx + dy * dy + dz * dz) * 0.01f;
+                        if (std::isfinite(dist)) {
+                            std::snprintf(distBuf, sizeof(distBuf), u8"%.0fm", dist);
+                            distW = ImGui::CountTextSize(font::calibri_bold_hint, distBuf, 11.0f).x;
+                            hasDist = true;
+                        }
+                    }
+
+                    const std::string name = c.PlayerNamePrivate.empty()
+                        ? (c.bIsAI ? std::string(u8"人机") : std::string(u8"未知玩家"))
+                        : c.PlayerNamePrivate;
+                    std::string topExtra = c.WeaponID ? GetWeaponName(c.WeaponID) : std::string();
+                    if (topExtra == "unknown" || topExtra == "0") topExtra.clear();
+                    if (topExtra.empty() && c.bIsAI) {
+                        topExtra = c.PlayerNamePrivate == "Boss" ? u8"Boss 单位" : u8"AI 单位";
+                    }
+                    constexpr float kWeaponFont = 12.5f;
+                    constexpr float kNameWeaponGap = 18.0f;
+                    const float topExtraW = topExtra.empty()
+                        ? 0.0f
+                        : ImGui::CountTextSize(font::calibri_bold_hint, topExtra.c_str(), kWeaponFont).x;
+                    const float rowRight = hasDist ? rightEdge - distW - 8.0f : rightEdge;
+                    const float nameClipRight = rowRight - (topExtra.empty() ? 0.0f : topExtraW + kNameWeaponGap);
+                    const float nameW = ImGui::CountTextSize(font::calibri_bold_hint, name.c_str(), 14.0f).x;
+                    const float drawnNameW = (std::min)(nameW, (std::max)(0.0f, nameClipRight - infoX));
+                    drawClippedText(infoX, nameY,
+                                    dead ? IM_COL32(150, 164, 174, 255) : IM_COL32(238, 247, 252, 255),
+                                    14.0f, name, nameClipRight);
+                    if (!topExtra.empty()) {
+                        const float extraX = (std::min)(infoX + drawnNameW + kNameWeaponGap,
+                                                        (std::max)(infoX, rowRight - topExtraW));
+                        drawClippedText(extraX, nameY + 1.5f,
+                                        TacticalWeaponColor(c.WeaponID),
+                                        kWeaponFont, topExtra, rowRight);
+                    }
+                    if (hasDist) {
+                        DrawTacticalText(dl, rightEdge - distW, nameY + 2.0f,
+                                         IM_COL32(148, 176, 194, 235), 11.0f, distBuf);
+                    }
+
+                    float tagX = infoX;
+                    if (local)
+                        tagX += DrawTacticalTag(dl, tagX, tagY, u8"本人",
+                                                IM_COL32(40, 120, 160, 170), IM_COL32(180, 232, 255, 255)) + 4.0f;
+                    if (downed)
+                        tagX += DrawTacticalTag(dl, tagX, tagY, u8"倒地",
+                                                IM_COL32(130, 95, 36, 185), IM_COL32(255, 224, 150, 255)) + 4.0f;
+                    else if (dead)
+                        tagX += DrawTacticalTag(dl, tagX, tagY, u8"阵亡",
+                                                IM_COL32(74, 84, 92, 190), IM_COL32(200, 210, 216, 255)) + 4.0f;
+                    if (c.PlayerNamePrivate == "Boss")
+                        tagX += DrawTacticalTag(dl, tagX, tagY, u8"BOSS",
+                                                IM_COL32(140, 50, 60, 190), IM_COL32(255, 190, 190, 255)) + 4.0f;
+                    else if (c.bIsAI)
+                        tagX += DrawTacticalTag(dl, tagX, tagY, u8"人机",
+                                                IM_COL32(95, 80, 45, 185), IM_COL32(255, 220, 150, 255)) + 4.0f;
+
+                    const std::string hero = GetHeroName(c.HeroID);
+                    if (!hero.empty() && hero != "unknown") {
+                        const float heroW = ImGui::CountTextSize(font::calibri_bold_hint, hero.c_str(), 10.0f).x;
+                        if (tagX + heroW <= rightEdge) {
+                            DrawTacticalText(dl, tagX, tagY + 2.0f,
+                                             IM_COL32(148, 176, 194, 230), 10.0f, hero);
+                        }
+                    }
+
+                    const float specFont = (infoW < 185.0f) ? 9.5f : 10.5f;
+                    const float specY = cardY + 50.0f;
+                    const float specCol2 = infoX + infoW * 0.37f;
+                    const float specCol3 = infoX + infoW * 0.67f;
+                    const bool hasHp = std::isfinite(c.MaxHealth) && c.MaxHealth > 0.01f &&
+                                       std::isfinite(c.CurHealth) && c.CurHealth >= 0.f;
+                    char hpBuf[48]{};
+                    if (hasHp) std::snprintf(hpBuf, sizeof(hpBuf), u8"HP %.0f/%.0f", c.CurHealth, c.MaxHealth);
+                    else std::snprintf(hpBuf, sizeof(hpBuf), u8"HP --");
+                    drawClippedText(infoX, specY,
+                                    dead ? IM_COL32(130, 144, 154, 230)
+                                         : TacticalHealthColor(c.CurHealth, c.MaxHealth),
+                                    specFont, hpBuf, specCol2 - 4.0f);
+
+                    char helmBuf[48]{};
+                    if (c.EquipTarryType[0]) {
+                        std::snprintf(helmBuf, sizeof(helmBuf), u8"头 %.0f Lv%d",
+                                      std::isfinite(c.ArmorHP[0]) ? c.ArmorHP[0] : 0.f, c.EquipTarryLevel[0]);
+                    } else {
+                        std::snprintf(helmBuf, sizeof(helmBuf), u8"头 无");
+                    }
+                    const ImU32 helmCol = c.EquipTarryType[0] ? TacticalLevelColor(c.EquipTarryLevel[0])
+                                                              : IM_COL32(120, 134, 144, 220);
+                    drawClippedText(specCol2, specY, helmCol, specFont, helmBuf, specCol3 - 4.0f);
+
+                    char armorBuf[48]{};
+                    if (c.EquipTarryType[1]) {
+                        std::snprintf(armorBuf, sizeof(armorBuf), u8"甲 %.0f Lv%d",
+                                      std::isfinite(c.ArmorHP[1]) ? c.ArmorHP[1] : 0.f, c.EquipTarryLevel[1]);
+                    } else {
+                        std::snprintf(armorBuf, sizeof(armorBuf), u8"甲 无");
+                    }
+                    const ImU32 armorCol = c.EquipTarryType[1] ? TacticalLevelColor(c.EquipTarryLevel[1])
+                                                               : IM_COL32(120, 134, 144, 220);
+                    drawClippedText(specCol3, specY, armorCol, specFont, armorBuf, rightEdge);
+                    dl->PopClipRect();
+                }
+                const int rowCount = static_cast<int>((players.size() + kCols - 1) / kCols);
+                y += static_cast<float>(rowCount) * kCardH +
+                     static_cast<float>(rowCount - 1) * kCardGap + kGroupGap;
+            }
+        }
+
+        const float contentH = y + scrollY - winPos.y + kBottomPad;
+        ImGui::Dummy(ImVec2(contentW, contentH));
+    }
+    ImGui::End();
+    ImGui::PopStyleColor(6);
+    ImGui::PopStyleVar(3);
+}
 } // namespace
+
 
 // Clears the last-known-position cache on world change so recycled actor
 // addresses cannot show a previous match's ghost marker.
+static bool g_tacticalPanelVisible = false;
+
+bool TacticalPanelVisible()
+{
+    return g_tacticalPanelVisible;
+}
+
+void SetTacticalPanelVisible(bool visible)
+{
+    g_tacticalPanelVisible = visible;
+}
+
 void BigMapResetPlayerCache()
 {
     auto& st = GetBigMapResolveState();
@@ -388,6 +851,7 @@ void Draw()
     uint64_t drawLastOwnerUin = 0;
     uint32_t drawSelfTeamId = 0;
     uint64_t drawSelfHeroId = 0;
+    Character drawSelfInfo;
     {
         extern std::shared_mutex PlayerLock;
         std::shared_lock<std::shared_mutex> _pl(PlayerLock);
@@ -399,7 +863,16 @@ void Draw()
         drawLastOwnerUin = GData::LPlayere.LastOwnerUin;
         drawSelfTeamId = GData::LPlayere.TeamId;
         drawSelfHeroId = static_cast<uint64_t>(GData::LPlayere.HeroID);
+        drawSelfInfo = GData::LPlayere;
     }
+    drawSelfInfo.Objaddr = GData::APawn.load(std::memory_order_relaxed);
+    drawSelfInfo.FActor.Translation = drawSelfPos;
+    drawSelfInfo.RelativeLocation = drawSelfPos;
+    drawSelfInfo.HeroID = drawSelfHeroId;
+    drawSelfInfo.TeamId = drawSelfTeamId;
+    drawSelfInfo.bisMy = true;
+    drawSelfInfo.BisMyTeam = true;
+    if (drawSelfInfo.PlayerNamePrivate.empty()) drawSelfInfo.PlayerNamePrivate = u8"本人";
     std::vector<Character> ACharacter;
     std::vector<Pickup> APickup;
     std::vector<Pickup> ADbug;
@@ -424,6 +897,8 @@ void Draw()
     ABox = GData::DrawABox;
     ADBox = GData::DrawADBox;
     DrawC.unlock_shared();
+
+    DrawTacticalPanel(ACharacter, drawSelfPos, drawSelfTeamId, drawSelfHeroId, drawSelfInfo);
 
     const float Scale = (float)16.f / 14.f;
     float Size = 开关.玩家预警大小 * Scale;
@@ -629,6 +1104,7 @@ void Draw()
         }
     }
 
+    //人物绘制
     for (size_t i = 0; i < ACharacter.size(); i++)
     {
         if (开关.场景 == 1 || 开关.当前地图 == u8"大厅")
@@ -669,7 +1145,7 @@ void Draw()
                 Radar.Y = centerY + distY * scale;
             }
 
-            // 根据条件选择颜色
+            // 自定义圆形雷达控件保持原有的圆点/队伍号显示。
             ImColor selectedColor = GetTeamColor(Player.TeamId); // 默认颜色
 
             if (开关.绘制人机雷达 && Player.bIsAI)

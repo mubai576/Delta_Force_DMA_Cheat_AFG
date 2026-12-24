@@ -23,6 +23,8 @@ uint64_t decrypt_buffer(unsigned int bufferSize, unsigned char* buffer);
 std::string GetFname(int Index);
 void 初始化图片();
 void 监控热键(菜单开关& 开关);
+bool TacticalPanelVisible();
+void SetTacticalPanelVisible(bool visible);
 std::vector<std::string> listFontFiles(const std::filesystem::path& directory);
 std::map<std::string, Item> initializeItem();
 void SaveConfig(const 菜单开关& config, const std::string& filename);

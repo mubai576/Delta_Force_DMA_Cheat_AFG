@@ -431,6 +431,7 @@ void Menu() {
     开关.武器.扳机距离 = 开关.武器.自瞄距离;
 
     监控热键(开关);
+    SetTacticalPanelVisible(key.IsKeyDown(VK_F1));
     AutoLoadConfigs();
 
     if (开关.显示菜单) {

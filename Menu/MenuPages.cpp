@@ -957,6 +957,7 @@ void RenderSystemPage(float availWidth) {
     MenuUI::Keybind(u8"显示 / 隐藏菜单", &开关.菜单按键);
     MenuUI::Keybind(u8"切换战斗模式", &开关.战斗按键);
     MenuUI::Keybind(u8"退出程序", &开关.退出按键);
+    MenuUI::InfoRow(u8"战术面板", u8"长按 F1 显示");
     MenuUI::EndCard();
 
     MenuUI::BeginCard("sys_hud", u8"显示与右上角水印", colW, nullptr, MenuUI::Icon::Monitor);
