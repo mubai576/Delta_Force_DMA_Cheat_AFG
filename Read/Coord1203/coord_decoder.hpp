@@ -86,15 +86,20 @@ inline void PrefetchPackedKey(const dfcoord::Reader &reader, Address context) {
 // ExternalSnapshotDecoder 使用。
 struct Watch {
   struct Item {
-    Address address;
-    std::vector<std::uint8_t> bytes;
+    Address address = 0;
+    std::uint32_t size = 0;
+    std::array<std::uint8_t, 64> bytes{};
   };
+  static constexpr std::size_t kInlineMax = 64;
   const dfcoord::Reader &reader;
   std::vector<Item> items;
   bool bytes(Address a, void *out, size_t n) {
-    if (!n || !Ptr(a) || n - 1 > 0x7FFFFFFFFFFFULL - a || !reader(a, out, n))
+    if (!n || n > kInlineMax || !Ptr(a) || n - 1 > 0x7FFFFFFFFFFFULL - a ||
+        !reader(a, out, n))
       return false;
-    Item item{a, std::vector<std::uint8_t>(n)};
+    Item item{};
+    item.address = a;
+    item.size = static_cast<std::uint32_t>(n);
     std::memcpy(item.bytes.data(), out, n);
     items.push_back(std::move(item));
     return true;
@@ -113,15 +118,23 @@ struct Watch {
     // cache. This turns N sequential round trips into one request while keeping
     // every byte a fresh live sample.
     if (reader.prefetch && !items.empty()) {
-      std::vector<dfcoord::ReadSpan> spans;
-      spans.reserve(items.size());
-      for (const auto &i : items)
-        spans.push_back(dfcoord::ReadSpan{i.address, i.bytes.size()});
-      reader.prefetch(spans.data(), spans.size());
+      if (items.size() <= kInlineMax) {
+        std::array<dfcoord::ReadSpan, kInlineMax> spans{};
+        for (std::size_t i = 0; i < items.size(); ++i)
+          spans[i] = dfcoord::ReadSpan{items[i].address, items[i].size};
+        reader.prefetch(spans.data(), items.size());
+      } else {
+        std::vector<dfcoord::ReadSpan> spans;
+        spans.reserve(items.size());
+        for (const auto &i : items)
+          spans.push_back(dfcoord::ReadSpan{i.address, i.size});
+        reader.prefetch(spans.data(), spans.size());
+      }
     }
+    std::array<std::uint8_t, kInlineMax> b{};
     for (const auto &i : items) {
-      std::vector<std::uint8_t> b(i.bytes.size());
-      if (!reader(i.address, b.data(), b.size()) || b != i.bytes)
+      if (!reader(i.address, b.data(), i.size) ||
+          std::memcmp(b.data(), i.bytes.data(), i.size) != 0)
         return false;
     }
     return true;
@@ -135,6 +148,7 @@ inline Result DecodeFastInline(const dfcoord::Reader &reader, Address base,
   Result r{};
   if (reader.invalidate) reader.invalidate();
   Watch w{reader, {}};
+  w.items.reserve(24);
   if (!Ptr(root) || root > 0x7FFFFFFFFFFFULL - 0x244) {
     r.reason = "invalid root";
     return r;
@@ -248,6 +262,7 @@ inline Result DecodeCurrentValue(
   Result r{};
   if (reader.invalidate) reader.invalidate();
   Watch w{reader, {}};
+  w.items.reserve(32);
   if (!Ptr(base) || !Ptr(root) || root > 0x7FFFFFFFFFFFULL - 0x244) {
     r.reason = "invalid root/module";
     return r;
@@ -598,6 +613,7 @@ class ExternalSnapshotDecoder {
         if (reader_.invalidate) reader_.invalidate();
       }
       Watch w{reader_, {}};
+      w.items.reserve(24);
       std::array<std::uint8_t, 4> h{};
       if (!w.bytes(root + 0x240, h.data(), h.size())) {
         r.reason = "handler unreadable";

@@ -97,7 +97,12 @@ inline KeyResult ReadKey3189410(Read &&read, std::uint64_t context,
     result.status = KeyStatus::CountLimit;
     return result;
   }
-  std::unordered_set<std::uint64_t> visited{node};
+  std::unordered_set<std::uint64_t> visited;
+  if (result.count > 1) {
+    visited.reserve(static_cast<std::size_t>(
+        result.count > 64 ? 64 : result.count));
+    visited.insert(node);
+  }
   for (std::int32_t i = 1; i < result.count; ++i) {
     result.step = static_cast<std::uint32_t>(i);
     std::uint64_t next = 0;

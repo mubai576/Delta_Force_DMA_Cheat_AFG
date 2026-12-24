@@ -889,8 +889,10 @@ static bool ReadComponentInternal(std::uint64_t component, FVector& position, bo
     }
     EnsureShadowKey(state);
     auto decoded=state.decoder->Decode(component);
-    const bool shadow_used = (decoded.shadow_slot != UINT64_MAX) || (decoded.shadow_category != 0);
-    if (state.shadow.valid && (!decoded.ok || shadow_used)) {
+    // PositionReader::Decode already verified the shadow generation in the
+    // same prefetch as its post-decode handler check; only revalidate/retry
+    // here when the decode itself failed.
+    if (state.shadow.valid && !decoded.ok) {
         const auto reader=MakeSessionReader(state.pid,state.base,state.identity,state.isCr3,state.world);
         // Generation check must observe live memory, not blocks cached by the
         // decode that just ran.
