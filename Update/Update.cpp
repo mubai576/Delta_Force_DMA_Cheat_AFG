@@ -134,8 +134,79 @@ static void PreferEquipmentSlot(ArmorStats& armor, const EquipmentDurabilityFiel
 static std::unordered_map<uint64_t, float> g_healthCache;
 static std::unordered_map<uint64_t, float> g_aliveCache;
 static std::unordered_map<uint64_t, float> g_deathCache;
+struct SlowCharacterCache {
+    float MaxHealth = 0.0f;
+    int equipType[2] = {};
+    int equipLevel[2] = {};
+    float armorHP[2] = {};
+    std::string playerName;
+    ULONGLONG last = 0;
+};
+static std::unordered_map<uint64_t, SlowCharacterCache> g_slowCharCache;
+static constexpr ULONGLONG kSlowCharacterRefreshMs = 200; // 5 Hz
+
 static std::mutex g_charCacheMutex;
 static constexpr size_t kCharCacheMaxEntries = 8192;
+
+// ATKF1 remote QUIC batches at most 64 scatter items per request. Packing
+// adjacent fields inside the same component into one contiguous block turns
+// 11 items per real player (and 7 per AI) into 3-5 items, cutting the number of
+// round trips per ScatterData iteration.
+struct ScatterBlockLayout {
+    uint64_t base = 0;
+    size_t size = 0;
+    bool valid = false;
+};
+
+static ScatterBlockLayout ComputeScatterBlockLayout(const std::pair<uint64_t, size_t>* fields,
+                                                    size_t count, size_t maxSpan) {
+    ScatterBlockLayout out;
+    if (!fields || !count) return out;
+    uint64_t lo = UINT64_MAX, hi = 0;
+    for (size_t i = 0; i < count; ++i) {
+        const uint64_t off = fields[i].first;
+        const size_t len = fields[i].second;
+        if (!off || !len || off > UINT64_MAX - len) return out;
+        const uint64_t end = off + len;
+        if (off < lo) lo = off;
+        if (end > hi) hi = end;
+    }
+    if (hi <= lo || hi - lo > maxSpan) return out;
+    out.base = lo;
+    out.size = static_cast<size_t>(hi - lo);
+    out.valid = true;
+    return out;
+}
+
+static ScatterBlockLayout SkeletalFieldBlockLayout() {
+    const uint64_t bone = static_cast<uint64_t>(Off.BoneArray);
+    const std::pair<uint64_t, size_t> fields[] = {
+        { static_cast<uint64_t>(Off.FActor), sizeof(FTransform) },
+        { static_cast<uint64_t>(Off.LastRenderTimeOnScreen), sizeof(float) },
+        { static_cast<uint64_t>(Off.LastSubmitTime), sizeof(float) },
+        { bone, sizeof(uint64_t) },
+        { bone + 0x10, sizeof(uint64_t) },
+    };
+    return ComputeScatterBlockLayout(fields, sizeof(fields) / sizeof(fields[0]), 1600);
+}
+
+static ScatterBlockLayout HealthFieldBlockLayout() {
+    const std::pair<uint64_t, size_t> fields[] = {
+        { static_cast<uint64_t>(Off.Health), sizeof(float) },
+        { static_cast<uint64_t>(Off.ImpendingDeathHealth), sizeof(float) },
+        { static_cast<uint64_t>(Off.IsAlive), sizeof(float) },
+    };
+    return ComputeScatterBlockLayout(fields, sizeof(fields) / sizeof(fields[0]), 512);
+}
+
+static bool ExtractScatterBlockField(const std::uint8_t* buf, size_t bufSize, uint64_t blockBase,
+                                     uint64_t fieldOff, void* dst, size_t len) {
+    if (!buf || fieldOff < blockBase) return false;
+    const uint64_t rel = fieldOff - blockBase;
+    if (rel > bufSize || len > bufSize - rel) return false;
+    std::memcpy(dst, buf + rel, len);
+    return true;
+}
 
 // Called on world/match change from the reader thread; guarded because the
 // scatter thread reads/writes the same caches.
@@ -144,6 +215,7 @@ static void ClearCharacterCaches() {
     g_healthCache.clear();
     g_aliveCache.clear();
     g_deathCache.clear();
+    g_slowCharCache.clear();
 }
 
 // 2026-12-19 对局：角色组件指针（HealthComp/BlackBoard/CharacterEquip/
@@ -1153,65 +1225,91 @@ void Character::UpdateBatch(std::vector<Character>& list)
         wchar_t name[18];
     };
     std::vector<L2Fields> l2(n);
+    std::vector<char> slowDue(n, 0);
+    const ULONGLONG nowTick = GetTickCount64();
     specs.clear();
     specs.reserve(n * 72);
     for (size_t i = 0; i < n; ++i) {
         auto& c = list[i];
         specs.push_back({ c.GPAttributeSetHealth + Off.IsAlive, &l2[i].IsAlive, sizeof(float) });
-        if (!c.bIsAI && l1[i].PlayerNamePtr) specs.push_back({ l1[i].PlayerNamePtr, l2[i].name, sizeof(l2[i].name) });
+        bool due = true;
         if (c.Objaddr) {
-            specs.push_back({ c.GPAttributeSetHealth + Off.MaxHealth, &l2[i].MaxHealth, sizeof(float) });
-            specs.push_back({ c.GPAttributeSetHealth + 0x68 + 0x08, &l2[i].BodyArmorAttr, sizeof(float) });
-            specs.push_back({ c.GPAttributeSetHealth + 0x90 + 0x08, &l2[i].HelmetArmorAttr, sizeof(float) });
-            if (mem::IsValidPointer(c.EquipedArmorInfoArray)) {
-                const int armorCount = armor_data::ValidInfoCount(static_cast<int>(c.EquipedArmorInfoArray_Count));
-                for (int index = 0; index < armorCount; ++index) {
-                    const uintptr_t item = c.EquipedArmorInfoArray + static_cast<uintptr_t>(index) * kArmorInfoSize;
-                    auto& slot = l2[i].armor[index];
-                    specs.push_back({ item + kArmorInfoType, &slot.type, sizeof(slot.type) });
-                    specs.push_back({ item + kArmorInfoItemID, &slot.id, sizeof(slot.id) });
-                    specs.push_back({ item + kArmorInfoArmorHP, &slot.hp, sizeof(slot.hp) });
-                    specs.push_back({ item + kArmorInfoLevel, &slot.level, sizeof(slot.level) });
-                }
+            auto it = g_slowCharCache.find(c.Objaddr);
+            if (it != g_slowCharCache.end() &&
+                nowTick - it->second.last < kSlowCharacterRefreshMs) {
+                due = false;
             }
-            if (GameCoordinates::CurrentBuild()) {
-                const uintptr_t equipmentInfoArray = l1[i].EquipmentInfoArray & 0xFFFFFFFFFFULL;
-                const int equipmentInfoCount = armor_data::ValidInfoCount(l1[i].EquipmentInfoArrayCount);
-                if (mem::IsValidPointer(equipmentInfoArray)) {
-                    const int helmetIndex = coord_current::EquipmentSlotHelmet;
-                    const int armorIndex = coord_current::EquipmentSlotBodyArmor;
-                    if (armor_data::HasInfoSlot(equipmentInfoCount, static_cast<size_t>(helmetIndex))) {
-                        const uintptr_t item = equipmentInfoArray + static_cast<uintptr_t>(helmetIndex) *
-                            coord_current::EquipmentInfoStride;
-                        specs.push_back({ item + coord_current::EquipmentInfoItemIdOffset,
-                                          &l2[i].equipmentHelmet.itemId, sizeof(l2[i].equipmentHelmet.itemId) });
-                        specs.push_back({ item + coord_current::EquipmentInfoDurabilityOffset,
-                                          &l2[i].equipmentHelmet.durability, sizeof(l2[i].equipmentHelmet.durability) });
-                    }
-                    if (armor_data::HasInfoSlot(equipmentInfoCount, static_cast<size_t>(armorIndex))) {
-                        const uintptr_t item = equipmentInfoArray + static_cast<uintptr_t>(armorIndex) *
-                            coord_current::EquipmentInfoStride;
-                        specs.push_back({ item + coord_current::EquipmentInfoItemIdOffset,
-                                          &l2[i].equipmentArmor.itemId, sizeof(l2[i].equipmentArmor.itemId) });
-                        specs.push_back({ item + coord_current::EquipmentInfoDurabilityOffset,
-                                          &l2[i].equipmentArmor.durability, sizeof(l2[i].equipmentArmor.durability) });
-                    }
+        }
+        slowDue[i] = due ? 1 : 0;
+        if (!due || !c.Objaddr) continue;
+        if (!c.bIsAI && l1[i].PlayerNamePtr) specs.push_back({ l1[i].PlayerNamePtr, l2[i].name, sizeof(l2[i].name) });
+        specs.push_back({ c.GPAttributeSetHealth + Off.MaxHealth, &l2[i].MaxHealth, sizeof(float) });
+        specs.push_back({ c.GPAttributeSetHealth + 0x68 + 0x08, &l2[i].BodyArmorAttr, sizeof(float) });
+        specs.push_back({ c.GPAttributeSetHealth + 0x90 + 0x08, &l2[i].HelmetArmorAttr, sizeof(float) });
+        if (mem::IsValidPointer(c.EquipedArmorInfoArray)) {
+            const int armorCount = armor_data::ValidInfoCount(static_cast<int>(c.EquipedArmorInfoArray_Count));
+            for (int index = 0; index < armorCount; ++index) {
+                const uintptr_t item = c.EquipedArmorInfoArray + static_cast<uintptr_t>(index) * kArmorInfoSize;
+                auto& slot = l2[i].armor[index];
+                specs.push_back({ item + kArmorInfoType, &slot.type, sizeof(slot.type) });
+                specs.push_back({ item + kArmorInfoItemID, &slot.id, sizeof(slot.id) });
+                specs.push_back({ item + kArmorInfoArmorHP, &slot.hp, sizeof(slot.hp) });
+                specs.push_back({ item + kArmorInfoLevel, &slot.level, sizeof(slot.level) });
+            }
+        }
+        if (GameCoordinates::CurrentBuild()) {
+            const uintptr_t equipmentInfoArray = l1[i].EquipmentInfoArray & 0xFFFFFFFFFFULL;
+            const int equipmentInfoCount = armor_data::ValidInfoCount(l1[i].EquipmentInfoArrayCount);
+            if (mem::IsValidPointer(equipmentInfoArray)) {
+                const int helmetIndex = coord_current::EquipmentSlotHelmet;
+                const int armorIndex = coord_current::EquipmentSlotBodyArmor;
+                if (armor_data::HasInfoSlot(equipmentInfoCount, static_cast<size_t>(helmetIndex))) {
+                    const uintptr_t item = equipmentInfoArray + static_cast<uintptr_t>(helmetIndex) *
+                        coord_current::EquipmentInfoStride;
+                    specs.push_back({ item + coord_current::EquipmentInfoItemIdOffset,
+                                      &l2[i].equipmentHelmet.itemId, sizeof(l2[i].equipmentHelmet.itemId) });
+                    specs.push_back({ item + coord_current::EquipmentInfoDurabilityOffset,
+                                      &l2[i].equipmentHelmet.durability, sizeof(l2[i].equipmentHelmet.durability) });
+                }
+                if (armor_data::HasInfoSlot(equipmentInfoCount, static_cast<size_t>(armorIndex))) {
+                    const uintptr_t item = equipmentInfoArray + static_cast<uintptr_t>(armorIndex) *
+                        coord_current::EquipmentInfoStride;
+                    specs.push_back({ item + coord_current::EquipmentInfoItemIdOffset,
+                                      &l2[i].equipmentArmor.itemId, sizeof(l2[i].equipmentArmor.itemId) });
+                    specs.push_back({ item + coord_current::EquipmentInfoDurabilityOffset,
+                                      &l2[i].equipmentArmor.durability, sizeof(l2[i].equipmentArmor.durability) });
                 }
             }
         }
     }
-    mem::ReadBatch(specs.data(), specs.size());   // L2: 全部角色 1 批
+    mem::ReadBatch(specs.data(), specs.size());   // L2: 全部角色 1 批（慢字段 5Hz，IsAlive 仍 30Hz）
 
     for (size_t i = 0; i < n; ++i) {
         auto& c = list[i];
+        const uint64_t key = c.Objaddr;
         c.IsAlive = l2[i].IsAlive;
-        if (c.IsAlive == 2) c.Objaddr = 0;
-        if (!c.bIsAI) {
-            if (l2[i].name[0]) c.PlayerNamePrivate = WstringToUTF8(l2[i].name);
-            else c.PlayerNamePrivate.clear();
+        if (c.IsAlive == 2) {
+            c.Objaddr = 0;
+            if (key) g_slowCharCache.erase(key);
         }
-        if (c.Objaddr) {
-            c.MaxHealth = l2[i].MaxHealth;
+        if (slowDue[i] && key && c.Objaddr) {
+            auto oldIt = g_slowCharCache.find(key);
+            float maxHealth = l2[i].MaxHealth;
+            if (!(std::isfinite(maxHealth) && maxHealth > 0.01f) &&
+                oldIt != g_slowCharCache.end()) {
+                // Rejected transient scatter miss; keep last valid value.
+                maxHealth = oldIt->second.MaxHealth;
+            }
+            SlowCharacterCache sc;
+            sc.last = nowTick;
+            sc.MaxHealth = maxHealth;
+            if (!c.bIsAI) {
+                if (l2[i].name[0]) c.PlayerNamePrivate = WstringToUTF8(l2[i].name);
+                else if (oldIt != g_slowCharCache.end()) c.PlayerNamePrivate = oldIt->second.playerName;
+                else c.PlayerNamePrivate.clear();
+                sc.playerName = c.PlayerNamePrivate;
+            }
+            c.MaxHealth = maxHealth;
             const ArmorStats armor = ResolveArmorStats(static_cast<int>(c.EquipedArmorInfoArray_Count), l2[i].armor,
                 l2[i].BodyArmorAttr, l2[i].HelmetArmorAttr);
             ArmorStats resolvedArmor = armor;
@@ -1225,6 +1323,26 @@ void Character::UpdateBatch(std::vector<Character>& list)
             c.EquipTarryLevel[1] = resolvedArmor.bodyLevel;
             c.ArmorHP[0] = resolvedArmor.helmetHp;
             c.ArmorHP[1] = resolvedArmor.bodyHp;
+            sc.equipType[0] = c.EquipTarryType[0];
+            sc.equipType[1] = c.EquipTarryType[1];
+            sc.equipLevel[0] = c.EquipTarryLevel[0];
+            sc.equipLevel[1] = c.EquipTarryLevel[1];
+            sc.armorHP[0] = c.ArmorHP[0];
+            sc.armorHP[1] = c.ArmorHP[1];
+            if (g_slowCharCache.size() > 8192) g_slowCharCache.clear();
+            g_slowCharCache[key] = std::move(sc);
+        } else if (key && c.Objaddr) {
+            auto it = g_slowCharCache.find(key);
+            if (it != g_slowCharCache.end()) {
+                c.MaxHealth = it->second.MaxHealth;
+                c.EquipTarryType[0] = it->second.equipType[0];
+                c.EquipTarryType[1] = it->second.equipType[1];
+                c.EquipTarryLevel[0] = it->second.equipLevel[0];
+                c.EquipTarryLevel[1] = it->second.equipLevel[1];
+                c.ArmorHP[0] = it->second.armorHP[0];
+                c.ArmorHP[1] = it->second.armorHP[1];
+                if (!c.bIsAI) c.PlayerNamePrivate = it->second.playerName;
+            }
         }
     }
 
@@ -1235,29 +1353,103 @@ void Character::UpdateBatch(std::vector<Character>& list)
 
 void Character::Scatter_Prepare(VMMDLL_SCATTER_HANDLE Handle)
 {
-    mem::scatterPrep(Handle, USkeletalMeshComponent + Off.FActor, sizeof(FTransform));
+    const ScatterBlockLayout skelLayout = SkeletalFieldBlockLayout();
+    const ScatterBlockLayout healthLayout = HealthFieldBlockLayout();
+    const bool useSkelBlock = skelLayout.valid && mem::IsValidPointer(USkeletalMeshComponent);
+    const bool useHealthBlock = healthLayout.valid && mem::IsValidPointer(GPAttributeSetHealth);
+
+    // SkipDecode actors only read a small subset in Scatter_Read; preparing the
+    // full field set for them wastes scatter slots (and driver batches on
+    // ATKF1/QUIC). Select the decode LOD before preparing so this branch works.
+    if (SkipDecode)
+    {
+        if (bIsAI || !BisMyTeam)
+        {
+            if (useSkelBlock)
+            {
+                mem::scatterPrep(Handle, USkeletalMeshComponent + skelLayout.base,
+                                 static_cast<int>(skelLayout.size));
+            }
+            else
+            {
+                if (bIsAI)
+                    mem::scatterPrep(Handle, USkeletalMeshComponent + Off.FActor, sizeof(FTransform));
+                if (!BisMyTeam)
+                {
+                    mem::scatterPrep(Handle, USkeletalMeshComponent + Off.BoneArray, sizeof(uintptr_t));
+                    mem::scatterPrep(Handle, USkeletalMeshComponent + Off.BoneArray + 0x10, sizeof(uintptr_t));
+                }
+            }
+        }
+        if (bIsAI)
+        {
+            if (useHealthBlock)
+            {
+                mem::scatterPrep(Handle, GPAttributeSetHealth + healthLayout.base,
+                                 static_cast<int>(healthLayout.size));
+            }
+            else
+            {
+                mem::scatterPrep(Handle, GPAttributeSetHealth + Off.Health, sizeof(float));
+                if (!BisMyTeam)
+                {
+                    mem::scatterPrep(Handle, GPAttributeSetHealth + Off.ImpendingDeathHealth, sizeof(float));
+                    mem::scatterPrep(Handle, GPAttributeSetHealth + Off.IsAlive, sizeof(float));
+                }
+            }
+        }
+        if (!BisMyTeam)
+        {
+            mem::scatterPrep(Handle, CharacterMovement + Off.Velocity, sizeof(FVector));
+        }
+        return;
+    }
+
+    // Full real-time decode path.
+    if (useSkelBlock)
+    {
+        mem::scatterPrep(Handle, USkeletalMeshComponent + skelLayout.base,
+                         static_cast<int>(skelLayout.size));
+    }
+    else
+    {
+        mem::scatterPrep(Handle, USkeletalMeshComponent + Off.FActor, sizeof(FTransform));
+        if (!BisMyTeam)
+        {
+            mem::scatterPrep(Handle, USkeletalMeshComponent + Off.BoneArray, sizeof(uintptr_t));
+            mem::scatterPrep(Handle, USkeletalMeshComponent + Off.BoneArray + 0x10, sizeof(uintptr_t));
+            mem::scatterPrep(Handle, USkeletalMeshComponent + Off.LastRenderTimeOnScreen, sizeof(float));
+            mem::scatterPrep(Handle, USkeletalMeshComponent + Off.LastSubmitTime, sizeof(float));
+        }
+    }
 
     if (!bIsAI) {
         mem::scatterPrep(Handle, RootComponent + Off.RelativeRotation + 0x4, sizeof(float));//Yaw
     }
-    mem::scatterPrep(Handle, GPAttributeSetHealth + Off.Health, sizeof(float));//curhp
+
+    if (useHealthBlock)
+    {
+        mem::scatterPrep(Handle, GPAttributeSetHealth + healthLayout.base,
+                         static_cast<int>(healthLayout.size));
+    }
+    else
+    {
+        mem::scatterPrep(Handle, GPAttributeSetHealth + Off.Health, sizeof(float));//curhp
+        if (!BisMyTeam)
+        {
+            mem::scatterPrep(Handle, GPAttributeSetHealth + Off.ImpendingDeathHealth, sizeof(float));//DeathHealth
+            mem::scatterPrep(Handle, GPAttributeSetHealth + Off.IsAlive, sizeof(float));//IsAlive
+        }
+    }
 
     if (!BisMyTeam)
     {
         mem::scatterPrep(Handle, CharacterMovement + Off.Velocity, sizeof(FVector));//Velocity
-        mem::scatterPrep(Handle, GPAttributeSetHealth + Off.ImpendingDeathHealth, sizeof(float));//DeathHealth
-        mem::scatterPrep(Handle, GPAttributeSetHealth + Off.IsAlive, sizeof(float));//IsAlive
-        mem::scatterPrep(Handle, USkeletalMeshComponent + Off.BoneArray, sizeof(uintptr_t));//骨骼数组
-        mem::scatterPrep(Handle, USkeletalMeshComponent + Off.BoneArray + 0x10, sizeof(uintptr_t));
-
-        mem::scatterPrep(Handle, USkeletalMeshComponent + Off.LastRenderTimeOnScreen, sizeof(float));
-        mem::scatterPrep(Handle, USkeletalMeshComponent + Off.LastSubmitTime, sizeof(float));
         if (!bIsAI)
         {
             mem::scatterPrep(Handle, BlackBoard + Off.CurrentWeapon, sizeof(uintptr_t));
         }
     }
-    
 }
 
 float Character::GetBulletSpeed() {
@@ -1320,22 +1512,53 @@ float Character::GetBulletSpeed() {
     return mem::ReadEx<float>(UGPWeaponFireModeParamsBase + Off.BulletBaseParam);
 }
 
+// WeaponID / WeaponPartNodes / CurrentModularWeaponDesc live within ~0x280
+// bytes of each other. Reading one contiguous block is a single scatter item
+// per player instead of three, which matters on ATKF1/QUIC where item count
+// drives the number of driver batches.
+static bool WeaponFieldBlockLayout(uint64_t& base, size_t& size) {
+    const uint64_t a = Off.WeaponID;
+    const uint64_t b = Off.WeaponPartNodes;
+    const uint64_t c = Off.CurrentModularWeaponDesc;
+    if (!a || !b || !c) return false;
+    uint64_t lo = a < b ? a : b;
+    if (c < lo) lo = c;
+    uint64_t hi = a > b ? a : b;
+    if (c > hi) hi = c;
+    if (hi > UINT64_MAX - sizeof(uint64_t)) return false;
+    hi += sizeof(uint64_t);
+    if (hi <= lo || hi - lo > 1024) return false;
+    base = lo;
+    size = static_cast<size_t>(hi - lo);
+    return true;
+}
+
 bool Character::Bone_Prepare(VMMDLL_SCATTER_HANDLE Handle) {
     bool prepared = false;
     if (!bIsAI && !BisMyTeam)
     {
-        mem::scatterPrep(Handle, CurrentWeapon + Off.WeaponID, sizeof(uint64_t));//武器id
-        mem::scatterPrep(Handle, CurrentWeapon + Off.WeaponPartNodes, sizeof(uintptr_t));//武器部件链表(首元素ItemID=武器ID)
-        mem::scatterPrep(Handle, CurrentWeapon + Off.CurrentModularWeaponDesc, sizeof(uintptr_t));//武器描述
+        uint64_t weaponBase = 0;
+        size_t weaponSize = 0;
+        if (WeaponFieldBlockLayout(weaponBase, weaponSize) &&
+            mem::IsValidPointer(CurrentWeapon)) {
+            mem::scatterPrep(Handle, CurrentWeapon + weaponBase,
+                             static_cast<int>(weaponSize));
+        } else {
+            mem::scatterPrep(Handle, CurrentWeapon + Off.WeaponID, sizeof(uint64_t));//武器id
+            mem::scatterPrep(Handle, CurrentWeapon + Off.WeaponPartNodes, sizeof(uintptr_t));//武器部件链表(首元素ItemID=武器ID)
+            mem::scatterPrep(Handle, CurrentWeapon + Off.CurrentModularWeaponDesc, sizeof(uintptr_t));//武器描述
+        }
     }
 
     if (!BisMyTeam)
     {
-        // [离散读] 只离散准备实际用到的 19 根骨骼（19 × 0x30 = 912 字节/角色），
-        // 不再整块读 0xC30=3120 字节，骨骼带宽省约 70%；Bone_Read 仍按地址逐根读取。
+        // Read the whole 64-bone table (0xC00 bytes) as one scatter item per
+        // character instead of 19 separate items. On ATKF1 remote QUIC, the
+        // driver scatter limit is 64 items per batch: 1 item/char keeps 20+
+        // characters in a single round trip, while 19 items/char split every
+        // 3 characters into another QUIC request.
         if (mem::IsValidPointer(BoneArray)) {
-            for (size_t i = 0; i < BoneID.size() && i < 19; i++)
-                mem::scatterPrep(Handle, BoneArray + BoneID[i] * 0x30, sizeof(FTransform));
+            mem::scatterPrep(Handle, BoneArray, static_cast<int>(sizeof(FTransform) * 64));
             prepared = true;
         }
     }
@@ -1528,6 +1751,34 @@ void Box::UpBoxData() {
 void Character::Scatter_Read(VMMDLL_SCATTER_HANDLE Handle, bool haveCachedSpatial)
 {
     DWORD bytesRead = 0;
+    const ScatterBlockLayout skelLayout = SkeletalFieldBlockLayout();
+    const ScatterBlockLayout healthLayout = HealthFieldBlockLayout();
+    const bool useSkelBlock = skelLayout.valid && mem::IsValidPointer(USkeletalMeshComponent);
+    const bool useHealthBlock = healthLayout.valid && mem::IsValidPointer(GPAttributeSetHealth);
+    std::uint8_t skelBuf[1600]{};
+    std::uint8_t healthBuf[512]{};
+    bool skelLoaded = false, skelOk = false;
+    bool healthLoaded = false, healthOk = false;
+    auto loadSkel = [&]() -> bool {
+        if (skelLoaded) return skelOk;
+        skelLoaded = true;
+        if (!useSkelBlock) return false;
+        DWORD got = 0;
+        mem::scatterRead(Handle, USkeletalMeshComponent + skelLayout.base,
+                         static_cast<DWORD>(skelLayout.size), skelBuf, &got);
+        skelOk = got == skelLayout.size;
+        return skelOk;
+    };
+    auto loadHealth = [&]() -> bool {
+        if (healthLoaded) return healthOk;
+        healthLoaded = true;
+        if (!useHealthBlock) return false;
+        DWORD got = 0;
+        mem::scatterRead(Handle, GPAttributeSetHealth + healthLayout.base,
+                         static_cast<DWORD>(healthLayout.size), healthBuf, &got);
+        healthOk = got == healthLayout.size;
+        return healthOk;
+    };
     // Caller (Read.cpp LOD cache) restores the last good spatial snapshot into
     // FActor / RotationYaw before this call. Keep it as the fallback when this
     // frame's scatter read or mesh decode misses: switching to root/bounds
@@ -1571,11 +1822,41 @@ void Character::Scatter_Read(VMMDLL_SCATTER_HANDLE Handle, bool haveCachedSpatia
     };
     if (SkipDecode) {
         if (bIsAI) {
-            mem::scatterRead(Handle, USkeletalMeshComponent + Off.FActor, sizeof(FTransform), (PBYTE)&FActor, &bytesRead);
-            mem::scatterRead(Handle, GPAttributeSetHealth + Off.Health, sizeof(FLOAT), (PBYTE)&CurHealth, &bytesRead);
+            if (useSkelBlock) {
+                if (loadSkel()) {
+                    FTransform xf{};
+                    if (ExtractScatterBlockField(skelBuf, skelLayout.size, skelLayout.base,
+                                                 Off.FActor, &xf, sizeof(xf))) {
+                        FActor = xf;
+                    }
+                }
+            } else {
+                mem::scatterRead(Handle, USkeletalMeshComponent + Off.FActor, sizeof(FTransform), (PBYTE)&FActor, &bytesRead);
+            }
+            if (useHealthBlock) {
+                if (loadHealth()) {
+                    float hp = 0.f;
+                    if (ExtractScatterBlockField(healthBuf, healthLayout.size, healthLayout.base,
+                                                 Off.Health, &hp, sizeof(hp))) {
+                        CurHealth = hp;
+                    }
+                }
+            } else {
+                mem::scatterRead(Handle, GPAttributeSetHealth + Off.Health, sizeof(FLOAT), (PBYTE)&CurHealth, &bytesRead);
+            }
             if (!BisMyTeam) {
-                mem::scatterRead(Handle, GPAttributeSetHealth + Off.ImpendingDeathHealth, sizeof(FLOAT), (PBYTE)&DeathHealth, &bytesRead);
-                mem::scatterRead(Handle, GPAttributeSetHealth + Off.IsAlive, sizeof(FLOAT), (PBYTE)&IsAlive, &bytesRead);
+                if (useHealthBlock) {
+                    if (loadHealth()) {
+                        float dh = 0.f, alive = 0.f;
+                        if (ExtractScatterBlockField(healthBuf, healthLayout.size, healthLayout.base,
+                                                     Off.ImpendingDeathHealth, &dh, sizeof(dh))) DeathHealth = dh;
+                        if (ExtractScatterBlockField(healthBuf, healthLayout.size, healthLayout.base,
+                                                     Off.IsAlive, &alive, sizeof(alive))) IsAlive = alive;
+                    }
+                } else {
+                    mem::scatterRead(Handle, GPAttributeSetHealth + Off.ImpendingDeathHealth, sizeof(FLOAT), (PBYTE)&DeathHealth, &bytesRead);
+                    mem::scatterRead(Handle, GPAttributeSetHealth + Off.IsAlive, sizeof(FLOAT), (PBYTE)&IsAlive, &bytesRead);
+                }
             }
         }
         if (!BisMyTeam) {
@@ -1587,9 +1868,20 @@ void Character::Scatter_Read(VMMDLL_SCATTER_HANDLE Handle, bool haveCachedSpatia
                 std::isfinite(velocityRead.X) && std::isfinite(velocityRead.Y) && std::isfinite(velocityRead.Z)) {
                 Velocity = velocityRead;
             }
-            mem::scatterRead(Handle, USkeletalMeshComponent + Off.BoneArray, sizeof(uintptr_t), (PBYTE)&BoneArray, &bytesRead);
-            mem::scatterRead(Handle, USkeletalMeshComponent + Off.BoneArray + 0x10, sizeof(uintptr_t), (PBYTE)&BoneArrayB, &bytesRead);
-            BoneArray = BoneArray != 0 ? BoneArray : BoneArrayB;
+            if (useSkelBlock) {
+                if (loadSkel()) {
+                    uint64_t ba = 0, bb = 0;
+                    const bool okA = ExtractScatterBlockField(skelBuf, skelLayout.size, skelLayout.base,
+                                                              Off.BoneArray, &ba, sizeof(ba));
+                    const bool okB = ExtractScatterBlockField(skelBuf, skelLayout.size, skelLayout.base,
+                                                              Off.BoneArray + 0x10, &bb, sizeof(bb));
+                    if (okA || okB) BoneArray = ba != 0 ? ba : bb;
+                }
+            } else {
+                mem::scatterRead(Handle, USkeletalMeshComponent + Off.BoneArray, sizeof(uintptr_t), (PBYTE)&BoneArray, &bytesRead);
+                mem::scatterRead(Handle, USkeletalMeshComponent + Off.BoneArray + 0x10, sizeof(uintptr_t), (PBYTE)&BoneArrayB, &bytesRead);
+                BoneArray = BoneArray != 0 ? BoneArray : BoneArrayB;
+            }
             BoneArray &= 0xFFFFFFFFFFULL;
         }
         PositionValid = std::isfinite(FActor.Translation.X) && std::isfinite(FActor.Translation.Y) && std::isfinite(FActor.Translation.Z) &&
@@ -1605,10 +1897,17 @@ void Character::Scatter_Read(VMMDLL_SCATTER_HANDLE Handle, bool haveCachedSpatia
             }
         }
         if (Objaddr) {
-            std::lock_guard<std::mutex> lk(g_charCacheMutex);
-            auto _ih=g_healthCache.find(Objaddr); if(_ih!=g_healthCache.end()) CurHealth=_ih->second;
-            auto _ia=g_aliveCache.find(Objaddr);  if(_ia!=g_aliveCache.end()) IsAlive=_ia->second;
-            auto _id=g_deathCache.find(Objaddr);  if(_id!=g_deathCache.end()) DeathHealth=_id->second;
+            {
+                std::lock_guard<std::mutex> lk(g_charCacheMutex);
+                auto _ih=g_healthCache.find(Objaddr); if(_ih!=g_healthCache.end()) CurHealth=_ih->second;
+                auto _ia=g_aliveCache.find(Objaddr);  if(_ia!=g_aliveCache.end()) IsAlive=_ia->second;
+                auto _id=g_deathCache.find(Objaddr);  if(_id!=g_deathCache.end()) DeathHealth=_id->second;
+            }
+        }
+        // Skipped teammates have no live health read this frame: use the last
+        // known value, then MaxHealth as a first-seen fallback.
+        if (!std::isfinite(CurHealth) || CurHealth < 0.f || (CurHealth == 0.f && IsAlive != 2.f)) {
+            if (std::isfinite(MaxHealth) && MaxHealth > 0.01f) CurHealth = MaxHealth;
         }
         return;
     }
@@ -1616,8 +1915,17 @@ void Character::Scatter_Read(VMMDLL_SCATTER_HANDLE Handle, bool haveCachedSpatia
     // Read the raw transform into a temporary: a failed/short scatter read must
     // not wipe the cached transform already restored into FActor.
     FTransform rawXf{};
-    mem::scatterRead(Handle, USkeletalMeshComponent + Off.FActor, sizeof(FTransform), (PBYTE)&rawXf, &bytesRead);
-    const bool rawXfOk = bytesRead == sizeof(FTransform) &&
+    bool rawReadOk = false;
+    if (useSkelBlock) {
+        if (loadSkel() && ExtractScatterBlockField(skelBuf, skelLayout.size, skelLayout.base,
+                                                   Off.FActor, &rawXf, sizeof(rawXf))) {
+            rawReadOk = true;
+        }
+    } else {
+        mem::scatterRead(Handle, USkeletalMeshComponent + Off.FActor, sizeof(FTransform), (PBYTE)&rawXf, &bytesRead);
+        rawReadOk = bytesRead == sizeof(FTransform);
+    }
+    const bool rawXfOk = rawReadOk &&
         std::isfinite(rawXf.Rotation.X) && std::isfinite(rawXf.Rotation.Y) &&
         std::isfinite(rawXf.Rotation.Z) && std::isfinite(rawXf.Rotation.W) &&
         std::isfinite(rawXf.Translation.X) && std::isfinite(rawXf.Translation.Y) && std::isfinite(rawXf.Translation.Z) &&
@@ -1727,24 +2035,60 @@ void Character::Scatter_Read(VMMDLL_SCATTER_HANDLE Handle, bool haveCachedSpatia
         if (yawRead == sizeof(float) && std::isfinite(yawTmp)) RotationYaw = yawTmp;
         else if (!std::isfinite(RotationYaw)) RotationYaw = 0.f;
     }
-    mem::scatterRead(Handle, GPAttributeSetHealth + Off.Health, sizeof(FLOAT), (PBYTE)&CurHealth, &bytesRead);
+    if (useHealthBlock) {
+        if (loadHealth()) {
+            float hp = 0.f;
+            if (ExtractScatterBlockField(healthBuf, healthLayout.size, healthLayout.base,
+                                         Off.Health, &hp, sizeof(hp))) {
+                CurHealth = hp;
+            }
+        }
+    } else {
+        mem::scatterRead(Handle, GPAttributeSetHealth + Off.Health, sizeof(FLOAT), (PBYTE)&CurHealth, &bytesRead);
+    }
 
     if (!BisMyTeam)
     {
         mem::scatterRead(Handle, CharacterMovement + Off.Velocity, sizeof(FVector), (PBYTE)&Velocity, &bytesRead);
-        mem::scatterRead(Handle, GPAttributeSetHealth + Off.ImpendingDeathHealth, sizeof(FLOAT), (PBYTE)&DeathHealth, &bytesRead);
-        mem::scatterRead(Handle, GPAttributeSetHealth + Off.IsAlive, sizeof(FLOAT), (PBYTE)&IsAlive, &bytesRead);
+        if (useHealthBlock) {
+            if (loadHealth()) {
+                float dh = 0.f, alive = 0.f;
+                if (ExtractScatterBlockField(healthBuf, healthLayout.size, healthLayout.base,
+                                             Off.ImpendingDeathHealth, &dh, sizeof(dh))) DeathHealth = dh;
+                if (ExtractScatterBlockField(healthBuf, healthLayout.size, healthLayout.base,
+                                             Off.IsAlive, &alive, sizeof(alive))) IsAlive = alive;
+            }
+        } else {
+            mem::scatterRead(Handle, GPAttributeSetHealth + Off.ImpendingDeathHealth, sizeof(FLOAT), (PBYTE)&DeathHealth, &bytesRead);
+            mem::scatterRead(Handle, GPAttributeSetHealth + Off.IsAlive, sizeof(FLOAT), (PBYTE)&IsAlive, &bytesRead);
+        }
 
-        mem::scatterRead(Handle, USkeletalMeshComponent + Off.BoneArray, sizeof(uintptr_t), (PBYTE)&BoneArray, &bytesRead);
-        mem::scatterRead(Handle, USkeletalMeshComponent + Off.BoneArray + 0x10, sizeof(uintptr_t), (PBYTE)&BoneArrayB, &bytesRead);
-        mem::scatterRead(Handle, USkeletalMeshComponent + Off.LastRenderTimeOnScreen, sizeof(float), (PBYTE)&LastRenderTimeOnScreen, &bytesRead);
-        mem::scatterRead(Handle, USkeletalMeshComponent + Off.LastSubmitTime, sizeof(float), (PBYTE)&LastSubmitTime, &bytesRead);
+        if (useSkelBlock) {
+            if (loadSkel()) {
+                uint64_t ba = 0, bb = 0;
+                const bool okA = ExtractScatterBlockField(skelBuf, skelLayout.size, skelLayout.base,
+                                                          Off.BoneArray, &ba, sizeof(ba));
+                const bool okB = ExtractScatterBlockField(skelBuf, skelLayout.size, skelLayout.base,
+                                                          Off.BoneArray + 0x10, &bb, sizeof(bb));
+                if (okA || okB) BoneArray = ba != 0 ? ba : bb;
+                float lr = 0.f, ls = 0.f;
+                if (ExtractScatterBlockField(skelBuf, skelLayout.size, skelLayout.base,
+                                             Off.LastRenderTimeOnScreen, &lr, sizeof(lr))) LastRenderTimeOnScreen = lr;
+                if (ExtractScatterBlockField(skelBuf, skelLayout.size, skelLayout.base,
+                                             Off.LastSubmitTime, &ls, sizeof(ls))) LastSubmitTime = ls;
+            }
+        } else {
+            mem::scatterRead(Handle, USkeletalMeshComponent + Off.BoneArray, sizeof(uintptr_t), (PBYTE)&BoneArray, &bytesRead);
+            mem::scatterRead(Handle, USkeletalMeshComponent + Off.BoneArray + 0x10, sizeof(uintptr_t), (PBYTE)&BoneArrayB, &bytesRead);
+            mem::scatterRead(Handle, USkeletalMeshComponent + Off.LastRenderTimeOnScreen, sizeof(float), (PBYTE)&LastRenderTimeOnScreen, &bytesRead);
+            mem::scatterRead(Handle, USkeletalMeshComponent + Off.LastSubmitTime, sizeof(float), (PBYTE)&LastSubmitTime, &bytesRead);
+            BoneArray = BoneArray != 0 ? BoneArray : BoneArrayB;
+        }
         if (!bIsAI)
         {
             mem::scatterRead(Handle, BlackBoard + Off.CurrentWeapon, sizeof(uintptr_t), (PBYTE)&CurrentWeapon, &bytesRead);
             CurrentWeapon = ResolveWeaponPointer(CurrentWeapon);
         }
-        BoneArray = BoneArray != 0 ? BoneArray : BoneArrayB;
         BoneArray &= 0xFFFFFFFFFFULL;
         // [骨骼指针持久缓存] BoneArray/USkeletalMeshComponent 每帧 scatter 重读，偶发读到0(对象重建/LOD)
         // 会让该角色这帧"无骨骼"→骨骼在"有/无"间跳变=闪烁。用 Objaddr 持久化上次有效指针兜底。
@@ -1757,36 +2101,66 @@ void Character::Scatter_Read(VMMDLL_SCATTER_HANDLE Handle, bool haveCachedSpatia
                 if (USkeletalMeshComponent) g_goodMesh[Objaddr] = USkeletalMeshComponent;
                 else { auto it=g_goodMesh.find(Objaddr); if(it!=g_goodMesh.end()) USkeletalMeshComponent=it->second; }
             }
-        // [血量抗闪] 合法则写入持久缓存；非法(非有限/负/0但未死)则回退上次有效值。
-        {
-            bool _hpBad = !std::isfinite(CurHealth) || CurHealth < 0.f || (CurHealth == 0.f && IsAlive != 2.f);
-            std::lock_guard<std::mutex> lk(g_charCacheMutex);
-            if (!_hpBad) {
-                if (g_healthCache.size() > kCharCacheMaxEntries) g_healthCache.clear();
-                if (g_aliveCache.size() > kCharCacheMaxEntries) g_aliveCache.clear();
-                if (g_deathCache.size() > kCharCacheMaxEntries) g_deathCache.clear();
-                if (Objaddr) g_healthCache[Objaddr] = CurHealth;
-                if (Objaddr) g_aliveCache[Objaddr] = IsAlive;
-                if (Objaddr && std::isfinite(DeathHealth)) g_deathCache[Objaddr] = DeathHealth;
-            } else {
-                auto _hit=g_healthCache.find(Objaddr);
-                if(_hit!=g_healthCache.end()) CurHealth=_hit->second;
-                else if(MaxHealth>0.f) CurHealth=MaxHealth;
-            }
         }
+    }
+    // [血量抗闪] 合法则写入持久缓存；非法(非有限/负/0但未死)则回退上次有效值。
+    // Must cover teammates too: big-map/OSD renders teammate health while the
+    // coordinate LOD skips them on some frames.
+    {
+        const bool hpBad = !std::isfinite(CurHealth) || CurHealth < 0.f || (CurHealth == 0.f && IsAlive != 2.f);
+        std::lock_guard<std::mutex> lk(g_charCacheMutex);
+        if (!hpBad) {
+            if (g_healthCache.size() > kCharCacheMaxEntries) g_healthCache.clear();
+            if (g_aliveCache.size() > kCharCacheMaxEntries) g_aliveCache.clear();
+            if (g_deathCache.size() > kCharCacheMaxEntries) g_deathCache.clear();
+            if (Objaddr) g_healthCache[Objaddr] = CurHealth;
+            if (Objaddr) g_aliveCache[Objaddr] = IsAlive;
+            if (Objaddr && std::isfinite(DeathHealth)) g_deathCache[Objaddr] = DeathHealth;
+        } else {
+            auto hit = g_healthCache.find(Objaddr);
+            if (hit != g_healthCache.end()) CurHealth = hit->second;
+            else if (std::isfinite(MaxHealth) && MaxHealth > 0.01f) CurHealth = MaxHealth;
         }
     }
     //这里开始每个对象的二次分散设置
 }
 
-void Character::Bone_Read(VMMDLL_SCATTER_HANDLE Handle) {
+void Character::Bone_Read(VMMDLL_SCATTER_HANDLE Handle, FTransform* boneBlock,
+                          std::uint8_t* weaponBlock, size_t weaponBlockBytes)
+{
     DWORD bytesRead = 0;
 
     if (!bIsAI && !BisMyTeam)
     {
-        mem::scatterRead(Handle, CurrentWeapon + Off.WeaponID, sizeof(uint64_t), (PBYTE)&WeaponID, &bytesRead);
-        mem::scatterRead(Handle, CurrentWeapon + Off.WeaponPartNodes, sizeof(uintptr_t), (PBYTE)&WeaponPartNodes, &bytesRead);
-        mem::scatterRead(Handle, CurrentWeapon + Off.CurrentModularWeaponDesc, sizeof(uintptr_t), (PBYTE)&CurrentWeaponDesc, &bytesRead);
+        uint64_t weaponBase = 0;
+        size_t weaponSize = 0;
+        bool weaponExtracted = false;
+        if (weaponBlock && WeaponFieldBlockLayout(weaponBase, weaponSize) &&
+            weaponBlockBytes >= weaponSize && mem::IsValidPointer(CurrentWeapon)) {
+            DWORD weaponRead = 0;
+            mem::scatterRead(Handle, CurrentWeapon + weaponBase,
+                             static_cast<DWORD>(weaponSize), weaponBlock, &weaponRead);
+            if (weaponRead == weaponSize) {
+                const auto field = [&](uint64_t offset, void* dst, size_t n) {
+                    if (offset < weaponBase || offset - weaponBase > weaponSize ||
+                        n > weaponSize - (offset - weaponBase)) return false;
+                    std::memcpy(dst, weaponBlock + (offset - weaponBase), n);
+                    return true;
+                };
+                weaponExtracted =
+                    field(Off.WeaponID, &WeaponID, sizeof(WeaponID)) &&
+                    field(Off.WeaponPartNodes, &WeaponPartNodes, sizeof(WeaponPartNodes)) &&
+                    field(Off.CurrentModularWeaponDesc, &CurrentWeaponDesc, sizeof(CurrentWeaponDesc));
+            }
+        }
+        if (!weaponExtracted && mem::IsValidPointer(CurrentWeapon)) {
+            uint64_t value = 0;
+            if (mem::Read(CurrentWeapon + Off.WeaponID, &value, sizeof(value))) WeaponID = value;
+            value = 0;
+            if (mem::Read(CurrentWeapon + Off.WeaponPartNodes, &value, sizeof(value))) WeaponPartNodes = value;
+            value = 0;
+            if (mem::Read(CurrentWeapon + Off.CurrentModularWeaponDesc, &value, sizeof(value))) CurrentWeaponDesc = value;
+        }
         WeaponPartNodes &= 0xFFFFFFFFFFULL;
         CurrentWeaponDesc &= 0xFFFFFFFFFFULL;
         if (WeaponPartNodes) {
@@ -1824,16 +2198,33 @@ void Character::Bone_Read(VMMDLL_SCATTER_HANDLE Handle) {
 
     if (!BisMyTeam)
     {
-            // [骨骼读取校验] 离散读取的 19 根骨骼；读失败/非有限值/塌到世界原点 → 回退该骨点上一帧有效值，杜绝垃圾骨骼=闪。
+            // [骨骼读取校验] 整块读取 64 根骨骼（1 个 scatter item），取用其中 19 根；
+            // 读失败/非有限值/塌到世界原点 → 回退该骨点上一帧有效值，杜绝垃圾骨骼=闪。
             static std::unordered_map<uint64_t, std::array<FVector,19>> g_boneHist;
             static std::unordered_map<uint64_t, std::array<bool,19>>    g_boneHistOk;
             std::array<FVector,19> _cur; std::array<bool,19> _curOk{};
             auto _hit = g_boneHist.find(Objaddr);
+            bool haveBoneBlock = false;
+            if (boneBlock) {
+                DWORD blockBytes = 0;
+                mem::scatterRead(Handle, BoneArray,
+                                 static_cast<DWORD>(sizeof(FTransform) * 64),
+                                 reinterpret_cast<PBYTE>(boneBlock), &blockBytes);
+                haveBoneBlock = blockBytes == sizeof(FTransform) * 64;
+            }
             for (size_t i = 0; i < BoneID.size() && i < 19; i++)
             {
-                FTransform bone; DWORD _br = 0;
-                mem::scatterRead(Handle, BoneArray + BoneID[i] * 0x30, sizeof(FTransform), (PBYTE)&bone, &_br);
-                bool ok = (_br == sizeof(FTransform))
+                FTransform bone{};
+                bool _boneRead = false;
+                if (haveBoneBlock && BoneID[i] >= 0 && BoneID[i] < 64) {
+                    bone = boneBlock[BoneID[i]];
+                    _boneRead = true;
+                } else if (!boneBlock) {
+                    DWORD _br = 0;
+                    mem::scatterRead(Handle, BoneArray + BoneID[i] * 0x30, sizeof(FTransform), (PBYTE)&bone, &_br);
+                    _boneRead = _br == sizeof(FTransform);
+                }
+                bool ok = _boneRead
                     && std::isfinite(bone.Translation.X) && std::isfinite(bone.Translation.Y) && std::isfinite(bone.Translation.Z)
                     && std::isfinite(bone.Rotation.X) && std::isfinite(bone.Rotation.Y) && std::isfinite(bone.Rotation.Z) && std::isfinite(bone.Rotation.W);
                 FVector wp{0,0,0};

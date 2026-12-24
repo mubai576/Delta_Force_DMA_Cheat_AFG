@@ -280,7 +280,8 @@ public:
     void Scatter_Prepare(VMMDLL_SCATTER_HANDLE Handle);
     void Scatter_Read(VMMDLL_SCATTER_HANDLE Handle, bool haveCachedSpatial = false);
     bool Bone_Prepare(VMMDLL_SCATTER_HANDLE Handle);
-    void Bone_Read(VMMDLL_SCATTER_HANDLE Handle);
+    void Bone_Read(VMMDLL_SCATTER_HANDLE Handle, FTransform* boneBlock = nullptr,
+                   std::uint8_t* weaponBlock = nullptr, size_t weaponBlockBytes = 0);
     Character() : HeroID(0) {}
     Character(uint64_t Addr, std::string Fname) {
         {
@@ -327,13 +328,14 @@ public:
     dead_body::Kind DeadBodyKind = dead_body::Kind::Unknown;
     std::vector<Pickup> Items;
     std::string Name;
-    FVector RelativeLocation;
-    bool bHasOpened;
+    FVector RelativeLocation{};
+    bool bHasOpened = false;
     uint64_t CurrentLootingPlayers = 0;
-    uint32_t boxId;
-    uint64_t RepItemArray;
-    int RepItemCount;
-    ImColor Color;
+    uint32_t boxId = 0;
+    uint64_t RepItemArray = 0;
+    int RepItemCount = 0;
+    ImColor Color{};
+    Box() = default;
     void UpBoxData();
     Box(uint64_t Addr) {
         {
@@ -345,13 +347,14 @@ public:
 class CodedLock : public GActor
 {
 public:
-    FVector RelativeLocation;
+    FVector RelativeLocation{};
+    CodedLock() = default;
     CodedLock(uint64_t Addr) {
         {
             this->Objaddr = Addr;
         }
     }
-    uint32_t PwdSum;
+    uint32_t PwdSum = 0;
     uint32_t Digits = 0;   // Interactor_CodedLock::PwdDigitsNum，用于补零显示
 
 };
@@ -359,14 +362,15 @@ public:
 class Exit : public GActor
 {
 public:
-    FVector RelativeLocation;
+    FVector RelativeLocation{};
+    Exit() = default;
     Exit(uint64_t Addr) {
         {
             this->Objaddr = Addr;
         }
     }
     std::string Name;
-    bool bIsTriggerActive;
+    bool bIsTriggerActive = false;
 };
 
 namespace GData
