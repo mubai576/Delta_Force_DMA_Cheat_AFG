@@ -163,34 +163,36 @@ constexpr Address ContainerSceneEquipOffset = 0x2629ULL;
 }  // namespace coord_current
 
 // ACE 影子回调匿名区偏移与 0 号表槽位；被 coord_shadow.hpp 的 ShadowContext
-// 使用。 ACE shadow callback anonymous region offsets (2026-12-23 live
+// 使用。 ACE shadow callback anonymous region offsets (2026-12-25 live
 // capture). Runtime region base = [Base + coord_current::CallbackSlotRva] -
 // CallbackEntryOffset.
 namespace coord_shadow {
 using Address = std::uint64_t;
 
-constexpr Address CallbackEntryOffset = 0x69AE0ULL;
-constexpr Address Path1DisabledOffset = 0xFC960ULL;
-constexpr Address FlsIndexOffset = 0xFC964ULL;
-constexpr Address AesConstantsOffset = 0xFC970ULL;
+constexpr Address CallbackEntryOffset = 0x6A210ULL;
+constexpr Address Path1DisabledOffset = 0xFC6F0ULL;
+constexpr Address FlsIndexOffset = 0xFC6F4ULL;
+constexpr Address AesConstantsOffset = 0xFC700ULL;
 constexpr std::uint32_t AesConstantCount = 46u;
-constexpr Address Path1ContextOffset = 0x100370ULL;
-constexpr Address AnchorThreadHandleOffset = 0x1003B8ULL;
-constexpr Address AesEnableOffset = 0x1003C0ULL;
-constexpr Address Ymm15RamPtrOffset = 0x1003D0ULL;
-constexpr Address Ymm15MacTagOffset = 0x1003D8ULL;
-constexpr Address SelfBaseOffset = 0x1003E0ULL;
-constexpr Address Layer1ModeOffset = 0x100430ULL;
-constexpr Address Layer2ModeOffset = 0x100431ULL;
-constexpr Address EncodedManagerOffset = 0x1005D8ULL;
-constexpr Address SegDeobf1DE30ColdXorOffset = 0xFF750ULL;
-constexpr Address PxorTableOffset = 0x108C60ULL;
-constexpr Address CategorySlotMapOffset = 0x115BB0ULL;
+constexpr Address Path1ContextOffset = 0x100100ULL;
+constexpr Address AnchorThreadHandleOffset = 0x100148ULL;
+constexpr Address AesEnableOffset = 0x100150ULL;
+constexpr Address Ymm15RamPtrOffset = 0x100160ULL;
+constexpr Address Ymm15MacTagOffset = 0x100168ULL;
+constexpr Address SelfBaseOffset = 0x100170ULL;
+constexpr Address Layer1ModeOffset = 0x1001C0ULL;
+constexpr Address Layer2ModeOffset = 0x1001C1ULL;
+constexpr Address EncodedManagerOffset = 0x100368ULL;
+constexpr Address SegDeobf1DE30ColdXorOffset = 0xFF4E0ULL;
+constexpr Address PxorTableOffset = 0x1089F0ULL;
+constexpr Address CategorySlotMapOffset = 0x115E50ULL;
 
 constexpr std::uint32_t CategoryMin = 0xC8u;
 constexpr std::uint32_t CategoryMax = 0x102u;
 constexpr std::uint32_t CategoryCount = 59u;
-constexpr Address ManagerKeySaltOffset = 0xFBF0ULL;
+// 新 manager 首个字段即 key salt（各 slot handler 直接 xor [r14]）。
+// map 指针表在 manager + 0x38 + slot * 8（见 generated_slot_tables.hpp）。
+constexpr Address ManagerKeySaltOffset = 0x0ULL;
 
 struct Bank0SlotInfo {
   std::uint64_t slot;
