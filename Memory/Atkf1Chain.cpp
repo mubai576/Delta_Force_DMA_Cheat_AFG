@@ -97,6 +97,11 @@ void MarkTransportFailure() {
 
 namespace atkf1_chain {
 
+std::mutex& CommandLock() {
+  static std::mutex mutex;
+  return mutex;
+}
+
 bool Available() {
   return SnapshotRuntime(nullptr, nullptr);
 }
@@ -174,9 +179,13 @@ bool ReadBatch(Item* items, std::size_t count, Result* results) {
 
     PBYTE outBuf = nullptr;
     DWORD outBytes = 0u;
-    const BOOL ok = LcCommand(
-        lc, kLcCommandReadChain, static_cast<DWORD>(request.size()),
-        request.data(), &outBuf, &outBytes);
+    BOOL ok = FALSE;
+    {
+      std::lock_guard<std::mutex> commandLock(CommandLock());
+      ok = LcCommand(
+          lc, kLcCommandReadChain, static_cast<DWORD>(request.size()),
+          request.data(), &outBuf, &outBytes);
+    }
     if (!ok) {
       if (outBuf) LcMemFree(outBuf);
       MarkTransportFailure();

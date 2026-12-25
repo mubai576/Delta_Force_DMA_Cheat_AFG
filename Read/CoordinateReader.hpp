@@ -93,33 +93,39 @@ public:
         }
         const bool needShadowCheck = shadow_ && shadow_->valid &&
             (result.shadow_slot != UINT64_MAX || result.shadow_category != 0);
-        if (read_.invalidate) read_.invalidate();
-        if (read_.prefetch) {
-            dfcoord::ReadSpan spans[4]{};
-            std::size_t spanCount = 0;
-            spans[spanCount++] = dfcoord::ReadSpan{component + HandlerOffset, 4};
-            if (needShadowCheck) {
-                spans[spanCount++] = dfcoord::ReadSpan{
-                    base_ + coord_current::CallbackSlotRva, sizeof(std::uint64_t)};
-                spans[spanCount++] = dfcoord::ReadSpan{
-                    shadow_->anon_base + shadow_->layout.anchor_thread_handle_offset,
-                    sizeof(std::uint64_t)};
-                spans[spanCount++] = dfcoord::ReadSpan{
-                    shadow_->anon_base + shadow_->layout.ymm15_mac_tag_offset,
-                    sizeof(std::uint64_t)};
+        const bool plaintextPath = result.reason && std::strcmp(result.reason, "plaintext") == 0;
+        // Encrypted snapshot/direct paths already re-read the handler inside
+        // Watch::stable(); only the plaintext read and shadow callback paths
+        // still need a separate post-decode check request.
+        if (plaintextPath || needShadowCheck) {
+            if (read_.invalidate) read_.invalidate();
+            if (read_.prefetch) {
+                dfcoord::ReadSpan spans[4]{};
+                std::size_t spanCount = 0;
+                spans[spanCount++] = dfcoord::ReadSpan{component + HandlerOffset, 4};
+                if (needShadowCheck) {
+                    spans[spanCount++] = dfcoord::ReadSpan{
+                        base_ + coord_current::CallbackSlotRva, sizeof(std::uint64_t)};
+                    spans[spanCount++] = dfcoord::ReadSpan{
+                        shadow_->anon_base + shadow_->layout.anchor_thread_handle_offset,
+                        sizeof(std::uint64_t)};
+                    spans[spanCount++] = dfcoord::ReadSpan{
+                        shadow_->anon_base + shadow_->layout.ymm15_mac_tag_offset,
+                        sizeof(std::uint64_t)};
+                }
+                read_.prefetch(spans, spanCount);
             }
-            read_.prefetch(spans, spanCount);
-        }
-        if (!read_(component+HandlerOffset,after.data(),after.size()) || before!=after) {
-            result.ok=false; result.reason="handler changed during read"; return result;
-        }
-        // Fold the ACE shadow generation check into the same post-decode
-        // prefetch as the handler re-read: one scatter request covers both,
-        // instead of issuing a second request per decoded character.
-        if (needShadowCheck && !shadow_->IsCurrent(read_, base_)) {
-            result.ok=false;
-            result.reason="shadow generation changed during decode";
-            return result;
+            if (!read_(component+HandlerOffset,after.data(),after.size()) || before!=after) {
+                result.ok=false; result.reason="handler changed during read"; return result;
+            }
+            // Fold the ACE shadow generation check into the same post-decode
+            // prefetch as the handler re-read: one scatter request covers both,
+            // instead of issuing a second request per decoded character.
+            if (needShadowCheck && !shadow_->IsCurrent(read_, base_)) {
+                result.ok=false;
+                result.reason="shadow generation changed during decode";
+                return result;
+            }
         }
         const auto xyz=result.value.xyz();
         if (!std::isfinite(xyz[0]) || !std::isfinite(xyz[1]) || !std::isfinite(xyz[2])) {

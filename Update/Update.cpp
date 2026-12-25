@@ -7,6 +7,8 @@
 #include "../Read/Coord1203/coord_offsets.hpp"
 #include "../Memory/Atkf1Chain.h"
 #include "ArmorArrayLayout.h"
+#include <condition_variable>
+#include <thread>
 
 // SJZSDK1206: ArmorInfo 布局来自 Struct.cpp —— ItemID@0x08、ArmorHP@0x18、元素大小 0x88
 static constexpr uintptr_t kArmorInfoType = 0x00;   // EEquipmentType: Helmet=1, BreastPlate=5
@@ -208,6 +210,32 @@ static bool ExtractScatterBlockField(const std::uint8_t* buf, size_t bufSize, ui
     return true;
 }
 
+static bool ScatterRawXfFinite(const FTransform& rawXf) {
+    return std::isfinite(rawXf.Rotation.X) && std::isfinite(rawXf.Rotation.Y) &&
+           std::isfinite(rawXf.Rotation.Z) && std::isfinite(rawXf.Rotation.W) &&
+           std::isfinite(rawXf.Translation.X) && std::isfinite(rawXf.Translation.Y) &&
+           std::isfinite(rawXf.Translation.Z) && std::isfinite(rawXf.Scale3D.X) &&
+           std::isfinite(rawXf.Scale3D.Y) && std::isfinite(rawXf.Scale3D.Z);
+}
+
+static bool ScatterRawXfC2WSane(const FTransform& rawXf) {
+    return ScatterRawXfFinite(rawXf) &&
+           std::fabs(rawXf.Translation.X) < 1.0e6f &&
+           std::fabs(rawXf.Translation.Y) < 1.0e6f &&
+           std::fabs(rawXf.Translation.Z) < 5.0e5f &&
+           (std::fabs(rawXf.Translation.X) > 1.f || std::fabs(rawXf.Translation.Y) > 1.f);
+}
+
+static bool ScatterDecodedMeshFiniteInBounds(const FVector& p) {
+    return std::isfinite(p.X) && std::isfinite(p.Y) && std::isfinite(p.Z) &&
+           std::fabs(p.X) < 1.0e6f && std::fabs(p.Y) < 1.0e6f &&
+           std::fabs(p.Z) < 5.0e5f;
+}
+
+static bool ScatterDecodedMeshStrongXY(const FVector& p) {
+    return std::fabs(p.X) >= 1.f || std::fabs(p.Y) >= 1.f;
+}
+
 // Called on world/match change from the reader thread; guarded because the
 // scatter thread reads/writes the same caches.
 static void ClearCharacterCaches() {
@@ -387,6 +415,7 @@ namespace GData
 {
     std::vector<GActor> AActor;
     std::vector<Character> ACharacter;
+    std::vector<Character> ADeadCharacter;
     std::vector<Pickup> APickup;
     std::vector<Pickup> ADbug;
     std::vector<Box> ABox;
@@ -394,6 +423,7 @@ namespace GData
     std::vector<CodedLock> ACodedLock;
     std::vector<Exit> AExit;
     std::vector<Character> DrawACharacter;
+    std::vector<Character> DrawTacticalDead;
     std::vector<Box> DrawABox;
     std::vector<Box> DrawADBox;
     uint64_t PlayerController;
@@ -1112,7 +1142,8 @@ void Character::Update()
 
 // [离散读] 跨角色分批更新：所有角色 L0 一次批读、L1 一次、L2 一次。
 // 16 个角色时 IOCTL 从 16*3=48 降到 3（超过 256 条/4KB 时客户端自动再拆）。
-void Character::UpdateBatch(std::vector<Character>& list)
+void Character::UpdateBatch(std::vector<Character>& list,
+                            std::vector<Character>* deadOut)
 {
     if (list.empty()) return;
     const size_t n = list.size();
@@ -1289,6 +1320,7 @@ void Character::UpdateBatch(std::vector<Character>& list)
         const uint64_t key = c.Objaddr;
         c.IsAlive = l2[i].IsAlive;
         if (c.IsAlive == 2) {
+            if (deadOut && key) deadOut->push_back(c);
             c.Objaddr = 0;
             if (key) g_slowCharCache.erase(key);
         }
@@ -1568,7 +1600,7 @@ bool Character::Bone_Prepare(VMMDLL_SCATTER_HANDLE Handle) {
 
 FVector Character::GetVelocity(FVector Pos, FVector Location, FLOAT BulletSpeed) {
     // 子弹速度读取失败/非法时不能做飞行时间预判，否则 FlyTime 变成 inf/NaN，
-    // 会把瞄准坐标污染成 NaN，AimBotAPI3 会直接丢弃输入导致自瞄完全不动。
+    // 会把瞄准坐标污染成 NaN，导致输入被直接丢弃，目标跟踪输出不再更新。
     if (!std::isfinite(BulletSpeed) || BulletSpeed <= 1.0f) BulletSpeed = 80000.0f;
     const FLOAT Distance = Pos.Distance(Location);
     const FLOAT FlyTime = Distance / BulletSpeed;
@@ -1748,7 +1780,302 @@ void Box::UpBoxData() {
     GameCoordinates::ReadActor(Objaddr, RelativeLocation);
 }
 
-void Character::Scatter_Read(VMMDLL_SCATTER_HANDLE Handle, bool haveCachedSpatial)
+static bool ScatterPositionInvalid(const FVector& p) {
+    return !std::isfinite(p.X) || !std::isfinite(p.Y) || !std::isfinite(p.Z) ||
+           std::fabs(p.X) > 1.0e6f || std::fabs(p.Y) > 1.0e6f ||
+           (std::fabs(p.X) < 1.f && std::fabs(p.Y) < 1.f);
+}
+
+static bool FetchBoundsPosition(std::uint64_t meshComponent, std::uint64_t objaddr,
+                                FVector& out) {
+    if (!objaddr || !meshComponent) return false;
+    const float bx = mem::ReadEx<float>(meshComponent + 0x8F8);
+    const float by = mem::ReadEx<float>(meshComponent + 0x8FC);
+    const float bz = mem::ReadEx<float>(meshComponent + 0x900);
+    if (std::isfinite(bx) && std::isfinite(by) && std::isfinite(bz) &&
+        std::fabs(bx) < 1.0e6f && std::fabs(by) < 1.0e6f &&
+        std::fabs(bz) < 5.0e5f &&
+        (std::fabs(bx) >= 1.f || std::fabs(by) >= 1.f)) {
+        float ox = 0.f, oy = 0.f, oz = 0.f;
+        GameCoordinates::WorldOrigin(ox, oy, oz);
+        out = FVector(bx - ox, by - oy, bz - oz);
+        return true;
+    }
+    return false;
+}
+
+namespace {
+constexpr std::size_t kCoordDecodeWorkerCount = 4u;
+
+void DecodeOneCharacterPosition(const CharacterDecodeTask& task,
+                                CharacterDecodeResult& result) {
+    result = CharacterDecodeResult{};
+    result.ran = true;
+    bool meshOk = false;
+    bool haveMeshZ = false;
+    float meshZ = 0.f;
+    FVector position{};
+
+    // 1) Mesh component decode. A valid X/Y result skips RootComponent.
+    if (task.meshComponent != 0) {
+        FVector dec{};
+        if (GameCoordinates::ReadMeshComponent(task.meshComponent, dec)) {
+            if (ScatterDecodedMeshFiniteInBounds(dec)) {
+                if (ScatterDecodedMeshStrongXY(dec)) {
+                    position = dec;
+                    meshOk = true;
+                } else if (!haveMeshZ) {
+                    haveMeshZ = true;
+                    meshZ = dec.Z;
+                }
+            }
+        }
+    }
+    // 2) RootComponent fallback (also accepts a Z-only decode).
+    if (!meshOk && task.rootComponent != 0) {
+        FVector rp2{};
+        if (GameCoordinates::ReadComponent(task.rootComponent, rp2)) {
+            position = rp2;
+            if (haveMeshZ) position.Z = meshZ;
+            meshOk = true;
+        }
+    }
+    // 3) Replicated location covers remote pawns whose C2W X/Y are zeroed.
+    if (!meshOk && task.actor != 0 && !task.bIsAI) {
+        result.triedReplicated = true;
+        FVector replicated{};
+        if (ReadReplicatedLocation(task.actor, replicated)) {
+            position = replicated;
+            if (haveMeshZ) position.Z = meshZ;
+            meshOk = true;
+        }
+    }
+    // 4) CachedWorldSpaceBounds is the last live source.
+    if (!meshOk) {
+        FVector fb{};
+        if (FetchBoundsPosition(task.meshComponent, task.actor, fb)) {
+            position = fb;
+            if (haveMeshZ) position.Z = meshZ;
+            meshOk = true;
+        }
+    }
+    // 5) A root decode can return an invalid position; retry the replicated
+    //    source once, matching Scatter_Read's posInvalid branch.
+    if (meshOk && ScatterPositionInvalid(position) && task.actor != 0 &&
+        !result.triedReplicated) {
+        result.triedReplicated = true;
+        FVector replicated{};
+        if (ReadReplicatedLocation(task.actor, replicated)) {
+            position = replicated;
+            if (haveMeshZ) position.Z = meshZ;
+        }
+    }
+    result.resolved = meshOk;
+    result.haveMeshZ = haveMeshZ;
+    result.meshZ = meshZ;
+    result.position = position;
+}
+
+class CoordinateDecodePool {
+public:
+    CoordinateDecodePool() {
+        workers_.reserve(kCoordDecodeWorkerCount);
+        for (std::size_t i = 0; i < kCoordDecodeWorkerCount; ++i) {
+            try {
+                workers_.emplace_back([this]() { WorkerLoop(); });
+            } catch (...) {
+                break;
+            }
+        }
+        workerCount_ = workers_.size();
+    }
+
+    // The pool is intentionally leaked (see SharedCoordinateDecodePool): a
+    // worker blocked inside a slow/remote read must never block process exit
+    // in a static destructor join.
+    ~CoordinateDecodePool() = default;
+
+    CoordinateDecodePool(const CoordinateDecodePool&) = delete;
+    CoordinateDecodePool& operator=(const CoordinateDecodePool&) = delete;
+
+    void Run(const std::vector<CharacterDecodeTask>& tasks,
+             std::vector<CharacterDecodeResult>& results) {
+        if (results.size() < tasks.size()) results.resize(tasks.size());
+        for (std::size_t i = 0; i < tasks.size(); ++i) {
+            results[i] = CharacterDecodeResult{};
+        }
+        if (tasks.empty()) return;
+        bool any = false;
+        for (const auto& task : tasks) {
+            if (task.needDecode) {
+                any = true;
+                break;
+            }
+        }
+        if (!any) return;
+        if (workerCount_ == 0) {
+            for (std::size_t i = 0; i < tasks.size(); ++i) {
+                if (tasks[i].needDecode) {
+                    try {
+                        DecodeOneCharacterPosition(tasks[i], results[i]);
+                    } catch (...) {
+                        results[i] = CharacterDecodeResult{};
+                        results[i].ran = true;
+                        results[i].triedReplicated = true;
+                    }
+                }
+            }
+            return;
+        }
+
+        std::lock_guard<std::mutex> runLock(runMutex_);
+        std::shared_ptr<DecodeJob> job;
+        {
+            std::lock_guard<std::mutex> lock(mutex_);
+            active_.reset();
+            job = std::make_shared<DecodeJob>();
+            job->id = ++nextJobId_;
+            job->tasks = tasks;
+            job->results.resize(tasks.size());
+            job->remainingWorkers = workerCount_;
+            active_ = job;
+            cv_.notify_all();
+        }
+
+        // Wait for the whole batch before returning. A short timeout here used
+        // to discard completed work and hand back unresolved results every
+        // frame when remote/ATKF1 decodes took longer than the budget, which
+        // left every encrypted player without a position (all overlay markers vanished).
+        // Blocking matches the previous inline decode behavior while the four
+        // workers still split the players in parallel.
+        const auto waitStart = std::chrono::steady_clock::now();
+        std::unique_lock<std::mutex> lock(mutex_);
+        doneCv_.wait(lock, [&job]() { return job->finished; });
+        const auto waitMs = std::chrono::duration_cast<std::chrono::milliseconds>(
+            std::chrono::steady_clock::now() - waitStart).count();
+        if (waitMs >= 500) {
+            const auto now = std::chrono::steady_clock::now();
+            if (now - lastTimeoutLog_ >= std::chrono::seconds(2)) {
+                lastTimeoutLog_ = now;
+                fprintf(stderr, "[CoordPool] slow decode batch took %lldms (job=%llu)\n",
+                        static_cast<long long>(waitMs),
+                        static_cast<unsigned long long>(job->id));
+            }
+        }
+        // All workers decremented remainingWorkers before setting finished;
+        // their writes to job->results happen-before this lock acquisition.
+        results = std::move(job->results);
+        active_.reset();
+    }
+
+private:
+    struct DecodeJob {
+        std::uint64_t id = 0u;
+        std::vector<CharacterDecodeTask> tasks;
+        std::vector<CharacterDecodeResult> results;
+        std::atomic<std::size_t> nextIndex{ 0u };
+        std::size_t remainingWorkers = 0u;
+        bool finished = false;
+    };
+
+    void WorkerLoop() {
+        std::uint64_t lastJobId = 0u;
+        for (;;) {
+            std::shared_ptr<DecodeJob> job;
+            {
+                std::unique_lock<std::mutex> lock(mutex_);
+                cv_.wait(lock, [this, lastJobId]() {
+                    return stop_ || (active_ && active_->id != lastJobId);
+                });
+                if (stop_) return;
+                job = active_;
+                lastJobId = job->id;
+            }
+            const std::size_t count = job->tasks.size();
+            for (;;) {
+                const std::size_t idx =
+                    job->nextIndex.fetch_add(1u, std::memory_order_relaxed);
+                if (idx >= count) break;
+                if (!job->tasks[idx].needDecode) continue;
+                try {
+                    DecodeOneCharacterPosition(job->tasks[idx], job->results[idx]);
+                } catch (...) {
+                    job->results[idx] = CharacterDecodeResult{};
+                    job->results[idx].ran = true;
+                    job->results[idx].triedReplicated = true;
+                }
+            }
+            {
+                std::lock_guard<std::mutex> lock(mutex_);
+                if (job->remainingWorkers > 0u) --job->remainingWorkers;
+                if (job->remainingWorkers == 0u) {
+                    job->finished = true;
+                    doneCv_.notify_all();
+                }
+            }
+        }
+    }
+
+    std::mutex runMutex_;
+    std::mutex mutex_;
+    std::condition_variable cv_;
+    std::condition_variable doneCv_;
+    std::vector<std::thread> workers_;
+    std::size_t workerCount_ = 0u;
+    std::shared_ptr<DecodeJob> active_;
+    std::uint64_t nextJobId_ = 0u;
+    std::chrono::steady_clock::time_point lastTimeoutLog_{};
+    bool stop_ = false;
+};
+
+CoordinateDecodePool& SharedCoordinateDecodePool() {
+    // Leak on purpose: never join potentially backend-blocked workers during
+    // static destruction/process shutdown.
+    static CoordinateDecodePool* pool = new CoordinateDecodePool();
+    return *pool;
+}
+}  // namespace
+
+void DecodeCharacterPositions(const std::vector<CharacterDecodeTask>& tasks,
+                              std::vector<CharacterDecodeResult>& results) {
+    SharedCoordinateDecodePool().Run(tasks, results);
+}
+
+CharacterDecodeTask Character::PrepareCoordinateDecode(VMMDLL_SCATTER_HANDLE Handle) const {
+    CharacterDecodeTask task{};
+    if (SkipDecode || !GameCoordinates::CurrentBuild()) return task;
+    const ScatterBlockLayout skelLayout = SkeletalFieldBlockLayout();
+    const bool useSkelBlock = skelLayout.valid && mem::IsValidPointer(USkeletalMeshComponent);
+    FTransform rawXf{};
+    bool rawReadOk = false;
+    if (useSkelBlock) {
+        std::uint8_t skelBuf[1600]{};
+        DWORD got = 0;
+        mem::scatterRead(Handle, USkeletalMeshComponent + skelLayout.base,
+                         static_cast<DWORD>(skelLayout.size), skelBuf, &got);
+        if (got == skelLayout.size &&
+            ExtractScatterBlockField(skelBuf, skelLayout.size, skelLayout.base,
+                                     Off.FActor, &rawXf, sizeof(rawXf))) {
+            rawReadOk = true;
+        }
+    } else {
+        DWORD bytesRead = 0;
+        mem::scatterRead(Handle, USkeletalMeshComponent + Off.FActor, sizeof(FTransform),
+                         reinterpret_cast<PBYTE>(&rawXf), &bytesRead);
+        rawReadOk = bytesRead == sizeof(FTransform);
+    }
+    const bool rawXfOk = rawReadOk && ScatterRawXfFinite(rawXf);
+    if (rawXfOk && ScatterRawXfC2WSane(rawXf)) return task;
+    task.needDecode = true;
+    task.meshComponent = USkeletalMeshComponent;
+    task.rootComponent = RootComponent;
+    task.actor = Objaddr;
+    task.bIsAI = bIsAI;
+    return task;
+}
+
+void Character::Scatter_Read(VMMDLL_SCATTER_HANDLE Handle, bool haveCachedSpatial,
+                             const CharacterDecodeResult* predecoded)
 {
     DWORD bytesRead = 0;
     const ScatterBlockLayout skelLayout = SkeletalFieldBlockLayout();
@@ -1796,19 +2123,7 @@ void Character::Scatter_Read(VMMDLL_SCATTER_HANDLE Handle, bool haveCachedSpatia
     // rendered position, while RootComponent and replicated movement keep
     // updating. Keep it after those two and before the cached snapshot.
     auto fetchBoundsPos = [&](FVector& out) -> bool {
-        if (!Objaddr || !USkeletalMeshComponent) return false;
-        const float bx = mem::ReadEx<float>(USkeletalMeshComponent + 0x8F8);
-        const float by = mem::ReadEx<float>(USkeletalMeshComponent + 0x8FC);
-        const float bz = mem::ReadEx<float>(USkeletalMeshComponent + 0x900);
-        if (std::isfinite(bx) && std::isfinite(by) && std::isfinite(bz) &&
-            std::fabs(bx) < 1.0e6f && std::fabs(by) < 1.0e6f && std::fabs(bz) < 5.0e5f &&
-            (std::fabs(bx) >= 1.f || std::fabs(by) >= 1.f)) {
-            float ox = 0.f, oy = 0.f, oz = 0.f;
-            GameCoordinates::WorldOrigin(ox, oy, oz);
-            out = FVector(bx - ox, by - oy, bz - oz);
-            return true;
-        }
-        return false;
+        return FetchBoundsPosition(USkeletalMeshComponent, Objaddr, out);
     };
     // Live fallback used by the SkipDecode path (a skipped character has no
     // fresh snapshot): replicated movement first, stale bounds last.
@@ -1925,11 +2240,7 @@ void Character::Scatter_Read(VMMDLL_SCATTER_HANDLE Handle, bool haveCachedSpatia
         mem::scatterRead(Handle, USkeletalMeshComponent + Off.FActor, sizeof(FTransform), (PBYTE)&rawXf, &bytesRead);
         rawReadOk = bytesRead == sizeof(FTransform);
     }
-    const bool rawXfOk = rawReadOk &&
-        std::isfinite(rawXf.Rotation.X) && std::isfinite(rawXf.Rotation.Y) &&
-        std::isfinite(rawXf.Rotation.Z) && std::isfinite(rawXf.Rotation.W) &&
-        std::isfinite(rawXf.Translation.X) && std::isfinite(rawXf.Translation.Y) && std::isfinite(rawXf.Translation.Z) &&
-        std::isfinite(rawXf.Scale3D.X) && std::isfinite(rawXf.Scale3D.Y) && std::isfinite(rawXf.Scale3D.Z);
+    const bool rawXfOk = rawReadOk && ScatterRawXfFinite(rawXf);
     if (rawXfOk) {
         FActor.Rotation = rawXf.Rotation;
         FActor.Scale3D = rawXf.Scale3D;
@@ -1937,10 +2248,8 @@ void Character::Scatter_Read(VMMDLL_SCATTER_HANDLE Handle, bool haveCachedSpatia
     PositionValid = rawXfOk;
     if (GameCoordinates::CurrentBuild()) {
         FVector position;
-        const bool c2wSane = rawXfOk &&
-            std::isfinite(rawXf.Translation.X) && std::isfinite(rawXf.Translation.Y) && std::isfinite(rawXf.Translation.Z) &&
-            fabsf(rawXf.Translation.X) < 1.0e6f && fabsf(rawXf.Translation.Y) < 1.0e6f && fabsf(rawXf.Translation.Z) < 5.0e5f &&
-            (fabsf(rawXf.Translation.X) > 1.f || fabsf(rawXf.Translation.Y) > 1.f);
+        const bool c2wSane = rawXfOk && ScatterRawXfC2WSane(rawXf);
+        const bool hasPredecode = predecoded && predecoded->ran;
         bool meshOk = false;
         bool haveMeshZ = false;
         bool triedReplicated = false;
@@ -1949,15 +2258,23 @@ void Character::Scatter_Read(VMMDLL_SCATTER_HANDLE Handle, bool haveCachedSpatia
             FActor.Translation = rawXf.Translation;
             position = rawXf.Translation;
             meshOk = true;
+        } else if (hasPredecode) {
+            // The persistent pool resolved all live sources for this player in
+            // parallel with other players. Only per-character cached/raw
+            // fallback remains on this thread.
+            meshOk = predecoded->resolved;
+            haveMeshZ = predecoded->haveMeshZ;
+            meshZ = predecoded->meshZ;
+            triedReplicated = predecoded->triedReplicated;
+            position = predecoded->position;
         } else {
-            // Decode directly from the component: unlike the old code this is
-            // not gated on the scatter read, so an isolated scatter miss cannot
-            // drop the entity onto the root/bounds origin for one frame.
+            // Inline fallback if the predecode pass did not run (e.g. a caller
+            // invokes Scatter_Read directly). Priority: every live source
+            // before the cached snapshot.
             FVector dec;
             if (GameCoordinates::ReadMeshComponent(USkeletalMeshComponent, dec)) {
-                if (std::isfinite(dec.X) && std::isfinite(dec.Y) && std::isfinite(dec.Z) &&
-                    fabsf(dec.X) < 1.0e6f && fabsf(dec.Y) < 1.0e6f && fabsf(dec.Z) < 5.0e5f) {
-                    if (fabsf(dec.X) >= 1.f || fabsf(dec.Y) >= 1.f) {
+                if (ScatterDecodedMeshFiniteInBounds(dec)) {
+                    if (ScatterDecodedMeshStrongXY(dec)) {
                         position = dec;
                         meshOk = true;
                     } else if (!haveMeshZ) {
@@ -1966,37 +2283,30 @@ void Character::Scatter_Read(VMMDLL_SCATTER_HANDLE Handle, bool haveCachedSpatia
                     }
                 }
             }
-        }
-        // Fallback priority: every live source runs before the cached
-        // snapshot. RootComponent keeps updating for off-screen/occluded
-        // actors; ReadReplicatedLocation covers remote pawns whose C2W X/Y are
-        // zeroed; CachedWorldSpaceBounds is last because it freezes whenever
-        // the mesh stops rendering; the cached snapshot is only a hold-frame
-        // fallback when all live reads fail (it must never pre-empt them, or
-        // a partially encrypted actor freezes at its first visible position).
-        if (!meshOk && RootComponent) {
-            FVector rp2;
-            if (GameCoordinates::ReadComponent(RootComponent, rp2)) {
-                position = rp2;
-                if (haveMeshZ) position.Z = meshZ;
-                meshOk = true;
+            if (!meshOk && RootComponent) {
+                FVector rp2;
+                if (GameCoordinates::ReadComponent(RootComponent, rp2)) {
+                    position = rp2;
+                    if (haveMeshZ) position.Z = meshZ;
+                    meshOk = true;
+                }
             }
-        }
-        if (!meshOk && Objaddr && !bIsAI) {
-            triedReplicated = true;
-            FVector replicated;
-            if (ReadReplicatedLocation(Objaddr, replicated)) {
-                position = replicated;
-                if (haveMeshZ) position.Z = meshZ;
-                meshOk = true;
+            if (!meshOk && Objaddr && !bIsAI) {
+                triedReplicated = true;
+                FVector replicated;
+                if (ReadReplicatedLocation(Objaddr, replicated)) {
+                    position = replicated;
+                    if (haveMeshZ) position.Z = meshZ;
+                    meshOk = true;
+                }
             }
-        }
-        if (!meshOk) {
-            FVector fb;
-            if (fetchBoundsPos(fb)) {
-                position = fb;
-                if (haveMeshZ) position.Z = meshZ;
-                meshOk = true;
+            if (!meshOk) {
+                FVector fb;
+                if (fetchBoundsPos(fb)) {
+                    position = fb;
+                    if (haveMeshZ) position.Z = meshZ;
+                    meshOk = true;
+                }
             }
         }
         if (!meshOk && cachedUsable) {
@@ -2006,8 +2316,7 @@ void Character::Scatter_Read(VMMDLL_SCATTER_HANDLE Handle, bool haveCachedSpatia
             meshOk = true;
         }
         if (!meshOk) position = rawXfOk ? rawXf.Translation : FActor.Translation;
-        bool posInvalid = !std::isfinite(position.X) || !std::isfinite(position.Y) || !std::isfinite(position.Z) ||
-            fabsf(position.X) > 1.0e6f || fabsf(position.Y) > 1.0e6f || (fabsf(position.X) < 1.f && fabsf(position.Y) < 1.f);
+        bool posInvalid = ScatterPositionInvalid(position);
         if (posInvalid && Objaddr && !triedReplicated) {
             FVector replicated;
             if (ReadReplicatedLocation(Objaddr, replicated)) {

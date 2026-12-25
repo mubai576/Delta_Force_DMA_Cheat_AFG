@@ -390,6 +390,7 @@ void GetData() {
         };
 
         std::vector<Character> ACharacter;
+        std::vector<Character> ADeadCharacter;
         std::vector<Pickup> APickup;
         std::vector<Pickup> ADbug;
         std::vector<Box> ABox;
@@ -667,8 +668,7 @@ void GetData() {
 
                             if (_isPc) {
                                 // 电脑密码：优先从 OptExecuteComponents / BlueprintCreatedComponents 中找
-                                // InteractorOptHackPCMorseCodeExecuteComponent::Password(0x178) 或
-                                // InteractorGeneratePasswordComponent::VerifyPassword(0x108)
+                                // MorseCode 组件 Password(0x178) 或 GeneratePassword 组件 VerifyPassword(0x108)
                                 auto _readCompPwd = [&](uintptr_t _arrOff) -> uint32_t {
                                     if (!Off.MorseCodePassword && !Off.GeneratePasswordVerify) return 0;
                                     uintptr_t _data = mem::ReadEx<uintptr_t>(Actor.Objaddr + _arrOff);
@@ -955,7 +955,7 @@ void GetData() {
 
         // [离散读] 跨角色分批更新：所有角色 L0/L1/L2 各一条批读
         if (!ACharacterPending.empty()) {
-            Character::UpdateBatch(ACharacterPending);
+            Character::UpdateBatch(ACharacterPending, &ADeadCharacter);
             for (auto& c : ACharacterPending) {
                 if (c.Objaddr && c.Objaddr != GData::APawn) ACharacter.push_back(c);
             }
@@ -965,9 +965,20 @@ void GetData() {
         const long long _gc3 = sjz_coord::g_coordReadIoctls.load(std::memory_order_relaxed);
         //缓存数据给到交换区
         // 仅当本次枚举产出非空角色列表时才替换，避免偶发的空枚举帧把绘制清空 → 闪烁。
-        if (!ACharacter.empty()) {
+        {
             DataA.lock();
-            GData::ACharacter = ACharacter;
+            if (!ACharacter.empty()) GData::ACharacter = ACharacter;
+            // Keep death notifications until ScatterData consumes them: GetData
+            // can run several cycles before ScatterData's snapshot, and a death
+            // removed from ACharacter must not be overwritten by an empty list.
+            for (const auto& d : ADeadCharacter) {
+                if (!d.Objaddr) continue;
+                bool known = false;
+                for (const auto& existing : GData::ADeadCharacter) {
+                    if (existing.Objaddr == d.Objaddr) { known = true; break; }
+                }
+                if (!known) GData::ADeadCharacter.push_back(d);
+            }
             DataA.unlock();
         }
 
@@ -1073,7 +1084,7 @@ float CoordinateCollectFps() {
 
 void ScatterData() {
     LOG_DEBUG("Thread", "ScatterData tid=%lu", GetCurrentThreadId());
-    // [限速] ESP 数据线程最高 120Hz
+    // [限速] 数据采集线程最高 120Hz
     auto _sdNext = std::chrono::steady_clock::now();
     SetThreadPriority(GetCurrentThread(), THREAD_PRIORITY_HIGHEST); // [DIAG] 读取线程提优先级，抵抗游戏占满 CPU 时的调度饥饿
     static VMMDLL_SCATTER_HANDLE data = mem::scatterInit(); //分散初始化
@@ -1092,8 +1103,27 @@ void ScatterData() {
         std::uint64_t lastDecodeFrame = 0;
     };
     static std::unordered_map<std::uint64_t, SpatialCacheEntry> g_spatialCache;
+    // Last known snapshot for AI characters, used to early-cull AI well
+    // outside their UI display range before Scatter_Prepare. They stay in the
+    // roster via this snapshot and are re-probed at a low rate so entering
+    // range / radar markers still update without per-frame scatter cost.
+    struct AiCacheEntry {
+        FTransform actor{};
+        float yaw = 0.f;
+        FVector velocity{};
+        float curHealth = 0.f;
+        float deathHealth = 0.f;
+        std::uint64_t boneArray = 0;
+        bool hasPos = false;
+        std::chrono::steady_clock::time_point lastProbe{};
+        std::uint64_t lastSeenFrame = 0;
+    };
+    static std::unordered_map<std::uint64_t, AiCacheEntry> g_aiCache;
     static std::unordered_map<std::uint64_t, std::array<FVector, 19>> g_boneCache;
     static std::unordered_map<std::uint64_t, Character> g_lastGood;
+    // Persistent per-match roster of dead players shown as 阵亡 in the F1
+    // tactical panel. Kept out of overlay/map snapshots on purpose.
+    static std::unordered_map<std::uint64_t, Character> g_deadRoster;
     struct TargetVelEntry {
         FVector lastPos{};
         FVector estVel{};
@@ -1307,13 +1337,17 @@ void ScatterData() {
             }
         }
 
+        std::vector<Character> deadFromGetData;
         DataA.lock();
         ACharacter = GData::ACharacter;
+        deadFromGetData.swap(GData::ADeadCharacter);
         DataA.unlock();
+        bool worldChangedThisCycle = false;
 
         // LOD selection must happen before Scatter_Prepare: skipped characters
         // only prepare the few fields their SkipDecode path reads.
         std::vector<char> hasSpatial(ACharacter.size(), 0);
+        std::vector<char> scatterActive(ACharacter.size(), 1);
         {
             ++g_frameNo;
             std::uint64_t worldNow = 0;
@@ -1321,10 +1355,13 @@ void ScatterData() {
             if (worldNow != g_cacheWorld) {
                 // Actor addresses are recycled across matches; never carry a
                 // spatial/orientation snapshot into a new world.
+                worldChangedThisCycle = true;
                 g_cacheWorld = worldNow;
                 g_spatialCache.clear();
+                g_aiCache.clear();
                 g_boneCache.clear();
                 g_lastGood.clear();
+                g_deadRoster.clear();
                 g_targetVel.clear();
                 g_cursor = 0;
                 Map::ResetForWorld();
@@ -1360,8 +1397,32 @@ void ScatterData() {
                 it->second.lastSeenFrame = g_frameNo;
             }
 
+            // 1b) Restore the last known AI snapshot so culled AI keep a stable
+            //     position for the roster/snapshot and can be distance-tested.
+            for (size_t ci = 0; ci < n; ++ci) {
+                auto& c = ACharacter[ci];
+                if (!c.bIsAI || !c.Objaddr) continue;
+                auto it = g_aiCache.find(c.Objaddr);
+                if (it == g_aiCache.end()) continue;
+                auto& e = it->second;
+                e.lastSeenFrame = g_frameNo;
+                if (!e.hasPos) continue;
+                c.FActor = e.actor;
+                c.RelativeLocation = e.actor.Translation;
+                c.RotationYaw = e.yaw;
+                c.PositionValid = std::isfinite(c.FActor.Translation.X) &&
+                    std::isfinite(c.FActor.Translation.Y) &&
+                    std::isfinite(c.FActor.Translation.Z) &&
+                    (c.FActor.Translation.X != 0.f || c.FActor.Translation.Y != 0.f ||
+                     c.FActor.Translation.Z != 0.f);
+                c.Velocity = e.velocity;
+                c.CurHealth = e.curHealth;
+                c.DeathHealth = e.deathHealth;
+                c.BoneArray = e.boneArray;
+            }
+
             // 2) Decode real players in real time every frame so coordinates
-            //    (ESP, big map markers, teammate vitals) never freeze/skip.
+            //    (overlay, big map markers, teammate vitals) never freeze/skip.
             //    The 64-player cap is only a safety bound; normal matches have
             //    fewer than 20 real players and decode all of them.
             std::vector<std::pair<float, size_t>> players;
@@ -1390,12 +1451,70 @@ void ScatterData() {
                 auto& c = ACharacter[ci];
                 c.SkipDecode = c.bIsAI || !dec[ci];
             }
+
+            // 3b) Early-cull AI that are well outside their UI display radius
+            //     before Scatter_Prepare, so range-external AI no longer
+            //     occupy scatter items / Scatter_Read slots every frame.
+            //     - Real players are never culled (they are not bIsAI).
+            //     - AI unknown to the cache runs once to establish position.
+            //     - Cold AI gets a bounded, low-rate range probe; AI near/inside
+            //       the display distance (with a hysteresis margin) stays hot.
+            {
+                const auto probeNow = std::chrono::steady_clock::now();
+                constexpr float kAiKeepMarginM = 15.0f;
+                // When the AI radar/tactical list is enabled, out-of-range AI
+                // still need periodic position updates; keep them at a higher
+                // probe rate while remaining far cheaper than per-frame reads.
+                const size_t aiProbeBudget = 开关.绘制人机雷达 ? 24u : 8u;
+                const auto probeInterval = std::chrono::milliseconds(开关.绘制人机雷达 ? 100 : 250);
+                std::vector<std::pair<std::chrono::steady_clock::time_point, size_t>> dueProbes;
+                dueProbes.reserve(n);
+                for (size_t ci = 0; ci < n; ++ci) {
+                    auto& c = ACharacter[ci];
+                    if (!c.bIsAI || !c.Objaddr) continue;
+                    auto it = g_aiCache.find(c.Objaddr);
+                    if (it == g_aiCache.end() || !it->second.hasPos) continue;
+                    auto& e = it->second;
+                    e.lastSeenFrame = g_frameNo;
+                    const float dx = e.actor.Translation.X - camX;
+                    const float dy = e.actor.Translation.Y - camY;
+                    const float dz = e.actor.Translation.Z - camZ;
+                    const float distSq = (std::isfinite(dx) && std::isfinite(dy) && std::isfinite(dz))
+                        ? (dx * dx + dy * dy + dz * dz) : 1.0e30f;
+                    const float distM = std::sqrt(distSq) * 0.01f;
+                    const float maxDist = (c.PlayerNamePrivate == "Boss")
+                        ? 开关.老大显示距离 : 开关.人机显示距离;
+                    if (maxDist > 0.f && distM < maxDist + kAiKeepMarginM) continue;
+                    scatterActive[ci] = 0;
+                    if (probeNow - e.lastProbe >= probeInterval)
+                        dueProbes.emplace_back(e.lastProbe, ci);
+                }
+                if (!dueProbes.empty()) {
+                    std::sort(dueProbes.begin(), dueProbes.end(),
+                        [](const std::pair<std::chrono::steady_clock::time_point, size_t>& a,
+                           const std::pair<std::chrono::steady_clock::time_point, size_t>& b) {
+                            return a.first < b.first;
+                        });
+                    const size_t take = (std::min)(dueProbes.size(), aiProbeBudget);
+                    for (size_t k = 0; k < take; ++k)
+                        scatterActive[dueProbes[k].second] = 1;
+                }
+                if ((g_frameNo % 300u) == 0u) {
+                    const std::uint64_t cutoff = g_frameNo > 300u ? g_frameNo - 300u : 0u;
+                    for (auto it = g_aiCache.begin(); it != g_aiCache.end();) {
+                        if (it->second.lastSeenFrame < cutoff) it = g_aiCache.erase(it);
+                        else ++it;
+                    }
+                    if (g_aiCache.size() > 4096) g_aiCache.clear();
+                }
+            }
         }
 
         //分散hp,坐标等等
         bool anyPrep = false;
         for (size_t i = 0; i < ACharacter.size(); i++)
         {
+            if (!scatterActive[i]) continue;
             ACharacter[i].Scatter_Prepare(data);
             anyPrep = true;
         }
@@ -1528,7 +1647,7 @@ void ScatterData() {
             FRotator outRecoil{ 0, 0, 0 };
             if (recoilSane && firingNow) {
                 // TargetRotation 是当前这一发的后坐力目标值（X=Yaw, Y=Pitch，约 0.2~0.4°），
-                // 不是累计值；作为预告偏移喂给压枪，使下一发子弹抬升后仍落在准星上。
+                // 不是累计值；作为预告偏移用于弹道补偿，使下一发子弹抬升后仍落在准星上。
                 outRecoil.Pitch = recoilTarget.Y;
                 outRecoil.Yaw = recoilTarget.X;
                 outRecoil.Roll = 0.0f;
@@ -1587,9 +1706,47 @@ void ScatterData() {
         auto _rdS0 = std::chrono::steady_clock::now();
         const long long _ioS0 = (sjz_coord::g_coordReadIoctls.load(std::memory_order_relaxed) + intel_local::ThreadIoCount());
         {
+            // Prepare each real player's coordinate task from the already
+            // executed scatter results, then decode independent players on the
+            // persistent 4-worker pool. All Character writes and cache updates
+            // stay on this thread after the batch completes.
+            std::vector<CharacterDecodeTask> coordTasks(ACharacter.size());
+            std::vector<CharacterDecodeResult> coordResults(ACharacter.size());
+            bool anyCoordDecode = false;
+            for (size_t ci = 0; ci < ACharacter.size(); ++ci) {
+                coordTasks[ci] = ACharacter[ci].PrepareCoordinateDecode(data);
+                anyCoordDecode = anyCoordDecode || coordTasks[ci].needDecode;
+            }
+            if (anyCoordDecode) {
+                DecodeCharacterPositions(coordTasks, coordResults);
+            }
             for (size_t ci = 0; ci < ACharacter.size(); ++ci) {
                 auto& c = ACharacter[ci];
-                c.Scatter_Read(data, !c.SkipDecode && hasSpatial[ci] != 0);
+                if (!scatterActive[ci]) continue;
+                c.Scatter_Read(data, !c.SkipDecode && hasSpatial[ci] != 0,
+                               &coordResults[ci]);
+            }
+
+            // Persist the latest AI snapshot and refresh stamp for the early
+            // culling pass on subsequent frames.
+            {
+                const auto probeDone = std::chrono::steady_clock::now();
+                for (size_t ci = 0; ci < ACharacter.size(); ++ci) {
+                    auto& c = ACharacter[ci];
+                    if (!c.bIsAI || !c.Objaddr || !scatterActive[ci]) continue;
+                    auto& e = g_aiCache[c.Objaddr];
+                    e.lastSeenFrame = g_frameNo;
+                    e.lastProbe = probeDone;
+                    if (c.PositionValid) {
+                        e.actor = c.FActor;
+                        e.yaw = c.RotationYaw;
+                        e.velocity = c.Velocity;
+                        e.curHealth = c.CurHealth;
+                        e.deathHealth = c.DeathHealth;
+                        e.boneArray = c.BoneArray;
+                        e.hasPos = true;
+                    }
+                }
             }
 
             // [移动靶速度兜底] 靶场轨道靶/脚本位移目标的 CharacterMovement.Velocity 恒为 0，
@@ -1599,7 +1756,9 @@ void ScatterData() {
                 constexpr float kMinMove = 0.05f;
                 constexpr float kMaxMove = 3000.0f;
                 constexpr float kAlpha = 0.5f;
-                for (auto& c : ACharacter) {
+                for (size_t ci = 0; ci < ACharacter.size(); ++ci) {
+                    if (!scatterActive[ci]) continue;
+                    auto& c = ACharacter[ci];
                     if (!c.Objaddr || !c.PositionValid || c.BisMyTeam) continue;
                     const FVector p = c.RelativeLocation;
                     if (!std::isfinite(p.X) || !std::isfinite(p.Y) || !std::isfinite(p.Z)) continue;
@@ -1792,14 +1951,48 @@ void ScatterData() {
         // 绘制线程只读这份稳定快照(双缓冲)，因此不会出现框/骨骼忽隐忽现的闪烁。
         {
             // 用本帧结果更新持久表
+            const bool canUpdateRoster = !worldChangedThisCycle;
+            if (canUpdateRoster) {
+                for (auto& c : ACharacter) {
+                    if (c.Objaddr && c.IsAlive != 2.0f) g_deadRoster.erase(c.Objaddr);
+                }
+            }
             for (auto& c : ACharacter) {
-                if (c.Objaddr && c.PositionValid) g_lastGood[c.Objaddr] = c;
+                if (c.Objaddr && c.PositionValid && c.IsAlive != 2.0f)
+                    g_lastGood[c.Objaddr] = c;
+            }
+            if (canUpdateRoster) {
+                // GetData reported these as dead (already removed from the live
+                // list). Build the 阵亡 card from the last full live snapshot.
+                for (auto& d : deadFromGetData) {
+                    if (!d.Objaddr || d.IsAlive != 2.0f) continue;
+                    if (g_deadRoster.find(d.Objaddr) != g_deadRoster.end()) continue;
+                    auto live = g_lastGood.find(d.Objaddr);
+                    if (live == g_lastGood.end()) continue; // stale previous-world entry
+                    Character dead = live->second;
+                    dead.IsAlive = 2.0f;
+                    dead.CurHealth = 0.0f;
+                    if (d.HeroID) dead.HeroID = d.HeroID;
+                    if (d.TeamId) dead.TeamId = d.TeamId;
+                    if (dead.PlayerNamePrivate.empty() && !d.PlayerNamePrivate.empty())
+                        dead.PlayerNamePrivate = d.PlayerNamePrivate;
+                    g_deadRoster[d.Objaddr] = std::move(dead);
+                }
+                // Deaths observed by Scatter_Read after GetData's pass: the
+                // current Character is still complete, so store it directly.
+                for (auto& c : ACharacter) {
+                    if (!c.Objaddr || c.IsAlive != 2.0f) continue;
+                    if (g_deadRoster.find(c.Objaddr) != g_deadRoster.end()) continue;
+                    Character dead = c;
+                    dead.CurHealth = 0.0f;
+                    g_deadRoster[c.Objaddr] = std::move(dead);
+                }
             }
             // 构造稳定快照：本帧出现的角色取"本帧成功->本帧 / 失败->上次有效"
             std::vector<Character> snapshot;
             snapshot.reserve(ACharacter.size());
             for (auto& c : ACharacter) {
-                if (!c.Objaddr) continue;
+                if (!c.Objaddr || c.IsAlive == 2.0f) continue;
                 if (c.PositionValid) {
                     snapshot.push_back(c);
                 } else {
@@ -1807,6 +2000,9 @@ void ScatterData() {
                     if (it != g_lastGood.end()) snapshot.push_back(it->second); // 沿用上次有效，避免消失
                 }
             }
+            std::vector<Character> deadSnapshot;
+            deadSnapshot.reserve(g_deadRoster.size());
+            for (const auto& kv : g_deadRoster) deadSnapshot.push_back(kv.second);
             // 清理长期不出现的：快照里没有的 key 逐步淘汰（每 300 帧清一次，避免误删短暂遮挡）
             static std::uint64_t g_snapSweep = 0;
             if (++g_snapSweep > 300) {
@@ -1820,6 +2016,7 @@ void ScatterData() {
             }
             DrawB.lock();
             GData::DrawACharacter = std::move(snapshot);
+            GData::DrawTacticalDead = std::move(deadSnapshot);
             DrawB.unlock();
         }
 
@@ -1828,12 +2025,17 @@ void ScatterData() {
             static auto lastStat = std::chrono::steady_clock::now();
             const auto nowStat = std::chrono::steady_clock::now();
             if (nowStat - lastStat >= std::chrono::seconds(5)) {
-                int aliveN = 0, dummyN = 0;
-                for (const auto& c : ACharacter) {
+                int aliveN = 0, dummyN = 0, aiHotN = 0, aiColdN = 0;
+                for (size_t i = 0; i < ACharacter.size(); ++i) {
+                    const auto& c = ACharacter[i];
                     if (c.IsAlive == 0 || c.IsAlive == 1) ++aliveN;
                     if (c.ClassName == "BP_RangeTargetCharacter_C") ++dummyN;
+                    if (c.bIsAI) {
+                        if (i < scatterActive.size() && scatterActive[i]) ++aiHotN;
+                        else ++aiColdN;
+                    }
                 }
-                LOG_DEBUG("ESP-STAT", "draw=%zu alive=%d 假人=%d 场景=%d cam=(%.0f,%.0f,%.0f) fov=%.1f", ACharacter.size(), aliveN, dummyN, 开关.场景, camSnap.Location.X, camSnap.Location.Y, camSnap.Location.Z, camSnap.FOV);
+                LOG_DEBUG("ESP-STAT", "draw=%zu alive=%d 假人=%d 人机热=%d 人机冷=%d 场景=%d cam=(%.0f,%.0f,%.0f) fov=%.1f", ACharacter.size(), aliveN, dummyN, aiHotN, aiColdN, 开关.场景, camSnap.Location.X, camSnap.Location.Y, camSnap.Location.Z, camSnap.FOV);
                 if (app_log::IsEnabled(app_log::Level::Trace) && !ACharacter.empty()) {
                     app_log::Message details;
                     const auto& c = ACharacter[0];

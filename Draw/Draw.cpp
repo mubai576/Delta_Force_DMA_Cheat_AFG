@@ -7,6 +7,7 @@
 #include "../Imgui/esp_preview.h"
 #include <filesystem>
 #include <unordered_map>
+#include <unordered_set>
 #include <mutex>
 std::unordered_map<uint64_t, float> playerConditionTimer; // 假设玩家 ID 是 int 类型
 static float 最近距离 = FLT_MAX;
@@ -418,6 +419,7 @@ float DrawTacticalTag(ImDrawList* dl, float x, float y, const char* text, ImU32 
 }
 
 void DrawTacticalPanel(const std::vector<Character>& characters,
+                       const std::vector<Character>& deadCharacters,
                        const FVector& selfPos, uint32_t selfTeamId, uint64_t selfHeroId,
                        const Character& selfInfo)
 {
@@ -458,16 +460,21 @@ void DrawTacticalPanel(const std::vector<Character>& characters,
         if (dead) ++deadPlayers; else ++alivePlayers;
     };
 
-    for (const auto& c : characters) {
-        if (!c.Objaddr) continue;
+    std::unordered_set<uint64_t> seenPlayerAddrs;
+    seenPlayerAddrs.reserve(characters.size() + deadCharacters.size());
+    auto considerPlayer = [&](const Character& c) {
+        if (!c.Objaddr) return;
+        if (!seenPlayerAddrs.insert(c.Objaddr).second) return;
         if (c.bIsAI) {
             const bool boss = (c.PlayerNamePrivate == "Boss");
-            if (!boss && !开关.绘制人机雷达) continue;
+            if (!boss && !开关.绘制人机雷达) return;
         }
         const bool local = c.bisMy || (selfPawn != 0 && c.Objaddr == selfPawn) ||
                            (selfAddr != 0 && c.Objaddr == selfAddr);
         addPlayer(&c, local);
-    }
+    };
+    for (const auto& c : characters) considerPlayer(c);
+    for (const auto& c : deadCharacters) considerPlayer(c);
     if (!localSeen && (selfAddr != 0 || selfPawn != 0)) {
         addPlayer(&selfInfo, true);
     }
@@ -874,6 +881,7 @@ void Draw()
     drawSelfInfo.BisMyTeam = true;
     if (drawSelfInfo.PlayerNamePrivate.empty()) drawSelfInfo.PlayerNamePrivate = u8"本人";
     std::vector<Character> ACharacter;
+    std::vector<Character> ATacticalDead;
     std::vector<Pickup> APickup;
     std::vector<Pickup> ADbug;
     std::vector<Box> ABox;
@@ -890,6 +898,7 @@ void Draw()
 
     DrawB.lock_shared();
     ACharacter = GData::DrawACharacter;
+    ATacticalDead = GData::DrawTacticalDead;
     DrawB.unlock_shared();
 
 
@@ -898,7 +907,7 @@ void Draw()
     ADBox = GData::DrawADBox;
     DrawC.unlock_shared();
 
-    DrawTacticalPanel(ACharacter, drawSelfPos, drawSelfTeamId, drawSelfHeroId, drawSelfInfo);
+    DrawTacticalPanel(ACharacter, ATacticalDead, drawSelfPos, drawSelfTeamId, drawSelfHeroId, drawSelfInfo);
 
     const float Scale = (float)16.f / 14.f;
     float Size = 开关.玩家预警大小 * Scale;
@@ -956,12 +965,12 @@ void Draw()
     float 扳机范围 = ResolveRangePx(开关.武器.扳机范围, 开关.武器.扳机动态范围, 开关.武器.启用扳机);
 
     // 本地方案（SendInput）同样绘制范围圈，便于确认当前实际生效的像素半径
-    if (开关.武器.显示范围 && 开关.武器.启用自瞄)//自瞄范围 
+    if (开关.武器.显示范围 && 开关.武器.启用自瞄)// 跟踪范围 
     {
         Draw->AddCircle({ 准星坐标.X, 准星坐标.Y }, 自瞄范围, ImColor(255, 255, 255, 255), 0, 1.5);
     }
 
-    if (开关.武器.扳机显示范围 && 开关.武器.磁性扳机)//自瞄范围 
+    if (开关.武器.扳机显示范围 && 开关.武器.磁性扳机)// 触发范围 
     {
         Draw->AddCircle({ 准星坐标.X, 准星坐标.Y }, 扳机范围, ImColor(120, 50, 50, 255), 0, 1.5);
     }
@@ -2014,7 +2023,7 @@ void Draw()
                 if (drawWeaponType != 7)
                 {
                     bool shouldSkip = false;
-                    // 自瞄过滤条件
+                    // 目标跟踪过滤条件
                     if (开关.武器.忽略人机 && Player.bIsAI && Player.PlayerNamePrivate != "Boss") shouldSkip = true;
                     if (开关.武器.忽略倒地 && Player.IsAlive == 3) shouldSkip = true;
                     if (Player.Dis >= 开关.武器.自瞄距离) shouldSkip = true;
@@ -2094,7 +2103,7 @@ void Draw()
                 if (drawWeaponType != 7)
                 {
                     bool shouldSkip = false;
-                    // 扳机过滤条件
+                    // 触发控制过滤条件
                     if (开关.武器.扳机忽略人机 && Player.bIsAI && Player.PlayerNamePrivate != "Boss") shouldSkip = true;
                     if (开关.武器.扳机忽略倒地 && Player.IsAlive == 3) shouldSkip = true;
                     if (Player.Dis >= 开关.武器.扳机距离) shouldSkip = true;

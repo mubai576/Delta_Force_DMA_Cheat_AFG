@@ -480,8 +480,10 @@ bool c_keys::InitKeyboard()
 
             if (gafAsyncKeyStateExport > 0x7FFFFFFFFFFF) break;
         }
-        if (gafAsyncKeyStateExport > 0x7FFFFFFFFFFF)
+        if (gafAsyncKeyStateExport > 0x7FFFFFFFFFFF) {
+            StartKeyPolling();
             return true;
+        }
         return false;
     }
     else
@@ -537,8 +539,10 @@ bool c_keys::InitKeyboard()
             }
             LOG_DEBUG("Input", "Found gafAsyncKeyState at: 0x%llX", static_cast<unsigned long long>(gafAsyncKeyState));
         }
-        if (gafAsyncKeyStateExport > 0x7FFFFFFFFFFF)
+        if (gafAsyncKeyStateExport > 0x7FFFFFFFFFFF) {
+            StartKeyPolling();
             return true;
+        }
         return false;
     }
 }
@@ -573,22 +577,71 @@ void c_keys::UpdateMousePosition()
     mouse_positiony = pt.y;
 }
 
+void c_keys::PublishKeyState(const uint8_t current[64])
+{
+    if (!current || !remoteKeyState) return;
+    std::lock_guard<std::mutex> lock(remoteKeyState->mutex);
+    uint8_t previous[64]{};
+    std::memcpy(previous, remoteKeyState->state_bitmap, sizeof(previous));
+    std::memcpy(remoteKeyState->state_bitmap, current, sizeof(previous));
+    for (int vk = 0; vk < 256; ++vk) {
+        const int byte = (vk * 2) / 8;
+        const uint8_t bit = static_cast<uint8_t>(1u << ((vk % 4) * 2));
+        if ((current[byte] & bit) && !(previous[byte] & bit))
+            remoteKeyState->previous_state_bitmap[vk / 8] |= static_cast<uint8_t>(1u << (vk % 8));
+    }
+}
+
+void c_keys::StartKeyPolling()
+{
+    if (mem::IsLocal()) return;
+    if (keyPollThread.joinable()) return;
+    if (gafAsyncKeyStateExport < 0x7FFFFFFFFFFF || !DmaData::vHandle) return;
+    auto state = remoteKeyState;
+    const VMM_HANDLE vmm = DmaData::vHandle;
+    const int pid = this->win_logon_pid;
+    const uint64_t addr = this->gafAsyncKeyStateExport;
+    try {
+        keyPollThread = std::thread([state, vmm, pid, addr]() {
+            uint8_t current[64]{};
+            while (!state->stop.load(std::memory_order_relaxed)) {
+                DWORD bytesRead = 0;
+                if (VMMDLL_MemReadEx(vmm,
+                        pid | VMMDLL_PID_PROCESS_WITH_KERNELMEMORY, addr,
+                        current, sizeof(current), &bytesRead,
+                        VMMDLL_FLAG_NOCACHE) &&
+                    bytesRead == sizeof(current)) {
+                    std::lock_guard<std::mutex> lock(state->mutex);
+                    uint8_t previous[64]{};
+                    std::memcpy(previous, state->state_bitmap, sizeof(previous));
+                    std::memcpy(state->state_bitmap, current, sizeof(current));
+                    for (int vk = 0; vk < 256; ++vk) {
+                        const int byte = (vk * 2) / 8;
+                        const uint8_t bit = static_cast<uint8_t>(1u << ((vk % 4) * 2));
+                        if ((current[byte] & bit) && !(previous[byte] & bit))
+                            state->previous_state_bitmap[vk / 8] |= static_cast<uint8_t>(1u << (vk % 8));
+                    }
+                }
+                std::this_thread::sleep_for(std::chrono::milliseconds(8));
+            }
+        });
+    } catch (...) {
+    }
+}
+
 void c_keys::UpdateKeys()
 {
     if (mem::IsLocal()) return;
-    std::lock_guard<std::mutex> lock(keyStateMutex);
-    UpdateKeysLocked();
-}
-
-void c_keys::UpdateKeysLocked()
-{
-    uint8_t previous_key_state_bitmap[64] = { 0 };
-    memcpy(previous_key_state_bitmap, state_bitmap, 64);
-
-    VMMDLL_MemReadEx(DmaData::vHandle, this->win_logon_pid | VMMDLL_PID_PROCESS_WITH_KERNELMEMORY, gafAsyncKeyStateExport, reinterpret_cast<PBYTE>(&state_bitmap), 64, NULL, VMMDLL_FLAG_NOCACHE);
-    for (int vk = 0; vk < 256; ++vk)
-        if ((state_bitmap[(vk * 2 / 8)] & 1 << vk % 4 * 2) && !(previous_key_state_bitmap[(vk * 2 / 8)] & 1 << vk % 4 * 2))
-            previous_state_bitmap[vk / 8] |= 1 << vk % 8;
+    if (gafAsyncKeyStateExport < 0x7FFFFFFFFFFF || !DmaData::vHandle) return;
+    uint8_t current[64]{};
+    DWORD bytesRead = 0;
+    if (VMMDLL_MemReadEx(DmaData::vHandle,
+            this->win_logon_pid | VMMDLL_PID_PROCESS_WITH_KERNELMEMORY,
+            gafAsyncKeyStateExport, current, sizeof(current), &bytesRead,
+            VMMDLL_FLAG_NOCACHE) &&
+        bytesRead == sizeof(current)) {
+        PublishKeyState(current);
+    }
 }
 
 bool c_keys::IsKeyDown(uint32_t virtual_key_code)
@@ -601,24 +654,25 @@ bool c_keys::IsKeyDown(uint32_t virtual_key_code)
     auto isDownLocal = [](uint32_t vk) {
         return (GetAsyncKeyState(static_cast<int>(vk)) & 0x8000) != 0;
     };
-    auto isDownBitmap = [this](uint32_t vk) {
-        return (state_bitmap[(vk * 2 / 8)] & (1 << ((vk % 4) * 2))) != 0;
-    };
     if (mem::IsLocal()) {
         if (shiftKey) return isDownLocal(VK_LSHIFT) || isDownLocal(VK_RSHIFT);
         if (virtual_key_code == VK_CONTROL) return isDownLocal(VK_LCONTROL) || isDownLocal(VK_RCONTROL);
         if (virtual_key_code == VK_MENU) return isDownLocal(VK_LMENU) || isDownLocal(VK_RMENU);
         return isDownLocal(virtual_key_code);
     }
-    if (gafAsyncKeyStateExport < 0x7FFFFFFFFFFF)
+    if (gafAsyncKeyStateExport < 0x7FFFFFFFFFFF || !remoteKeyState)
         return false;
-    std::lock_guard<std::mutex> lock(keyStateMutex);
-    const auto now = std::chrono::system_clock::now();
-    if (now - start > std::chrono::milliseconds(8))
+    // UI/Aim threads only read the background-polled bitmap. Never issue a
+    // VMM read here: an ATKF1/backend stall must not freeze menu, hotkeys or
+    // rendering behind a synchronous memory call.
+    uint8_t snapshot[64]{};
     {
-        UpdateKeysLocked();
-        start = now;
+        std::lock_guard<std::mutex> lock(remoteKeyState->mutex);
+        std::memcpy(snapshot, remoteKeyState->state_bitmap, sizeof(snapshot));
     }
+    auto isDownBitmap = [&snapshot](uint32_t vk) {
+        return (snapshot[(vk * 2 / 8)] & (1 << ((vk % 4) * 2))) != 0;
+    };
     if (shiftKey) {
         return isDownBitmap(VK_LSHIFT) || isDownBitmap(VK_RSHIFT);
     }

@@ -698,7 +698,7 @@ class ExternalSnapshotDecoder {
       const Address frame = bank + coord_current::FrameBaseOffset +
                             coord_current::FrameStride * (generation & 3);
       if (reader_.chainPrefetch) {
-        std::array<dfcoord::ReadChain, 7> chains{};
+        std::array<dfcoord::ReadChain, 9> chains{};
         std::size_t chainCount = 0;
         chains[chainCount++] = ChainRead0(frame, 4);
         chains[chainCount++] = ChainRead0(frame + 8, 8);
@@ -707,8 +707,14 @@ class ExternalSnapshotDecoder {
         chains[chainCount++] = ChainRead1(
             frame + 8, 0,
             static_cast<std::int64_t>(0x10ULL * (index & 0xfff)), 16);
-        chains[chainCount++] = ChainRead1(frame + 0x28, 0, 0, 8);
+        // Context block includes vtable, packed-key node pointer (+0x10) and
+        // count (+0x18). Fetching it here removes the separate key-prefetch
+        // chain round trip for the first sample below.
+        chains[chainCount++] = ChainRead1(frame + 0x28, 0, 0, 0x30);
         chains[chainCount++] = ChainRead2(frame + 0x28, 0, 0, 8, 8);
+        // First key node (context+0x10 -> node). Multi-node keys fall back to
+        // cached reads for the remaining nodes.
+        chains[chainCount++] = ChainRead2(frame + 0x28, 0, 0x10, 0, 16);
         reader_.chainPrefetch(chains.data(), chainCount);
       }
       std::int32_t references = -1;
@@ -872,23 +878,29 @@ class ExternalSnapshotDecoder {
       if (!saved.matches(context, table, generation))
         saved = Sample{};
       std::uint64_t key = 0;
-      bool new_read = false;
-      if (saved.valid && saved.confirmed)
+      const bool keyAlreadyConfirmed = saved.valid && saved.confirmed;
+      if (keyAlreadyConfirmed) {
         key = saved.key;
-      else {
-        // Fresh key-chain read after the Watch fields above; the block cache
-        // must not answer this with a block captured earlier in the attempt.
-        if (reader_.invalidate) reader_.invalidate();
-        PrefetchPackedKey(reader_, context);
-        const auto read_key = ReadPackedKey(reader_, context);
-        if (!read_key) {
-          r.reason = coord_20261105::KeyStatusName(read_key.status);
-          r.key_step = read_key.step;
-          r.error_address = read_key.fault_address;
+      } else {
+        // Sample 1 reads the chain2-prefetched context/key-node spans (or
+        // falls back to the normal cached reader when chains are unavailable).
+        const auto first = ReadPackedKey(reader_, context);
+        if (!first) {
+          r.reason = coord_20261105::KeyStatusName(first.status);
+          r.key_step = first.step;
+          r.error_address = first.fault_address;
           continue;
         }
-        key = read_key.key;
-        new_read = true;
+        // Sample 2 must be a fresh live re-read. Do it in the same attempt
+        // instead of discarding the snapshot and repeating every request.
+        if (reader_.invalidate) reader_.invalidate();
+        PrefetchPackedKey(reader_, context);
+        const auto second = ReadPackedKey(reader_, context);
+        if (!second || first.key != second.key || first.count != second.count) {
+          r.reason = "snapshot key samples differ";
+          continue;
+        }
+        key = first.key;
       }
       // 避免把 generic 快照的 key==1 ACE 回调分支当作 fast backend 算术。
       if (key == 1) {
@@ -902,14 +914,8 @@ class ExternalSnapshotDecoder {
         r.reason = "snapshot changed during capture";
         continue;
       }
-      if (new_read) {
-        if (!saved.valid || saved.key != key) {
-          saved = Sample{true, false, context, table, generation, key};
-          r.reason = "waiting for matching independent key sample";
-          continue;
-        }
-        saved.confirmed = true;
-      }
+      if (!keyAlreadyConfirmed)
+        saved = Sample{true, true, context, table, generation, key};
       const auto output = coord_20261105::DecodeBackend3187660(
           input, key, (std::uint64_t(size) << 48) | descriptor);
       std::memcpy(r.value.bytes.data(), output.data(), 16);
@@ -918,6 +924,7 @@ class ExternalSnapshotDecoder {
         r.reason = "non-finite decoded coordinate";
         continue;
       }
+      r.sample_attempts = attempt + (keyAlreadyConfirmed ? 1u : 2u);
       r.ok = true;
       r.transformed = true;
       r.reason = "snapshot-key-double-sampled";
