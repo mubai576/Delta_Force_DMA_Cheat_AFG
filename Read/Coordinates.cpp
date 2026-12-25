@@ -575,8 +575,21 @@ bool EnsureShadowKey(DecoderState& st, bool force = false) {
                             st.shadow.key_source);
                     st.shadow_logged=true;
                 }
-            } else if (was) {
-                fprintf(stderr, "[ACE-shadow] generation changed/unavailable\n");
+            } else {
+                if (was) {
+                    fprintf(stderr, "[ACE-shadow] generation changed/unavailable\n");
+                }
+                static thread_local ULONGLONG lastInitFailLog=0;
+                if (!lastInitFailLog || tick-lastInitFailLog>=2000) {
+                    lastInitFailLog=tick;
+                    std::uint64_t cb=0;
+                    reader(base+coord_current::CallbackSlotRva,&cb,sizeof(cb));
+                    fprintf(stderr,
+                            "[ACE-shadow] init failed reason=%s callback=0x%llX slotRva=0x%llX\n",
+                            st.shadow.init_error ? st.shadow.init_error : "?",
+                            (unsigned long long)cb,
+                            (unsigned long long)coord_current::CallbackSlotRva);
+                }
             }
         }
     }

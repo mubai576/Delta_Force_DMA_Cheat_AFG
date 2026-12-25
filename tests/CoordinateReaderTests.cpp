@@ -498,7 +498,7 @@ struct ShadowFixture {
     static constexpr std::uint64_t kSalt = 0x1122334455667788ULL;
     static constexpr std::uint64_t kMac = 0xFEDCBA9876543210ULL;
     static constexpr std::uint64_t kAnchor = 0x123456789ABCULL;
-    static constexpr std::uint64_t kEncodedManager = 0xAF3C49A2C3716FA0ULL;
+    static constexpr std::uint64_t kEncodedManager = 0xCE7D8FB04970738CULL;
 
     std::vector<std::uint8_t> region = std::vector<std::uint8_t>(0x200000, 0);
     std::vector<std::uint8_t> manager =

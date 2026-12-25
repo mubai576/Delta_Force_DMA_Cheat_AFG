@@ -131,29 +131,34 @@ inline bool AesNiSupported() noexcept {
   return (info[2] & (1 << 25)) != 0;
 }
 
-// Reconstructs r13 manager pointer from [region + 0x1005D8] (current ACE layout,
-// 2026-12-23 PID 12780; lifted from region code at 0x14DE3 and 0x155AB).
+// Reconstructs r13 manager pointer from [region + 0x100368] (current ACE layout,
+// 2026-12-25; lifted from region code at 0x14BA3 and 0x15368).
 inline std::uint64_t DeobfManager(std::uint64_t enc, bool mode1) noexcept {
   if (!mode1)
-    return enc ^ 0x3735A276B7B22585ULL;
-  std::uint64_t x = enc ^ 0x2AE17AD346EF2BA0ULL;
-  x = Rol64(x, 0xFu);
-  x += 0x9FA67A63EA076605ULL;
-  x ^= 0xD1544A77ULL;
-  x += 0x2FDF32119396ACF2ULL;
-  x = Rol64(x, 0xCu);
-  return x ^ 0xE6F4570F359F6693ULL;
+    return enc ^ 0x2E08E6889B8466B2ULL;
+  std::uint64_t x = enc ^ 0x2AA70C63324CB601ULL;
+  x = Rol64(x, 0x18u);
+  x += 0x312B1061E9AC2F35ULL;
+  const std::uint32_t hi = static_cast<std::uint32_t>(x >> 32);
+  const std::uint32_t e = static_cast<std::uint32_t>(
+      (static_cast<std::uint32_t>(hi ^ 0x1A042482u) *
+       static_cast<std::uint32_t>(hi ^ 0x1A042482u)) &
+      0xFFFFFFFDu);
+  x ^= static_cast<std::uint64_t>(e);
+  x += 0x817470F53B42BC62ULL;
+  x = Rol64(x, 0x21u);
+  return x ^ 0x6E811486915D7C3AULL;
 }
 
+// 2026-12-25 handler key mixing (lifted from 0x7da29 / 0x7d260 etc.).
 inline std::uint64_t SplitMix64Key(std::uint64_t descriptor,
                                    std::uint64_t salt) noexcept {
   std::uint64_t x = descriptor ^ salt;
-  x += 0xD4D0309D1E48B251ULL;
-  x ^= x >> 0x1Au;
-  x *= 0x7D5DB4DF4771FD95ULL;
-  x ^= x >> 0x12u;
-  x *= 0xB9F7C89A086C1111ULL;
-  x ^= x >> 0x14u;
+  x ^= Rol64(x, 0xBu);
+  x *= 0x27799C2B7CFCEDCBULL;
+  x ^= x >> 0x1Bu;
+  x *= 0x7D787217EB062ADDULL;
+  x ^= x >> 0x1Eu;
   return x;
 }
 
@@ -215,6 +220,7 @@ class ShadowContext {
   bool has_key = false;
   bool key_mac_ok = false;
   const char *key_source = "none";
+  const char *init_error = "not initialized";
   std::array<std::uint8_t, 16> ymm15_key{};
   std::array<std::uint64_t, CategoryCount> category_map{};
   std::array<std::array<std::uint8_t, 16>, AesConstantCount> aes_consts{};
@@ -225,13 +231,16 @@ class ShadowContext {
   bool Init(const dfcoord::Reader &reader, Address base,
             const std::array<std::uint8_t, 16> *cli_ymm15 = nullptr) {
     *this = ShadowContext{};
-    if (!Ptr(base))
+    if (!Ptr(base)) {
+      init_error = "base invalid";
       return false;
+    }
 
     Address callback_entry = 0;
     if (!reader(base + coord_current::CallbackSlotRva, &callback_entry,
                 sizeof(callback_entry)) ||
         !Ptr(callback_entry)) {
+      init_error = "callback slot unreadable";
       return false;
     }
     const auto decode_manager = [](std::uint64_t enc, bool mode1) noexcept {
@@ -254,6 +263,7 @@ class ShadowContext {
       if (!layout_scan::ResolveBySignature(reader, base, callback_entry,
                                            decode_manager, signature_layout,
                                            signature_anon)) {
+        init_error = "shadow layout not found (hardcoded + signature)";
         return false;
       }
       layout = signature_layout;
@@ -279,6 +289,7 @@ class ShadowContext {
                 sizeof(mac_tag)) ||
         !reader(anon_base + layout.encoded_manager_offset, &encoded_r13,
                 sizeof(encoded_r13))) {
+      init_error = "shadow context fields unreadable";
       return false;
     }
 
@@ -291,6 +302,7 @@ class ShadowContext {
                 category_map.size() * sizeof(std::uint64_t)) ||
         !reader(anon_base + layout.aes_constants_offset, aes_consts.data(),
                 aes_consts.size() * 16)) {
+      init_error = "manager/salt/maps unreadable";
       return false;
     }
 
@@ -304,8 +316,10 @@ class ShadowContext {
     if (!IsCurrent(reader, base)) {
       valid = false;
       ClearKey();
+      init_error = "generation changed right after init";
       return false;
     }
+    init_error = "ok";
     return true;
   }
 
@@ -507,9 +521,8 @@ class ShadowContext {
       return false;
     std::array<std::uint8_t, 16> enc_chunk{}, dec_chunk{};
     if (!reader(map_addr + 0x50ULL + static_cast<std::uint64_t>(chunk) * 16,
-                enc_chunk.data(), enc_chunk.size())) {
+                enc_chunk.data(), enc_chunk.size()))
       return false;
-    }
     if (!DecodeSlotBlock(slot, enc_chunk, dec_chunk))
       return false;
     std::uint64_t base = 0;
