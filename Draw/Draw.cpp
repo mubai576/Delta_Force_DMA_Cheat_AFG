@@ -2124,7 +2124,7 @@ void Draw()
                         }
                     }
 
-                    if (开关.武器.扳机判断子弹)
+                    if (开关.武器.判断子弹)
                     {
                         if (drawAmmoCount <= 0)
                         {

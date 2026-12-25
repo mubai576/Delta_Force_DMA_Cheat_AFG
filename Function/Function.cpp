@@ -1862,7 +1862,6 @@ void LoadWeaponConfig(std::array<武器配置, 9>& 武器, const std::string& filename
         if (key == "扳机切换部位按键") config.扳机切换部位按键 = std::stoi(valueStr);
         if (key == "扳机锁头按键") config.扳机锁头按键 = std::stoi(valueStr);
 
-        if (key == "扳机判断子弹") config.扳机判断子弹 = std::stoi(valueStr);
         if (key == "扳机判断开镜") config.扳机判断开镜 = std::stoi(valueStr);
         if (key == "扳机算法压枪") config.扳机算法压枪 = std::stoi(valueStr);
         if (key == "扳机算法压枪强度") {
@@ -1967,7 +1966,6 @@ void SaveWeaponConfig(const std::array<武器配置, 9>& 武器, const std::string& fi
         file << "扳机切换部位按键=" << config.扳机切换部位按键 << "\n";
         file << "扳机锁头按键=" << config.扳机锁头按键 << "\n";
 
-        file << "扳机判断子弹=" << config.扳机判断子弹 << "\n";
         file << "扳机判断开镜=" << config.扳机判断开镜 << "\n";
         file << "扳机算法压枪=" << config.扳机算法压枪 << "\n";
         file << "扳机算法压枪强度=" << config.扳机算法压枪强度 << "\n";

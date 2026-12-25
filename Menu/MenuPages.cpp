@@ -653,6 +653,22 @@ void RenderAimPage(int subtab, float availWidth) {
     if (subtab == 0) {
         // 目标跟踪与触发控制（融合页，共用带状态点的武器选择器）
         static int weaponIdx = 0;
+        // 菜单默认停留在步枪页；如果当前手持的是其他枪型，自动切到对应页，
+        // 避免用户改了“判断子弹 > 0”等选项却只改到别的枪型配置。
+        {
+            int currentWeaponType = -1;
+            {
+                std::shared_lock<std::shared_mutex> pl(PlayerLock);
+                currentWeaponType = GData::LPlayere.WeaponType;
+            }
+            static int lastWeaponType = -1;
+            if (currentWeaponType != lastWeaponType) {
+                lastWeaponType = currentWeaponType;
+                if (currentWeaponType >= 0 && currentWeaponType < 7) {
+                    weaponIdx = currentWeaponType;
+                }
+            }
+        }
         static const char* const kGunTypes[] = {
             u8"步枪", u8"冲锋枪", u8"霰弹枪", u8"轻机枪", u8"射手步枪", u8"狙击步枪", u8"手枪"
         };
@@ -692,7 +708,7 @@ void RenderAimPage(int subtab, float availWidth) {
         MenuUI::Toggle(u8"忽略人机", &cfg.忽略人机);
         MenuUI::Toggle(u8"忽略倒地", &cfg.忽略倒地);
         MenuUI::Toggle(u8"持续锁定目标", &cfg.持续锁定);
-        MenuUI::Toggle(u8"判断子弹 > 0", &cfg.判断子弹);
+        MenuUI::Toggle(u8"判断子弹 > 0", &cfg.判断子弹, u8"自瞄与扳机共用：开启后子弹数为0时不会自瞄或触发开火");
         MenuUI::Toggle(u8"判断开镜", &cfg.判断开镜);
         MenuUI::Toggle(u8"算法压枪", &cfg.算法压枪);
 
