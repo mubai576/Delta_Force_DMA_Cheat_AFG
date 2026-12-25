@@ -169,6 +169,29 @@ extern std::vector <uint64_t>PackBoxlevel;
 extern std::vector<uintptr_t> ValidArrayAddrs;
 extern std::vector<int> ValidArrayCounts;
 
+struct CharacterDecodeTask {
+    bool needDecode = false;
+    std::uint64_t meshComponent = 0;
+    std::uint64_t rootComponent = 0;
+    std::uint64_t actor = 0;
+    bool bIsAI = false;
+};
+
+struct CharacterDecodeResult {
+    bool ran = false;
+    bool resolved = false;
+    bool haveMeshZ = false;
+    bool triedReplicated = false;
+    float meshZ = 0.f;
+    FVector position{};
+};
+
+// Four-worker persistent pool for per-player coordinate decryption. Each worker
+// thread owns its thread_local decoder/block cache, so only independent players
+// run concurrently; the caller applies results to Character on its own thread.
+void DecodeCharacterPositions(const std::vector<CharacterDecodeTask>& tasks,
+                              std::vector<CharacterDecodeResult>& results);
+
 class Character : public GActor
 {
 public:
@@ -274,11 +297,16 @@ public:
     float WeaponAmmoCount;
     float FiringMode;
     void Update();
-    static void UpdateBatch(std::vector<Character>& list);   // [离散读] 跨角色分批更新
+    // [离散读] 跨角色分批更新。deadOut 非空时，死亡角色在清空 Objaddr 前
+    // 单独收集到 deadOut，供 F1 阵亡列表使用，不混入实时角色列表。
+    static void UpdateBatch(std::vector<Character>& list,
+                            std::vector<Character>* deadOut = nullptr);
 
     float GetBulletSpeed();
+    CharacterDecodeTask PrepareCoordinateDecode(VMMDLL_SCATTER_HANDLE Handle) const;
     void Scatter_Prepare(VMMDLL_SCATTER_HANDLE Handle);
-    void Scatter_Read(VMMDLL_SCATTER_HANDLE Handle, bool haveCachedSpatial = false);
+    void Scatter_Read(VMMDLL_SCATTER_HANDLE Handle, bool haveCachedSpatial = false,
+                      const CharacterDecodeResult* predecoded = nullptr);
     bool Bone_Prepare(VMMDLL_SCATTER_HANDLE Handle);
     void Bone_Read(VMMDLL_SCATTER_HANDLE Handle, FTransform* boneBlock = nullptr,
                    std::uint8_t* weaponBlock = nullptr, size_t weaponBlockBytes = 0);
@@ -377,7 +405,9 @@ namespace GData
 {
     extern std::vector<GActor> AActor;
     extern std::vector<Character> ACharacter;
+    extern std::vector<Character> ADeadCharacter;
     extern std::vector<Character> DrawACharacter;
+    extern std::vector<Character> DrawTacticalDead;
     extern std::vector<Box> DrawABox;
     extern std::vector<Box> DrawADBox;
     extern std::vector<Pickup> APickup;

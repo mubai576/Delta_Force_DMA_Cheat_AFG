@@ -3,8 +3,11 @@
 #include "pch.h"
 #include "MemIO.h"
 #include "Backend.h"
+#include <atomic>
 #include <cstdint>
+#include <memory>
 #include <mutex>
+#include <thread>
 #include <unordered_map>
 #include <shared_mutex>
 namespace DmaData
@@ -56,10 +59,15 @@ public:
 class c_keys
 {
 private:
+    struct RemoteKeyState {
+        std::mutex mutex;
+        uint8_t state_bitmap[64]{ };
+        uint8_t previous_state_bitmap[256 / 8]{ };
+        std::atomic<bool> stop{ false };
+    };
+
     uint64_t gafAsyncKeyStateExport = 0;
     uint64_t gptCursorAsyncExport = 0;
-    uint8_t state_bitmap[64]{ };
-    uint8_t previous_state_bitmap[256 / 8]{ };
     uint64_t win32kbase = 0;
 
     long mouse_positionx = 0;
@@ -68,15 +76,19 @@ private:
     int win_logon_pid = 0;
 
     c_registry registry;
-    std::mutex keyStateMutex;
-    std::chrono::time_point<std::chrono::system_clock> start = std::chrono::system_clock::now();
+    std::shared_ptr<RemoteKeyState> remoteKeyState = std::make_shared<RemoteKeyState>();
+    std::thread keyPollThread;
 
-    void UpdateKeysLocked();
+    void PublishKeyState(const uint8_t current[64]);
+    void StartKeyPolling();
 
 public:
     c_keys() = default;
 
-    ~c_keys() = default;
+    ~c_keys() {
+        if (remoteKeyState) remoteKeyState->stop.store(true, std::memory_order_relaxed);
+        if (keyPollThread.joinable()) keyPollThread.detach();
+    }
 
     bool InitKeyboard();
 

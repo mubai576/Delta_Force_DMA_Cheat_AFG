@@ -1,4 +1,5 @@
 #include "Atkf1ThreadXState.h"
+#include "Atkf1Chain.h"
 #include "Mem.h"
 
 #include <Windows.h>
@@ -58,9 +59,13 @@ bool Probe(std::uint32_t process_id, std::uint64_t anchor_handle,
   }
   PBYTE outBuf = nullptr;
   DWORD outBytes = 0u;
-  const BOOL ok = LcCommand(
-      lc, kLcCommandThreadXState, static_cast<DWORD>(request.size()),
-      request.data(), &outBuf, &outBytes);
+  BOOL ok = FALSE;
+  {
+    std::lock_guard<std::mutex> commandLock(atkf1_chain::CommandLock());
+    ok = LcCommand(
+        lc, kLcCommandThreadXState, static_cast<DWORD>(request.size()),
+        request.data(), &outBuf, &outBytes);
+  }
   bool parsed = false;
   std::int32_t win32Error = 0;
   if (ok && outBuf && outBytes != 0u) {

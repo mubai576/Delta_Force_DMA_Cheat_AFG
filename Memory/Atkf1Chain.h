@@ -8,7 +8,14 @@
 
 #include "Atkf1ChainWire.h"
 
+#include <mutex>
+
 namespace atkf1_chain {
+
+// Process-wide serialization for ATKF1 LcCommand calls issued by the client
+// (chain reads and remote XState probes). Serializing avoids saturating the
+// backend's finite QUIC substream pool when coordinate workers run in parallel.
+std::mutex& CommandLock();
 
 // True when the active backend is ATKF1, the process DTB is available and the
 // chain path is not disabled by AFG_ATKF1_CHAIN=0.
