@@ -1170,7 +1170,7 @@ void UpOff() {
         Off.ExitTriggerType = 0x10A0; // Interactor_ExitTrigger -> TriggerType (SDK1206)
         Off.ExitCountDownState = 0x12D8; // Interactor_ExitTrigger -> CountDownState (SDK1206)
         Off.EvacAreaSceneRoot = 0x3C8; // EvacAreaBase -> SceneRoot (SDK1206)
-        Off.MorseCodePassword = 0x178; // InteractorOptHackPCMorseCodeExecuteComponent -> Password (SDK1206，按ClassSize推断)
+        Off.MorseCodePassword = 0x178; // MorseCode 交互组件 Password 字段 (SDK1206，按ClassSize推断)
         Off.GeneratePasswordVerify = 0x108; // InteractorGeneratePasswordComponent -> VerifyPassword (SDK1206)
         Off.DustbinBoxID = 0x1238; // Interactor_SingleItemContainer -> DustbinBoxID (SDK1206，容器 boxId 兜底)
         Off.SafeBoxId = 0x127C; // Interactor_SingleItemContainer -> SafeBoxId (SDK1206)
@@ -1286,7 +1286,7 @@ void UpOff() {
         Off.bHasOpened = 0x1C54; // InventoryPickup_OpenBox -> bHasOpened
         Off.boxId = 0x1C48; // InventoryPickup_OpenBox -> boxId
         Off.PwdSum = 0xDA0; // Interactor_CodedLock -> PwdSum
-        Off.Password = 0xD44; // Interactor_HackPC -> Password
+        Off.Password = 0xD44; // 密码交互组件 Password 字段
         Off.FInventoryItemInfo = 0x5B0; // InventoryItemInfo -> BindPlayerId
         Off.FFDFMCommonItemRow = 0x538; // InventoryItemInfo -> BindPlayerId
         Off.DeadBodyBoxInfo = 0x1F38; // InventoryPickup_DeadBody -> DeadBodyBoxInfo
@@ -1394,7 +1394,7 @@ void UpOff() {
         Off.bHasOpened = 0x1C54; // InventoryPickup_OpenBox -> bHasOpened
         Off.boxId = 0x1C48; // InventoryPickup_OpenBox -> boxId
         Off.PwdSum = 0xDA0; // Interactor_CodedLock -> PwdSum
-        Off.Password = 0xD44; // Interactor_HackPC -> Password
+        Off.Password = 0xD44; // 密码交互组件 Password 字段
         Off.FInventoryItemInfo = 0x5B0; // InventoryItemInfo -> BindPlayerId
         Off.FFDFMCommonItemRow = 0x538; // InventoryItemInfo -> BindPlayerId
         Off.DeadBodyBoxInfo = 0x1F38; // InventoryPickup_DeadBody -> DeadBodyBoxInfo
@@ -1600,7 +1600,7 @@ int getWeaponType(uint64_t weaponID) {
     }
 
     // 旧版本只枚举已知区间的武器；新赛季枪械后缀可能超出区间，
-    // 这里按 1801~1807 前缀兜底归类，避免正常对局中武器被误判为未知(8)而跳过自瞄。
+    // 这里按 1801~1807 前缀兜底归类，避免正常对局中武器被误判为未知(8)而跳过目标跟踪。
     const uint64_t prefix = weaponID / 10000000ULL;
     if (prefix >= 1801ULL && prefix <= 1807ULL) {
         return static_cast<int>(prefix - 1801ULL);
@@ -1733,7 +1733,7 @@ bool ping(const std::string& ipAddress, int timeout) {
     return result == 0;  // 返回值为 0 表示成功
 }
 
-// 辅助函数：去除字符串前后的空格
+// 工具函数：去除字符串前后的空格
 std::string Trim(const std::string& str) {
     auto start = std::find_if_not(str.begin(), str.end(), [](unsigned char c) { return std::isspace(c); });
     auto end = std::find_if_not(str.rbegin(), str.rend(), [](unsigned char c) { return std::isspace(c); }).base();
@@ -1857,7 +1857,7 @@ void LoadWeaponConfig(std::array<武器配置, 9>& 武器, const std::string& filename
         if (key == "自瞄部位") config.自瞄部位 = std::stoi(valueStr);
 
 
-        //以下磁性扳机
+        //以下磁性触发控制
         if (key == "扳机按键1") config.扳机按键1 = std::stoi(valueStr);
         if (key == "扳机切换部位按键") config.扳机切换部位按键 = std::stoi(valueStr);
         if (key == "扳机锁头按键") config.扳机锁头按键 = std::stoi(valueStr);
@@ -1962,7 +1962,7 @@ void SaveWeaponConfig(const std::array<武器配置, 9>& 武器, const std::string& fi
         file << "开启优先部位=" << config.开启优先部位 << "\n";
         file << "自瞄部位=" << config.自瞄部位 << "\n";
 
-        //以下磁性扳机
+        //以下磁性触发控制
         file << "扳机按键1=" << config.扳机按键1 << "\n";
         file << "扳机切换部位按键=" << config.扳机切换部位按键 << "\n";
         file << "扳机锁头按键=" << config.扳机锁头按键 << "\n";

@@ -50,7 +50,7 @@ int main() {
     CHECK(args.size() == 3 && args[2] == "atkf1");
 
     const std::string quic =
-        "atkf1://quic=192.168.1.100:8443,id=test,name=Cheat,target=atkf1";
+        "atkf1://quic=192.168.1.100:8443,id=test,name=Client,target=atkf1";
     CHECK(SetDeviceSpec(quic.c_str(), &error));
     CHECK(error.empty());
     CHECK(DeviceSpec() == quic);

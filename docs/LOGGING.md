@@ -4,8 +4,7 @@
 
 ## 设置页
 
-进入 **设置 → 日志输出 → 日志输出级别**，可选择 TRACE / DEBUG / INFO / WARN / ERROR / FATAL / OFF。
-切换立即生效，无需重启；卡片同时显示当前生效级别。
+进入 **设置 → 日志输出 → 日志输出级别**，可选择 TRACE / DEBUG / INFO / WARN / ERROR / FATAL / OFF，切换立即生效，无需重启；卡片同时显示当前生效级别。
 
 - 点击“保存全部配置”后，当前级别以 ASCII 项 `LogLevel=INFO`（或所选级别）保存到 `Config.ini`，不转换原有配置编码。
 - 启动时优先使用显式 `--log-level`，否则读取 `Config.ini`；旧配置没有此项、文件缺失或级别无效时使用 INFO。
@@ -17,10 +16,10 @@
 
 | 级别 | 使用场景 | 已整理的输出示例 |
 |---|---|---|
-| TRACE | 逐对象、逐点、地址链和线程明细，排查时短时开启 | MAPOBJ、ESP-DETAIL、IO-THREAD、AIM-PT、菜单预览位置 |
-| DEBUG | 周期状态、性能统计、初始化诊断 | READ-FPS、SIO、GETDATA-IO、DRAW、ESP-STAT、AIM-STAT、线程 ID、模型数量/耗时 |
+| TRACE | 逐对象、逐点、地址链和线程明细，排查时短时开启 | MAPOBJ、DETAIL、IO-THREAD、AIM-PT、菜单预览位置 |
+| DEBUG | 周期状态、性能统计、初始化诊断 | READ-FPS、SIO、GETDATA-IO、DRAW、SCENE-STAT、线程 ID、模型数量/耗时 |
 | INFO | 正常生命周期和重要状态变化 | 初始化完成、连接成功、场景/地图切换、模型加载/保存完成 |
-| WARN | 可以恢复的异常或可选功能不可用 | 连接重试、雷达通信异常、热键初始化失败 |
+| WARN | 可以恢复的异常或可选功能不可用 | 连接重试、地图通信异常、热键初始化失败 |
 | ERROR | 当前操作失败，但程序可以继续 | 模型文件读取/写入失败、设备配置失败 |
 | FATAL | 当前进程不能继续，由调用方返回退出 | 启动依赖缺失、设备初始化失败、启动期间设备断开 |
 | OFF | 禁用通过统一入口发出的日志 | 不影响命令行帮助、交互提示和参数错误 |
@@ -31,17 +30,19 @@ FATAL **只打印日志，不主动终止进程**，退出和资源释放仍由�
 ## 启动参数
 
 ```powershell
+$exe = (Get-ChildItem -File .\x64\Release\*.exe | Where-Object { $_.Name -notmatch 'Test' } | Select-Object -First 1).FullName
+
 # 显式选择 INFO：只看重要状态和异常（不指定时沿用保存值）
-.\AFG-Cheat-SJZ.exe --log-level info
+& $exe --log-level info
 
 # 查看周期摘要、性能统计
-.\AFG-Cheat-SJZ.exe --log-level debug
+& $exe --log-level debug
 
 # 查看详细诊断；输出量较大，建议仅短时使用
-.\AFG-Cheat-SJZ.exe --log-level trace
+& $exe --log-level trace
 
 # 只看警告及以上
-.\AFG-Cheat-SJZ.exe --log-level warn
+& $exe --log-level warn
 ```
 
 参数可以与原有启动参数组合；级别名不区分大小写，`warning` 等价于 `warn`。
@@ -78,10 +79,10 @@ if (app_log::IsEnabled(app_log::Level::Trace)) {
 
 ## 整理范围与兼容
 
-- 已迁移通用启动状态、采集/绘制/控制的周期诊断、场景状态、模型管理、雷达及内存层的通用日志。
+- 已迁移通用启动状态、采集/绘制/控制的周期诊断、场景状态、模型管理、地图及内存层的通用日志。
 - `Memory/pch.h` 的旧 `LOG(...)` 保留兼容，按 DEBUG 输出，新代码使用明确级别和模块名。
 - 坐标解码、密钥/保护诊断模块及其直接输出未修改；这些输出暂不受 `--log-level` 控制。
-- 第三方库内部日志及原有非 UTF-8 配置文件实现中的直接 `cerr` 输出未迁移。`off` 不会屏蔽这些未接入的输出。
+- 第三方库内部日志及原有非 UTF-8 配置文件实现中的直接 `cerr` 输出未迁移；`off` 不会屏蔽这些未接入的输出。
 - CLI 帮助、交互菜单和参数错误不是运行日志，保持直接输出。
 - 原有诊断节流保留；默认隐藏周期摘要，场景/地图 INFO 仅在状态变化时输出，启动等待提示每 5 秒最多一次。
 
@@ -91,29 +92,17 @@ if (app_log::IsEnabled(app_log::Level::Trace)) {
 pwsh -NoProfile -File .\tests\RunLoggerTests.ps1
 ```
 
-本机 PowerShell 7 未加入 PATH 时，使用已存在的完整路径：
-
-```powershell
-& "$env:LOCALAPPDATA\Temp\opencode\driver-sign-tools\pwsh\pwsh.exe" `
-  -NoProfile -File .\tests\RunLoggerTests.ps1
-```
-
-测试覆盖全部级别阈值、跨编译单元共享设置、参数解析、关闭日志的参数不求值、
-stdout/stderr 路由、长消息/换行处理、分段拼装以及跨编译单元的 8 个线程、800 条日志完整且互不穿插。
-同时覆盖全部 7 档配置保存/加载、旧编码字节保留、旧/缺失/无效配置回退以及手动重载。
+本机 PowerShell 7 未加入 PATH 时，使用已存在的完整路径调用即可。测试覆盖全部级别阈值、跨编译单元共享设置、参数解析、关闭日志的参数不求值、stdout/stderr 路由、长消息/换行处理、分段拼装、跨编译单元 8 线程 800 条日志完整且互不穿插，以及配置保存/加载、旧编码字节保留、旧/缺失/无效配置回退与手动重载。
 
 ```text
 PASS: Logger 8 groups (levels, parsing, filtering/routing, formatting, off, concurrency, config parsing, persistence); 800 concurrent records
 ```
 
-本次验证：日志测试在 MSVC `/std:c++17 /W4 /WX` 下通过；Release / Debug x64 编译链接通过。
-本次设置页改动的编译产物位于 `_scratch/logging-settings-release/bin/` 与 `_scratch/logging-settings-debug/bin/`，不覆盖正在运行的主程序。
-检查了配置往返、运行时切换、CLI 帮助及错误参数，未启动设备连接或进行界面点击/游戏内实测。
+验证时可在临时输出目录执行 Release / Debug x64 构建，避免覆盖正在运行的程序：
 
 ```powershell
-& "C:\BuildTools\MSBuild\Current\Bin\MSBuild.exe" .\AFG-Cheat-SJZ.sln `
-  -p:Configuration=Release -p:Platform=x64 -m `
-  "-p:OutDir=$PWD\_scratch\logging-settings-release\bin\" `
-  "-p:IntDir=$PWD\_scratch\logging-settings-release\obj\"
-# Debug 使用 -p:Configuration=Debug，并将输出路径中的 release 改为 debug。
+$msbuild = "C:\Program Files (x86)\Microsoft Visual Studio\2022\BuildTools\MSBuild\Current\Bin\MSBuild.exe"
+$sln = (Get-ChildItem -File *.sln | Select-Object -First 1).FullName
+& $msbuild $sln -p:Configuration=Release -p:Platform=x64 -m `
+  "-p:OutDir=$PWD\_scratch\build-check\bin\" "-p:IntDir=$PWD\_scratch\build-check\obj\"
 ```

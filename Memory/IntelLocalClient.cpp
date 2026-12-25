@@ -305,7 +305,7 @@ struct Client::State {
         // Pack chunks into consecutive batch IOCTLs. A single request carries at
         // most VT_HOOK_BATCH_MAX_ENTRIES descriptors and its descriptor array plus
         // payload must stay inside data[] (VT_HOOK_MAX_DATA). Large scatter sets
-        // (an ESP frame is hundreds to thousands of small reads) therefore travel
+        // (an overlay frame is hundreds to thousands of small reads) therefore travel
         // as ceil(N / capacity) IOCTLs instead of one IOCTL per read.
         std::size_t cursor = 0;
         while (cursor < chunks.size()) {

@@ -5,7 +5,7 @@
 class   _base_com : 虚基类 基本串口接口;
 class   _sync_com : 同步I/O 串口类;
 class   _asyn_com : 异步I/O 串口类;
-class _thread_com : 异步I/O 辅助读监视线程 可转发窗口消息 串口类(可继承虚函数on_receive用于读操作)；
+class _thread_com : 异步I/O 读监视线程 可转发窗口消息 串口类(可继承虚函数on_receive用于读操作)；
 class        _com : _thread_com 同名
 */
 #ifndef _COM_H_
@@ -480,7 +480,7 @@ public:
 class _thread_com : public _asyn_com
 {
 protected:
-    volatile HANDLE _thread_handle; //辅助线程
+    volatile HANDLE _thread_handle; // 工作线程
     volatile HWND _notify_hwnd; // 通知窗口
     volatile long _notify_num;//接受多少字节(>_notify_num)发送通知消息
     volatile bool _run_flag; //线程运行循环标志
@@ -506,7 +506,7 @@ protected:
         {
             _run_flag = true;
             DWORD id;
-            _thread_handle = CreateThread(NULL, 0, com_thread, this, 0, &id); //辅助线程
+            _thread_handle = CreateThread(NULL, 0, com_thread, this, 0, &id); // 工作线程
             assert(_thread_handle);
             if (!_thread_handle)
             {
@@ -580,7 +580,7 @@ public:
             ResetEvent(_wait_o.hEvent);
         }
     }
-    /*辅助线程控制*/
+    /* 工作线程控制 */
     //获得线程句柄
     HANDLE get_thread()
     {
@@ -615,7 +615,7 @@ public:
 
             DWORD id;
             _thread_handle = CreateThread(NULL, 0, com_thread, this, 0, &id);
-            return (_thread_handle != NULL); //辅助线程
+            return (_thread_handle != NULL); // 工作线程
         }
         return false;
     }

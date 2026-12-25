@@ -245,7 +245,7 @@ struct 武器配置 {
     bool 判断开镜 = false;
     bool 算法压枪 = true;
     float 算法压枪强度 = 1.0f;
-    float 压枪保持时间 = 300.0f; // 目标丢失后继续算法压枪的时长(ms)
+    float 压枪保持时间 = 300.0f; // 目标丢失后继续弹道补偿的时长(ms)
 
     bool 启用自瞄 = true;
     bool 显示范围 = true;
@@ -274,7 +274,7 @@ struct 武器配置 {
     bool 开启优先部位;
     int 自瞄部位 = 0;
 
-    //扳机
+    // 触发控制
     int 扳机按键1 = 1;
     int 扳机切换部位按键 = 4;
     int 扳机锁头按键 = 70;
@@ -791,7 +791,7 @@ struct Offset {
     uint64_t ExitTriggerType = 0;    // Interactor_ExitTrigger -> TriggerType (0x10A0)
     uint64_t ExitCountDownState = 0; // Interactor_ExitTrigger -> CountDownState (0x12D8)
     uint64_t EvacAreaSceneRoot = 0;  // EvacAreaBase -> SceneRoot (0x3C8)
-    uint64_t MorseCodePassword = 0;  // InteractorOptHackPCMorseCodeExecuteComponent -> Password (0x178，SDK未导出，按ClassSize推断)
+    uint64_t MorseCodePassword = 0;  // MorseCode 交互组件 Password 字段 (0x178，SDK未导出，按ClassSize推断)
     uint64_t GeneratePasswordVerify = 0; // InteractorGeneratePasswordComponent -> VerifyPassword (0x108)
     uint64_t DustbinBoxID = 0;       // Interactor_SingleItemContainer -> DustbinBoxID (0x1238)
     uint64_t SafeBoxId = 0;          // Interactor_SingleItemContainer -> SafeBoxId (0x127C)
