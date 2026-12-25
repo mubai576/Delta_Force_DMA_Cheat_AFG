@@ -5,7 +5,7 @@
 //   ATKF1_LC_CMD_THREAD_XSTATE, ATKF1_THREAD_XSTATE_REQ,
 //   ATKF1_THREAD_XSTATE_CANDIDATE, ATKF1_THREAD_XSTATE_RESP.
 //
-// Used when the cheat runs on another machine through QUIC: local user-mode
+// Used when the client runs on another machine through QUIC: local user-mode
 // GetThreadContext probing cannot see threads of the remote game process, so
 // the agent duplicates the ACE anchor thread handle (or enumerates target
 // threads), reads each thread's YMM15_hi and returns candidates for the client

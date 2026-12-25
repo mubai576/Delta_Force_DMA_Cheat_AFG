@@ -465,7 +465,7 @@ static void RayVisLoop()
                 gScene->lockRead();
                 for (auto& p : snap)
                 {
-                    if (p.Objaddr == 0) continue;        // 全量角色入表，供绘制/自瞄共用同一份可见性
+                    if (p.Objaddr == 0) continue;        // 全量角色入表，供绘制与目标跟踪共用同一份可见性
                     std::array<unsigned char, 20> vis{};
                     for (int k = 0; k < 19; k++)
                     {

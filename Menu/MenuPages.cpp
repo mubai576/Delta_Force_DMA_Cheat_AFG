@@ -651,7 +651,7 @@ void RenderAimPage(int subtab, float availWidth) {
     const float colW = (availWidth - gap) * 0.5f;
 
     if (subtab == 0) {
-        // 自瞄与扳机（融合页，共用带状态点的武器选择器）
+        // 目标跟踪与触发控制（融合页，共用带状态点的武器选择器）
         static int weaponIdx = 0;
         static const char* const kGunTypes[] = {
             u8"步枪", u8"冲锋枪", u8"霰弹枪", u8"轻机枪", u8"射手步枪", u8"狙击步枪", u8"手枪"
@@ -674,7 +674,7 @@ void RenderAimPage(int subtab, float availWidth) {
         static const char* const kHitboxLogic[] = { u8"顺序优先", u8"准星优先", u8"优先部位" };
         static const char* const kPriorityBone[] = { u8"头", u8"胸", u8"裆", u8"膝盖" };
 
-        // Left: 自瞄配置
+        // Left: 目标跟踪配置
         ImGui::BeginGroup();
         MenuUI::BeginCard("aim_left", u8"自瞄配置", colW, kGunTypes[weaponIdx], MenuUI::Icon::Crosshair);
         MenuUI::Toggle(u8"启用自瞄", &cfg.启用自瞄);
@@ -728,7 +728,7 @@ void RenderAimPage(int subtab, float availWidth) {
 
         ImGui::SameLine(0.0f, gap);
 
-        // Right: 扳机配置（精简高频核心项，磁性吸附按需展开）
+        // Right: 触发控制配置（精简高频核心项，磁性吸附按需展开）
         ImGui::BeginGroup();
         MenuUI::BeginCard("trg_right", u8"扳机配置", colW, kGunTypes[weaponIdx],
                           MenuUI::Icon::Zap, &MenuTheme::kGold, &MenuTheme::kGoldSoft);
@@ -768,7 +768,7 @@ void RenderAimPage(int subtab, float availWidth) {
         MenuUI::EndCard();
         ImGui::EndGroup();
     } else {
-        // 外设与模型
+        // 输入设备与模型
         ImGui::BeginGroup();
         MenuUI::BeginCard("aim_hw", u8"键鼠输出外设", colW, nullptr, MenuUI::Icon::Mouse);
         {

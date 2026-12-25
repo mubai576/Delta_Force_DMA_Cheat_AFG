@@ -1,0 +1,65 @@
+# 构建环境说明
+
+本文记录在干净 Windows 环境中构建本项目所需工具链、第三方依赖与运行时文件。工程由 Visual Studio 2022（`v143` 工具集）与 Windows SDK 10.0 构建，目标平台 `x64`。
+
+## 1. 工具链
+
+- Visual Studio 2022 / Build Tools，安装 MSVC `v143` 与 Windows 10/11 SDK。
+- MSBuild 可用路径示例：`C:\Program Files (x86)\Microsoft Visual Studio\2022\BuildTools\MSBuild\Current\Bin\MSBuild.exe`。
+- DirectX SDK（June 2010）：工程可执行文件需要，头文件与库按 `$(DXSDK_DIR)` 或默认路径提供。
+
+## 2. 第三方库
+
+工程引用 `$(SolutionDir)..\deps\vcpkg\installed\x64-windows` 下的依赖（路径可在环境中覆盖）：
+
+| 库 | 用途 |
+|---|---|
+| boost（asio / beast / optional） | `Radar/Radar.cpp` 的 WebSocket 客户端 |
+| zlib（`libz.lib`） | JSON/地图数据压缩与解码 |
+| libqrencode（`qrencode.lib`） | 外部地图推送二维码 |
+| freetype（`freetype.lib`） | ImGui 字体栅格化 |
+
+`Physx 4.1` 头文件位于 `Physx 4.1\include`，预编译库放在 `Physx 4.1\lib\release`，工程期望与链接库同名的五个文件：
+
+- `PhysX_64.lib`
+- `PhysXCommon_64.lib`
+- `PhysXFoundation_64.lib`
+- `PhysXCooking_64.lib`
+- `PhysXExtensions_static_64.lib`
+
+这些库应使用 `/MD` 运行库构建，与工程默认设置一致。
+
+## 3. 界面资源
+
+工程登记了 `Imgui\IMGUI\texture.h` 与 `Imgui\IMGUI\font.h`（嵌入图片/字体数组）。仓库源码树中如缺少这两个头文件，需要从资源包补齐，或使用与当前界面匹配的合法 C 头文件占位。资源头文件必须保持可被 MSVC 正确解析的编码与数组定义。
+
+`Imgui/image/`、`avatars/`、`LModes/` 等目录保存界面图片、角色头像与地图模型数据；这些大体积资源在本仓库中按本地资源管理。
+
+## 4. 运行时 DLL
+
+运行目录（例如 `x64\Release\`）需要以下运行库放在可执行文件同目录或系统搜索路径中：
+
+- `vmm.dll`、`leechcore.dll`（DMA / ATKF1 后端使用 VMM 时加载）
+- `freetype.dll` 及其依赖 `libpng16.dll`、`bz2.dll`、`brotlidec.dll`、`brotlicommon.dll`
+- `qrencode.dll`、`libz.dll`
+- `PhysX.dll`、`PhysXCommon.dll`、`PhysXCooking.dll`、`PhysXFoundation.dll`
+- 使用 ATKF1 后端时另需 `atkf1.dll`、`leechcore_device_atkf1.dll`、`msquic.dll`（QUIC 模式），详见 [Driver/ATKF1/README.md](../Driver/ATKF1/README.md)
+
+本地后端不需要 `vmm.dll` / `leechcore.dll`。
+
+## 5. 编译命令
+
+```powershell
+$msbuild = "C:\Program Files (x86)\Microsoft Visual Studio\2022\BuildTools\MSBuild\Current\Bin\MSBuild.exe"
+$sln = (Get-ChildItem -File *.sln | Select-Object -First 1).FullName
+& $msbuild $sln -p:Configuration=Release -p:Platform=x64 -m
+```
+
+构建产物默认输出到 `x64\Release\`。如需避免覆盖正在运行的可执行文件，可指定临时输出目录：
+
+```powershell
+& $msbuild $sln -p:Configuration=Release -p:Platform=x64 -m `
+  "-p:OutDir=$PWD\_scratch\build-check\bin\" "-p:IntDir=$PWD\_scratch\build-check\obj\"
+```
+
+工具脚本 `tools\BuildDualBackend.ps1` 可用于构建含/不含 DMA 运行库的两套输出目录。

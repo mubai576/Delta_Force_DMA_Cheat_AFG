@@ -31,13 +31,13 @@ int main() {
         "[Backend]\r\n"
         "  Backend = ATKF1 \r\n"
         "; another comment\r\n"
-        "Atkf1Device=atkf1://quic=192.168.1.100:8443,id=afg-cheat\r\n"
+        "Atkf1Device=atkf1://quic=192.168.1.100:8443,id=afg-client\r\n"
         "UnknownKey=ignored\r\n";
     CHECK(ParseText(text, values, &error));
     CHECK(error.empty());
     CHECK(values.hasBackend && values.backend == "atkf1");
     CHECK(values.hasAtkf1Device &&
-          values.atkf1Device == "atkf1://quic=192.168.1.100:8443,id=afg-cheat");
+          values.atkf1Device == "atkf1://quic=192.168.1.100:8443,id=afg-client");
     CHECK(atkf1_backend::IsAtkf1DeviceSpec(values.atkf1Device.c_str()));
 
     // Empty/default template only sets Atkf1Device and leaves backend unset.

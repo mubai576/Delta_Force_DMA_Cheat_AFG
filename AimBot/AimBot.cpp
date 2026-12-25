@@ -446,7 +446,7 @@ void AimBotAPI3WithState(AimOutputState& state, FVector2D MoveXY, float 平滑X,
         return;
     }
 
-    // 平滑值表示每个轴单次修正的像素上限（沿用原 AimBotAPI3 的参数语义）：
+    // 平滑值表示每个轴单次修正的像素上限（沿用现有移动接口的参数语义）：
     // - 两轴都使用完整配置值，不再只把 X 除以 2；
     // - 逐轴 clamp 而不是对归一化方向乘不同系数，避免 X/Y 不同平滑时路径偏向；
     // - 负值/非法值不会造成反向移动。
@@ -490,7 +490,7 @@ void AimBotAPI3WithState(AimOutputState& state, FVector2D MoveXY, float 平滑X,
         return;
     }
 
-    // 只有实际成功提交移动后才消费余数和门控状态；BPro 节流或注入失败时下一轮重试。
+    // 只有实际成功提交移动后才消费余数和门控状态；BPro 节流或输入提交失败时下一轮重试。
     if (!MoveInternal(sendX, sendY)) {
         return;
     }
@@ -554,7 +554,7 @@ FVector2D GetMoveXY(FVector 自瞄对象坐标, bool 是否压枪, float 压枪�
     FRotator 相机旋转 = camSnap.Rotation;
     if (!std::isfinite(camSnap.FOV) || camSnap.FOV <= 0.001f) return FVector2D{ 0.0f, 0.0f };
 
-    // 如果需要压枪，调整旋转：Yaw/Pitch 都使用同一个压枪强度缩放
+    // 如需进行弹道补偿，调整旋转：Yaw/Pitch 都使用同一个补偿强度缩放
     if (是否压枪) {
         const FRotator recoil = PlayerRecoilSnapshot();
         相机旋转.Yaw += recoil.Yaw * 压枪强度;
@@ -567,7 +567,7 @@ FVector2D GetMoveXY(FVector 自瞄对象坐标, bool 是否压枪, float 压枪�
         return FVector2D{ 0.0f, 0.0f };
     }
 
-    // 计算自瞄方向与当前相机方向的角度差
+    // 计算目标方向与当前相机方向的角度差
     FRotator RotationInput = toTarget.GetDirectionRotator() - 相机旋转;
     RotationInput.Clamp();
 
@@ -629,7 +629,7 @@ void AimThread() {
         FVector2D logAimMoveXY{};
         bool logAimMoveComputed = false;
 
-        // ------------------------- 自瞄 -------------------------
+        // ------------------------- 目标跟踪 -------------------------
         const bool aimKeyHeld = key.IsKeyDown(cfg.自瞄按键1) || key.IsKeyDown(cfg.自瞄按键2);
         if (!cfg.启用自瞄 || !aimKeyHeld) {
             lastLockedAimObj = 0;
@@ -701,8 +701,8 @@ void AimThread() {
             锁定.store(false, std::memory_order_relaxed);
         }
 
-        // 目标丢失后压枪保持：目标消失后，在设定时长内继续以最后有效目标点为参照做闭环压枪，
-        // 避免脱离目标后每帧重复叠加后坐力偏移导致视角持续下压。
+        // 目标丢失后的弹道补偿保持：目标消失后，在设定时长内继续以最后有效目标点为参照做闭环补偿，
+        // 避免脱离目标后每帧重复叠加后坐力偏移导致视角持续偏移。
         if (aimTarget.Objaddr == 0 && cfg.启用自瞄 && aimKeyHeld && cfg.算法压枪 && aimHoldArmed && firing) {
             const float holdMsRaw = cfg.压枪保持时间;
             const double holdMs = (std::isfinite(holdMsRaw) && holdMsRaw > 0.0f)
@@ -718,7 +718,7 @@ void AimThread() {
             }
         }
 
-        // ------------------------- 扳机 -------------------------
+        // ------------------------- 触发控制 -------------------------
         bool wantFire = false;
         if (cfg.启用扳机) {
             if (triggerTarget.Objaddr != 0) {
@@ -802,7 +802,7 @@ void AimThread() {
             (void)ReleaseLeft();
         }
 
-        // ------------------------- 模拟压枪 -------------------------
+        // ------------------------- 模拟弹道补偿 -------------------------
         const bool simRecoilEnabled = 开关.模拟压枪 && getWeaponType(LastWeaponIDSnapshot()) != 8;
         const bool debugTiming = 开关.调试计时;
         if (simRecoilEnabled) {

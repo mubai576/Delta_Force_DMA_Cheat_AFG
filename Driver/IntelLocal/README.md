@@ -1,39 +1,49 @@
-# Intel local read bridge
+# IntelLocal vt_hook 桥接驱动
 
-This directory builds an unsigned, separately named `intel-local-backend.sys` from a copied Intel reference source tree. The original `Intel_sys` source and images are not changed. The bridge follows the shared `Memory/IntelLocalProtocol.h` ABI and exposes QUERY, QUERY_BACKEND, BIND and READ_BATCH. QUERY_BACKEND is a read-only lifecycle/status extension; it provides no backend controls.
+本目录构建一个带独立名称的未签名 `intel-local-backend.sys`，基于参考的 Intel 驱动源树，不改动原始 `Intel_sys` 源码与镜像。桥接层遵循共享的 [Memory/IntelLocalProtocol.h](../../Memory/IntelLocalProtocol.h) ABI，设备名与协议与用户态客户端一致。
 
-From the repository root, use a process-scoped execution policy when the local PowerShell policy requires signed scripts:
+## 协议
+
+- 设备：`\\.\KtCtlBroker`，IOCTL `VT_HOOK_IOCTL_REQUEST = 0x22E000`（`METHOD_BUFFERED`，`FILE_READ_DATA`）。
+- 请求结构：`VT_HOOK_DEVICE_REQUEST`（`0x10130` 字节，见 `Memory/IntelLocalProtocol.h`）。
+- 支持操作：
+  - `TEST_STATUS`：校验状态标记，用于握手；
+  - `QUERY_PLATFORM`：查询平台信息；
+  - `READ`：按 `processId` 读取单个地址区间（≤ 64 KiB）；
+  - `READ_BATCH`：批量读取，`data` 头部为 `u32 count; u32 okCount;`，后接 `VT_HOOK_BATCH_ENTRY[]` 与负载，单次最多 1024 项；
+  - `GET_MODULE_BASE`：按 UTF-16 模块名返回模块基址。
+- 无 `BIND` 操作：每个请求携带 `processId`，客户端负责进程句柄存活/创建时间校验；驱动侧重新执行 `IntelLocalBackendReadyStatus()` 就绪门控。
+- `READ` / `READ_BATCH` / `GET_MODULE_BASE` 会校验用户地址范围并限制模块遍历节点数（最多 2048），PEB/LDR 遍历只通过 `MmCopyMemory` 读取用户态内存，避免直接解引用用户指针与链表环。
+- 设备 DACL 仅允许 SYSTEM/Administrators，`IntelLocalDeviceControl` 要求请求方与设备创建进程一致。
+- 读失败、短读或校验失败时不返回部分成功结果；用户态客户端会将调用方缓冲区清零。
+- 批量路径不可用时返回 `VT_HOOK_STATUS_NOT_SUPPORTED`，客户端自动回退为逐条 `READ`。
+
+`intel_local_backend.*` 保留 VMX 后端生命周期状态机，其状态块只用于驱动侧诊断/自测，不出现在读协议中。驱动生命周期按“先完成设备与分发初始化，最后创建一个内核工作线程并调用 `TbsHvInit()`”执行；`DriverUnload` 保持 `NULL`，启动后 `DriverEntry` 返回成功，详细状态可通过查询接口获取。
+
+## 构建
+
+从仓库根目录执行（PowerShell 执行策略受限时可加进程级 `-ExecutionPolicy Bypass`）：
 
 ```powershell
 powershell.exe -NoProfile -ExecutionPolicy Bypass -File .\Driver\IntelLocal\BuildIntelLocal.ps1
 ```
 
-Defaults: Visual Studio 2022 Build Tools, WDK `10.0.26100.0`, and the sibling `Intel_sys` source directory. `-ReferenceSource`, `-VisualStudioRoot`, `-WdkRoot` and `-WdkVersion` can select equivalent installed inputs. The project/staging path must be ASCII for the reference batch toolchain. All generated inputs, objects, logs and outputs remain below this directory's `build` folder. Repeated builds overwrite their own staged copies; they do not delete directories.
+默认使用 Visual Studio 2022 Build Tools、WDK `10.0.26100.0` 与同级的 `Intel_sys` 参考源码目录。可用 `-ReferenceSource`、`-VisualStudioRoot`、`-WdkRoot`、`-WdkVersion` 选择等效输入。工程/暂存路径需为 ASCII；所有生成输入、对象、日志与输出都位于本目录 `build` 下。重复构建会覆盖自身暂存副本，不删除其他目录。
 
-Outputs:
+输出：
 
-- `build/intel-local-backend.sys`: unsigned x64 driver image.
-- `build/build.log`: reference compiler/linker/PE verification output.
-- `build/reference`: copied source and generated build batch.
+- `build/intel-local-backend.sys`：未签名 x64 驱动镜像；
+- `build/build.log`：参考编译器/链接器/PE 校验输出；
+- `build/reference`：复制的源码与生成的构建批处理。
 
-The script copies the reference `inc` and `src` trees and derives its batch file. It prepends `#define DriverEntry IntelBackendCoreEntry` only to the copied `driver.c` to avoid an entry-point collision, adds `intel_local_bridge` and `intel_local_backend` to the copied module list, and renames the image output. The bridge does not call the renamed standalone entry: the lifecycle adapter calls the documented `tbshv.h` C ABI. It performs no signing, certificate changes, service installation or loading.
+脚本不执行签名、证书更改、服务安装或驱动加载。运行时行为仍需在部署驱动后验证，本构建只生成镜像。
 
-The bridge creates `\\.\IntelLocalReader` with a protected SYSTEM/Administrators DACL. Every IOCTL uses METHOD_BUFFERED and FILE_READ_DATA. BIND accepts a real caller-owned process handle with PROCESS_VM_READ, checked by ObReferenceObjectByHandle with UserMode; null/pseudo/kernel handles and PID-only binding are rejected. The device file object belongs to its original caller process, including when the device handle is duplicated into another process.
+## 测试
 
-Each file object owns a locked process reference. CLEANUP clears the binding; CLOSE frees the context. A read takes its own reference and acquires process-exit synchronization before attach/copy/detach. The exit synchronization routines are ntoskrnl exports declared locally because WDK 26100 headers do not declare them; the image therefore depends on these Windows 10/11 x64 exports.
-
-READ_BATCH validates the exact input length, request count and complete logical output size before reading. It accepts only nonempty ranges entirely at or below MmHighestUserAddress. It copies virtual user memory with MmCopyMemory and never exposes a partial result. Each failed item reports its NTSTATUS and BytesRead=0 and retains its zeroed Size-byte output slot. Complete output is bounded to 1 MiB and 256 requests; overflow is checked before adding item sizes. The bridge contains no physical-memory, page-table, hook or VMX control commands.
-
-The lifecycle follows `Intel_sys/03-业务层接入/INTEGRATION.md`: complete device and dispatch setup first, create one kernel worker last, and invoke `TbsHvInit()` on that worker. The adapter uses the C ABI directly because this bridge is C; the reference `IHvBackend`/`HvIntel.cpp` interface belongs inside a kernel C++ driver, not the user-mode EXE. CPU VMX/EPT and topology validation remain in the reference C backend. The adapter additionally checks the Intel vendor before scheduling work.
-
-DriverEntry returns immediately after the worker is created and the device initialization flag is cleared. QUERY and QUERY_BACKEND are available during startup; BIND and READ_BATCH return STATUS_DEVICE_NOT_READY until active. QUERY_BACKEND reports idle/starting/active/failed, backend kind, NTSTATUS and CPU count (zero until active). State is published with interlocked operations after its payload fields. Init is one-shot; a worker failure is latched and leaves a resident device for diagnostics. The C init ABI returns BOOLEAN, so that failure is reported as STATUS_UNSUCCESSFUL; reference diagnostics carry further details. Thread-creation failure occurs before any worker runs and is returned synchronously after removing the device/link.
-
-DriverUnload remains NULL. After a worker starts, DriverEntry always returns success so the loader retains the image referenced by that thread and any launched cores. An asynchronous failure therefore differs from a failed service start. The bridge does not start the reference standalone entry's periodic test thread. Runtime behavior still requires testing after driver deployment; this build only produces the image.
-
-Offline lifecycle tests (no VMX execution or driver loading):
+离线生命周期测试（不执行 VMX，也不加载驱动）：
 
 ```powershell
 powershell.exe -NoProfile -ExecutionPolicy Bypass -File .\tests\RunIntelLocalBackendTests.ps1
 ```
 
-The seven scenarios cover deferred execution/active state, init failure, inactive result, zero CPU count, thread-creation failure, non-Intel vendor and wrong IRQL. Client tests separately cover status polling and protocol validation. WDK compilation, linking and x64 PE verification validate the real driver headers and build inputs; host stubs validate only the adapter's lifecycle.
+七个场景覆盖延迟执行/激活状态、初始化失败、非激活结果、CPU 数为零、线程创建失败、非 Intel 厂商与错误 IRQL。客户端测试（`tests/RunIntelLocalClientTests.ps1`）覆盖状态轮询、握手、单读/批量读、回退与协议校验。WDK 编译、链接与 x64 PE 校验用于验证驱动头文件与构建输入；主机桩只验证适配器的生命周期。

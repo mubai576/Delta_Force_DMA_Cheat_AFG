@@ -13,7 +13,7 @@ if (-not (Test-Path -LiteralPath $Destination -PathType Container)) {
     New-Item -ItemType Directory -Force -Path $Destination | Out-Null
 }
 
-# Runtime files required by the cheat's ATKF1 backend:
+# Runtime files required by the application's ATKF1 backend:
 #   atkf1.dll                  -> atkf1d.exe client library (pipe/QUIC)
 #   leechcore_device_atkf1.dll -> LeechCore device provider loaded by leechcore.dll
 #   msquic.dll                 -> required only for atkf1://quic=... device specs
@@ -27,6 +27,6 @@ foreach ($name in $runtimeFiles) {
     Write-Host "Copied $name -> $Destination"
 }
 
-# Keep the cheat's newer leechcore.dll/VMM.dll; ATKF1 ships the same LeechCore
+# Keep the application's newer leechcore.dll/VMM.dll; ATKF1 ships the same LeechCore
 # 2.23.5 family, and the adapter is built against those headers.
 Write-Host "ATKF1 runtime synced. Start atkf1d.exe before using --backend atkf1."
