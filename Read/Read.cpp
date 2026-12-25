@@ -1237,6 +1237,30 @@ void ScatterData() {
                     return mem::Read(nodes, &id, sizeof(id)) &&
                            id >= 10000000000ULL && id <= 99999999999ULL;
                 };
+                auto ammo_set_valid = [](uint64_t c) {
+                    if (!mem::IsValidPointer(c) || (c & 7)) return false;
+                    float ammo = 0.f;
+                    return mem::Read(c + Off.WeaponAmmoCount, &ammo, sizeof(ammo)) &&
+                           std::isfinite(ammo) && ammo >= 0.f && ammo <= 1000000.f;
+                };
+                auto fire_mode_valid = [](uint64_t c) {
+                    if (!mem::IsValidPointer(c) || (c & 7)) return false;
+                    float mode = 0.f;
+                    return mem::Read(c + Off.FiringMode, &mode, sizeof(mode)) &&
+                           std::isfinite(mode) && mode >= 0.f && mode <= 1000.f;
+                };
+                auto weapon_desc_valid = [](uint64_t c) {
+                    if (!mem::IsValidPointer(c) || (c & 7)) return false;
+                    uint64_t id = 0;
+                    return mem::Read(c + Off.ModularWeaponDescPoorItemId, &id, sizeof(id)) &&
+                           id >= 10000000000ULL && id <= 99999999999ULL;
+                };
+                auto weapon_nodes_valid = [](uint64_t c) {
+                    if (!mem::IsValidPointer(c) || (c & 7)) return false;
+                    uint64_t id = 0;
+                    return mem::Read(c, &id, sizeof(id)) &&
+                           id >= 10000000000ULL && id <= 99999999999ULL;
+                };
                 s_chain.camMgr = GameCoordinates::ResolveProtectedPointer(camMgr, cam_valid);
                 s_chain.gpaHealth = GameCoordinates::ResolveProtectedPointer(gpaHealth, hs_valid);
                 s_chain.currentWeapon = GameCoordinates::ResolveProtectedPointer(currentWeapon, weapon_valid);
@@ -1253,12 +1277,15 @@ void ScatterData() {
                     {s_chain.currentWeapon + Off.WeaponPartNodes, &weaponPartNodes, sizeof(weaponPartNodes)},
                 };
                 mem::ReadBatch(_c, 6);   // [离散读] 第3层 6 读 -> 1 IOCTL
-                s_chain.fireModeSet = fireModeSet & 0xFFFFFFFFFFULL;
-                s_chain.ammoSet = ammoSet & 0xFFFFFFFFFFULL;
-                s_chain.currentWeaponDesc = weaponDesc & 0xFFFFFFFFFFULL;
-                weaponPartNodes &= 0xFFFFFFFFFFULL;
-                if (weaponPartNodes) {
-                    uint64_t nodeWeaponId = mem::ReadEx<uint64_t>(weaponPartNodes);
+                // 12-25 ACE 更新后这些缓存指针也会以 40 位 XOR 保护形式返回；
+                // 只截断低 40 位会得到未对齐地址，导致弹药/开火模式恒为 0。
+                s_chain.fireModeSet = GameCoordinates::ResolveProtectedPointer(fireModeSet, fire_mode_valid);
+                s_chain.ammoSet = GameCoordinates::ResolveProtectedPointer(ammoSet, ammo_set_valid);
+                s_chain.currentWeaponDesc = GameCoordinates::ResolveProtectedPointer(weaponDesc, weapon_desc_valid);
+                const uint64_t resolvedWeaponNodes =
+                    GameCoordinates::ResolveProtectedPointer(weaponPartNodes, weapon_nodes_valid);
+                if (resolvedWeaponNodes) {
+                    uint64_t nodeWeaponId = mem::ReadEx<uint64_t>(resolvedWeaponNodes);
                     if (nodeWeaponId) weaponID = nodeWeaponId;
                 }
                 if (!weaponID && s_chain.currentWeaponDesc)
