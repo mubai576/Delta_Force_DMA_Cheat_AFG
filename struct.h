@@ -279,7 +279,6 @@ struct 武器配置 {
     int 扳机切换部位按键 = 4;
     int 扳机锁头按键 = 70;
 
-    bool 扳机判断子弹 = true;
     bool 扳机判断开镜 = true;
     bool 扳机算法压枪 = true;
     float 扳机算法压枪强度 = 1.0f;
