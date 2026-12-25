@@ -204,6 +204,7 @@
     <ClInclude Include="Draw\Draw.h" />
     <ClInclude Include="Draw\PlayerArmorDisplay.h" />
     <ClInclude Include="Function\Function.h" />
+    <ClInclude Include="Function\ConfigFile.h" />
     <ClInclude Include="Function\Logger.h" />
     <ClInclude Include="Function\LoggerConfig.h" />
     <ClInclude Include="ImguiBase\imguibase.h" />
@@ -254,6 +255,7 @@
     <ClInclude Include="Menu\MenuWidgets.h" />
     <ClInclude Include="Menu\MenuPages.h" />
     <ClInclude Include="Radar\Radar.h" />
+    <ClInclude Include="Radar\RoomId.h" />
     <ClInclude Include="Read\Read.h" />
     <ClInclude Include="Read\Coordinates.h" />
     <ClInclude Include="Read\CoordinateReader.hpp" />

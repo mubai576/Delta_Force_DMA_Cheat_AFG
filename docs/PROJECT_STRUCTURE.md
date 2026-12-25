@@ -13,7 +13,59 @@
 
 未传 `--backend` 且 `Backend.ini` 未配置时显示交互菜单，默认第 3 项为 SjzCoord；`--probe` 只做设备/协议探测后退出。后端细节见 [BACKENDS.md](BACKENDS.md)。
 
-## 2. 目录与文件总览
+## 2. 调用关系和目录
+
+解决方案包含两个独立的 C++ 可执行工程。桌面程序和服务端通过网络交换数据，网页由浏览器加载。下图中的实线表示调用或启动，虚线标出共享数据、文件和网络边界。
+
+```mermaid
+flowchart TD
+    Main[main.cpp] --> Log[Function / LoggerConfig 与 Logger]
+    Main --> Workers[后台工作线程]
+    Main --> Model[RTModel / PhysX]
+    Main --> Window[ImguiBase / ImGUI_Init]
+    Window --> Menu[Menu / Menu]
+    Menu --> Pages[MenuPages / MenuWidgets / MenuTheme]
+    Menu --> Draw[Draw / Draw]
+    Menu --> Config[Function / 配置读写]
+    Pages --> Config
+    Pages --> Log
+    Config -.-> Ini[(本地 INI)]
+    Config --> Log
+    Log -.-> Ini
+    Workers --> Reader[Read]
+    Workers --> Control[AimBot / KmBox]
+    Reader --> IO[Memory / 外部设备接口]
+    Reader -.-> Shared[(Update / GData 及快照)]
+    Model -.-> Shared
+    Control -.-> Shared
+    Draw -.-> Shared
+    Reader --> Radar[Radar]
+    Pages --> Radar
+    Radar -. WebSocket .-> Server[Server / HandleClient]
+    Server --> Rooms[(服务端内存中的房间状态)]
+    Server --> Static[静态文件处理]
+    Browser[web / ui.js] -. HTTP .-> Server
+    Browser --> View[render.js / panels.js]
+```
+
+### 从入口定位调用方
+
+| 入口与文件 | 调用与数据归属 |
+|---|---|
+| [桌面入口](../main.cpp) | `main` 解析启动选项，设置日志级别，初始化运行环境，启动模型线程和 8 个工作线程，主线程进入 `ImGUI_Init`。正常返回时置位 `g_exitRequested`、逐个 `join`，再调用 `RTModel::StopRayThread`。 |
+| [窗口循环](../ImguiBase/imguibase.cpp) 与 [菜单](../Menu/Menu.cpp) | Win32 消息泵处理退出和窗口大小。`ImGUI_Init` 每帧调用 `Menu`，首次进入 `AutoLoadConfigs` 时载入配置。菜单展开时 `RenderMenuWindow` 分发到五个页面。`RenderWatermark` 和 `Draw` 位于该分支之外，随后 ImGui 提交绘制数据给 DX11。 |
+| [配置页面](../Menu/MenuPages.cpp) 与 [通用工具](../Function/Function.cpp) | 侧栏和系统页共用 `SaveAllConfigs`，依次调用 `SaveConfig` 和 `SaveWeaponConfig`。每个文件通过 `config_file::PendingFile` 单独提交。系统页 `ReloadAllConfigs` 通过 `LoadSelectedConfig` 和 `LoadWeaponConfig` 读取两个 INI 文件。启动时显式日志选项优先，手动重载经 `LoggerConfig.h` 恢复已保存的日志级别。 |
+| [日志](../Function/Logger.h) | `LOG_* → APP_LOG_AT → Log → Write`。`Message::Append` 可分段组装消息后直接调用 `Write`。各编译单元共享原子最低级别和一把输出锁。服务端独立使用标准输出流。 |
+| [共享定义](../struct.h) 与 [状态定义](../Update/Update.cpp) | `struct.h` 引入 UE4Math 类型。Update 定义共享状态、退出标志和锁。Read、Draw、RTModel 和控制模块通过这些状态交互。Memory 对接外部环境，Driver 目录独立于两个应用工程。RTModel 使用 PhysX、LModes，KmBox 封装外设接口。 |
+| [桌面网络模块](../Radar/Radar.cpp) | MenuPages 管理连接设置及二维码，Read 中的后台任务调用 Radar，房间和令牌格式约定在 `Radar/RoomId.h`。桌面与服务端均引用 nlohmann/json 和 zlib。`Json/`、`Radar/Json/` 下的旧实现未作为源文件加入这两个工程。 |
+| [独立服务端](../Server/RadarServer.cpp) | `main → RunServer → AcceptLoop → HandleClient`。HTTP 分派到 `HandleHttpRequest`，静态文件取自网页目录，API 查询由 `g_rooms_mutex` 保护的内存状态。WebSocket 分支校验请求并调用 `StoreSnapshot`。退出时监听线程唤醒阻塞连接，等待各处理线程清理套接字。 |
+| [网页入口](../web/radar.js) 与 [界面控制](../web/js/ui.js) | `index.html → radar.js → boot` 加载资源、绑定事件、读取本地界面设置并启动 `poll`。响应写入 `state.js` 的 `app`，`updateUI` 调用画布与侧栏。`logic.js` 计算派生值，`assets.js`、`constants.js` 和 `dom.js` 提供资源、常量和节点。 |
+
+### 编译依赖
+
+`Function.h → Read.h → Update.h → Function.h` 与 `struct.h ↔ ImguiBase/imguibase.h` 是头文件包含环。上表按实际函数调用和共享对象归属定位。构建时，以 [桌面工程](../AFG-Cheat-SJZ.vcxproj) 和 [服务端工程](../Server/RadarServer.vcxproj) 的 `ClCompile` 条目为准。服务端工程的 `CopyRadarServerRuntime` 负责复制网页资源及 zlib 动态库。
+
+### 目录与文件总览
 
 ```text
 项目根目录/
@@ -46,6 +98,8 @@
 ├── ImguiBase/                     # DX11 设备、窗口、字体/纹理初始化
 ├── RTModel/                       # PhysX 4.1 场景/模型与射线可见性线程
 ├── Radar/                         # 外部地图数据推送与二维码
+├── Server/                        # 独立 HTTP 和 WebSocket 服务端工程
+├── web/                           # 浏览器入口、ES 模块、样式和静态资源
 ├── KmBox/                         # KmBox 串口 / 网络输入设备封装
 ├── Function/                      # 投影、FName 名称池、配置读写、日志、物品/武器字典
 ├── UE4Math/                       # 向量/矩阵/四元数/旋转/变换数学库
@@ -63,7 +117,7 @@
 
 ## 3. 线程模型与并发
 
-工作线程在 `main.cpp` 中创建，`ImGUI_Init()` 返回后设置 `g_exitRequested = true` 并逐个 `join()`。
+退出热键在窗口线程投递 `WM_QUIT`，窗口关闭和热键退出共用清理路径。`MenuPages::Shutdown` 在 ImGui 和 DX11 释放前等待手动加载任务完成，清理二维码纹理。`ImGUI_Init()` 返回后，`main.cpp` 设置 `g_exitRequested = true`，回收后台工作线程和模型线程。
 
 | 线程 | 职责 |
 |---|---|
@@ -113,6 +167,8 @@ $sln = (Get-ChildItem -File *.sln | Select-Object -First 1).FullName
 
 ## 5. 测试
 
+- `tests/RunConfigFileTests.ps1` 验证配置解析、定长数组、旧编码、临时文件清理及替换失败时保留旧文件。
+- `tests/RunRadarRoomTests.ps1`、`tests/RunRadarServerTests.ps1` 验证房间规则、服务端集成、HTTP 请求头边界和静态文件 GET 与 HEAD。`node tests/WebConfigTests.mjs` 通过模拟浏览器接口检查设置回退与请求鉴权。
 - `tests/LoggerTests.cpp` / `LoggerTestPeer.cpp`：日志级别、跨编译单元共享设置、解析、过滤/路由、长消息和单行格式、OFF、8 线程 800 条并发输出，运行 `pwsh -NoProfile -File .\tests\RunLoggerTests.ps1`。
 - `tests/IntelLocalClientTests.cpp`：vt_hook 协议 mock 测试（握手、绑定/PID 复用、单读、>64 KiB 拆分、批量打包、部分失败、回退、短读清零、1024 项上限、模块基址、未绑定拒绝），已用 MSVC `/W4 /WX` 编译运行通过。
 - `tests/IntelLocalBackendTests.c`：active / init-failure / inactive / zero-cpus / thread-failure / vendor / irql 七个生命周期场景。

@@ -301,6 +301,9 @@
     <ClInclude Include="Function\Function.h">
       <Filter>Function</Filter>
     </ClInclude>
+    <ClInclude Include="Function\ConfigFile.h">
+      <Filter>Function</Filter>
+    </ClInclude>
     <ClInclude Include="Function\Logger.h">
       <Filter>Function</Filter>
     </ClInclude>
@@ -329,6 +332,9 @@
       <Filter>RTModel</Filter>
     </ClInclude>
     <ClInclude Include="Radar\Radar.h">
+      <Filter>Radar</Filter>
+    </ClInclude>
+    <ClInclude Include="Radar\RoomId.h">
       <Filter>Radar</Filter>
     </ClInclude>
     <ClInclude Include="Imgui\IMGUI\stb_image_write.h">

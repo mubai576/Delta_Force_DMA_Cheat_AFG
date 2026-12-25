@@ -1,0 +1,452 @@
+<!doctype html>
+<html lang="zh-CN">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width,initial-scale=1" />
+    <title>三角洲 · 多地图网页雷达</title>
+    <link rel="icon" type="image/svg+xml" href="/favicon.svg?v=1" />
+    <link rel="stylesheet" href="/style.css?v=18" />
+  </head>
+
+  <body>
+    <main class="radar-stage">
+      <canvas id="radar"></canvas>
+      <div id="tooltip" class="tooltip hidden"></div>
+      <div id="mapHint" class="map-hint">正在载入当前地图…</div>
+    </main>
+
+    <!-- Top-center paused OSD banner -->
+    <div id="pausedBanner" class="osd-paused hidden">已暂停画面刷新</div>
+
+    <!-- Top-left OSD stack: status & high-value loot list -->
+    <div class="osd-stack osd-top-left">
+      <section id="osdStatus" class="osd-card osd-status">
+        <div class="osd-brand">
+          <img class="osd-logo" src="/favicon.svg?v=1" alt="三角洲雷达" />
+          <span id="connDot" class="conn-dot" aria-hidden="true"></span>
+        </div>
+        <div class="osd-status-body">
+          <div class="osd-status-main">
+            <span id="osdMapName" class="osd-map-name">零号大坝</span>
+            <span id="osdRegion" class="osd-region hidden"></span>
+            <span id="beijingTime" class="beijing-time">--:--:--</span>
+          </div>
+          <div class="osd-status-meta">
+            <span id="mapState" class="badge ok">地图已内置</span>
+            <span id="roomBadge" class="badge">房间 default</span>
+            <span id="driver" class="badge">驱动</span>
+            <span id="version" class="badge">版本</span>
+            <span id="fps" class="badge">帧 0</span>
+          </div>
+        </div>
+      </section>
+
+      <section id="osdHighLoot" class="osd-card osd-high-loot">
+        <div class="osd-card-head">
+          <span class="osd-card-title">高价值物资</span>
+          <span id="highLootCount" class="osd-count-badge">0</span>
+          <button
+            id="toggleHighLootFold"
+            class="osd-icon-btn"
+            type="button"
+            title="折叠/展开高价值物资"
+            aria-expanded="true"
+          >
+            <svg viewBox="0 0 16 16" width="12" height="12" aria-hidden="true">
+              <path
+                d="M4 6l4 4 4-4"
+                fill="none"
+                stroke="currentColor"
+                stroke-width="1.8"
+                stroke-linecap="round"
+                stroke-linejoin="round"
+              />
+            </svg>
+          </button>
+        </div>
+        <div id="highLootList" class="high-loot-list"><span class="team-empty">暂无高价值物资</span></div>
+      </section>
+    </div>
+
+    <!-- Bottom-left OSD stack: optional legend & live telemetry -->
+    <div class="osd-stack osd-bottom-left">
+      <section id="osdLegend" class="osd-card osd-legend hidden">
+        <div class="legend compact-legend">
+          <span><i class="shape local"></i>自己</span>
+          <span><i class="shape teammate"></i>队友</span>
+          <span><i class="shape enemy"></i>敌人</span>
+          <span><i class="shape unknown"></i>未知</span>
+          <span><i class="shape dead"></i>阵亡</span>
+          <span><i class="shape loot"></i>物资</span>
+          <span><i class="shape container"></i>容器</span>
+          <span class="legend-sep"></span>
+          <span><i class="shape lv1"></i>1</span>
+          <span><i class="shape lv2"></i>2</span>
+          <span><i class="shape lv3"></i>3</span>
+          <span><i class="shape lv4"></i>4</span>
+          <span><i class="shape lv5"></i>5</span>
+          <span><i class="shape lv6"></i>6级</span>
+          <span><i class="shape gun"></i>枪械</span>
+        </div>
+      </section>
+
+      <section id="osdTelemetry" class="osd-card osd-telemetry">
+        <span class="tel-item enemy"><small>敌人</small><b id="osdEnemyCount">0</b></span>
+        <span class="tel-item mate"><small>队友</small><b id="osdMateCount">0</b></span>
+        <span class="tel-item"><small>玩家</small><b id="osdPlayerCount">0</b></span>
+        <span class="tel-sep"></span>
+        <span class="tel-item loot"><small>物资</small><b id="osdLootCount">0</b></span>
+        <span class="tel-item container"><small>容器</small><b id="osdContainerCount">0</b></span>
+        <span class="tel-sep"></span>
+        <span class="tel-item fog"><small>迷雾</small><b id="osdFogCount">0</b></span>
+        <span class="tel-item out"><small>图外</small><b id="osdOutsideCount">0</b></span>
+        <span class="tel-sep"></span>
+        <span class="tel-item"><small>队号</small><b id="osdLocalTeam">-1</b></span>
+        <span class="tel-item accent"><small>缩放</small><b id="osdZoomVal">2.2×</b></span>
+      </section>
+    </div>
+
+    <!-- Bottom-right OSD stack: optional collector diagnostics & quick zoom -->
+    <div class="osd-stack osd-bottom-right">
+      <section id="osdDiag" class="osd-card osd-diag hidden">
+        <div class="osd-card-head">
+          <span class="osd-card-title">采集监控</span>
+        </div>
+        <div id="stats" class="stats"></div>
+      </section>
+
+      <div class="osd-quick-zoom" role="group" aria-label="快捷缩放与跟随">
+        <button id="zoomOut" class="pill-btn" type="button" title="缩小地图" aria-label="缩小地图">
+          <svg viewBox="0 0 16 16" width="14" height="14" aria-hidden="true">
+            <path d="M3.5 8h9" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" />
+          </svg>
+        </button>
+        <span id="quickZoomVal" class="quick-zoom-val">2.2×</span>
+        <button id="zoomIn" class="pill-btn" type="button" title="放大地图" aria-label="放大地图">
+          <svg viewBox="0 0 16 16" width="14" height="14" aria-hidden="true">
+            <path d="M8 3.5v9M3.5 8h9" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" />
+          </svg>
+        </button>
+        <span class="pill-sep"></span>
+        <button id="quickFollow" class="pill-btn follow-btn active" type="button" title="切换跟随本人">
+          <svg viewBox="0 0 16 16" width="14" height="14" aria-hidden="true">
+            <circle cx="8" cy="8" r="4.5" fill="none" stroke="currentColor" stroke-width="1.5" />
+            <circle cx="8" cy="8" r="1.4" fill="currentColor" />
+            <path d="M8 1v2M8 13v2M1 8h2M13 8h2" stroke="currentColor" stroke-width="1.4" stroke-linecap="round" />
+          </svg>
+        </button>
+      </div>
+    </div>
+
+    <!-- Top-right floating action dock -->
+    <nav class="action-dock" aria-label="雷达快捷操作">
+      <button
+        id="teamsBtn"
+        class="dock-btn"
+        type="button"
+        title="打开队伍编组详情"
+        aria-expanded="false"
+        aria-controls="teamsPanel"
+      >
+        <svg viewBox="0 0 16 16" width="15" height="15" aria-hidden="true">
+          <circle cx="5.5" cy="5.5" r="2.2" fill="none" stroke="currentColor" stroke-width="1.4" />
+          <circle cx="11" cy="6" r="1.8" fill="none" stroke="currentColor" stroke-width="1.3" />
+          <path
+            d="M1.8 13c.2-2.2 1.7-3.5 3.7-3.5S9 10.8 9.2 13M10 9.8c1.7 0 3.2 1 3.5 3.2"
+            fill="none"
+            stroke="currentColor"
+            stroke-width="1.4"
+            stroke-linecap="round"
+          />
+        </svg>
+        <span>队伍</span>
+        <span id="teamsBtnCount" class="dock-count">0</span>
+      </button>
+      <button id="recenter" class="dock-btn active" type="button" title="回到本人并开启跟随">
+        <svg viewBox="0 0 16 16" width="15" height="15" aria-hidden="true">
+          <circle cx="8" cy="8" r="4.5" fill="none" stroke="currentColor" stroke-width="1.5" />
+          <circle cx="8" cy="8" r="1.5" fill="currentColor" />
+          <path
+            d="M8 1.2v2M8 12.8v2M1.2 8h2M12.8 8h2"
+            stroke="currentColor"
+            stroke-width="1.4"
+            stroke-linecap="round"
+          />
+        </svg>
+        <span>回到本人</span>
+      </button>
+      <button id="fitMap" class="dock-btn" type="button" title="显示完整地图">
+        <svg viewBox="0 0 16 16" width="15" height="15" aria-hidden="true">
+          <path
+            d="M2.5 6V2.5H6M10 2.5h3.5V6M13.5 10v3.5H10M6 13.5H2.5V10"
+            fill="none"
+            stroke="currentColor"
+            stroke-width="1.5"
+            stroke-linecap="round"
+            stroke-linejoin="round"
+          />
+        </svg>
+        <span>全图</span>
+      </button>
+      <button id="pauseBtn" class="dock-btn" type="button" title="暂停/恢复画面刷新" aria-pressed="false">
+        <svg class="icon-pause" viewBox="0 0 16 16" width="15" height="15" aria-hidden="true">
+          <rect x="4" y="3" width="2.8" height="10" rx="0.8" fill="currentColor" />
+          <rect x="9.2" y="3" width="2.8" height="10" rx="0.8" fill="currentColor" />
+        </svg>
+        <span id="pauseBtnText">暂停</span>
+      </button>
+      <button
+        id="settingsBtn"
+        class="dock-btn dock-btn-primary"
+        type="button"
+        title="打开设置面板"
+        aria-expanded="false"
+        aria-controls="settingsPanel"
+      >
+        <svg viewBox="0 0 16 16" width="15" height="15" aria-hidden="true">
+          <path
+            d="M8 5.2a2.8 2.8 0 1 0 0 5.6 2.8 2.8 0 0 0 0-5.6Z"
+            fill="none"
+            stroke="currentColor"
+            stroke-width="1.5"
+          />
+          <path
+            d="M6.8 1.5h2.4l.4 1.6a5 5 0 0 1 1.2.7l1.5-.6 1.2 2-1.2 1.1a5 5 0 0 1 0 1.4l1.2 1.1-1.2 2-1.5-.6a5 5 0 0 1-1.2.7l-.4 1.6H6.8l-.4-1.6a5 5 0 0 1-1.2-.7l-1.5.6-1.2-2 1.2-1.1a5 5 0 0 1 0-1.4L2.5 5.2l1.2-2 1.5.6a5 5 0 0 1 1.2-.7l.4-1.6Z"
+            fill="none"
+            stroke="currentColor"
+            stroke-width="1.3"
+            stroke-linejoin="round"
+          />
+        </svg>
+        <span>设置</span>
+      </button>
+    </nav>
+
+    <!-- Floating Teams Detail Panel -->
+    <aside id="teamsPanel" class="floating-panel teams-panel hidden" role="dialog" aria-label="队伍编组详情">
+      <div class="settings-header">
+        <div class="panel-title-wrap">
+          <img class="panel-logo" src="/favicon.svg?v=1" alt="" />
+          <div>
+            <h2>队伍编组</h2>
+            <p id="teamsPanelMeta" class="settings-subtitle">暂无玩家</p>
+          </div>
+        </div>
+        <button id="closeTeams" class="close-btn" type="button" title="关闭队伍编组 (Esc)" aria-label="关闭队伍编组">
+          <svg viewBox="0 0 16 16" width="16" height="16" aria-hidden="true">
+            <path d="M4 4l8 8M12 4l-8 8" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" />
+          </svg>
+        </button>
+      </div>
+      <div class="panel-body">
+        <div id="teamsList" class="teams-detail-list"><span class="team-empty">暂无玩家</span></div>
+      </div>
+    </aside>
+
+    <!-- Floating Settings Popover -->
+    <aside id="settingsPanel" class="floating-panel settings-panel hidden" role="dialog" aria-label="雷达设置">
+      <div class="settings-header">
+        <div class="panel-title-wrap">
+          <img class="panel-logo" src="/favicon.svg?v=1" alt="" />
+          <div>
+            <h2>雷达设置</h2>
+            <p id="settingsSubtitle" class="settings-subtitle">零号大坝 · 自动校准</p>
+          </div>
+        </div>
+        <button id="closeSettings" class="close-btn" type="button" title="关闭设置 (Esc)" aria-label="关闭设置">
+          <svg viewBox="0 0 16 16" width="16" height="16" aria-hidden="true">
+            <path d="M4 4l8 8M12 4l-8 8" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" />
+          </svg>
+        </button>
+      </div>
+
+      <div class="settings-tabs" role="tablist">
+        <button class="tab-btn active" type="button" role="tab" aria-selected="true" data-tab="targets">目标</button>
+        <button class="tab-btn" type="button" role="tab" aria-selected="false" data-tab="loot">物资</button>
+        <button class="tab-btn" type="button" role="tab" aria-selected="false" data-tab="view">视图/OSD</button>
+        <button class="tab-btn" type="button" role="tab" aria-selected="false" data-tab="advanced">高级/图例</button>
+      </div>
+
+      <div class="settings-body">
+        <!-- Tab 1: Targets -->
+        <section class="tab-panel active" data-tab-panel="targets" role="tabpanel">
+          <div class="setting-group">
+            <div class="group-title">状态过滤</div>
+            <label class="switch-row"
+              ><span>显示倒地/阵亡玩家</span><input id="showDead" type="checkbox" checked
+            /></label>
+            <label class="switch-row"
+              ><span>显示迷雾缓存目标</span><input id="showFog" type="checkbox" checked
+            /></label>
+          </div>
+
+          <div class="setting-group">
+            <div class="group-title">标记与信息</div>
+            <label class="switch-row"><span>显示玩家标签</span><input id="labels" type="checkbox" checked /></label>
+            <label id="showGearRow" class="switch-row">
+              <span class="row-text"
+                ><span>显示头甲与武器</span><small class="row-hint">第二行耐久与武器信息</small></span
+              >
+              <input id="showGear" type="checkbox" checked />
+            </label>
+            <label class="switch-row"
+              ><span>显示朝向箭头</span><input id="showHeading" type="checkbox" checked
+            /></label>
+            <label class="range-row">
+              <span class="range-head"><span>头像大小</span><b id="markerSizeVal">16px</b></span>
+              <input id="markerSize" type="range" min="10" max="24" step="1" value="16" />
+            </label>
+          </div>
+        </section>
+
+        <!-- Tab 2: Loot -->
+        <section class="tab-panel" data-tab-panel="loot" role="tabpanel">
+          <div class="setting-group">
+            <div class="group-title">物资过滤</div>
+            <div class="field-block">
+              <span class="field-label">最低等级</span>
+              <div class="quality-pills" role="group" aria-label="最低物资等级快捷选择">
+                <button type="button" class="q-pill active" data-quality="0">全部</button>
+                <button type="button" class="q-pill q2" data-quality="2">绿+</button>
+                <button type="button" class="q-pill q3" data-quality="3">蓝+</button>
+                <button type="button" class="q-pill q4" data-quality="4">紫+</button>
+                <button type="button" class="q-pill q5" data-quality="5">金+</button>
+                <button type="button" class="q-pill q6" data-quality="6">红</button>
+              </div>
+              <input id="minLootQuality" type="hidden" value="0" />
+            </div>
+
+            <div class="field-block">
+              <span class="field-label">最低金额</span>
+              <div class="price-pills" role="group" aria-label="最低物资金额快捷选择">
+                <button type="button" class="p-pill active" data-price="0">全部</button>
+                <button type="button" class="p-pill" data-price="10000">1万+</button>
+                <button type="button" class="p-pill" data-price="30000">3万+</button>
+                <button type="button" class="p-pill" data-price="50000">5万+</button>
+                <button type="button" class="p-pill" data-price="100000">10万+</button>
+                <button type="button" class="p-pill" data-price="300000">30万+</button>
+              </div>
+              <label class="price-input-row">
+                <span>自定义金额</span>
+                <input id="minLootPrice" type="number" min="0" step="5000" value="0" placeholder="0" />
+              </label>
+            </div>
+            <small class="field-hint">地图物资与左侧高价值物资列表共用等级与金额过滤条件</small>
+          </div>
+
+          <div class="setting-group">
+            <div class="group-title">显示开关</div>
+            <label class="switch-row"><span>地面物资</span><input id="loot" type="checkbox" checked /></label>
+            <label class="switch-row"><span>物资容器</span><input id="containers" type="checkbox" checked /></label>
+            <label id="hideEmptyRow" class="switch-row"
+              ><span>隐藏空容器</span><input id="hideEmptyContainers" type="checkbox" checked
+            /></label>
+            <label id="lootLabelsRow" class="switch-row"
+              ><span>显示物资与容器标签</span><input id="lootLabels" type="checkbox" checked
+            /></label>
+          </div>
+        </section>
+
+        <!-- Tab 3: View / OSD -->
+        <section class="tab-panel" data-tab-panel="view" role="tabpanel">
+          <div class="setting-group">
+            <div class="group-title">地图视图</div>
+            <label class="switch-row"
+              ><span>跟随本地玩家</span><input id="followLocal" type="checkbox" checked
+            /></label>
+            <label class="range-row">
+              <span class="range-head"><span>地图缩放</span><b id="zoomVal">2.2×</b></span>
+              <input id="zoom" type="range" min="1" max="8" step="0.1" value="2.2" />
+            </label>
+            <label class="range-row">
+              <span class="range-head"><span>底图不透明度</span><b id="opacityVal">90%</b></span>
+              <input id="mapOpacity" type="range" min="0.35" max="1" step="0.05" value="0.9" />
+            </label>
+          </div>
+
+          <div class="setting-group">
+            <div class="group-title">OSD 与悬浮菜单</div>
+            <label class="range-row">
+              <span class="range-head"><span>界面统一不透明度</span><b id="osdOpacityVal">85%</b></span>
+              <input id="osdOpacity" type="range" min="0.3" max="1" step="0.05" value="0.85" />
+            </label>
+            <label class="switch-row"
+              ><span>顶部状态栏</span><input id="osdShowStatus" type="checkbox" checked
+            /></label>
+            <label class="switch-row"
+              ><span>高价值物资列表</span><input id="osdShowHighLoot" type="checkbox" checked
+            /></label>
+            <label class="switch-row"
+              ><span>底部战况栏</span><input id="osdShowTelemetry" type="checkbox" checked
+            /></label>
+            <label class="switch-row"><span>底部图例条</span><input id="osdShowLegend" type="checkbox" /></label>
+            <label class="switch-row"><span>采集监控面板</span><input id="osdShowDiag" type="checkbox" /></label>
+          </div>
+        </section>
+
+        <!-- Tab 4: Advanced / Legend -->
+        <section class="tab-panel" data-tab-panel="advanced" role="tabpanel">
+          <div class="setting-group">
+            <div class="group-title">采集与过滤</div>
+            <label class="select-row stack">
+              <span>数据刷新频率限制</span>
+              <select id="refreshRate">
+                <option value="10">10 次/s</option>
+                <option value="15" selected>15 次/s（默认）</option>
+                <option value="30">30 次/s</option>
+                <option value="60">60 次/s</option>
+              </select>
+              <small class="field-hint">限制前端向采集器拉取数据的最高频率</small>
+            </label>
+            <label class="select-row stack">
+              <span>异常坐标过滤</span>
+              <select id="coordLimit">
+                <option value="50000">严格（50,000）</option>
+                <option value="100000" selected>标准（100,000，推荐）</option>
+                <option value="200000">较宽（200,000）</option>
+                <option value="500000">极宽（500,000）</option>
+                <option value="0">不限制</option>
+              </select>
+              <small class="field-hint">过滤明显异常坐标，迷雾目标保留缓存位置</small>
+            </label>
+            <label class="switch-row"><span>显示底图外目标</span><input id="outliers" type="checkbox" /></label>
+            <button id="resetCfg" class="reset-btn" type="button">恢复默认设置</button>
+          </div>
+
+          <div class="setting-group">
+            <div class="group-title">图例说明</div>
+            <div class="legend">
+              <span><i class="shape local"></i>自己</span>
+              <span><i class="shape teammate"></i>队友</span>
+              <span><i class="shape enemy"></i>敌人</span>
+              <span><i class="shape unknown"></i>未知</span>
+              <span><i class="shape dead"></i>阵亡</span>
+              <span><i class="shape loot"></i>地面物资</span>
+              <span><i class="shape container"></i>物资容器</span>
+            </div>
+            <div class="legend equip-legend">
+              <span><i class="shape lv1"></i>1级</span>
+              <span><i class="shape lv2"></i>2级</span>
+              <span><i class="shape lv3"></i>3级</span>
+              <span><i class="shape lv4"></i>4级</span>
+              <span><i class="shape lv5"></i>5级</span>
+              <span><i class="shape lv6"></i>6级</span>
+              <span><i class="shape gun"></i>手持枪械</span>
+            </div>
+          </div>
+
+          <div class="setting-group">
+            <div class="group-title">快捷操作与说明</div>
+            <ul class="tips-list">
+              <li>滚轮缩放底图，拖动自动取消跟随，双击回到本人，按 <code>Esc</code> 关闭悬浮面板。</li>
+              <li>外圈色弧表示剩余血量（灰色为已损失）；阵亡整体置灰；迷雾目标保留缓存位置并叠加 <code>?</code>。</li>
+              <li>悬停任意玩家、物资或容器可查看完整属性与坐标；点击列表条目可定位到对应位置。</li>
+            </ul>
+          </div>
+        </section>
+      </div>
+    </aside>
+
+    <script type="module" src="/radar.js?v=35"></script>
+  </body>
+</html>

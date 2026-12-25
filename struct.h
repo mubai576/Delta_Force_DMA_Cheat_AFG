@@ -670,6 +670,8 @@ struct 菜单开关 {
     float 雷达传输延迟 = 30;
     int COM = 0;
     char 网页雷达IP[24] = "171.115.220.52"; // Kmbox的IP地址
+    char WebRadarRoomId[33] = "default";
+    char WebRadarToken[65] = "";
     char 网页雷达端口[10] = "9000"; // Kmbox的端口号
 };
 

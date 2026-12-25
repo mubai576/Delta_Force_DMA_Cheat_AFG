@@ -97,24 +97,24 @@ inline std::string Format(const char* format, va_list args) {
     return result;
 }
 
+inline void AppendEscaped(std::string& line, std::string_view value) {
+    if (value.find('\n') == std::string_view::npos && value.find('\r') == std::string_view::npos) {
+        line.append(value);
+        return;
+    }
+    for (char ch : value) {
+        if (ch == '\n') line += "\\n";
+        else if (ch == '\r') line += "\\r";
+        else line += ch;
+    }
+}
+
 } // namespace detail
 
 // A complete record is emitted under one lock, including stdout/stderr routing.
 // Embedded line breaks are escaped so concurrent messages cannot split a record.
 inline void Write(Level level, const char* module, const std::string& message) {
     if (!IsEnabled(level)) return;
-    std::size_t end = message.size();
-    while (end && (message[end - 1] == '\n' || message[end - 1] == '\r')) --end;
-    std::string line;
-    line.reserve(end + 1);
-    for (std::size_t i = 0; i < end; ++i) {
-        if (message[i] == '\n') line += "\\n";
-        else if (message[i] == '\r') line += "\\r";
-        else line += message[i];
-    }
-    line += '\n';
-
-    std::lock_guard<std::mutex> lock(detail::OutputMutex());
     const auto now = std::chrono::system_clock::now();
     const auto time = std::chrono::system_clock::to_time_t(now);
     const auto millis = std::chrono::duration_cast<std::chrono::milliseconds>(
@@ -125,10 +125,24 @@ inline void Write(Level level, const char* module, const std::string& message) {
 #else
     localtime_r(&time, &local);
 #endif
-    FILE* output = level >= Level::Warn ? stderr : stdout;
-    std::fprintf(output, "[%02d:%02d:%02d.%03lld] [%s] [%s] ",
+    char prefix[64]{};
+    std::snprintf(prefix, sizeof(prefix), "[%02d:%02d:%02d.%03lld] [%s] [",
         local.tm_hour, local.tm_min, local.tm_sec, static_cast<long long>(millis),
-        LevelName(level), module ? module : "App");
+        LevelName(level));
+
+    std::size_t end = message.size();
+    while (end && (message[end - 1] == '\n' || message[end - 1] == '\r')) --end;
+    const std::string_view name = module ? module : "App";
+    std::string line;
+    line.reserve(name.size() + end + 32);
+    line += prefix;
+    detail::AppendEscaped(line, name);
+    line += "] ";
+    detail::AppendEscaped(line, std::string_view(message).substr(0, end));
+    line += '\n';
+
+    std::lock_guard<std::mutex> lock(detail::OutputMutex());
+    FILE* output = level >= Level::Warn ? stderr : stdout;
     std::fwrite(line.data(), 1, line.size(), output);
     std::fflush(output);
 }
@@ -163,8 +177,9 @@ private:
 // Check the level before evaluating arguments (some diagnostics take snapshots).
 #define APP_LOG_AT(level, module, ...) \
     do { \
-        if (::app_log::IsEnabled(level)) { \
-            ::app_log::Log(level, module, __VA_ARGS__); \
+        const auto app_log_severity_ = (level); \
+        if (::app_log::IsEnabled(app_log_severity_)) { \
+            ::app_log::Log(app_log_severity_, module, __VA_ARGS__); \
         } \
     } while (false)
 

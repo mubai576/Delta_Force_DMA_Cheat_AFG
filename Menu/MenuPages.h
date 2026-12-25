@@ -2,6 +2,7 @@
 
 namespace MenuPages {
 
+void Shutdown();
 void SaveAllConfigs();
 void ReloadAllConfigs();
 void ReconnectGame();

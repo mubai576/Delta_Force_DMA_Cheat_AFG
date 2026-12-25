@@ -40,12 +40,16 @@ inline bool LoadConfigLevel(const std::string& filename) {
     return true;
 }
 
-// The existing SaveConfig writer recreates Config.ini and closes it first.
-// Append an ASCII key without rewriting or converting its legacy-encoded data.
+// Use the caller's text stream when saving the complete configuration.
+inline void WriteConfigLevel(std::ostream& output, const char* newline = "\n") {
+    output << newline << "LogLevel=" << LevelName(GetLevel()) << newline;
+}
+
+// Standalone callers can also append to existing legacy-encoded files.
 inline bool AppendConfigLevel(const std::string& filename) {
     std::ofstream output(filename, std::ios::binary | std::ios::app);
     if (!output) return false;
-    output << "\r\nLogLevel=" << LevelName(GetLevel()) << "\r\n";
+    WriteConfigLevel(output, "\r\n");
     output.close();
     return !output.fail();
 }

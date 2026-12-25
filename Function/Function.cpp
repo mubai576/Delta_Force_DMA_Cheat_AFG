@@ -1,10 +1,15 @@
 #include "Function.h"
+#include "ConfigFile.h"
+#include "LoggerConfig.h"
+#include <process.h>
 #include "../Menu/Menu.h"
 #include <devguid.h>
 #include <SetupAPI.h>
 #include "../RTModel/RTModel.h"
 #include <unordered_set>
 #include "NamePool.hpp"
+#include "../Radar/Radar.h"
+#include <cstring>
 
 #define STB_IMAGE_IMPLEMENTATION
 #include "../Imgui/stb_image.h"
@@ -238,6 +243,8 @@ std::vector<KeyRoom>GetKtyroom(std::string MapName) {
 
 bool LoadTextureFromFile(const char* filename, ID3D11ShaderResourceView** out_srv, int* out_width, int* out_height)
 {
+    if (!g_pd3dDevice || !filename || !out_srv || !out_width || !out_height) return false;
+
     // Load from disk into a raw RGBA buffer
     int image_width = 0;
     int image_height = 0;
@@ -263,7 +270,9 @@ bool LoadTextureFromFile(const char* filename, ID3D11ShaderResourceView** out_sr
     subResource.pSysMem = image_data;
     subResource.SysMemPitch = desc.Width * 4;
     subResource.SysMemSlicePitch = 0;
-    g_pd3dDevice->CreateTexture2D(&desc, &subResource, &pTexture);
+    const HRESULT created = g_pd3dDevice->CreateTexture2D(&desc, &subResource, &pTexture);
+    stbi_image_free(image_data);
+    if (FAILED(created)) return false;
 
     // Create texture view
     D3D11_SHADER_RESOURCE_VIEW_DESC srvDesc;
@@ -272,12 +281,12 @@ bool LoadTextureFromFile(const char* filename, ID3D11ShaderResourceView** out_sr
     srvDesc.ViewDimension = D3D11_SRV_DIMENSION_TEXTURE2D;
     srvDesc.Texture2D.MipLevels = desc.MipLevels;
     srvDesc.Texture2D.MostDetailedMip = 0;
-    g_pd3dDevice->CreateShaderResourceView(pTexture, &srvDesc, out_srv);
+    const HRESULT view = g_pd3dDevice->CreateShaderResourceView(pTexture, &srvDesc, out_srv);
     pTexture->Release();
+    if (FAILED(view)) return false;
 
     *out_width = image_width;
     *out_height = image_height;
-    stbi_image_free(image_data);
 
     return true;
 }
@@ -939,6 +948,7 @@ bool WorldToScreen4D(FVector Position, FQuat& Screen, FMatrix Matrix, FMinimalVi
         }
         return false;
     }
+    return false;
 }
 
 bool WorldToScreen2D(FVector Position, FVector2D& Screen, FMatrix Matrix, FMinimalViewInfo Camera)
@@ -993,6 +1003,7 @@ bool WorldToScreen2D(FVector Position, FVector2D& Screen, FMatrix Matrix, FMinim
         }
         return false;
     }
+    return false;
 }
 
 int GetDis(FVector MyPos, FVector PlayerPos) {
@@ -1617,6 +1628,15 @@ std::string GetWeaponName(uint64_t weaponCode) {
     }
 }
 
+static std::string PortDescription(HDEVINFO devices, SP_DEVINFO_DATA& device) {
+    char buffer[513]{};
+    if (!SetupDiGetDeviceRegistryPropertyA(devices, &device, SPDRP_FRIENDLYNAME, nullptr,
+            reinterpret_cast<PBYTE>(buffer), sizeof(buffer) - 1, nullptr)) {
+        return {};
+    }
+    return buffer;
+}
+
 std::vector<std::string> list_com_ports() {
     HDEVINFO hDevInfo = SetupDiGetClassDevsA(&GUID_DEVCLASS_PORTS, 0, 0, DIGCF_PRESENT);
     if (hDevInfo == INVALID_HANDLE_VALUE) return {};
@@ -1627,13 +1647,8 @@ std::vector<std::string> list_com_ports() {
     std::vector<std::string> comPorts;
 
     for (DWORD i = 0; SetupDiEnumDeviceInfo(hDevInfo, i, &deviceInfoData); ++i) {
-        char buf[512];
-        DWORD nSize = 0;
-
-        // 获取设备友好名称
-        if (SetupDiGetDeviceRegistryPropertyA(hDevInfo, &deviceInfoData, SPDRP_FRIENDLYNAME, NULL, (PBYTE)buf, sizeof(buf), &nSize) && nSize > 0) {
-            buf[nSize] = '\0';
-            std::string deviceDescription = buf;
+        const auto deviceDescription = PortDescription(hDevInfo, deviceInfoData);
+        if (!deviceDescription.empty()) {
 
             // 查找 COM 端口
             size_t comPos = deviceDescription.find("COM");
@@ -1700,17 +1715,14 @@ const char* scan_devices(LPCSTR deviceName)
     SP_DEVINFO_DATA deviceInfoData;
     deviceInfoData.cbSize = sizeof(SP_DEVINFO_DATA);
 
-    static std::string comPort;
+    static thread_local std::string comPort;
+    comPort.clear();
 
     for (DWORD i = 0; SetupDiEnumDeviceInfo(hDevInfo, i, &deviceInfoData); ++i) {
-        char buf[512];
-        DWORD nSize = 0;
-
-        if (SetupDiGetDeviceRegistryPropertyA(hDevInfo, &deviceInfoData, SPDRP_FRIENDLYNAME, NULL, (PBYTE)buf, sizeof(buf), &nSize) && nSize > 0) {
-            buf[nSize] = '\0';
-            std::string deviceDescription = buf;
-            int comPos = deviceDescription.find("COM");
-            int endPos = deviceDescription.find(")", comPos);
+        const auto deviceDescription = PortDescription(hDevInfo, deviceInfoData);
+        if (!deviceDescription.empty()) {
+            const auto comPos = deviceDescription.find("COM");
+            const auto endPos = deviceDescription.find(')', comPos);
 
             if (comPos != std::string::npos && endPos != std::string::npos && deviceDescription.find(deviceName) != std::string::npos) {
                 comPort = deviceDescription.substr(comPos, endPos - comPos);
@@ -1725,12 +1737,15 @@ const char* scan_devices(LPCSTR deviceName)
 }
 
 bool ping(const std::string& ipAddress, int timeout) {
-    // 构造 ping 命令字符串，指定 ping.exe 的完整路径
-    std::string command = "C:\\Windows\\System32\\ping.exe -n 1 -w " + std::to_string(timeout) + " " + ipAddress;
-    // 调用 system 函数执行命令
-    int result = system(command.c_str());
-    // 根据 ping 命令的返回值判断是否成功
-    return result == 0;  // 返回值为 0 表示成功
+    if (ipAddress.empty() || ipAddress.front() == '-' ||
+        ipAddress.find_first_not_of("0123456789abcdefghijklmnopqrstuvwxyzABCDEFGHIJKLMNOPQRSTUVWXYZ.-_:%") != std::string::npos) {
+        return false;
+    }
+    // Pass the configured host as one argument without a command interpreter.
+    const char* program = "C:\\Windows\\System32\\ping.exe";
+    const auto wait = std::to_string(timeout);
+    return _spawnl(_P_WAIT, program, program, "-n", "1", "-w", wait.c_str(),
+                   ipAddress.c_str(), static_cast<const char*>(nullptr)) == 0;
 }
 
 // 工具函数：去除字符串前后的空格
@@ -1740,62 +1755,35 @@ std::string Trim(const std::string& str) {
     return start < end ? std::string(start, end) : std::string();
 }
 
-void parsehitbox(const std::string& colorStr, bool color[19]) {
-    std::stringstream ss(colorStr);
-    char comma;
-    ss >> color[0] >> comma >> color[1] >> comma >> color[2] >> comma >> color[3]
-        >> comma >> color[4] >> comma >> color[5] >> comma >> color[6] >> comma >> color[7]
-        >> comma >> color[8] >> comma >> color[9] >> comma >> color[10] >> comma >> color[11]
-        >> comma >> color[12] >> comma >> color[13] >> comma >> color[14] >> comma >> color[15]
-        >> comma >> color[16] >> comma >> color[17] >> comma >> color[18] >> comma >> color[19]; // 解析并存储为 float
+void parsehitbox(const std::string& text, bool (&values)[19]) {
+    config_file::ParseList(text, values);
 }
 
-void LoadWeaponConfig(std::array<武器配置, 9>& 武器, const std::string& filename) {
+bool LoadWeaponConfig(std::array<武器配置, 9>& 武器, const std::string& filename) {
     std::ifstream file(filename);
-    if (!file.is_open()) {
-        std::cerr << "无法打开文件: " << filename << std::endl;
-        return;
-    }
-
-    std::string line;
-    int currentWeaponIndex = -1; // 当前正在加载的武器索引
-
-    while (getline(file, line)) {
+    if (!file) return false;
+    int currentWeaponIndex = -1;
+    return config_file::ReadLines(file, [&](std::string& line) {
         line = Trim(line); // 去除行首尾空格
-        if (line.empty() || line[0] == '#') {
-            continue; // 跳过空行和注释行
-        }
-
-        // 检查是否为新的武器配置块
-        if (line[0] == '[' && line.back() == ']') {
-            std::string weaponTag = Trim(line.substr(1, line.size() - 2)); // 去掉 '[' 和 ']'，并去除空格
-            currentWeaponIndex = std::stoi(weaponTag); // 提取武器索引	
-            if (currentWeaponIndex < 0 || currentWeaponIndex >= 武器.size()) {
-                currentWeaponIndex = -1; // 重置为无效索引
+        if (line.empty()) return;
+        if (line.front() == '[') {
+            currentWeaponIndex = -1;
+            if (line.back() != ']') throw std::invalid_argument("invalid section");
+            const auto tag = Trim(line.substr(1, line.size() - 2));
+            size_t consumed = 0;
+            const int index = std::stoi(tag, &consumed);
+            if (consumed != tag.size() || index < 0 || static_cast<size_t>(index) >= 武器.size()) {
+                throw std::out_of_range("invalid section index");
             }
-
-
-            continue;
+            currentWeaponIndex = index;
+            return;
         }
-
-        // 如果当前武器索引无效，跳过
-        if (currentWeaponIndex == -1) {
-            //std::cerr << "当前武器索引无效，跳过行: " << line << std::endl;
-            continue;
-        }
-
-        size_t pos = line.find('='); // 查找 '=' 的位置
-        if (pos == std::string::npos) {
-            //std::cerr << "行格式错误: " << line << std::endl;
-            continue;
-        }
+        if (currentWeaponIndex == -1) return;
+        const auto pos = line.find('=');
+        if (pos == std::string::npos) throw std::invalid_argument("missing separator");
 
         std::string key = Trim(line.substr(0, pos)); // 提取键并去除空格
         std::string valueStr = Trim(line.substr(pos + 1)); // 提取值字符串并去除空格
-
-        //std::cout << "正在加载配置项: key=" << key << ", value=" << valueStr << std::endl;
-
-        // 根据键设置相应的值
         武器配置& config = 武器[currentWeaponIndex];
 
         if (key == "自瞄按键1") config.自瞄按键1 = std::stoi(valueStr);
@@ -1806,53 +1794,32 @@ void LoadWeaponConfig(std::array<武器配置, 9>& 武器, const std::string& filename
         if (key == "判断子弹") config.判断子弹 = std::stoi(valueStr);
         if (key == "判断开镜") config.判断开镜 = std::stoi(valueStr);
         if (key == "算法压枪") config.算法压枪 = std::stoi(valueStr);
-        if (key == "算法压枪强度") {
-            std::istringstream iss(valueStr);
-            iss.imbue(std::locale("C"));  // 强制使用 C 语言本地化（小数点用 .）
-            float floatValue;
-            iss >> floatValue;
-            config.算法压枪强度 = floatValue;
-        }
-        if (key == "压枪保持时间") {
-            std::istringstream iss(valueStr);
-            iss.imbue(std::locale("C"));
-            float floatValue = config.压枪保持时间;
-            if (iss >> floatValue) config.压枪保持时间 = floatValue;
-        }
+        if (key == "算法压枪强度") config.算法压枪强度 = config_file::ParseFloat(valueStr);
+        if (key == "压枪保持时间") config.压枪保持时间 = config_file::ParseFloat(valueStr);
 
         if (key == "启用自瞄") config.启用自瞄 = std::stoi(valueStr);
         if (key == "显示范围") config.显示范围 = std::stoi(valueStr);
         if (key == "自瞄动态范围") config.自瞄动态范围 = std::stoi(valueStr);
         if (key == "自瞄射线") config.自瞄射线 = std::stoi(valueStr);
         if (key == "启用预判") config.启用预判 = std::stoi(valueStr);
-        if (key == "预判强度") {
-            std::istringstream iss(valueStr);
-            iss.imbue(std::locale("C"));
-            float floatValue = config.预判强度;
-            if (iss >> floatValue) config.预判强度 = floatValue;
-        }
-        if (key == "额外预判时间") {
-            std::istringstream iss(valueStr);
-            iss.imbue(std::locale("C"));
-            float floatValue = config.额外预判时间;
-            if (iss >> floatValue) config.额外预判时间 = floatValue;
-        }
+        if (key == "预判强度") config.预判强度 = config_file::ParseFloat(valueStr);
+        if (key == "额外预判时间") config.额外预判时间 = config_file::ParseFloat(valueStr);
         if (key == "忽略障碍") config.忽略障碍 = std::stoi(valueStr);
         if (key == "忽略人机") config.忽略人机 = std::stoi(valueStr);
         if (key == "忽略倒地") config.忽略倒地 = std::stoi(valueStr);
         if (key == "持续锁定") config.持续锁定 = std::stoi(valueStr);
 
-        if (key == "切换目标延迟") config.切换目标延迟 = std::stof(valueStr);
-        if (key == "自瞄范围") config.自瞄范围 = std::stof(valueStr);
-        if (key == "自瞄平滑X") config.自瞄平滑X = std::stof(valueStr);
-        if (key == "自瞄平滑Y") config.自瞄平滑Y = std::stof(valueStr);
-        if (key == "自瞄强度") config.自瞄强度 = std::stof(valueStr);
-        if (key == "自瞄距离") config.自瞄距离 = std::stof(valueStr);
+        if (key == "切换目标延迟") config.切换目标延迟 = config_file::ParseFloat(valueStr);
+        if (key == "自瞄范围") config.自瞄范围 = config_file::ParseFloat(valueStr);
+        if (key == "自瞄平滑X") config.自瞄平滑X = config_file::ParseFloat(valueStr);
+        if (key == "自瞄平滑Y") config.自瞄平滑Y = config_file::ParseFloat(valueStr);
+        if (key == "自瞄强度") config.自瞄强度 = config_file::ParseFloat(valueStr);
+        if (key == "自瞄距离") config.自瞄距离 = config_file::ParseFloat(valueStr);
 
         if (key == "hitbox") parsehitbox(valueStr, config.hitbox);
         if (key == "hitbox2") parsehitbox(valueStr, config.hitbox2);
 
-        if (key == "命中框逻辑") config.命中框逻辑 = std::stof(valueStr);
+        if (key == "命中框逻辑") config.命中框逻辑 = std::stoi(valueStr);
         if (key == "开启优先部位") config.开启优先部位 = std::stoi(valueStr);
         if (key == "自瞄部位") config.自瞄部位 = std::stoi(valueStr);
 
@@ -1864,13 +1831,7 @@ void LoadWeaponConfig(std::array<武器配置, 9>& 武器, const std::string& filename
 
         if (key == "扳机判断开镜") config.扳机判断开镜 = std::stoi(valueStr);
         if (key == "扳机算法压枪") config.扳机算法压枪 = std::stoi(valueStr);
-        if (key == "扳机算法压枪强度") {
-            std::istringstream iss(valueStr);
-            iss.imbue(std::locale("C"));  // 强制使用 C 语言本地化（小数点用 .）
-            float floatValue;
-            iss >> floatValue;
-            config.扳机算法压枪强度 = floatValue;
-        }
+        if (key == "扳机算法压枪强度") config.扳机算法压枪强度 = config_file::ParseFloat(valueStr);
 
         if (key == "启用扳机") config.启用扳机 = std::stoi(valueStr);
         if (key == "磁性扳机") config.磁性扳机 = std::stoi(valueStr);
@@ -1881,30 +1842,28 @@ void LoadWeaponConfig(std::array<武器配置, 9>& 武器, const std::string& filename
         if (key == "扳机忽略倒地") config.扳机忽略倒地 = std::stoi(valueStr);
         if (key == "扳机持续锁定") config.扳机持续锁定 = std::stoi(valueStr);
 
-        if (key == "扳机切换目标延迟") config.扳机切换目标延迟 = std::stof(valueStr);
-        if (key == "扳机范围") config.扳机范围 = std::stof(valueStr);
-        if (key == "扳机平滑X") config.扳机平滑X = std::stof(valueStr);
-        if (key == "扳机平滑Y") config.扳机平滑Y = std::stof(valueStr);
-        if (key == "扳机强度") config.扳机强度 = std::stof(valueStr);
-        if (key == "扳机距离") config.扳机距离 = std::stof(valueStr);
-        if (key == "全自动延迟") config.持续按住时间 = std::stof(valueStr);
+        if (key == "扳机切换目标延迟") config.扳机切换目标延迟 = config_file::ParseFloat(valueStr);
+        if (key == "扳机范围") config.扳机范围 = config_file::ParseFloat(valueStr);
+        if (key == "扳机平滑X") config.扳机平滑X = config_file::ParseFloat(valueStr);
+        if (key == "扳机平滑Y") config.扳机平滑Y = config_file::ParseFloat(valueStr);
+        if (key == "扳机强度") config.扳机强度 = config_file::ParseFloat(valueStr);
+        if (key == "扳机距离") config.扳机距离 = config_file::ParseFloat(valueStr);
+        if (key == "全自动延迟") config.持续按住时间 = config_file::ParseFloat(valueStr);
 
         if (key == "扳机hitbox") parsehitbox(valueStr, config.扳机hitbox);
         if (key == "扳机hitbox2") parsehitbox(valueStr, config.扳机hitbox2);
 
-        if (key == "扳机命中框逻辑") config.扳机命中框逻辑 = std::stof(valueStr);
+        if (key == "扳机命中框逻辑") config.扳机命中框逻辑 = std::stoi(valueStr);
         if (key == "扳机开启优先部位") config.扳机开启优先部位 = std::stoi(valueStr);
         if (key == "扳机部位") config.扳机部位 = std::stoi(valueStr);
 
-    }
+    });
 }
 
-void SaveWeaponConfig(const std::array<武器配置, 9>& 武器, const std::string& filename) {
-    std::ofstream file(filename);
-    if (!file.is_open()) {
-        std::cerr << "无法打开文件: " << filename << std::endl;
-        return;
-    }
+bool SaveWeaponConfig(const std::array<武器配置, 9>& 武器, const std::string& filename) {
+    config_file::PendingFile pending(filename);
+    auto& file = pending.Stream();
+    if (!file.is_open()) return false;
 
     for (size_t i = 0; i < 武器.size(); ++i) {
         const 武器配置& config = 武器[i];
@@ -2013,10 +1972,12 @@ void SaveWeaponConfig(const std::array<武器配置, 9>& 武器, const std::string& fi
 
         file << "\n"; // 添加空行分隔不同的武器配置
     }
+    return pending.Commit();
 }
 
-void SaveConfig(const 菜单开关& config, const std::string& filename) {
-    std::ofstream file(filename);
+bool SaveConfig(const 菜单开关& config, const std::string& filename) {
+    config_file::PendingFile pending(filename);
+    auto& file = pending.Stream();
     if (file.is_open()) {
 
         file << "显示方框=" << config.玩家方框 << "\n";
@@ -2319,38 +2280,39 @@ void SaveConfig(const 菜单开关& config, const std::string& filename) {
 
 
 
-        file.close();
+        file << "web_radar_room_id=" << Radar::NormalizeRoomId(config.WebRadarRoomId) << "\n";
+        file << "web_radar_token=" << Radar::NormalizeAccessToken(config.WebRadarToken) << "\n";
+        app_log::WriteConfigLevel(file);
     }
+    return pending.Commit();
 }
 
-void parseColor(const std::string& colorStr, float color[4]) {
-    std::stringstream ss(colorStr);
-    char comma;
-    ss >> color[0] >> comma >> color[1] >> comma >> color[2] >> comma >> color[3]; // 解析并存储为 float
+void parseColor(const std::string& text, float (&values)[4]) {
+    config_file::ParseList(text, values);
 }
 
 
 
-void LoadSelectedConfig(菜单开关& config, const std::string& selectedFile) {
+bool LoadSelectedConfig(菜单开关& config, const std::string& selectedFile) {
     std::ifstream file(selectedFile);
-    std::string line;
-
-    if (!file.is_open()) {
-        std::cerr << "无法打开文件: " << selectedFile << std::endl;
-        return; // 退出函数
-    }
-
-    while (getline(file, line)) {
-        if (line.empty() || line[0] == '#') continue; // 跳过空行和注释行
-
-        size_t pos = line.find('='); // 查找 '=' 的位置
-        if (pos == std::string::npos) {
-            std::cerr << "行格式错误: " << line << std::endl; // 输出格式错误的行
-            continue; // 跳过格式错误的行
+    if (!file) return false;
+    const bool complete = config_file::ReadLines(file, [&](const std::string& line) {
+        const auto pos = line.find('=');
+        if (pos == std::string::npos) throw std::invalid_argument("missing separator");
+        const auto key = Trim(line.substr(0, pos));
+        const auto valueStr = line.substr(pos + 1);
+        if (key == "web_radar_room_id") {
+            const std::string roomId = Radar::NormalizeRoomId(valueStr);
+            std::strncpy(config.WebRadarRoomId, roomId.c_str(), sizeof(config.WebRadarRoomId) - 1);
+            config.WebRadarRoomId[sizeof(config.WebRadarRoomId) - 1] = '\0';
+            return;
         }
-
-        std::string key = line.substr(0, pos); // 提取键
-        std::string valueStr = line.substr(pos + 1); // 提取值字符串
+        if (key == "web_radar_token") {
+            const std::string token = Radar::NormalizeAccessToken(valueStr);
+            std::strncpy(config.WebRadarToken, token.c_str(), sizeof(config.WebRadarToken) - 1);
+            config.WebRadarToken[sizeof(config.WebRadarToken) - 1] = '\0';
+            return;
+        }
         // 根据键设置相应的值
 
 
@@ -2371,13 +2333,13 @@ void LoadSelectedConfig(菜单开关& config, const std::string& selectedFile) {
 
         if (key == "显示预警") config.玩家预警 = std::stoi(valueStr);
         if (key == "绘制预警距离") config.绘制预警距离 = std::stoi(valueStr);
-        if (key == "预警大小") config.玩家预警大小 = std::stoi(valueStr);
-        if (key == "显示预警距离") config.玩家预警距离 = std::stoi(valueStr);
+        if (key == "预警大小") config.玩家预警大小 = config_file::ParseFloat(valueStr);
+        if (key == "显示预警距离") config.玩家预警距离 = config_file::ParseFloat(valueStr);
 
-        if (key == "透视距离") config.玩家显示距离 = std::stoi(valueStr);
-        if (key == "玩家文本大小") config.玩家文本大小 = std::stoi(valueStr);
-        if (key == "玩家方框粗细") config.玩家方框粗细 = std::stoi(valueStr);
-        if (key == "玩家骨骼粗细") config.玩家骨骼粗细 = std::stoi(valueStr);
+        if (key == "透视距离") config.玩家显示距离 = config_file::ParseFloat(valueStr);
+        if (key == "玩家文本大小") config.玩家文本大小 = config_file::ParseFloat(valueStr);
+        if (key == "玩家方框粗细") config.玩家方框粗细 = config_file::ParseFloat(valueStr);
+        if (key == "玩家骨骼粗细") config.玩家骨骼粗细 = config_file::ParseFloat(valueStr);
 
         if (key == "可视颜色") parseColor(valueStr, config.玩家可视颜色);
         if (key == "方框颜色") parseColor(valueStr, config.玩家方框颜色);
@@ -2423,8 +2385,8 @@ void LoadSelectedConfig(菜单开关& config, const std::string& selectedFile) {
         if (key == "Boss健康颜色") parseColor(valueStr, config.老大健康颜色);
 
 
-        if (key == "Boss透视距离") config.老大显示距离 = std::stoi(valueStr);
-        if (key == "Boss文本大小") config.老大文本大小 = std::stoi(valueStr);
+        if (key == "Boss透视距离") config.老大显示距离 = config_file::ParseFloat(valueStr);
+        if (key == "Boss文本大小") config.老大文本大小 = config_file::ParseFloat(valueStr);
 
         //人机绘制
         if (key == "AI显示方框") config.人机方框 = std::stoi(valueStr);
@@ -2444,8 +2406,8 @@ void LoadSelectedConfig(菜单开关& config, const std::string& selectedFile) {
         if (key == "AI名称颜色") parseColor(valueStr, config.人机名称颜色);
         if (key == "AI健康颜色") parseColor(valueStr, config.人机健康颜色);
 
-        if (key == "AI透视距离") config.人机显示距离 = std::stoi(valueStr);
-        if (key == "AI文本大小") config.人机文本大小 = std::stoi(valueStr);
+        if (key == "AI透视距离") config.人机显示距离 = config_file::ParseFloat(valueStr);
+        if (key == "AI文本大小") config.人机文本大小 = config_file::ParseFloat(valueStr);
         if (key == "AI智能过滤") config.人机智能过滤 = std::stoi(valueStr);
 
 
@@ -2459,16 +2421,10 @@ void LoadSelectedConfig(菜单开关& config, const std::string& selectedFile) {
         if (key == "四级物品") config.四级物品 = std::stoi(valueStr);
         if (key == "五级物品") config.五级物品 = std::stoi(valueStr);
         if (key == "六级物品") config.六级物品 = std::stoi(valueStr);
-        if (key == "物品价格过滤") config.物品价格过滤 = std::stoi(valueStr);
-        if (key == "物品透视距离") config.物品显示距离 = std::stoi(valueStr);
-        if (key == "物品文本大小") config.物品文本大小 = std::stoi(valueStr);
-        if (key == "图片大小") {
-            std::istringstream iss(valueStr);
-            iss.imbue(std::locale("C"));  // 强制使用 C 语言本地化（小数点用 .）
-            float floatValue;
-            iss >> floatValue;
-            config.图片大小比例 = floatValue;
-        }
+        if (key == "物品价格过滤") config.物品价格过滤 = config_file::ParseFloat(valueStr);
+        if (key == "物品透视距离") config.物品显示距离 = config_file::ParseFloat(valueStr);
+        if (key == "物品文本大小") config.物品文本大小 = config_file::ParseFloat(valueStr);
+        if (key == "图片大小") config.图片大小比例 = config_file::ParseFloat(valueStr);
 
         if (key == "一级物品颜色") parseColor(valueStr, config.一级物品颜色);
         if (key == "二级物品颜色") parseColor(valueStr, config.二级物品颜色);
@@ -2479,16 +2435,10 @@ void LoadSelectedConfig(菜单开关& config, const std::string& selectedFile) {
 
         if (key == "高价值物资表") config.高价值物资表 = std::stoi(valueStr);
 
-        if (key == "高价值大小比例") {
-            std::istringstream iss(valueStr);
-            iss.imbue(std::locale("C"));  // 强制使用 C 语言本地化（小数点用 .）
-            float floatValue;
-            iss >> floatValue;
-            config.大小比例 = floatValue;
-        }
-        if (key == "列表左边") config.列表左边 = std::stoi(valueStr);
-        if (key == "列表顶边") config.列表顶边 = std::stoi(valueStr);
-        if (key == "高价值物资表价格过滤") config.高价值物资表价格过滤 = std::stoi(valueStr);
+        if (key == "高价值大小比例") config.大小比例 = config_file::ParseFloat(valueStr);
+        if (key == "列表左边") config.列表左边 = config_file::ParseFloat(valueStr);
+        if (key == "列表顶边") config.列表顶边 = config_file::ParseFloat(valueStr);
+        if (key == "高价值物资表价格过滤") config.高价值物资表价格过滤 = config_file::ParseFloat(valueStr);
         if (key == "高价值物资表数量过滤") config.高价值物资表数量过滤 = std::stoi(valueStr);
 
 
@@ -2499,23 +2449,17 @@ void LoadSelectedConfig(菜单开关& config, const std::string& selectedFile) {
         if (key == "老大尸体")  config.老大尸体 = std::stoi(valueStr);
         if (key == "尸体名称")  config.尸体名称 = std::stoi(valueStr);
         if (key == "尸体距离")  config.尸体距离 = std::stoi(valueStr);
-        if (key == "尸体显示距离")  config.尸体显示距离 = std::stoi(valueStr);
-        if (key == "尸体文本大小")  config.尸体文本大小 = std::stoi(valueStr);
+        if (key == "尸体显示距离")  config.尸体显示距离 = config_file::ParseFloat(valueStr);
+        if (key == "尸体文本大小")  config.尸体文本大小 = config_file::ParseFloat(valueStr);
 
         if (key == "盒内物品")  config.盒内物品 = std::stoi(valueStr);
         if (key == "盒内列表式呈现")  config.盒内列表式呈现 = std::stoi(valueStr);
         if (key == "盒内绘制式呈现")  config.盒内绘制式呈现 = std::stoi(valueStr);
-        if (key == "盒内过滤价格")  config.盒内过滤价格 = std::stoi(valueStr);
-        if (key == "盒内显示距离")  config.盒内显示距离 = std::stoi(valueStr);
-        if (key == "盒内列表大小比例") {
-            std::istringstream iss(valueStr);
-            iss.imbue(std::locale("C"));  // 强制使用 C 语言本地化（小数点用 .）
-            float floatValue;
-            iss >> floatValue;
-            config.盒内列表大小比例 = floatValue;
-        }
-        if (key == "盒内列表左边")  config.盒内列表左边 = std::stoi(valueStr);
-        if (key == "盒内列表顶边")  config.盒内列表顶边 = std::stoi(valueStr);
+        if (key == "盒内过滤价格")  config.盒内过滤价格 = config_file::ParseFloat(valueStr);
+        if (key == "盒内显示距离")  config.盒内显示距离 = config_file::ParseFloat(valueStr);
+        if (key == "盒内列表大小比例") config.盒内列表大小比例 = config_file::ParseFloat(valueStr);
+        if (key == "盒内列表左边")  config.盒内列表左边 = config_file::ParseFloat(valueStr);
+        if (key == "盒内列表顶边")  config.盒内列表顶边 = config_file::ParseFloat(valueStr);
 
 
         if (key == "玩家尸体颜色") parseColor(valueStr, config.玩家尸体颜色);
@@ -2581,27 +2525,21 @@ void LoadSelectedConfig(菜单开关& config, const std::string& selectedFile) {
 
         if (key == "容器内列表式呈现") config.容器内列表式呈现 = std::stoi(valueStr);
         if (key == "容器内绘制式呈现") config.容器内绘制式呈现 = std::stoi(valueStr);
-        if (key == "容器内价格过滤") config.容器内价格过滤 = std::stoi(valueStr);
-        if (key == "容器内显示距离")  config.容器内显示距离 = std::stoi(valueStr);
-        if (key == "容器显示距离")  config.容器显示距离 = std::stoi(valueStr);
-        if (key == "容器文本大小")  config.容器文本大小 = std::stoi(valueStr);
-        if (key == "容器内列表大小比例") {
-            std::istringstream iss(valueStr);
-            iss.imbue(std::locale("C"));  // 强制使用 C 语言本地化（小数点用 .）
-            float floatValue;
-            iss >> floatValue;
-            config.容器内列表大小比例 = floatValue;
-        }
-        if (key == "容器内列表左边")  config.容器内列表左边 = std::stoi(valueStr);
-        if (key == "容器内列表顶边")  config.容器内列表顶边 = std::stoi(valueStr);
+        if (key == "容器内价格过滤") config.容器内价格过滤 = config_file::ParseFloat(valueStr);
+        if (key == "容器内显示距离")  config.容器内显示距离 = config_file::ParseFloat(valueStr);
+        if (key == "容器显示距离")  config.容器显示距离 = config_file::ParseFloat(valueStr);
+        if (key == "容器文本大小")  config.容器文本大小 = config_file::ParseFloat(valueStr);
+        if (key == "容器内列表大小比例") config.容器内列表大小比例 = config_file::ParseFloat(valueStr);
+        if (key == "容器内列表左边")  config.容器内列表左边 = config_file::ParseFloat(valueStr);
+        if (key == "容器内列表顶边")  config.容器内列表顶边 = config_file::ParseFloat(valueStr);
 
         if (key == "已开容器颜色") parseColor(valueStr, config.已开容器颜色);
 
 
         if (key == "雷达显示") config.绘制雷达 = std::stoi(valueStr);
         if (key == "绘制人机雷达") config.绘制人机雷达 = std::stoi(valueStr);
-        if (key == "雷达左边") config.雷达左边 = std::stoi(valueStr);
-        if (key == "雷达顶边") config.雷达顶边 = std::stoi(valueStr);
+        if (key == "雷达左边") config.雷达左边 = config_file::ParseFloat(valueStr);
+        if (key == "雷达顶边") config.雷达顶边 = config_file::ParseFloat(valueStr);
 
         if (key == "绘制大地图雷达") config.绘制大地图雷达 = std::stoi(valueStr);
         if (key == "绘制大地图AI雷达") config.绘制大地图人机雷达 = std::stoi(valueStr);
@@ -2609,8 +2547,8 @@ void LoadSelectedConfig(菜单开关& config, const std::string& selectedFile) {
         if (key == "大地图雷达屏蔽绘制") config.大地图雷达屏蔽绘制 = std::stoi(valueStr);
         if (key == "显示自己") config.显示自己 = std::stoi(valueStr);
         if (key == "大地图显示迷雾玩家") config.大地图显示迷雾玩家 = std::stoi(valueStr);
-        if (key == "大地图雷达字体大小") config.大地图雷达字体大小 = std::stoi(valueStr);
-        if (key == "大地图雷达圆点大小") config.大地图雷达圆点大小 = std::stoi(valueStr);
+        if (key == "大地图雷达字体大小") config.大地图雷达字体大小 = config_file::ParseFloat(valueStr);
+        if (key == "大地图雷达圆点大小") config.大地图雷达圆点大小 = config_file::ParseFloat(valueStr);
 
 
         if (key == "密码显示") config.密码显示 = std::stoi(valueStr);
@@ -2633,19 +2571,19 @@ void LoadSelectedConfig(菜单开关& config, const std::string& selectedFile) {
         if (key == "屏蔽高价值物资表") config.屏蔽高价值物资表 = std::stoi(valueStr);
 
 
-        if (key == "完整信息距离") config.完整信息距离 = std::stoi(valueStr);
+        if (key == "完整信息距离") config.完整信息距离 = config_file::ParseFloat(valueStr);
 
 
 
-        if (key == "IP") strncpy(config.IP, valueStr.c_str(), sizeof(config.IP) - 1);
-        if (key == "Port") strncpy(config.Port, valueStr.c_str(), sizeof(config.Port) - 1);
-        if (key == "UUID") strncpy(config.UUID, valueStr.c_str(), sizeof(config.UUID) - 1);
-        if (key == "波特率") strncpy(config.波特率, valueStr.c_str(), sizeof(config.波特率) - 1);
+        if (key == "IP") strncpy_s(config.IP, valueStr.c_str(), _TRUNCATE);
+        if (key == "Port") strncpy_s(config.Port, valueStr.c_str(), _TRUNCATE);
+        if (key == "UUID") strncpy_s(config.UUID, valueStr.c_str(), _TRUNCATE);
+        if (key == "波特率") strncpy_s(config.波特率, valueStr.c_str(), _TRUNCATE);
 
 
         if (key == "自动连接Net") config.自动连接Net = std::stoi(valueStr);
         if (key == "自动连接bpro") config.自动连接bpro = std::stoi(valueStr);
-        if (key == "Bpro延迟") config.Bpro延迟 = std::stoi(valueStr);
+        if (key == "Bpro延迟") config.Bpro延迟 = config_file::ParseFloat(valueStr);
 
 
         if (key == "在线模型") config.在线模型 = std::stoi(valueStr);
@@ -2668,28 +2606,30 @@ void LoadSelectedConfig(菜单开关& config, const std::string& selectedFile) {
         if (key == "融合器") config.融合器模式 = std::stoi(valueStr);
         if (key == "垂直同步") config.垂直同步 = std::stoi(valueStr);
 
-        if (key == "信息显示左边") config.信息显示左边 = std::stoi(valueStr);
-        if (key == "信息显示顶边") config.信息显示顶边 = std::stoi(valueStr);
-        if (key == "信息字体大小") config.信息字体大小 = std::stoi(valueStr);
+        if (key == "信息显示左边") config.信息显示左边 = config_file::ParseFloat(valueStr);
+        if (key == "信息显示顶边") config.信息显示顶边 = config_file::ParseFloat(valueStr);
+        if (key == "信息字体大小") config.信息字体大小 = config_file::ParseFloat(valueStr);
 
-        if (key == "字体描边粗细") config.字体描边粗细 = std::stoi(valueStr);
+        if (key == "字体描边粗细") config.字体描边粗细 = config_file::ParseFloat(valueStr);
         if (key == "字体描边颜色") parseColor(valueStr, config.字体描边颜色);
         if (key == "自定义字体") config.自定义字体 = std::stoi(valueStr);
         if (key == "字体序号") config.字体序号 = std::stoi(valueStr);
 
-        if (key == "雷达传输延迟") config.雷达传输延迟 = std::stoi(valueStr);
-        if (key == "网页雷达IP") strncpy(config.网页雷达IP, valueStr.c_str(), sizeof(config.网页雷达IP) - 1);
-        if (key == "网页雷达端口") strncpy(config.网页雷达端口, valueStr.c_str(), sizeof(config.网页雷达端口) - 1);
+        if (key == "雷达传输延迟") config.雷达传输延迟 = config_file::ParseFloat(valueStr);
+        if (key == "网页雷达IP") strncpy_s(config.网页雷达IP, valueStr.c_str(), _TRUNCATE);
+        if (key == "网页雷达端口") strncpy_s(config.网页雷达端口, valueStr.c_str(), _TRUNCATE);
 
         if (key == "白色主题") config.白色主题 = std::stoi(valueStr);
-    }
+    });
 
-    file.close();
+    Radar::SetConnectionConfig(config.网页雷达IP, std::atoi(config.网页雷达端口),
+                               config.WebRadarToken, config.WebRadarRoomId);
+    Radar::SetEnabled(config.网页雷达);
+    return complete;
 }
 
 void 监控热键(菜单开关& 开关) {
     static bool isKeyPressed = false;  // 记录按键是否已经被按下
-    static bool isKeyEnd = false;  // 记录按键是否已经被按下
     static bool isKeyMode = false;  // 记录按键是否已经被按下
 
     static bool isTildeKeyPressed = false;  // 记录 Tilde (`~) 键是否已经被按下
@@ -2709,17 +2649,10 @@ void 监控热键(菜单开关& 开关) {
         }
     }
 
-    // 检查HOME键当前是否被按下
     if (key.IsKeyDown(开关.退出按键)) {
-        if (!isKeyEnd) {  // 如果之前未被按下
-            isKeyEnd = true;  // 标记为已按下
-            TerminateProcess(GetCurrentProcess(), 0);  // 强制终止当前进程
-        }
-    }
-    else {
-        if (isKeyEnd) {  // 如果之前已经被按下
-            isKeyEnd = false;  // 标记为未按下
-        }
+        // Called on the window thread. Let the message loop run normal cleanup.
+        ::PostQuitMessage(0);
+        return;
     }
 
     if (key.IsKeyDown(开关.战斗按键)) {

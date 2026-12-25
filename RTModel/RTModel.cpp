@@ -16,6 +16,7 @@ std::atomic<bool> 模型可卸载{ false };
 #include <fstream>
 #include <unordered_set>
 #include <algorithm>
+#include <cstring>
 
 namespace {
 std::mutex g_modelLoadMutex;
@@ -176,8 +177,27 @@ struct Model
     physx::PxRigidStatic* Actor;
 };
 
+class PhysXErrorCallbackFilter final : public physx::PxErrorCallback
+{
+public:
+    void reportError(physx::PxErrorCode::Enum code, const char* message,
+                     const char* file, int line) override
+    {
+        if (code == physx::PxErrorCode::eDEBUG_WARNING && message &&
+            std::strstr(message, "triangles are too big") != nullptr)
+        {
+            static std::atomic<bool> reported{ false };
+            if (!reported.exchange(true, std::memory_order_relaxed))
+                LOG_DEBUG("RTModel", "部分碰撞网格三角形尺寸偏大，已忽略后续重复提示");
+            return;
+        }
+        static physx::PxDefaultErrorCallback defaultCallback;
+        defaultCallback.reportError(code, message, file, line);
+    }
+};
+
 static physx::PxDefaultAllocator gAllocator;
-static physx::PxDefaultErrorCallback gErrorCallback;
+static PhysXErrorCallbackFilter gErrorCallback;
 static physx::PxFoundation* gFoundation = nullptr;
 static physx::PxPhysics* gPhysics = nullptr;
 static physx::PxScene* gScene = nullptr;

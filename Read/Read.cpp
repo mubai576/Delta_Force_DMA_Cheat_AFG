@@ -2410,7 +2410,7 @@ void 雷达线程() {
     {
         Sleep(10 + 开关.雷达传输延迟);
 
-        if (!开关.网页雷达)
+        if (!Radar::IsEnabled())
             continue;
 
         std::vector<Pickup> 物品信息;
@@ -2537,7 +2537,7 @@ void 雷达线程() {
             MapName = "map_cxjy";
         }
 
-        if (开关.网页雷达) {
+        if (Radar::IsEnabled()) {
             Radar::Updata(Players, AItem, ADeadBox, MapName);
         }
 

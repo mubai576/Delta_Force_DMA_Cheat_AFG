@@ -5,6 +5,7 @@
 #include "../Imgui/IMGUI/texture.h"
 #include "../Imgui/IMGUI/font.h"
 #include "../Menu/Menu.h"
+#include "../Menu/MenuPages.h"
 #include "../Function/Function.h"
 #include"../struct.h"
 #include <chrono>
@@ -62,12 +63,13 @@ namespace texture
     ID3D11ShaderResourceView* healthy_sp_r_leg = nullptr;
 }
 
-void CreateRenderTarget()
+bool CreateRenderTarget()
 {
-    ID3D11Texture2D* pBackBuffer;
-    g_pSwapChain->GetBuffer(0, IID_PPV_ARGS(&pBackBuffer));
-    g_pd3dDevice->CreateRenderTargetView(pBackBuffer, nullptr, &g_mainRenderTargetView);
+    ID3D11Texture2D* pBackBuffer = nullptr;
+    if (FAILED(g_pSwapChain->GetBuffer(0, IID_PPV_ARGS(&pBackBuffer)))) return false;
+    const HRESULT result = g_pd3dDevice->CreateRenderTargetView(pBackBuffer, nullptr, &g_mainRenderTargetView);
     pBackBuffer->Release();
+    return SUCCEEDED(result);
 }
 
 bool CreateDeviceD3D(HWND hWnd)
@@ -98,48 +100,32 @@ bool CreateDeviceD3D(HWND hWnd)
     if (res != S_OK)
         return false;
 
-    CreateRenderTarget();
-    return true;
+    return CreateRenderTarget();
 }
 
 void CleanupRenderTarget()
 {
+    if (g_pd3dDeviceContext) g_pd3dDeviceContext->OMSetRenderTargets(0, nullptr, nullptr);
     if (g_mainRenderTargetView) { g_mainRenderTargetView->Release(); g_mainRenderTargetView = nullptr; }
 }
 
 void CleanupDeviceD3D()
 {
     CleanupRenderTarget();
+    for (auto* view : { &texture::left_background, &texture::modelbackground, &texture::logo,
+                        &texture::playermoder, &texture::brimstoneimage, &texture::item,
+                        &texture::healthy_sp_l_hand, &texture::healthy_sp_r_hand, &texture::healthy_sp_head,
+                        &texture::healthy_sp_upbody, &texture::healthy_sp_dnbody,
+                        &texture::healthy_sp_l_leg, &texture::healthy_sp_r_leg }) {
+        if (*view) (*view)->Release();
+        *view = nullptr;
+    }
     if (g_pSwapChain) { g_pSwapChain->Release(); g_pSwapChain = nullptr; }
     if (g_pd3dDeviceContext) { g_pd3dDeviceContext->Release(); g_pd3dDeviceContext = nullptr; }
     if (g_pd3dDevice) { g_pd3dDevice->Release(); g_pd3dDevice = nullptr; }
 }
 
 extern IMGUI_IMPL_API LRESULT ImGui_ImplWin32_WndProcHandler(HWND hWnd, UINT msg, WPARAM wParam, LPARAM lParam);
-
-LRESULT WINAPI WndProc(HWND hWnd, UINT msg, WPARAM wParam, LPARAM lParam)
-{
-    if (ImGui_ImplWin32_WndProcHandler(hWnd, msg, wParam, lParam))
-        return true;
-
-    switch (msg)
-    {
-    case WM_SIZE:
-        if (wParam == SIZE_MINIMIZED)
-            return 0;
-        g_ResizeWidth = (UINT)LOWORD(lParam);
-        g_ResizeHeight = (UINT)HIWORD(lParam);
-        return 0;
-    case WM_SYSCOMMAND:
-        if ((wParam & 0xfff0) == SC_KEYMENU)
-            return 0;
-        break;
-    case WM_DESTROY:
-        ::PostQuitMessage(0);
-        return 0;
-    }
-    return ::DefWindowProcW(hWnd, msg, wParam, lParam);
-}
 
 LRESULT WINAPI WndProc_External(HWND hWnd, UINT msg, WPARAM wParam, LPARAM lParam)
 {
@@ -157,9 +143,9 @@ LRESULT WINAPI WndProc_External(HWND hWnd, UINT msg, WPARAM wParam, LPARAM lPara
     case WM_SIZE:
         if (g_pd3dDevice != NULL && wParam != SIZE_MINIMIZED)
         {
-            CleanupRenderTarget();
-            g_pSwapChain->ResizeBuffers(0, (UINT)LOWORD(lParam), (UINT)HIWORD(lParam), DXGI_FORMAT_UNKNOWN, 0);
-            CreateRenderTarget();
+            // Coalesce resize messages before touching the swap chain.
+            g_ResizeWidth = LOWORD(lParam);
+            g_ResizeHeight = HIWORD(lParam);
         }
         return 0;
     case WM_SYSCOMMAND:
@@ -179,11 +165,16 @@ void ImGUI_Init(int X, int Y)
     WNDCLASSEXW wc = { sizeof(wc), CS_CLASSDC, WndProc_External, 0L, 0L, GetModuleHandle(nullptr), nullptr, nullptr, nullptr, nullptr, L"ImGui Example", nullptr };
     ::RegisterClassExW(&wc);
     HWND hwnd = ::CreateWindowW(wc.lpszClassName, L"Dear ImGui DirectX11 Example", WS_POPUP, 0, 0, X, Y, nullptr, nullptr, wc.hInstance, nullptr);
+    if (!hwnd) {
+        ::UnregisterClassW(wc.lpszClassName, wc.hInstance);
+        return;
+    }
     if (!::SetWindowDisplayAffinity(hwnd, WDA_EXCLUDEFROMCAPTURE))
         LOG_WARN("DRAW", "SetWindowDisplayAffinity failed: error=%lu", ::GetLastError());
     if (!CreateDeviceD3D(hwnd))
     {
         CleanupDeviceD3D();
+        ::DestroyWindow(hwnd);
         ::UnregisterClassW(wc.lpszClassName, wc.hInstance);
         return;
     }
@@ -274,9 +265,12 @@ void ImGUI_Init(int X, int Y)
         if (g_ResizeWidth != 0 && g_ResizeHeight != 0)
         {
             CleanupRenderTarget();
-            g_pSwapChain->ResizeBuffers(0, g_ResizeWidth, g_ResizeHeight, DXGI_FORMAT_UNKNOWN, 0);
+            const HRESULT resized = g_pSwapChain->ResizeBuffers(0, g_ResizeWidth, g_ResizeHeight, DXGI_FORMAT_UNKNOWN, 0);
             g_ResizeWidth = g_ResizeHeight = 0;
-            CreateRenderTarget();
+            if (FAILED(resized) || !CreateRenderTarget()) {
+                LOG_ERROR("Window", "Failed to recreate the render target");
+                break;
+            }
         }
 
 
@@ -368,9 +362,11 @@ void ImGUI_Init(int X, int Y)
     }
 
     ::timeEndPeriod(1);
+    MenuPages::Shutdown();
     ImGui_ImplDX11_Shutdown();
     ImGui_ImplWin32_Shutdown();
     ImGui::DestroyContext();
+    font::calibri_zdyfonts.clear();
 
     CleanupDeviceD3D();
     ::DestroyWindow(hwnd);

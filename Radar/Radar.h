@@ -2,6 +2,7 @@
 #include <vector>
 #include <string>
 #include <qrencode.h>
+#include "RoomId.h"
 
 
 namespace Radar
@@ -52,7 +53,11 @@ namespace Radar
     /*
     返回-1链接失败，0成功,1已经链接
     */
-    int Connect(const char* IP, int Port);
+    int Connect(const char* IP, int Port, const char* access_token = nullptr);
+    void SetConnectionConfig(const char* IP, int Port, const char* access_token,
+                             const char* room_id);
+    void SetEnabled(bool enabled);
+    bool IsEnabled();
     /*
     map参数
     map_
@@ -67,6 +72,9 @@ namespace Radar
     主动断开或者被动断开后，都调用一下这个函数，不然SB没指针
     */
     void Disconnect();
-    QRCodeImage GenerateQRCode(const std::string& host, const std::string& ip, const std::string& port);
+    QRCodeImage GenerateQRCode(const std::string& host, const std::string& ip,
+                               const std::string& port,
+                               const std::string& room_id = kDefaultRoomId,
+                               const std::string& access_token = {});
     bool SaveQRCodeToPNG(const QRCodeImage& qr, const std::string& filename);
 }

@@ -16,21 +16,23 @@
 #include <Windows.h>
 #include <Shellapi.h>
 #include <algorithm>
-#include <atomic>
+#include <future>
 #include <cstdio>
 #include <cstdlib>
 #include <cstring>
+#include <chrono>
 #include <fstream>
 #include <string>
-#include <thread>
 #include <vector>
 
 namespace MenuPages {
 namespace {
 
-std::atomic<bool> g_modelLoading{ false };
+std::future<void> g_modelLoad;
 ID3D11ShaderResourceView* g_radarQrTexture = nullptr;
 Radar::QRCodeImage g_radarQrImage{};
+std::string g_radarQrUrl;
+std::chrono::steady_clock::time_point g_radarQrRetryAt{};
 
 void CopyTextToClipboard(const char* text) {
     if (!text) return;
@@ -55,14 +57,58 @@ void OpenUrl(const char* url) {
     if (url && *url) ShellExecuteA(nullptr, "open", url, nullptr, nullptr, SW_SHOW);
 }
 
+void ReleaseQrTexture() {
+    if (g_radarQrTexture) {
+        g_radarQrTexture->Release();
+        g_radarQrTexture = nullptr;
+    }
+}
+
+void RefreshRadarQr(const std::string& host, const std::string& ip,
+                    const std::string& port, const std::string& roomId,
+                    const std::string& accessToken) {
+    const std::string url = Radar::BuildWebUrl(host, ip, port, roomId, accessToken);
+    const auto now = std::chrono::steady_clock::now();
+    if (url == g_radarQrUrl) {
+        if (g_radarQrTexture || now < g_radarQrRetryAt) return;
+    }
+    // Never display the previous URL if creating the new image fails.
+    ReleaseQrTexture();
+    g_radarQrUrl = url;
+    g_radarQrRetryAt = now + std::chrono::seconds(2);
+
+    g_radarQrImage = Radar::GenerateQRCode(host, ip, port, roomId, accessToken);
+    if (!Radar::SaveQRCodeToPNG(g_radarQrImage, "Radar.png")) return;
+    if (LoadTextureFromFile("Radar.png", &g_radarQrTexture,
+                            &g_radarQrImage.width, &g_radarQrImage.height)) {
+        g_radarQrRetryAt = (std::chrono::steady_clock::time_point::max)();
+    }
+}
+
+// The UI thread owns the future and observes loader exceptions here or on exit.
+bool FinishModelLoad(bool wait) {
+    if (!g_modelLoad.valid()) return true;
+    if (!wait && g_modelLoad.wait_for(std::chrono::seconds(0)) != std::future_status::ready)
+        return false;
+    try {
+        g_modelLoad.get();
+    } catch (const std::exception& error) {
+        LOG_ERROR("Menu", "Background load failed: %s", error.what());
+    } catch (...) {
+        LOG_ERROR("Menu", "Background load failed");
+    }
+    return true;
+}
+
 void LaunchOfflineModelLoader(void (*loader)()) {
-    bool expected = false;
-    if (!g_modelLoading.compare_exchange_strong(expected, true, std::memory_order_acq_rel))
-        return;
-    std::thread([loader]() {
-        if (loader) loader();
-        g_modelLoading.store(false, std::memory_order_release);
-    }).detach();
+    if (!loader || !FinishModelLoad(false)) return;
+    try {
+        g_modelLoad = std::async(std::launch::async, loader);
+        MenuUI::ToastInfo(u8"已开始后台加载模型...", 3500);
+    } catch (const std::exception& error) {
+        LOG_ERROR("Menu", "Cannot start background load: %s", error.what());
+        MenuUI::ToastError(u8"无法启动后台加载任务");
+    }
 }
 
 // Streamlined triggerbot hitbox preset helpers (strictly valid 17 indices, never 7 or 11).
@@ -137,27 +183,40 @@ std::vector<ContainerEntry> GetContainerEntries() {
 
 } // namespace
 
+void Shutdown() {
+    FinishModelLoad(true);
+    ReleaseQrTexture();
+    g_radarQrImage = {};
+    g_radarQrUrl.clear();
+    g_radarQrRetryAt = {};
+}
+
 void SaveAllConfigs() {
     开关.自定义样式 = false;
     开关.在线模型 = false;
     for (auto& w : 武器) {
         w.扳机距离 = w.自瞄距离;
     }
-    SaveConfig(开关, "Config.ini");
-    SaveWeaponConfig(武器, "WeaponConfig.ini");
-    if (!app_log::AppendConfigLevel("Config.ini")) {
-        LOG_ERROR("Config", "Failed to save log level to Config.ini");
-        MenuUI::ToastError(u8"日志级别保存失败，请检查 Config.ini 是否可写", 4000);
+    if (!SaveConfig(开关, "Config.ini")) {
+        LOG_ERROR("Config", "Failed to save Config.ini");
+        MenuUI::ToastError(u8"无法保存 Config.ini，请检查文件和目录的写入权限");
+        return;
+    }
+    if (!SaveWeaponConfig(武器, "WeaponConfig.ini")) {
+        LOG_ERROR("Config", "Failed to save WeaponConfig.ini");
+        MenuUI::ToastError(u8"Config.ini 已保存，WeaponConfig.ini 保存失败");
         return;
     }
     MenuUI::ToastSuccess(u8"配置已保存", 2800);
 }
 
 void ReloadAllConfigs() {
+    bool configLoaded = false;
+    bool weaponsLoaded = false;
     std::ifstream cfg("Config.ini");
     if (cfg.is_open()) {
         cfg.close();
-        LoadSelectedConfig(开关, "Config.ini");
+        configLoaded = LoadSelectedConfig(开关, "Config.ini");
         app_log::LoadConfigLevel("Config.ini");
         if (开关.离线模型 && !开关.离线模型自动加载 && !开关.离线模型手动加载) {
             开关.离线模型自动加载 = true;
@@ -169,8 +228,12 @@ void ReloadAllConfigs() {
     std::ifstream wep("WeaponConfig.ini");
     if (wep.is_open()) {
         wep.close();
-        LoadWeaponConfig(武器, "WeaponConfig.ini");
+        weaponsLoaded = LoadWeaponConfig(武器, "WeaponConfig.ini");
         for (auto& cfg : 武器) SanitizeWeaponConfig(cfg);
+    }
+    if (!configLoaded || !weaponsLoaded) {
+        MenuUI::ToastWarning(u8"配置未完整加载，请检查配置文件是否存在、内容是否有效");
+        return;
     }
     MenuUI::ToastInfo(u8"已重新加载配置文件", 2800);
 }
@@ -532,6 +595,7 @@ void RenderLootPage(int subtab, float availWidth) {
 void RenderRadarPage(float availWidth) {
     const float gap = MenuTheme::kGridGap;
     const float colW = (availWidth - gap) * 0.5f;
+    Radar::SetEnabled(开关.网页雷达);
 
     // Top row: 大地图雷达 & 小地图雷达
     ImGui::BeginGroup();
@@ -566,12 +630,21 @@ void RenderRadarPage(float availWidth) {
         else               MenuUI::StatusPill(u8"未连接", MenuTheme::kControlHover, MenuTheme::kTextSecondary);
 
         const float innerW = ImGui::CalcItemWidth();
-        const bool showQr = 开关.网页雷达 && std::strcmp(开关.网页雷达IP, "127.0.0.1") != 0 && g_radarQrTexture != nullptr;
+        const bool showQr = 开关.网页雷达 && std::strcmp(开关.网页雷达IP, "127.0.0.1") != 0;
         const float leftW = showQr ? (innerW - 160.0f) : innerW;
         const float rowGap = 12.0f;
 
         ImGui::BeginGroup();
         ImGui::PushItemWidth(leftW);
+
+        MenuUI::TextInput("##web_room", u8"房间号", u8"留空使用 default",
+                          开关.WebRadarRoomId, sizeof(开关.WebRadarRoomId));
+        if (Radar::IsValidRoomId(开关.WebRadarRoomId)) {
+            ImGui::TextDisabled(u8"最多 32 位；仅支持字母、数字、-、_。相同房间号互通数据。");
+        } else {
+            ImGui::TextColored(ImVec4(1.0f, 0.38f, 0.32f, 1.0f),
+                               u8"房间号格式无效；允许字母、数字、-、_，最多 32 位。");
+        }
 
         // IP & Port on one row
         const float portW = 132.0f;
@@ -584,6 +657,11 @@ void RenderRadarPage(float availWidth) {
         MenuUI::TextInput("##web_port", u8"端口", u8"9000", 开关.网页雷达端口, sizeof(开关.网页雷达端口));
         ImGui::PopItemWidth();
 
+        MenuUI::TextInput("##web_token", u8"访问令牌", u8"远程服务器必填；仅支持字母、数字、-、_",
+                          开关.WebRadarToken, sizeof(开关.WebRadarToken));
+        Radar::SetConnectionConfig(开关.网页雷达IP, std::atoi(开关.网页雷达端口),
+                                   开关.WebRadarToken, 开关.WebRadarRoomId);
+
         MenuUI::SliderFloat(u8"传输延迟", &开关.雷达传输延迟, 5.0f, 100.0f, "%.0f", " ms",
                             u8"越小同步越快，但对服务器带宽与性能要求更高");
 
@@ -591,56 +669,58 @@ void RenderRadarPage(float availWidth) {
         if (开关.网页雷达) {
             if (MenuUI::Button(u8"断开连接", btnW, 36.0f, MenuUI::ButtonKind::Danger, false, MenuUI::Icon::Unlink)) {
                 开关.网页雷达 = false;
+                Radar::SetEnabled(false);
                 Sleep(100);
                 Radar::Disconnect();
                 MenuUI::ToastInfo(u8"网页雷达已断开");
             }
             ImGui::SameLine(0.0f, rowGap);
             if (MenuUI::Button(u8"复制网页地址", btnW, 36.0f, MenuUI::ButtonKind::Primary, false, MenuUI::Icon::Copy)) {
-                char url[256]{};
-                std::snprintf(url, sizeof(url), "http://%s:%s/?version=10&ip=%s&port=%s",
-                              开关.网页雷达IP, 开关.网页雷达端口, 开关.网页雷达IP, 开关.网页雷达端口);
-                CopyTextToClipboard(url);
+                const std::string host = std::string(开关.网页雷达IP) + ":" + 开关.网页雷达端口;
+                const std::string url = Radar::BuildWebUrl(host, 开关.网页雷达IP,
+                                                           开关.网页雷达端口,
+                                                           开关.WebRadarRoomId,
+                                                           开关.WebRadarToken);
+                CopyTextToClipboard(url.c_str());
                 MenuUI::ToastSuccess(u8"已复制网页雷达地址到剪贴板");
             }
         } else {
             if (MenuUI::Button(u8"连接雷达服务器", btnW, 36.0f, MenuUI::ButtonKind::Primary, false, MenuUI::Icon::Link)) {
-                const int rc = Radar::Connect(开关.网页雷达IP, std::atoi(开关.网页雷达端口));
+                const int rc = Radar::Connect(开关.网页雷达IP, std::atoi(开关.网页雷达端口),
+                                              开关.WebRadarToken);
                 if (rc == 0 || rc == 1) {
                     开关.网页雷达 = true;
+                    Radar::SetEnabled(true);
                     MenuUI::ToastSuccess(u8"网页雷达已连接");
-                    if (std::strcmp(开关.网页雷达IP, "127.0.0.1") != 0) {
-                        std::string host = std::string(开关.网页雷达IP) + ":" + 开关.网页雷达端口;
-                        g_radarQrImage = Radar::GenerateQRCode(host, 开关.网页雷达IP, 开关.网页雷达端口);
-                        Radar::SaveQRCodeToPNG(g_radarQrImage, "Radar.png");
-                        if (g_radarQrTexture) {
-                            g_radarQrTexture->Release();
-                            g_radarQrTexture = nullptr;
-                        }
-                        LoadTextureFromFile("Radar.png", &g_radarQrTexture,
-                                            &g_radarQrImage.width, &g_radarQrImage.height);
-                    }
                 } else {
                     MenuUI::ToastError(u8"网页雷达连接失败，请检查 IP 和端口");
                 }
             }
             ImGui::SameLine(0.0f, rowGap);
             if (MenuUI::Button(u8"复制网页地址", btnW, 36.0f, MenuUI::ButtonKind::Secondary, false, MenuUI::Icon::Copy)) {
-                char url[256]{};
-                std::snprintf(url, sizeof(url), "http://%s:%s/?version=10&ip=%s&port=%s",
-                              开关.网页雷达IP, 开关.网页雷达端口, 开关.网页雷达IP, 开关.网页雷达端口);
-                CopyTextToClipboard(url);
+                const std::string host = std::string(开关.网页雷达IP) + ":" + 开关.网页雷达端口;
+                const std::string url = Radar::BuildWebUrl(host, 开关.网页雷达IP,
+                                                           开关.网页雷达端口,
+                                                           开关.WebRadarRoomId,
+                                                           开关.WebRadarToken);
+                CopyTextToClipboard(url.c_str());
                 MenuUI::ToastSuccess(u8"已复制网页雷达地址到剪贴板");
             }
         }
+        Radar::SetEnabled(开关.网页雷达);
         ImGui::PopItemWidth();
         ImGui::EndGroup();
 
         if (showQr) {
-            ImGui::SameLine(0.0f, 18.0f);
-            ImGui::BeginGroup();
-            ImGui::Image(reinterpret_cast<ImTextureID>(g_radarQrTexture), ImVec2(142.0f, 142.0f));
-            ImGui::EndGroup();
+            const std::string host = std::string(开关.网页雷达IP) + ":" + 开关.网页雷达端口;
+            RefreshRadarQr(host, 开关.网页雷达IP, 开关.网页雷达端口,
+                           开关.WebRadarRoomId, 开关.WebRadarToken);
+            if (g_radarQrTexture) {
+                ImGui::SameLine(0.0f, 18.0f);
+                ImGui::BeginGroup();
+                ImGui::Image(reinterpret_cast<ImTextureID>(g_radarQrTexture), ImVec2(142.0f, 142.0f));
+                ImGui::EndGroup();
+            }
         }
     }
     MenuUI::EndCard();
@@ -912,7 +992,7 @@ void RenderAimPage(int subtab, float availWidth) {
                 }
                 if (!开关.离线模型自动加载 && !开关.离线模型手动加载) 开关.离线模型自动加载 = true;
 
-                const bool offlineLoading = g_modelLoading.load(std::memory_order_acquire) ||
+                const bool offlineLoading = !FinishModelLoad(false) ||
                                              RTModel::IsOfflineLoading();
                 if (已有模型加载)
                     MenuUI::StatusPill(u8"模型已加载", MenuTheme::kSuccessSoft, MenuTheme::kSuccess);
@@ -932,7 +1012,6 @@ void RenderAimPage(int subtab, float availWidth) {
                                               MenuUI::ButtonKind::Danger, false, MenuUI::Icon::Trash)) {
                         if (RTModel::DelModel()) {
                             模型可卸载 = false;
-                            g_modelLoading.store(false, std::memory_order_release);
                             MenuUI::ToastInfo(u8"已卸载碰撞模型");
                         }
                     }
@@ -953,7 +1032,6 @@ void RenderAimPage(int subtab, float availWidth) {
                         if (MenuUI::Button(maps[i].name, btnW, 34.0f,
                                            MenuUI::ButtonKind::Secondary, false, MenuUI::Icon::Map)) {
                             LaunchOfflineModelLoader(maps[i].fn);
-                            MenuUI::ToastInfo(u8"已开始后台加载模型...");
                         }
                     }
                 }

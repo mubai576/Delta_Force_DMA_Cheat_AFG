@@ -7,6 +7,7 @@
 #include <boost/beast.hpp>
 #include <boost/optional.hpp>
 #include <mutex>
+#include <atomic>
 #include <cstdlib>  
 #include <ctime>   
 #include <zlib.h>
@@ -24,7 +25,68 @@ namespace Radar {
    
     static std::unique_ptr<asio::io_context> io_context;
     static std::unique_ptr<beast::websocket::stream<asio::ip::tcp::socket>> ws;
+    static std::mutex radar_mutex;
+    static std::atomic<bool> snapshot_pending{true};
+    static std::atomic<bool> radar_enabled{false};
     static bool connecting = false;
+    static std::string server_ip = "127.0.0.1";
+    static int server_port = 9000;
+    static std::string server_token;
+    static std::string room_id = kDefaultRoomId;
+
+    int ConnectLocked(const char* IP, int Port, const char* access_token) {
+        if (!IP || !*IP || Port <= 0 || Port > 65535) return -1;
+
+        try {
+            io_context = std::make_unique<asio::io_context>();
+            ws = std::make_unique<beast::websocket::stream<asio::ip::tcp::socket>>(*io_context);
+
+            asio::ip::tcp::resolver resolver(*io_context);
+            auto const results = resolver.resolve(IP, std::to_string(Port));
+            asio::connect(ws->next_layer(), results.begin(), results.end());
+
+            ws->set_option(beast::websocket::stream_base::timeout{
+                std::chrono::seconds(5),
+                std::chrono::seconds(10),
+                false
+            });
+
+            const std::string token = NormalizeAccessToken(access_token ? access_token : "");
+            if (!token.empty()) {
+                const std::string authorization = "Bearer " + token;
+                ws->set_option(beast::websocket::stream_base::decorator(
+                    [authorization](beast::websocket::request_type& request) {
+                        request.set(beast::http::field::authorization, authorization);
+                    }));
+            }
+
+            ws->binary(true);
+            ws->handshake(IP, "/");
+            snapshot_pending.store(true, std::memory_order_release);
+            return 0;
+        }
+        catch (const std::exception& e) {
+            LOG_WARN("Radar", "Connect exception: %s", e.what());
+            ws.reset();
+            io_context.reset();
+            return -1;
+        }
+    }
+
+    void DisconnectLocked() {
+        snapshot_pending.store(true, std::memory_order_release);
+        if (ws && ws->is_open()) {
+            try {
+                ws->close(beast::websocket::close_code::normal);
+            }
+            catch (const std::exception& e) {
+                LOG_WARN("Radar", "Close failed: %s", e.what());
+            }
+        }
+        ws.reset();
+        io_context.reset();
+    }
+
     std::string compress_string(const std::string& str) {
         z_stream zs{};
         deflateInit(&zs, Z_BEST_COMPRESSION);
@@ -48,71 +110,68 @@ namespace Radar {
         return outstring;
     }
 
-    int Connect(const char* IP, int Port) {
-        //你现在这个情况就是多线程了，一边在连接，一边在update，要不就把连接那边，写成一个变量，update去检查他，然后这样就是单线程了，不会有这个问题了
-        {
+    int Connect(const char* IP, int Port, const char* access_token) {
+        std::lock_guard<std::mutex> lock(radar_mutex);
+        server_ip = IP ? IP : "";
+        server_port = Port;
+        server_token = NormalizeAccessToken(access_token ? access_token : "");
+        return ConnectLocked(server_ip.c_str(), server_port, server_token.c_str());
+    }
 
+    void SetConnectionConfig(const char* IP, int Port, const char* access_token,
+                             const char* configured_room_id) {
+        std::lock_guard<std::mutex> lock(radar_mutex);
+        server_ip = IP ? IP : "";
+        server_port = Port;
+        server_token = NormalizeAccessToken(access_token ? access_token : "");
+        room_id = NormalizeRoomId(configured_room_id ? configured_room_id : "");
+    }
 
-            try {
-                io_context = std::make_unique<asio::io_context>();
-                ws = std::make_unique<beast::websocket::stream<asio::ip::tcp::socket>>(*io_context);
+    void SetEnabled(bool enabled) {
+        radar_enabled.store(enabled, std::memory_order_release);
+    }
 
-                asio::ip::tcp::resolver resolver(*io_context);
-                auto const results = resolver.resolve(IP, std::to_string(Port));
-                asio::connect(ws->next_layer(), results.begin(), results.end());
-
-                ws->set_option(beast::websocket::stream_base::timeout{
-                    std::chrono::seconds(5),
-                    std::chrono::seconds(10),
-                    false
-                    });
-
-                //ws->set_option(beast::websocket::stream_base::decorator(
-                //    [](beast::websocket::request_type& req) {
-                //        req.set(beast::http::field::content_encoding, "utf-8");
-                //    }));
-
-                ws->binary(true);
-                ws->handshake(IP, "/");
-
-                return 0;
-            }
-            catch (const std::exception& e) {
-                LOG_WARN("Radar", "Connect exception: %s", e.what());
-                ws.reset();
-                io_context.reset();
-                return -1;
-            }
-        }
+    bool IsEnabled() {
+        return radar_enabled.load(std::memory_order_acquire);
     }
 
     bool IsDisconnected() {
-        
+        std::lock_guard<std::mutex> lock(radar_mutex);
         return !ws || !ws->is_open();
     }
 
     void Disconnect() {
-        
-        if (ws && ws->is_open()) {
-            try {
-                ws->close(beast::websocket::close_code::normal);
-            }
-            catch (const std::exception& e) {
-                LOG_WARN("Radar", "Close failed: %s", e.what());
-            }
-        }
-        ws.reset();
-        io_context.reset();
+        std::lock_guard<std::mutex> lock(radar_mutex);
+        DisconnectLocked();
     }
 
     void Updata(std::vector<Player>& Players, std::vector<Item>& Items, std::vector<DeadBox>& DeadBoxs, std::string map) {
         static json lastdata;
 
+        if (!IsEnabled()) return;
+
+        std::string reconnect_ip;
+        int reconnect_port = 9000;
+        std::string reconnect_token;
+        std::string current_room_id;
+        {
+            std::lock_guard<std::mutex> lock(radar_mutex);
+            reconnect_ip = server_ip;
+            reconnect_port = server_port;
+            reconnect_token = server_token;
+            current_room_id = room_id;
+        }
+
         if (IsDisconnected()) {
+            if (!IsEnabled()) return;
             Radar::Disconnect();
             LOG_DEBUG("Radar", "尝试重连");
-            Connect(开关.网页雷达IP, atoi(开关.网页雷达端口));
+            Connect(reconnect_ip.c_str(), reconnect_port, reconnect_token.c_str());
             std::this_thread::sleep_for(std::chrono::seconds(2));
+            if (!IsEnabled()) {
+                Radar::Disconnect();
+                return;
+            }
         }
 
         json data;
@@ -126,28 +185,40 @@ namespace Radar {
             {"TeamId", p.TeamId}, {"Type", p.Type}, {"WeaponName", p.WeaponName}
             });
         data["map"] = map;
-
-        if (lastdata == data) return;
-        lastdata = data;
+        data["roomId"] = current_room_id;
 
         try {
             std::string zip = compress_string(data.dump());
-           
+            std::lock_guard<std::mutex> lock(radar_mutex);
+            if (!radar_enabled.load(std::memory_order_acquire)) {
+                DisconnectLocked();
+                return;
+            }
+            if (ws && ws->is_open() &&
+                !snapshot_pending.load(std::memory_order_acquire) && lastdata == data)
+                return;
+
             if (ws && ws->is_open()) {
                 ws->write(asio::buffer(zip));
+                lastdata = data;
+                snapshot_pending.store(false, std::memory_order_release);
             }
             else {
-                Disconnect();
+                DisconnectLocked();
             }
         }
         catch (const std::exception& e) {
             LOG_WARN("Radar", "Write exception: %s", e.what());
-            Disconnect();
+            std::lock_guard<std::mutex> lock(radar_mutex);
+            DisconnectLocked();
         }
     }
 
-    QRCodeImage GenerateQRCode(const std::string& host, const std::string& ip, const std::string& port) {
-        std::string url = "http://" + host + "/?version=10&ip=" + ip + "&port=" + port;
+    QRCodeImage GenerateQRCode(const std::string& host, const std::string& ip,
+                               const std::string& port,
+                               const std::string& room_id,
+                               const std::string& access_token) {
+        const std::string url = BuildWebUrl(host, ip, port, room_id, access_token);
         QRcode* qrcode = QRcode_encodeString(url.c_str(), 0, QR_ECLEVEL_Q, QR_MODE_8, 1);
         if (!qrcode) return {};
         int size = qrcode->width, scale = 4, imgWidth = size * scale;

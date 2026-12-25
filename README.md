@@ -16,6 +16,8 @@ AFG 是一个面向《三角洲行动》客户端（`DeltaForceClient-Win64-Ship
 | `RTModel/` | 模型资源、场景与可见性计算 |
 | `Function/` | 配置读写、日志、名称池、坐标转换、菜单工具与物品/武器数据 |
 | `Radar/` | 外部地图/位置数据推送与二维码生成 |
+| `Server/` | C++ 网页雷达服务端（WebSocket 推送接收 + HTTP 前端托管 + 房间隔离） |
+| `web/` | 网页雷达前端静态资源（适配自 `解密1203/web`，支持 `?room=` 房间参数） |
 | `KmBox/` | KmBox Net 与 BPro 输入设备封装 |
 | `Driver/` | IntelLocal 驱动桥接层与 ATKF1 适配说明 |
 | `UE4Math/` | 向量、矩阵、四元数、旋转与变换数学类型 |
@@ -78,6 +80,8 @@ $exe = (Get-ChildItem -File .\x64\Release\*.exe |
 powershell -NoProfile -ExecutionPolicy Bypass -File .\tests\RunLoggerTests.ps1
 powershell -NoProfile -ExecutionPolicy Bypass -File .\tests\RunCoordinateTests.ps1
 powershell -NoProfile -ExecutionPolicy Bypass -File .\tests\RunAtkf1BackendTests.ps1
+powershell -NoProfile -ExecutionPolicy Bypass -File .\tests\RunRadarRoomTests.ps1
+powershell -NoProfile -ExecutionPolicy Bypass -File .\tests\RunRadarServerTests.ps1
 ```
 
 其余脚本（`RunAtkf1ChainTests.ps1`、`RunAtkf1ThreadXStateTests.ps1`、`RunBackendConfigTests.ps1`、`RunDeadBodyTypeTests.ps1`、`RunExactReaderTests.ps1`、`RunIntelLocalClientTests.ps1`、`RunLocalScatterTests.ps1`、`RunNamePoolTests.ps1`、`RunPlayerArmorDisplayTests.ps1`、`RunPlayerArmorImGuiTests.ps1`、`RunIntelLocalBackendTests.ps1`）覆盖对应模块。部分脚本优先使用 `clang++`，不可用时自动回退到 MSVC。
@@ -90,6 +94,7 @@ powershell -NoProfile -ExecutionPolicy Bypass -File .\tests\RunAtkf1BackendTests
 | [docs/BUILD_ENV.md](docs/BUILD_ENV.md) | 编译工具链、第三方依赖与运行时文件 |
 | [docs/BACKENDS.md](docs/BACKENDS.md) | 四种读取后端、协议与配置优先级 |
 | [docs/LOGGING.md](docs/LOGGING.md) | 日志级别、输出格式与接入规范 |
+| [docs/SERVER_RADAR_ROOM.md](docs/SERVER_RADAR_ROOM.md) | 服务端雷达房间号、构建运行与分区协议 |
 | [Driver/ATKF1/README.md](Driver/ATKF1/README.md) | ATKF1 驱动适配、运行库同步与排错 |
 | [Driver/IntelLocal/README.md](Driver/IntelLocal/README.md) | IntelLocal vt_hook 桥接驱动构建与协议 |
 

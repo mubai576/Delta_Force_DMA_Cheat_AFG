@@ -118,6 +118,10 @@ void TestFilteringAndRouting() {
     LOG_TRACE("Test", "trace %d", ++evaluated);
     LOG_DEBUG("Test", "debug %d", ++evaluated);
     LOG_INFO("Test", "info %d", ++evaluated);
+    int levelCalls = 0;
+    auto currentLevel = [&] { ++levelCalls; return app_log::Level::Info; };
+    APP_LOG_AT(currentLevel(), "Test", "dynamic level");
+    Require(levelCalls == 1, "dynamic level expression evaluated more than once");
     LoggerPeerWrite(42);
     LOG_WARN("Test", "warning");
     LOG_ERROR("Test", "error");
@@ -156,6 +160,8 @@ void TestFormatting() {
     LOG_INFO("Format", "first\nsecond\rthird\r\n");
     LOG_INFO("Format", "%s", "100% literal");
     LOG_INFO(nullptr, "fallback module");
+    LOG_INFO("Line\r\nBreak", "\r\n");
+    app_log::Write(app_log::Level::Info, "Binary", std::string("a\0b\nend", 7));
     app_log::Message parts;
     parts.Append("count=%d", 3);
     parts.Append(" name=%s", "sample");
@@ -165,6 +171,8 @@ void TestFormatting() {
     Require(text.find("first\\nsecond\\rthird\n") != std::string::npos, "line breaks not normalized");
     Require(text.find("100% literal\n") != std::string::npos, "literal percent corrupted");
     Require(text.find("[App] fallback module\n") != std::string::npos, "null module fallback missing");
+    Require(text.find("[Line\\r\\nBreak] \n") != std::string::npos, "module can split a record");
+    Require(text.find(std::string("a\0b\\nend\n", 9)) != std::string::npos, "binary data truncated");
     Require(text.find("[TRACE] [Parts] count=3 name=sample\n") != std::string::npos, "message assembly failed");
     std::istringstream lines(text);
     std::string line;
@@ -174,7 +182,7 @@ void TestFormatting() {
         Require(std::regex_match(line, prefix), "invalid timestamp/level/module prefix");
         ++count;
     }
-    Require(count == 5, "each record must occupy exactly one line");
+    Require(count == 7, "each record must occupy exactly one line");
 }
 
 void TestOff() {
@@ -265,7 +273,7 @@ void TestConfigPersistence() {
         Level::Error, Level::Fatal, Level::Off
     };
     for (const auto level : levels) {
-        // Match SaveAllConfigs: the legacy writer recreates the file first.
+        // Exercise the standalone append API with an existing legacy file.
         writeConfig(legacy);
         app_log::SetLevel(level);
         Require(app_log::AppendConfigLevel(filename), "log level save failed");
