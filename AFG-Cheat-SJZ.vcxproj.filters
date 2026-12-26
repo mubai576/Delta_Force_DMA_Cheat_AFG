@@ -77,19 +77,16 @@
     <ClCompile Include="Memory\Mem.cpp">
       <Filter>Memory</Filter>
     </ClCompile>
-    <ClCompile Include="Memory\Atkf1Backend.cpp">
+    <ClCompile Include="Memory\AtkBackend.cpp">
       <Filter>Memory</Filter>
     </ClCompile>
-    <ClCompile Include="Memory\Atkf1Chain.cpp">
+    <ClCompile Include="Memory\AtkChain.cpp">
       <Filter>Memory</Filter>
     </ClCompile>
-    <ClCompile Include="Memory\Atkf1ThreadXState.cpp">
+    <ClCompile Include="Memory\AtkThreadXState.cpp">
       <Filter>Memory</Filter>
     </ClCompile>
     <ClCompile Include="Memory\BackendConfig.cpp">
-      <Filter>Memory</Filter>
-    </ClCompile>
-    <ClCompile Include="Memory\SjzCoordClient.cpp">
       <Filter>Memory</Filter>
     </ClCompile>
     <ClCompile Include="Memory\pch.cpp">
@@ -190,28 +187,22 @@
     <ClInclude Include="Memory\Mem.h">
       <Filter>Memory</Filter>
     </ClInclude>
-    <ClInclude Include="Memory\Atkf1Backend.h">
+    <ClInclude Include="Memory\AtkBackend.h">
       <Filter>Memory</Filter>
     </ClInclude>
-    <ClInclude Include="Memory\Atkf1Chain.h">
+    <ClInclude Include="Memory\AtkChain.h">
       <Filter>Memory</Filter>
     </ClInclude>
-    <ClInclude Include="Memory\Atkf1ChainWire.h">
+    <ClInclude Include="Memory\AtkChainWire.h">
       <Filter>Memory</Filter>
     </ClInclude>
-    <ClInclude Include="Memory\Atkf1ThreadXState.h">
+    <ClInclude Include="Memory\AtkThreadXState.h">
       <Filter>Memory</Filter>
     </ClInclude>
-    <ClInclude Include="Memory\Atkf1ThreadXStateWire.h">
+    <ClInclude Include="Memory\AtkThreadXStateWire.h">
       <Filter>Memory</Filter>
     </ClInclude>
     <ClInclude Include="Memory\BackendConfig.h">
-      <Filter>Memory</Filter>
-    </ClInclude>
-    <ClInclude Include="Memory\SjzCoordClient.h">
-      <Filter>Memory</Filter>
-    </ClInclude>
-    <ClInclude Include="Memory\driver_protocol.h">
       <Filter>Memory</Filter>
     </ClInclude>
     <ClInclude Include="Memory\pch.h">

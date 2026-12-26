@@ -8,6 +8,7 @@
 #include "../KmBox/Bpro/KmBox.h"
 #include "../KmBox/Net/kmboxNet.h"
 #include "../Memory/Mem.h"
+#include "../Memory/AtkBackend.h"
 #include "../Read/Coordinates.h"
 #include "../Read/Read.h"
 #include "../Update/Update.h"
@@ -282,7 +283,7 @@ void RenderMenuWindow() {
         // ---- Sidebar Footer: Live Status Card + Save Button + Hotkey Hint (14px rail) ----
         const int es = GameCoordinates::CoordEncryptionState();
         const bool enc = (es == 2) || (es == 0 && 开关.已加密);
-        const char* backendShort = mem::IsLocal() ? (mem::UseSjzCoord() ? "SjzCoord" : "IntelLocal") : "DMA";
+        const char* backendShort = atk_backend::ActiveModeLabel();
         char fpsBuf[24]{};
         std::snprintf(fpsBuf, sizeof(fpsBuf), "%.0f FPS", ImGui::GetIO().Framerate);
 

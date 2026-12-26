@@ -17,9 +17,15 @@ namespace config_file {
 // output, has been written successfully on the same volume.
 class PendingFile {
 public:
-    explicit PendingFile(const std::filesystem::path& target) : target_(target) {
+    explicit PendingFile(const std::filesystem::path& target) {
+        if (target.empty() || target.native().find(L'\0') != std::wstring::npos) return;
+        // Pin both names before creating the file. The process working directory
+        // may change between construction, commit and cleanup.
+        std::error_code error;
+        target_ = std::filesystem::absolute(target, error);
+        if (error) return;
         const auto directory = target_.parent_path();
-        if (!GetTempFileNameW(directory.empty() ? L"." : directory.c_str(), L"cfg", 0, temp_)) {
+        if (!GetTempFileNameW(directory.c_str(), L"cfg", 0, temp_)) {
             temp_[0] = L'\0';
             return;
         }
@@ -63,6 +69,10 @@ bool ReadLines(std::istream& input, Apply apply) {
         first = false;
         const auto start = line.find_first_not_of(" \t\r");
         if (start == std::string::npos || line[start] == '#' || line[start] == ';') continue;
+        if (line.find('\0') != std::string::npos) {
+            complete = false;
+            continue;
+        }
         line.erase(0, start);
         try {
             apply(line);

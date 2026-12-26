@@ -1,19 +1,20 @@
 ﻿#include "Coordinates.h"
 #include "CoordinateReader.hpp"
-#include "CoordShadowProbe.hpp"
-#include "../Memory/Atkf1Chain.h"
-#include "../Memory/Atkf1ThreadXState.h"
+#include "../Memory/AtkChain.h"
+#include "../Memory/AtkThreadXState.h"
 #include "../Memory/Backend.h"
 #include "../Update/Update.h"
 #include <Windows.h>
 #include <algorithm>
 #include <array>
 #include <atomic>
+#include <chrono>
 #include <cmath>
 #include <cstdlib>
 #include <cstring>
 #include <memory>
 #include <mutex>
+#include <thread>
 #include <vector>
 
 namespace GameCoordinates {
@@ -62,6 +63,60 @@ ULONGLONG ShadowCheckIntervalMs() {
 }
 
 thread_local DecoderState state;
+
+// All worker threads (GetData / Scatter* / Aim / radar) decode through their
+// own thread_local DecoderState and ReadBlockCache, but the ACE shadow
+// generation and YMM15 key are process-wide.  Without this shared cache every
+// worker independently installs an EPT probe after each generation change and
+// logs its own key=none / key acquired pair.  Serialize refresh/probing here
+// and let the other threads adopt the already-verified generation.
+std::mutex shared_shadow_mutex;
+struct SharedShadowState {
+    bool valid = false;
+    int pid = 0;
+    std::uint64_t base = 0;
+    std::uint64_t identity = 0;
+    std::uint64_t world = 0;
+    bool isCr3 = false;
+    coord_shadow::ShadowContext shadow;
+    coord_shadow::ShadowContext last_generation;
+    ULONGLONG last_init = 0;
+    ULONGLONG last_probe_attempt = 0;
+    ULONGLONG last_init_fail_log = 0;
+};
+SharedShadowState shared_shadow;
+
+bool SharedMatches(const SharedShadowState& shared, const DecoderState& st) {
+    return shared.valid && shared.pid == st.pid && shared.base == st.base &&
+           shared.identity == st.identity && shared.world == st.world &&
+           shared.isCr3 == st.isCr3;
+}
+
+bool SameShadowGeneration(const coord_shadow::ShadowContext& left,
+                          const coord_shadow::ShadowContext& right) {
+    return left.valid && right.valid && left.anon_base == right.anon_base &&
+           left.callback_entry == right.callback_entry &&
+           left.manager_r13 == right.manager_r13 &&
+           left.mac_tag == right.mac_tag;
+}
+
+void StoreSharedLocked(const DecoderState& st, ULONGLONG init_tick) {
+    shared_shadow.valid = st.shadow.valid;
+    shared_shadow.pid = st.pid;
+    shared_shadow.base = st.base;
+    shared_shadow.identity = st.identity;
+    shared_shadow.world = st.world;
+    shared_shadow.isCr3 = st.isCr3;
+    shared_shadow.shadow = st.shadow;
+    shared_shadow.last_init = init_tick;
+}
+
+// Re-run ShadowContext::Init but keep the already MAC-verified YMM15 key when
+// only the anchor thread handle changed (ACE updates the MAC and anchor handle
+// in two steps during a rotation).  Without this, the same key is probed twice
+// and a transient anchor=0 generation can be captured mid-rotation.
+// Defined after g_read_cache so every Init attempt observes live shadow fields
+// instead of a stale 1 KiB read-cache block containing anchor=0.
 
 bool SessionMatches(int pid, std::uint64_t base, std::uint64_t identity,
                     bool isCr3, std::uint64_t world) {
@@ -172,36 +227,53 @@ struct ReadBlockCache {
         }
         return true;
     }
-    // Resolve dependent pointer chains through the ATKF1 chain API in one
-    // request and store each successful result as an exact span. Normal
-    // Read()/Prefetch() callers then hit that span; Watch::stable() clears
-    // them via invalidateAll() before its ABA re-reads.
+    // Resolve dependent pointer chains through the ATK chain API in one
+    // request and store each successful result as an exact span. Chains can
+    // reference an earlier chain as parent (parent/child fan-out): the child
+    // continues from the parent's resolved address, so shared prefixes are
+    // traversed once. For one-hop items with FinalOffset 0 the pointer read at
+    // the hop address equals ResolvedAddress, so cache that raw pointer too.
+    // Normal Read()/Prefetch() callers then hit the spans; Watch::stable()
+    // clears them via invalidateAll() before its ABA re-reads.
     void ChainPrefetch(const dfcoord::ReadChain* chains, std::size_t count) {
-        if (!chains || !count || !atkf1_chain::Available()) return;
+        if (!chains || !count || !atk_chain::Available()) return;
         struct Pending {
             std::size_t offset = 0;
             std::size_t length = 0;
         };
         std::vector<Pending> pending;
         pending.reserve(count);
-        std::vector<atkf1_chain::Item> items;
+        std::vector<atk_chain::Item> items;
         items.reserve(count);
+        std::vector<int> oldToNew(count, -1);
         std::size_t totalBytes = 0;
         for (std::size_t i = 0; i < count; ++i) {
             const auto& chain = chains[i];
-            if (!chain.finalLength || chain.finalLength > atkf1_chain::kMaxFinalBytes ||
+            if (chain.finalLength > atk_chain::kMaxFinalBytes ||
                 chain.hopCount > dfcoord::kMaxReadChainHops ||
-                chain.base < 0x10000ULL) continue;
-            if (totalBytes > atkf1_chain::kMaxTotalBytes - chain.finalLength) break;
-            atkf1_chain::Item item{};
-            item.baseAddress = chain.base;
+                items.size() >= atk_chain::kMaxItems) continue;
+            const bool hasParent = chain.parentIndex >= 0;
+            int parentNew = 0;
+            if (hasParent) {
+                if (static_cast<std::size_t>(chain.parentIndex) >= i) continue;
+                parentNew = oldToNew[static_cast<std::size_t>(chain.parentIndex)];
+                if (parentNew < 0) continue;
+            } else if (chain.parentIndex != -1 || chain.base < 0x10000ULL) {
+                continue;
+            }
+            if (totalBytes > atk_chain::kMaxTotalBytes - chain.finalLength) break;
+            atk_chain::Item item{};
+            item.baseAddress = hasParent ? 0u : chain.base;
             item.finalOffset = chain.finalOffset;
-            item.flags = atkf1_chain::kFlagVirtual;
+            item.flags = atk_chain::kFlagVirtual |
+                         (hasParent ? atk_chain::kFlagHasParent : 0u);
             item.hopCount = chain.hopCount;
+            item.parentIndex = hasParent ? parentNew : 0;
             item.finalLength = static_cast<std::uint32_t>(chain.finalLength);
             for (std::uint32_t h = 0; h < chain.hopCount; ++h) {
                 item.offsets[h] = chain.offsets[h];
             }
+            oldToNew[i] = static_cast<int>(items.size());
             items.push_back(item);
             pending.push_back(Pending{totalBytes, chain.finalLength});
             totalBytes += chain.finalLength;
@@ -209,15 +281,37 @@ struct ReadBlockCache {
         if (items.empty()) return;
         std::vector<std::uint8_t> staging(totalBytes);
         for (std::size_t i = 0; i < items.size(); ++i) {
-            items[i].outputBuffer = staging.data() + pending[i].offset;
+            items[i].outputBuffer = pending[i].length
+                ? staging.data() + pending[i].offset : nullptr;
         }
-        std::vector<atkf1_chain::Result> results(items.size());
-        if (!atkf1_chain::ReadBatch(items.data(), items.size(), results.data())) return;
+        std::vector<atk_chain::Result> results(items.size());
+        if (!atk_chain::ReadBatch(items.data(), items.size(), results.data())) return;
         for (std::size_t i = 0; i < items.size(); ++i) {
-            if (results[i].status != atkf1_chain::kStatusOk ||
+            if (results[i].status != atk_chain::kStatusOk ||
                 results[i].bytesRead != items[i].finalLength) continue;
-            StoreExact(results[i].resolvedAddress, staging.data() + pending[i].offset,
-                       items[i].finalLength);
+            if (items[i].finalLength != 0u) {
+                StoreExact(results[i].resolvedAddress,
+                           staging.data() + pending[i].offset,
+                           items[i].finalLength);
+            }
+            if (items[i].hopCount != 1u || items[i].finalOffset != 0) continue;
+            const bool hasParent =
+                (items[i].flags & atk_chain::kFlagHasParent) != 0u;
+            std::uint64_t startAddress = items[i].baseAddress;
+            if (hasParent) {
+                const auto parent = static_cast<std::size_t>(items[i].parentIndex);
+                if (parent >= i || results[parent].status != atk_chain::kStatusOk)
+                    continue;
+                startAddress = results[parent].resolvedAddress;
+            }
+            const std::uint64_t readAddress =
+                startAddress + static_cast<std::uint64_t>(items[i].offsets[0]);
+            if (readAddress < 0x10000ULL) continue;
+            if (FindExact(readAddress, 8u, nullptr)) continue;
+            const std::uint64_t value = results[i].resolvedAddress;
+            std::uint8_t raw[sizeof(value)]{};
+            std::memcpy(raw, &value, sizeof(value));
+            StoreExact(readAddress, raw, sizeof(raw));
         }
     }
     void StoreBlock(std::uint64_t base, const std::uint8_t* data) {
@@ -538,6 +632,34 @@ std::uint64_t DiscoverProtectedPointerKey(std::uint64_t world) {
 
 // Initialize/refresh the ACE shadow context and obtain the YMM15_hi key via
 // remote XState probing / driver thread snapshots, matching the 解密1203 collector flow.
+void ReinitShadowPreservingKey(coord_shadow::ShadowContext& shadow,
+                               const dfcoord::Reader& reader,
+                               std::uint64_t base) {
+    std::array<std::uint8_t, 16> old_key{};
+    const bool had_key =
+        shadow.valid && shadow.has_key && shadow.key_mac_ok;
+    const std::uint64_t old_mac = shadow.mac_tag;
+    const char* old_source = shadow.key_source;
+    if (had_key) old_key = shadow.ymm15_key;
+    const auto init_once = [&]() {
+        g_read_cache.ClearVolatile();
+        shadow.Init(reader, base, nullptr);
+    };
+    init_once();
+    // ACE writes MAC and anchor handle in separate steps; wait briefly for a
+    // live non-zero anchor handle before accepting the generation.  Re-read
+    // fresh every time so the settle loop does not keep seeing a cached block
+    // that still contains anchor=0.
+    for (int settle = 0;
+         settle < 20 && shadow.valid && shadow.anchor_handle == 0; ++settle) {
+        std::this_thread::sleep_for(std::chrono::milliseconds(2));
+        init_once();
+    }
+    if (had_key && shadow.valid && shadow.mac_tag == old_mac) {
+        shadow.SetKey(old_key, old_source);
+    }
+}
+
 bool EnsureShadowKey(DecoderState& st, bool force = false) {
     if (!CurrentBuild()) return false;
     g_read_cache.ClearVolatile();
@@ -553,106 +675,229 @@ bool EnsureShadowKey(DecoderState& st, bool force = false) {
         const ULONGLONG interval = ShadowCheckIntervalMs();
         if (interval == 0 || tick - st.last_shadow_check >= interval) check_current = true;
     }
+    bool local_stale = false;
     if (check_current) {
         st.last_shadow_check = tick;
-        if (!st.shadow.valid || !st.shadow.IsCurrent(reader, base)) {
-            const bool was=st.shadow.valid;
-            st.shadow.Init(reader, base, nullptr);
-            st.shadow_init_attempted=true;
-            st.last_shadow_init=tick;
-            st.key_probe_attempted=false;
-            st.last_key_probe=0;
-            if (st.shadow.valid) {
-                if (was || !st.shadow_logged) {
-                    fprintf(stderr,
-                            "[ACE-shadow] valid=1 anon=0x%llX r13=0x%llX hThread=0x%llX mac=0x%016llX layout=%s key=%s(%s)\n",
-                            (unsigned long long)st.shadow.anon_base,
-                            (unsigned long long)st.shadow.manager_r13,
-                            (unsigned long long)st.shadow.anchor_handle,
-                            (unsigned long long)st.shadow.mac_tag,
-                            st.shadow.layout.from_signature ? "signature" : "hardcoded",
-                            st.shadow.has_key ? (st.shadow.key_mac_ok ? "mac-ok" : "mac-bad") : "none",
-                            st.shadow.key_source);
-                    st.shadow_logged=true;
-                }
-            } else {
-                if (was) {
-                    fprintf(stderr, "[ACE-shadow] generation changed/unavailable\n");
-                }
-                static thread_local ULONGLONG lastInitFailLog=0;
-                if (!lastInitFailLog || tick-lastInitFailLog>=2000) {
-                    lastInitFailLog=tick;
-                    std::uint64_t cb=0;
-                    reader(base+coord_current::CallbackSlotRva,&cb,sizeof(cb));
-                    fprintf(stderr,
-                            "[ACE-shadow] init failed reason=%s callback=0x%llX slotRva=0x%llX\n",
-                            st.shadow.init_error ? st.shadow.init_error : "?",
-                            (unsigned long long)cb,
-                            (unsigned long long)coord_current::CallbackSlotRva);
+        if (st.shadow.valid && st.shadow.IsCurrent(reader, base)) {
+            if (st.shadow.has_key && st.shadow.key_mac_ok) return true;
+        } else {
+            // Adopt the process-wide generation refreshed by another worker
+            // before re-initializing or probing on our own.
+            coord_shadow::ShadowContext candidate;
+            bool have_candidate = false;
+            {
+                std::lock_guard<std::mutex> lock(shared_shadow_mutex);
+                if (SharedMatches(shared_shadow, st) && shared_shadow.shadow.valid) {
+                    candidate = shared_shadow.shadow;
+                    have_candidate = true;
                 }
             }
+            bool adopted_current = false;
+            if (have_candidate && candidate.IsCurrent(reader, base)) {
+                st.shadow = candidate;
+                st.shadow_logged = true;
+                st.shadow_init_attempted = true;
+                st.key_probe_attempted = false;
+                st.last_key_probe = 0;
+                adopted_current = true;
+                if (st.shadow.has_key && st.shadow.key_mac_ok) return true;
+            }
+            // Never return the old local key after a failed generation check:
+            // it belongs to a superseded ACE generation.
+            if (!adopted_current) local_stale = true;
+        }
+    }
+    if (!local_stale && st.shadow.valid && st.shadow.has_key &&
+        st.shadow.key_mac_ok) {
+        return true;
+    }
+
+    std::lock_guard<std::mutex> lock(shared_shadow_mutex);
+    st.last_shadow_check = tick;
+    // Re-check under the lock: another thread may have refreshed the
+    // generation or acquired the key while we waited.
+    bool shared_current = false;
+    if (SharedMatches(shared_shadow, st) && shared_shadow.shadow.valid) {
+        coord_shadow::ShadowContext candidate = shared_shadow.shadow;
+        if (candidate.IsCurrent(reader, base)) {
+            shared_current = true;
+            st.shadow = candidate;
+            st.shadow_logged = true;
+            st.shadow_init_attempted = true;
+            st.last_shadow_init = shared_shadow.last_init;
+            st.key_probe_attempted = false;
+            st.last_key_probe = 0;
+            if (st.shadow.has_key && st.shadow.key_mac_ok) return true;
+        }
+    }
+    const bool local_current =
+        st.shadow.valid && st.shadow.IsCurrent(reader, base);
+    if (!local_current) {
+        const bool was = st.shadow.valid || shared_current;
+        std::array<std::uint8_t, 16> shared_key{};
+        const bool shared_had_key =
+            shared_shadow.valid && shared_shadow.shadow.valid &&
+            shared_shadow.shadow.has_key &&
+            shared_shadow.shadow.key_mac_ok;
+        const std::uint64_t shared_mac = shared_shadow.shadow.mac_tag;
+        const char* shared_source = shared_shadow.shadow.key_source;
+        if (shared_had_key) shared_key = shared_shadow.shadow.ymm15_key;
+        ReinitShadowPreservingKey(st.shadow, reader, base);
+        if (st.shadow.valid && !(st.shadow.has_key && st.shadow.key_mac_ok) &&
+            shared_had_key && st.shadow.mac_tag == shared_mac) {
+            st.shadow.SetKey(shared_key, shared_source);
+        }
+        st.shadow_init_attempted=true;
+        st.last_shadow_init=tick;
+        st.key_probe_attempted=false;
+        st.last_key_probe=0;
+        if (st.shadow.valid) {
+            const bool same_gen = SameShadowGeneration(
+                shared_shadow.last_generation, st.shadow);
+            if ((was && !same_gen) || !st.shadow_logged) {
+                fprintf(stderr,
+                        "[ACE-shadow] valid=1 anon=0x%llX r13=0x%llX hThread=0x%llX mac=0x%016llX layout=%s key=%s(%s)\n",
+                        (unsigned long long)st.shadow.anon_base,
+                        (unsigned long long)st.shadow.manager_r13,
+                        (unsigned long long)st.shadow.anchor_handle,
+                        (unsigned long long)st.shadow.mac_tag,
+                        st.shadow.layout.from_signature ? "signature" : "hardcoded",
+                        st.shadow.has_key ? (st.shadow.key_mac_ok ? "mac-ok" : "mac-bad") : "none",
+                        st.shadow.key_source);
+                st.shadow_logged=true;
+            }
+            StoreSharedLocked(st, tick);
+            if (!same_gen) {
+                shared_shadow.last_generation = st.shadow;
+                shared_shadow.last_probe_attempt = 0;
+            }
+        } else {
+            if (was) {
+                fprintf(stderr, "[ACE-shadow] generation changed/unavailable\n");
+            }
+            if (!shared_shadow.last_init_fail_log ||
+                tick - shared_shadow.last_init_fail_log >= 2000) {
+                shared_shadow.last_init_fail_log = tick;
+                std::uint64_t cb=0;
+                reader(base+coord_current::CallbackSlotRva,&cb,sizeof(cb));
+                fprintf(stderr,
+                        "[ACE-shadow] init failed reason=%s callback=0x%llX slotRva=0x%llX\n",
+                        st.shadow.init_error ? st.shadow.init_error : "?",
+                        (unsigned long long)cb,
+                        (unsigned long long)coord_current::CallbackSlotRva);
+            }
+            StoreSharedLocked(st, tick);
+            return false;
+        }
+    } else if (!shared_current) {
+        // Local generation is still current (valid but missing the key):
+        // publish it so other workers do not duplicate the probe.
+        const bool same_gen = SameShadowGeneration(
+            shared_shadow.last_generation, st.shadow);
+        StoreSharedLocked(st, st.last_shadow_init ? st.last_shadow_init : tick);
+        if (!same_gen) {
+            shared_shadow.last_generation = st.shadow;
+            shared_shadow.last_probe_attempt = 0;
         }
     }
     if (!st.shadow.valid) return false;
     if (st.shadow.has_key && st.shadow.key_mac_ok) return true;
     const ULONGLONG now=GetTickCount64();
-    if (st.key_probe_attempted && now-st.last_key_probe < 1000) return false;
+    if (shared_shadow.last_probe_attempt &&
+        now - shared_shadow.last_probe_attempt < 1000) return false;
+    shared_shadow.last_probe_attempt = now;
     st.key_probe_attempted=true;
     st.last_key_probe=now;
     for (int generation_attempt = 0; generation_attempt < 2; ++generation_attempt) {
-        if (!(st.shadow.has_key && st.shadow.key_mac_ok) && mem::UseAtkf1()) {
-            std::vector<atkf1_xstate::Candidate> candidates;
-            atkf1_xstate::ProbeSummary rsum{};
-            const bool remote_ok = atkf1_xstate::Probe(
-                static_cast<std::uint32_t>(pid), st.shadow.anchor_handle,
-                atkf1_xstate::kMaxCandidates, &candidates, &rsum);
-            DWORD matched_tid = 0;
-            std::uint32_t matched_flags = 0;
-            if (remote_ok) {
+        if (!(st.shadow.has_key && st.shadow.key_mac_ok) && mem::UseAtk()) {
+            auto tryCandidates = [&](const std::vector<atk_xstate::Candidate>& candidates,
+                                     const atk_xstate::ProbeSummary& sum,
+                                     const char* phase) -> bool {
                 for (const auto& candidate : candidates) {
                     if (st.shadow.VerifyYmm15Mac(candidate.ymm15_hi)) {
-                        st.shadow.SetKey(candidate.ymm15_hi, "remote-xstate");
-                        matched_tid = candidate.thread_id;
-                        matched_flags = candidate.flags;
-                        break;
+                        const char* keySource =
+                            std::strcmp(phase, "ept-probe") == 0
+                                ? "remote-ept-probe"
+                                : "remote-xstate";
+                        st.shadow.SetKey(candidate.ymm15_hi, keySource);
+                        fprintf(stderr,
+                                "[ACE-shadow] thread-context %s hit: ok=%d pages=%u returned=%u scanned=%u candidates=%u matched_tid=%u src=%u valid=0x%X transport=%u wire=%u kernel=0x%08lX win32=%ld\n",
+                                phase, sum.request_ok ? 1 : 0, sum.pages,
+                                sum.threads_returned, sum.threads_scanned,
+                                sum.candidate_count, candidate.thread_id,
+                                candidate.source, candidate.valid_mask,
+                                sum.transport_error, sum.wire_status,
+                                static_cast<unsigned long>(
+                                    static_cast<std::uint32_t>(sum.kernel_ntstatus)),
+                                static_cast<long>(sum.win32_error));
+                        return true;
                     }
                 }
+                fprintf(stderr,
+                        "[ACE-shadow] thread-context %s: ok=%d pages=%u returned=%u scanned=%u candidates=%u truncated=%d transport=%u wire=%u kernel=0x%08lX win32=%ld key=%s(%s)\n",
+                        phase, sum.request_ok ? 1 : 0, sum.pages,
+                        sum.threads_returned, sum.threads_scanned,
+                        sum.candidate_count, sum.truncated ? 1 : 0,
+                        sum.transport_error, sum.wire_status,
+                        static_cast<unsigned long>(
+                            static_cast<std::uint32_t>(sum.kernel_ntstatus)),
+                        static_cast<long>(sum.win32_error),
+                        st.shadow.has_key ? (st.shadow.key_mac_ok ? "mac-ok" : "mac-bad") : "none",
+                        st.shadow.key_source);
+                return false;
+            };
+            std::vector<atk_xstate::Candidate> candidates;
+            atk_xstate::ProbeSummary rsum{};
+            bool matched = false;
+            const std::uint32_t atkPid = static_cast<std::uint32_t>(pid);
+            if (st.shadow.callback_entry != 0u) {
+                std::vector<atk_xstate::Candidate> eptCandidates;
+                atk_xstate::ProbeSummary eptSum{};
+                const bool eptOk = atk_xstate::ProbeEpt(
+                    atkPid, st.shadow.callback_entry, 50u,
+                    atk_xstate::kMaxThreadsPerPage, &eptCandidates, &eptSum);
+                if (eptOk) {
+                    matched = tryCandidates(eptCandidates, eptSum, "ept-probe");
+                } else if (eptSum.ept_probe) {
+                    tryCandidates(eptCandidates, eptSum, "ept-probe");
+                }
             }
-            fprintf(stderr,
-                    "[ACE-shadow] remote XState probe: ok=%d candidates=%u matched_tid=%lu flags=0x%X win32=%ld key=%s(%s)\n",
-                    remote_ok?1:0, rsum.candidate_count, matched_tid, matched_flags,
-                    static_cast<long>(rsum.win32_error),
-                    st.shadow.has_key ? (st.shadow.key_mac_ok ? "mac-ok" : "mac-bad") : "none",
-                    st.shadow.key_source);
-        }
-        if (!st.shadow.IsCurrent(reader, base)) {
-            st.shadow.Init(reader, base, nullptr);
-            if (st.shadow.valid) continue;
-        }
-        if (!(st.shadow.has_key && st.shadow.key_mac_ok) && mem::SupportsThreadSnapshot()) {
-            const auto dprobe=game_coordinates::ProbeDriverThreadSnapshots(
-                static_cast<DWORD>(pid), reader, base, st.shadow,
-                [](DWORD tid, HANDLE th, CL_THREAD_SNAPSHOT& snap, DWORD* err) {
-                    return mem::QueryThreadSnapshot(tid, th, &snap, sizeof(snap), err);
-                });
-            fprintf(stderr,
-                    "[ACE-shadow] driver XState probe: threads=%u ioctl_ok=%u records=%u matched_tid=%lu source=%s status=0x%08X win32=%lu gen_changed=%d\n",
-                    dprobe.threads_total, dprobe.ioctl_ok, dprobe.records_seen,
-                    dprobe.matched_tid, dprobe.matched_source ? dprobe.matched_source : "",
-                    (unsigned)dprobe.last_status, dprobe.last_win32_err,
-                    dprobe.generation_changed ? 1 : 0);
-            if (dprobe.generation_changed) {
-                st.shadow.Init(reader, base, nullptr);
-                if (st.shadow.valid) continue;
+            if (!matched) {
+                if (atk_xstate::ProbeRunningOnly(atkPid,
+                                                 atk_xstate::kMaxThreadsPerPage,
+                                                 &candidates, &rsum)) {
+                    matched = tryCandidates(candidates, rsum, "running-only");
+                } else {
+                    tryCandidates(candidates, rsum, "running-only");
+                }
             }
+            if (!matched) {
+                std::vector<atk_xstate::Candidate> fullCandidates;
+                atk_xstate::ProbeSummary fullSum{};
+                if (atk_xstate::ProbeFullScan(atkPid,
+                                              atk_xstate::kMaxThreadsPerPage,
+                                              &fullCandidates, &fullSum)) {
+                    matched = tryCandidates(fullCandidates, fullSum, "full-scan");
+                } else {
+                    tryCandidates(fullCandidates, fullSum, "full-scan");
+                }
+            }
+            (void)matched;
         }
+        g_read_cache.ClearVolatile();
         if (!st.shadow.IsCurrent(reader, base)) {
-            st.shadow.Init(reader, base, nullptr);
+            ReinitShadowPreservingKey(st.shadow, reader, base);
             if (st.shadow.valid) continue;
         }
         break;
     }
     st.last_key_probe = GetTickCount64();
+    if (st.shadow.valid) {
+        StoreSharedLocked(st, st.last_shadow_init);
+        if (!SameShadowGeneration(shared_shadow.last_generation, st.shadow)) {
+            shared_shadow.last_generation = st.shadow;
+        }
+    }
     if (st.shadow.has_key && st.shadow.key_mac_ok) {
         fprintf(stderr, "[ACE-shadow] key acquired source=%s hThread=0x%llX mac=0x%016llX\n",
                 st.shadow.key_source,
@@ -908,15 +1153,20 @@ static bool ReadComponentInternal(std::uint64_t component, FVector& position, bo
     if (state.shadow.valid && !decoded.ok) {
         const auto reader=MakeSessionReader(state.pid,state.base,state.identity,state.isCr3,state.world);
         // Generation check must observe live memory, not blocks cached by the
-        // decode that just ran.
-        if (reader.invalidate) reader.invalidate();
-        if (!state.shadow.IsCurrent(reader,state.base)) {
-            // Reference DecodeRoot: refresh the shadow generation, retry once,
-            // and reject the result if the generation still moved mid-decode.
+        // decode that just ran.  A single ACE key rotation can update the MAC
+        // and anchor handle in two steps, so allow up to three refreshes
+        // before rejecting this decode.
+        for (int retry = 0; retry < 3; ++retry) {
+            if (reader.invalidate) reader.invalidate();
+            if (state.shadow.IsCurrent(reader,state.base)) break;
+            // Reference DecodeRoot: refresh the shadow generation, retry, and
+            // reject the result if the generation still moved mid-decode.
             EnsureShadowKey(state, true);
             decoded=state.decoder->Decode(component);
             if (reader.invalidate) reader.invalidate();
-            if (state.shadow.valid && !state.shadow.IsCurrent(reader,state.base)) {
+            if (!state.shadow.valid) break;
+            if (state.shadow.IsCurrent(reader,state.base)) break;
+            if (retry == 2) {
                 state.shadow.ClearKey();
                 state.shadow.valid=false;
                 decoded.ok=false;

@@ -2,16 +2,15 @@
 
 ## 1. 概览
 
-本项目是 Visual Studio（`v143` / C++17 / x64）构建的 Windows 控制台 + DirectX 11 覆盖层工程，目标进程为 `DeltaForceClient-Win64-Shipping.exe`。内存读取支持四条后端，启动时选择一次：
+本项目是 Visual Studio（`v143` / C++17 / x64）构建的 Windows 控制台 + DirectX 11 覆盖层工程，目标进程为 `DeltaForceClient-Win64-Shipping.exe`。内存读取仅支持 ATK 后端，提供三种连接模式：
 
-| 后端 | 启动参数 | 默认 | 说明 |
+| 模式 | 菜单/参数 | 默认 | 说明 |
 |---|---|---|---|
-| **SjzCoord** | `--backend sjz` | **是** | 本地 `\\.\SJZCoordLab`（1203 `CL_*` 协议）优先，回退 `\\.\SJZCoordMemory`（`COORD_*` 协议） |
-| IntelLocal | `--backend local` | 否 | 本地 vt_hook 驱动 `\\.\KtCtlBroker`（`0x22E000` / `VT_HOOK_*`） |
-| DMA | `--backend dma` | 否 | `leechcore.dll` + `vmm.dll`（MemProcFS，延迟加载） |
-| ATKF1 | `--backend atkf1` | 否 | 本地 ATKF1 驱动，经 `leechcore_device_atkf1.dll` + `atkf1.dll` + `atkf1d.exe` 接入 VMM；可用 `--atkf1-device` 指定 QUIC 设备 |
+| ATK 本地 | `1` / `--backend local` | 是（无配置时） | 命名管道 `\\.\pipe\ATK_Control_v1`，设备串 `atk` |
+| ATK QUIC | `2` / `--backend quic` | 否 | 远程 `ATKd.exe`，设备串 `atk://quic=HOST:PORT[,...]` |
+| ATK L2 | `3` / `--backend l2` | 否 | 以太网/Npcap，设备串 `atk://l2=<auto\|MAC>,backend=npcap[,...]` |
 
-未传 `--backend` 且 `Backend.ini` 未配置时显示交互菜单，默认第 3 项为 SjzCoord；`--probe` 只做设备/协议探测后退出。后端细节见 [BACKENDS.md](BACKENDS.md)。
+ATK 经 `leechcore_device_atk.dll` + `ATK.dll` + `ATKd.exe` 接入 VMM。旧 `--backend atkf1` / `--atkf1-device` 兼容；`SjzCoord`、`IntelLocal`、`DMA` 后端已移除。没有可用配置时显示三模式交互菜单；已有 `Backend.ini` 配置会先尝试直接连接，失败则回到选择页面；连接成功后自动保存配置。`--probe` 只做设备探测后退出。后端细节见 [BACKENDS.md](BACKENDS.md)。
 
 ## 2. 调用关系和目录
 
@@ -73,23 +72,18 @@ flowchart TD
 ├── struct.h                       # 全局数据结构、配置结构、SafeString、Offset 偏移表
 ├── *.sln / *.vcxproj / *.filters  # VS 工程（v143, C++17, Release|x64 与 Debug|x64）
 ├── Memory/                        # 读取层
-│   ├── Mem.h / Mem.cpp            # DMA（VMMDLL / LeechCore）封装 + 本地转发
-│   ├── Backend.h / Backend.cpp    # 后端选择与本地 scatter 注册表（shared_mutex）
-│   ├── Atkf1Backend.*             # ATKF1 LeechCore 设备串与 VMM 初始化（atkf1 / QUIC）
-│   ├── Atkf1Chain.*               # ATKF1 链式读取与客户端命令串行化
-│   ├── Atkf1ThreadXState.*        # ATKF1 线程状态探测请求与解析
-│   ├── BackendConfig.*            # Backend.ini 解析（Backend / Atkf1Device）
-│   ├── IntelLocalClient.*         # vt_hook 客户端
-│   ├── IntelLocalProtocol.h       # vt_hook 线协议（0x10130 请求结构）
-│   ├── SjzCoordClient.*           # SJZCoordLab / SJZCoordMemory 客户端（shared_mutex 并发读）
-│   ├── coordlab_protocol.h        # 1203 CL_* 协议结构
-│   ├── LocalScatter.hpp           # 本地 scatter 批次
+│   ├── Mem.h / Mem.cpp            # VMMDLL / LeechCore 内存访问封装
+│   ├── Backend.h / Backend.cpp    # 唯一 ATK 后端选择与兼容封装
+│   ├── AtkBackend.*               # ATK LeechCore 设备串、模式分类与 VMM 初始化（local / QUIC / L2-Npcap）
+│   ├── AtkChain.*                 # ATK 链式读取（父子扇出）与客户端命令串行化
+│   ├── AtkThreadXState.*          # ATK 线程状态探测请求与解析
+│   ├── BackendConfig.*            # Backend.ini 解析/保存（AtkMode / AtkLocal / AtkQuic / AtkL2 / AtkDevice）
 │   ├── ExactReader.hpp            # 完整读取与逐页转换
 │   ├── MemIO.*                    # DTB / 进程映射
 │   └── libs/                      # vmmdll / leechcore 头文件与库
 ├── Read/                          # 采集线程与坐标解析
 │   ├── Read.h / Read.cpp          # GetData / ScatterData / ScatterCamera / ScatterBoxData / UpMode / 地图线程 / CR3 线程
-│   ├── Coordinates.* / CoordinateReader.hpp / CoordShadowProbe.hpp
+│   ├── Coordinates.* / CoordinateReader.hpp
 │   └── Coord1203/                 # 1203 坐标解析核心（decoder / key / shadow / offsets / 类型与槽表）
 ├── Update/                        # 游戏对象模型与状态更新（GameData、GActor、Character、Pickup、Box 等）
 ├── AimBot/                        # 目标筛选、弹道预测与输入控制线程
@@ -107,8 +101,7 @@ flowchart TD
 ├── Json/                          # JSON 工具（cJSON / CJsonObject）
 ├── avatars/                       # 角色头像资源（Hero ID 对应 PNG）
 ├── LModes/                        # 地图模型数据
-├── Driver/IntelLocal/             # vt_hook 桥接驱动源码与构建脚本
-├── Driver/ATKF1/                  # ATKF1 适配说明与运行库同步脚本
+├── Driver/ATKF1/                  # ATK 适配说明与运行库同步脚本
 ├── tools/                         # 构建与坐标解析工具脚本
 ├── tests/                         # 单元/回归测试与运行脚本
 ├── docs/                          # 项目文档
@@ -128,7 +121,7 @@ flowchart TD
 | `UpMode` | 按地图状态加载/卸载 RTModel |
 | `AimThread` | 目标筛选、弹道预判、输入控制与触发状态机 |
 | 地图线程 | 向外部地图服务推送数据 |
-| `CR3线程` | DMA 物理模式下的 CR3 维护；本地后端直接返回 |
+| `CR3线程` | VMM/ATK 物理模式下的 CR3 维护 |
 | RTModel 射线线程 | 模型可见性与射线检测，退出时由 `RTModel::StopRayThread()` 回收 |
 
 共享状态保护：
@@ -151,7 +144,7 @@ flowchart TD
 ## 4. 构建与依赖
 
 - 工具集 `v143`、C++17、x64；`Release|x64` 与 `Debug|x64` 的 `IncludePath` / `LibraryPath` 引用 `$(SolutionDir)..\deps\vcpkg\installed\x64-windows`、`Imgui\libs\freetype` 与 `Physx 4.1\include` / `Physx 4.1\lib\release`。
-- 第三方库：`vmm.lib` / `leechcore.lib`（DMA 延迟加载）、`freetype.lib`、`qrencode.lib`、`libz.lib`、PhysX 4.1 五个 lib。
+- 第三方库：`vmm.lib` / `leechcore.lib`（ATK 经 VMM 接入时使用）、`freetype.lib`、`qrencode.lib`、`libz.lib`、PhysX 4.1 五个 lib。
 - `Release|x64` 使用 `Level3` 警告、`SDLCheck`、默认 `/GS`；`Debug|x64` 同步依赖目录与运行库设置，使用 `NDEBUG`、`MultiThreadedDLL` 与 `_ITERATOR_DEBUG_LEVEL=0` 对齐当前提供的 Release/MD 版 PhysX 库。
 - 完整环境准备与依赖说明见 [BUILD_ENV.md](BUILD_ENV.md)。
 
@@ -170,12 +163,10 @@ $sln = (Get-ChildItem -File *.sln | Select-Object -First 1).FullName
 - `tests/RunConfigFileTests.ps1` 验证配置解析、定长数组、旧编码、临时文件清理及替换失败时保留旧文件。
 - `tests/RunRadarRoomTests.ps1`、`tests/RunRadarServerTests.ps1` 验证房间规则、服务端集成、HTTP 请求头边界和静态文件 GET 与 HEAD。`node tests/WebConfigTests.mjs` 通过模拟浏览器接口检查设置回退与请求鉴权。
 - `tests/LoggerTests.cpp` / `LoggerTestPeer.cpp`：日志级别、跨编译单元共享设置、解析、过滤/路由、长消息和单行格式、OFF、8 线程 800 条并发输出，运行 `pwsh -NoProfile -File .\tests\RunLoggerTests.ps1`。
-- `tests/IntelLocalClientTests.cpp`：vt_hook 协议 mock 测试（握手、绑定/PID 复用、单读、>64 KiB 拆分、批量打包、部分失败、回退、短读清零、1024 项上限、模块基址、未绑定拒绝），已用 MSVC `/W4 /WX` 编译运行通过。
-- `tests/IntelLocalBackendTests.c`：active / init-failure / inactive / zero-cpus / thread-failure / vendor / irql 七个生命周期场景。
-- `tests/Atkf1BackendTests.cpp`：ATKF1 LeechCore 设备串校验、默认值、VMM 启动参数与失败保留旧值测试。
-- `tests/Atkf1ChainTests.cpp`、`Atkf1ThreadXStateTests.cpp`：ATKF1 链式读取与线程状态探测请求/解析测试。
-- `tests/BackendConfigTests.cpp`：`Backend.ini` 解析、默认值、非法值与覆盖优先级测试。
-- `tests/LocalScatterTests.cpp`、`NamePoolTests.cpp`、`ExactReaderTests.cpp`、`CoordinateReaderTests.cpp`、`DeadBodyTypeTests.cpp`、`PlayerArmorDisplayTests.cpp`、`PlayerArmorImGuiTests.cpp`：本地 scatter、名称池、完整读取、坐标解析、尸体类型与护甲显示测试。
+- `tests/AtkBackendTests.cpp`：ATK LeechCore 设备串（本地管道、QUIC、L2-Npcap）、模式分类、默认值、VMM 启动参数与失败保留旧值测试。
+- `tests/AtkChainTests.cpp`、`AtkThreadXStateTests.cpp`：ATK 父子链式读取（`ParentIndex`、零长度父项、`PARENT_FAILED`）与线程状态探测请求/解析测试。
+- `tests/BackendConfigTests.cpp`：`Backend.ini` 新/旧键解析、模式校验、非法值、保存与回读测试。
+- `tests/NamePoolTests.cpp`、`ExactReaderTests.cpp`、`CoordinateReaderTests.cpp`、`DeadBodyTypeTests.cpp`、`PlayerArmorDisplayTests.cpp`、`PlayerArmorImGuiTests.cpp`：名称池、完整读取、坐标解析、尸体类型与护甲显示测试。
 - 运行脚本为 `tests/Run*.ps1`；部分脚本默认 `clang++`，不存在时自动回退到 MSVC `/W4 /WX`。
 
 ## 6. 日志

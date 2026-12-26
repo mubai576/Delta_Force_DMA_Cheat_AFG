@@ -1,7 +1,7 @@
 ﻿#include"Read.h"
 #include "../Function/Logger.h"
 #include "../Memory/Mem.h"
-#include "../Memory/Atkf1Chain.h"
+#include "../Memory/AtkChain.h"
 #include "../Imguibase/imguibase.h"
 #include "../Function/Function.h"
 #include "../Draw/Draw.h"
@@ -10,14 +10,12 @@
 #include "Coordinates.h"
 #include "CoordinateReader.hpp"
 #include "Coord1203/coord_offsets.hpp"
-#include "../Memory/SjzCoordClient.h"
 #include <atomic>
 #include <unordered_map>
 #include <cmath>
 #include <array>
 #include <algorithm>
 #include <utility>
-namespace intel_local { extern std::atomic<long long> g_localReadIoctls; extern std::atomic<long long> g_localReadBytes; extern std::atomic<int> g_batchState; struct IoThreadSnapshot { unsigned long tid; long long io; long long bytes; }; int SnapshotIoThreads(IoThreadSnapshot* out, int maxCount); long long ThreadIoCount(); }
 
 namespace Map {
     std::atomic<uintptr_t> MapObj{ 0 };
@@ -42,9 +40,9 @@ namespace Map {
         uintptr_t MyHUD = 0, hudMgr = 0, hudEnt = 0, elData = 0;
         int elMax = 0;
         bool chainDone = false;
-        if (atkf1_chain::Available() && mem::IsValidPointer(PlayerController)) {
-            atkf1_chain::Item items[5]{};
-            atkf1_chain::Result results[5]{};
+        if (atk_chain::Available() && mem::IsValidPointer(PlayerController)) {
+            atk_chain::Item items[5]{};
+            atk_chain::Result results[5]{};
             const std::int64_t oHud = static_cast<std::int64_t>(Off.MyHUD);
             const std::int64_t oMgr = static_cast<std::int64_t>(Off.HudManager);
             const std::int64_t oEnt = static_cast<std::int64_t>(Off.HudEntity);
@@ -77,7 +75,7 @@ namespace Map {
                 items[i].outputBuffer = i == 3 ? static_cast<void*>(&elData)
                                                : static_cast<void*>(&elMax);
             }
-            chainDone = atkf1_chain::ReadBatch(items, 5, results);
+            chainDone = atk_chain::ReadBatch(items, 5, results);
         }
         if (!chainDone) {
             MyHUD = mem::ReadEx<uintptr_t>(PlayerController + Off.MyHUD);
@@ -338,8 +336,8 @@ void GetData() {
         ++getDataFrameNo;
         FVector viewer{};
         { std::shared_lock<std::shared_mutex> cl(CamLock); viewer = GData::ACamera.Location; }
-        const long long _gi0 = intel_local::ThreadIoCount();
-        const long long _gc0 = sjz_coord::g_coordReadIoctls.load(std::memory_order_relaxed);
+        const long long _gi0 = 0;
+        const long long _gc0 = 0;
         // 世界枚举每轮都做：降频会让角色发现/消失滞后于转身，画面出现名单抖动(闪烁)。
         // 读取吞吐已由坐标/骨骼 LOD + 快照控制，这块不再降频，保证列表每帧稳定。
         //auto start = std::chrono::high_resolution_clock::now();
@@ -347,8 +345,8 @@ void GetData() {
         GameData Game;
 
         Game.UpdateData(mem::Baseaddr);
-        const long long _gi1 = intel_local::ThreadIoCount();
-        const long long _gc1 = sjz_coord::g_coordReadIoctls.load(std::memory_order_relaxed);
+        const long long _gi1 = 0;
+        const long long _gc1 = 0;
         {
             std::unique_lock<std::shared_mutex> gl(GameLock);
             GData::Game = Game;
@@ -618,8 +616,8 @@ void GetData() {
                 }
             }
         }
-        const long long _gi2 = intel_local::ThreadIoCount();
-        const long long _gc2 = sjz_coord::g_coordReadIoctls.load(std::memory_order_relaxed);
+        const long long _gi2 = 0;
+        const long long _gc2 = 0;
 
         for (size_t i = 0; i < AFPrt.size(); i++) {
             const GActor& Actor = AFPrt[i];
@@ -961,8 +959,8 @@ void GetData() {
             }
         }
 
-        const long long _gi3 = intel_local::ThreadIoCount();
-        const long long _gc3 = sjz_coord::g_coordReadIoctls.load(std::memory_order_relaxed);
+        const long long _gi3 = 0;
+        const long long _gc3 = 0;
         //缓存数据给到交换区
         // 仅当本次枚举产出非空角色列表时才替换，避免偶发的空枚举帧把绘制清空 → 闪烁。
         {
@@ -1023,8 +1021,8 @@ void GetData() {
             lastResetTime = now; // 重置计时器
             //std::cout << "已重置 AFPt 和 uniqueObjAddresses" << std::endl;
         }
-        const long long _gi4 = intel_local::ThreadIoCount();
-        const long long _gc4 = sjz_coord::g_coordReadIoctls.load(std::memory_order_relaxed);
+        const long long _gi4 = 0;
+        const long long _gc4 = 0;
         {
             static double _gU=0,_gL=0,_gC=0,_gP=0,_gCo=0; static int _gN=0;
             static auto _gLast = std::chrono::steady_clock::now();
@@ -1144,7 +1142,7 @@ void ScatterData() {
         auto _rd0 = std::chrono::steady_clock::now();
         FMinimalViewInfo camSnap{};
         { std::shared_lock<std::shared_mutex> cl(CamLock); camSnap = GData::ACamera; }
-        const long long _io0 = (sjz_coord::g_coordReadIoctls.load(std::memory_order_relaxed) + intel_local::ThreadIoCount());
+        const long long _io0 = 0;
         //创建一个临时的数据，从交换区拿数据
         std::vector<Character> ACharacter;
         DWORD bytesRead = 0;
@@ -1576,11 +1574,11 @@ void ScatterData() {
         }
 
         auto _rdData0 = std::chrono::steady_clock::now();
-        const long long _ioD0 = (sjz_coord::g_coordReadIoctls.load(std::memory_order_relaxed) + intel_local::ThreadIoCount());
+        const long long _ioD0 = 0;
         if (anyPrep)
             mem::scatterExec(data);
         auto _rdData1 = std::chrono::steady_clock::now();
-        const long long _ioD1 = (sjz_coord::g_coordReadIoctls.load(std::memory_order_relaxed) + intel_local::ThreadIoCount());
+        const long long _ioD1 = 0;
 
         char DrawMap = false;
         FVector bigWC = { 0,0,0 };
@@ -1731,7 +1729,7 @@ void ScatterData() {
         // Real-time decode: no wall-clock cutoff may turn a player into
         // SkipDecode after Scatter_Prepare (that made map markers vanish).
         auto _rdS0 = std::chrono::steady_clock::now();
-        const long long _ioS0 = (sjz_coord::g_coordReadIoctls.load(std::memory_order_relaxed) + intel_local::ThreadIoCount());
+        const long long _ioS0 = 0;
         {
             // Prepare each real player's coordinate task from the already
             // executed scatter results, then decode independent players on the
@@ -1852,7 +1850,7 @@ void ScatterData() {
             }
         }
         auto _rdS1 = std::chrono::steady_clock::now();
-        const long long _ioS1 = (sjz_coord::g_coordReadIoctls.load(std::memory_order_relaxed) + intel_local::ThreadIoCount());
+        const long long _ioS1 = 0;
         // 不再在这里删除 PositionValid=false 的角色：保留到快照阶段，用"上次有效快照"补位，
         // 否则单帧解密失败会让角色从绘制列表里消失 → 闪烁。有效判定在快照阶段处理。
 
@@ -1905,11 +1903,11 @@ void ScatterData() {
         }
 
         auto _rdBone0 = std::chrono::steady_clock::now();
-        const long long _ioB0 = (sjz_coord::g_coordReadIoctls.load(std::memory_order_relaxed) + intel_local::ThreadIoCount());
+        const long long _ioB0 = 0;
         if (anyBonePrep)
             mem::scatterExec(bone);
         auto _rdBone1 = std::chrono::steady_clock::now();
-        const long long _ioB1 = (sjz_coord::g_coordReadIoctls.load(std::memory_order_relaxed) + intel_local::ThreadIoCount());
+        const long long _ioB1 = 0;
 
         for (size_t i = 0; i < ACharacter.size(); i++)
         {
@@ -2094,7 +2092,7 @@ void ScatterData() {
 
         {
             auto _rd1 = std::chrono::steady_clock::now();
-        const long long _io1 = (sjz_coord::g_coordReadIoctls.load(std::memory_order_relaxed) + intel_local::ThreadIoCount());
+        const long long _io1 = 0;
             static auto _rdLast = std::chrono::steady_clock::now();
             static double _s1 = 0, _s2 = 0, _s3 = 0, _s4 = 0, _s5 = 0, _sS = 0; static int _rdN = 0;
             static double _iO1=0,_iO2=0,_iO3=0,_iO4=0,_iO5=0,_iOS=0;
@@ -2110,11 +2108,10 @@ void ScatterData() {
             static long long _lastBytes = 0;
             if (_rd1 - _rdLast >= std::chrono::seconds(1)) {
                 double _wall = std::chrono::duration<double, std::milli>(_rd1 - _rdLast).count();
-                long long _cur = sjz_coord::g_coordReadIoctls.load(std::memory_order_relaxed) + intel_local::g_localReadIoctls.load(std::memory_order_relaxed);
+                long long _cur = 0;
                 double _ioPerCycle = (double)(_cur - _lastIoctl) / (_rdN ? _rdN : 1);
                 double _ioPerSec = (double)(_cur - _lastIoctl) * 1000.0 / _wall;
-                long long _curB = intel_local::g_localReadBytes.load(std::memory_order_relaxed) +
-                    sjz_coord::g_coordReadBytes.load(std::memory_order_relaxed);
+                long long _curB = 0;
                 double _bytesPerCycle = (double)(_curB - _lastBytes) / (_rdN ? _rdN : 1);
                 double _kbps = (double)(_curB - _lastBytes) / 1024.0 * 1000.0 / _wall;
                 _lastBytes = _curB;
@@ -2123,26 +2120,9 @@ void ScatterData() {
                 g_coordinate_collect_fps.store(static_cast<float>(_hz), std::memory_order_relaxed);
                 LOG_DEBUG("READ-FPS", "Hz=%.1f S1prep=%.1f S2execD=%.1f S3mid=%.1f Sread=%.1f S4execB=%.1f S5tail=%.1f IOCTL/cyc=%.0f IOCTL/s=%.0f BYTES/cyc=%.0f KB/s=%.0f BATCH=%d",
                     _hz, _s1 / _rdN, _s2 / _rdN, _s3 / _rdN, _sS / _rdN, _s4 / _rdN, _s5 / _rdN, _ioPerCycle, _ioPerSec, _bytesPerCycle, _kbps,
-                    mem::UseSjzCoord() ? sjz_coord::g_scatterState.load(std::memory_order_relaxed)
-                                       : intel_local::g_batchState.load(std::memory_order_relaxed));
+                    0);
                 LOG_DEBUG("SIO", "prep=%.0f execD=%.0f mid=%.0f read=%.0f execB=%.0f tail=%.0f (IOCTL/周期)",
                     _iO1 / _rdN, _iO2 / _rdN, _iO3 / _rdN, _iOS / _rdN, _iO4 / _rdN, _iO5 / _rdN);
-                if (app_log::IsEnabled(app_log::Level::Trace)) {
-                    intel_local::IoThreadSnapshot _ts[32]; int _tn = intel_local::SnapshotIoThreads(_ts, 32);
-                    static long long _pIo[32]{}; static unsigned long _pTid[32]{}; static int _pN = 0;
-                    static long long _pCoord = 0;
-                    long long _cCur = sjz_coord::g_coordReadIoctls.load(std::memory_order_relaxed);
-                    app_log::Message details;
-                    for (int _i = 0; _i < _tn; ++_i) {
-                        double _rate = 0;
-                        for (int _j = 0; _j < _pN; ++_j) if (_pTid[_j] == _ts[_i].tid) { _rate = (_ts[_i].io - _pIo[_j]) * 1000.0 / _wall; break; }
-                        details.Append(" %lu:%.0f", _ts[_i].tid, _rate);
-                    }
-                    details.Append(" | coord:%.0f | local:%.0f", (_cCur - _pCoord) * 1000.0 / _wall, _ioPerSec - (_cCur - _pCoord) * 1000.0 / _wall);
-                    app_log::Write(app_log::Level::Trace, "IO-THREAD", details.Text());
-                    _pCoord = _cCur; _pN = _tn;
-                    for (int _i = 0; _i < _tn; ++_i) { _pTid[_i] = _ts[_i].tid; _pIo[_i] = _ts[_i].io; }
-                }
                 _rdLast = _rd1; _s1 = _s2 = _s3 = _s4 = _s5 = _sS = 0; _rdN = 0; _iO1=_iO2=_iO3=_iO4=_iO5=_iOS=0;
             }
         }

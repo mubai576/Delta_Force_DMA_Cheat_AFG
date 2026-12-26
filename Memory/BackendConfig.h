@@ -2,14 +2,20 @@
 
 #include <string>
 
-// Minimal parser for the optional Backend.ini file.
+// Minimal parser/writer for the optional Backend.ini file.
 //
-// Format:
+// Supported ATK configuration:
 //   # comment
-//   Backend=sjz|local|dma|atkf1
-//   Atkf1Device=atkf1
-//   Atkf1Device=atkf1://quic=192.168.1.100:8443
+//   Backend=atk
+//   AtkMode=local|quic|l2
+//   AtkLocal=atk
+//   AtkQuic=atk://quic=192.168.1.100:8443
+//   AtkL2=atk://l2=auto,backend=npcap
+//   AtkDevice=atk://quic=192.168.1.100:8443   (legacy/current selected spec)
 //
+// Legacy keys are still accepted for compatibility: Backend=atkf1 and
+// Atkf1Device=.... Unsupported legacy backends (sjz/local/dma) are rejected
+// by the caller after parsing.
 // Section headers such as [Backend] are ignored; keys are case-insensitive.
 // Unknown keys and lines without '=' are ignored for forward compatibility.
 namespace backend_config {
@@ -17,9 +23,19 @@ namespace backend_config {
 struct Values {
     bool hasBackend = false;
     std::string backend;  // normalized to lowercase
-    bool hasAtkf1Device = false;
-    std::string atkf1Device;
+    bool hasMode = false;
+    std::string mode;     // normalized to local|quic|l2
+    bool hasLocalDevice = false;
+    std::string localDevice;
+    bool hasQuicDevice = false;
+    std::string quicDevice;
+    bool hasL2Device = false;
+    std::string l2Device;
+    bool hasAtkDevice = false;
+    std::string atkDevice;  // legacy AtkDevice/Atkf1Device key
 };
+
+bool IsValidMode(const std::string& mode);
 
 // Parses text into values. Returns false and writes error on invalid values.
 bool ParseText(const std::string& text, Values& values, std::string* error);
@@ -27,5 +43,9 @@ bool ParseText(const std::string& text, Values& values, std::string* error);
 // Loads a Backend.ini file. A missing file succeeds with found=false.
 bool LoadFile(const std::string& path, Values& values, bool& found,
               std::string* error);
+
+// Writes values to path (truncating the file). Values containing CR/LF are
+// rejected so the INI structure stays intact.
+bool SaveFile(const std::string& path, const Values& values, std::string* error);
 
 }  // namespace backend_config

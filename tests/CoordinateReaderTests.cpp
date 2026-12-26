@@ -73,6 +73,7 @@ struct ChainCacheReader {
     std::unordered_map<Address, std::vector<std::uint8_t>> spans;
     int chainCalls = 0;
     int chainItems = 0;
+    int chainParentItems = 0;
 
     static bool AddSigned(Address base, std::int64_t offset, Address& out) {
         if (offset >= 0) {
@@ -112,22 +113,41 @@ struct ChainCacheReader {
         r.chainPrefetch = [this](const dfcoord::ReadChain* chains,
                                  std::size_t count) {
             ++chainCalls;
+            struct Outcome {
+                bool ok = false;
+                Address resolved = 0;
+            };
+            std::vector<Outcome> outcomes(count);
             for (std::size_t i = 0; i < count; ++i) {
                 ++chainItems;
                 const auto& chain = chains[i];
-                if (!chain.finalLength ||
-                    chain.finalLength > 0x10000u ||
+                if (chain.finalLength > 0x10000u ||
                     chain.hopCount > dfcoord::kMaxReadChainHops) {
                     continue;
                 }
-                Address address = chain.base;
+                Address address = 0;
+                Address startAddress = chain.base;
+                if (chain.parentIndex >= 0) {
+                    if (static_cast<std::size_t>(chain.parentIndex) >= i ||
+                        !outcomes[static_cast<std::size_t>(chain.parentIndex)].ok) {
+                        continue;
+                    }
+                    ++chainParentItems;
+                    address = outcomes[static_cast<std::size_t>(chain.parentIndex)].resolved;
+                    startAddress = address;
+                } else {
+                    if (chain.parentIndex != -1) continue;
+                    address = chain.base;
+                }
                 bool ok = true;
+                Address firstReadAddress = 0;
                 for (std::uint32_t hop = 0; hop < chain.hopCount; ++hop) {
                     Address readAddress = 0;
                     if (!AddSigned(address, chain.offsets[hop], readAddress)) {
                         ok = false;
                         break;
                     }
+                    if (hop == 0) firstReadAddress = readAddress;
                     Address next = 0;
                     if (!memory->read(readAddress, &next, sizeof(next)) ||
                         next == 0 || !Canonical(next)) {
@@ -139,11 +159,20 @@ struct ChainCacheReader {
                 if (!ok) continue;
                 Address finalAddress = 0;
                 if (!AddSigned(address, chain.finalOffset, finalAddress)) continue;
+                outcomes[i] = Outcome{true, finalAddress};
+                if (chain.finalLength == 0) continue;
                 std::vector<std::uint8_t> bytes(chain.finalLength);
                 if (!memory->read(finalAddress, bytes.data(), bytes.size())) {
                     continue;
                 }
                 spans[finalAddress] = std::move(bytes);
+                // Mirror ATK ChainPrefetch: a one-hop read ending at
+                // FinalOffset 0 observed the raw pointer at the hop address.
+                if (chain.hopCount == 1 && chain.finalOffset == 0) {
+                    std::vector<std::uint8_t> raw(sizeof(finalAddress));
+                    std::memcpy(raw.data(), &finalAddress, sizeof(finalAddress));
+                    spans[firstReadAddress] = std::move(raw);
+                }
             }
         };
         return r;
@@ -407,7 +436,9 @@ void SetupSnapshot(SnapshotFixture& fixture, std::uint32_t generation, std::uint
 
     m.put<std::uint32_t>(fixture.bank + coord_current::FrameGenerationOffset, generation);
     m.put<std::uint8_t>(fixture.bank + coord_current::BankCallbackFlagOffset, 0);
+    m.put<Address>(fixture.bank + coord_current::ContextPrimaryOffset, fixture.context);
     const Address frame = fixture.frame(generation);
+    m.putBytes(frame, std::array<std::uint8_t, coord_current::FrameStride>{});
     m.put<std::int32_t>(frame, 1);
     m.put<Address>(frame + 8, fixture.table);
     m.put<Address>(frame + 0x28, fixture.context);
@@ -421,10 +452,12 @@ void SetupSnapshot(SnapshotFixture& fixture, std::uint32_t generation, std::uint
     m.put<Address>(record, fixture.root + game_coordinates::PositionOffset);
     m.put<std::uint16_t>(record + 8, 16);
     m.put<Address>(record + 0x18, fixture.root + game_coordinates::HandlerOffset);
+    m.putBytes(fixture.context, std::array<std::uint8_t, 0x30>{});
     m.put<Address>(fixture.context, fixture.contextVtable);
     m.put<Address>(fixture.contextVtable + 8, 0xA40000ULL);
     m.put<Address>(fixture.context + 0x10, fixture.node);
     m.put<std::int32_t>(fixture.context + 0x18, count);
+    m.putBytes(fixture.node, std::array<std::uint8_t, 16>{});
     m.put<std::uint64_t>(fixture.node, key);
 }
 
@@ -601,6 +634,7 @@ bool TestSnapshotWithChainPrefetchHook() {
     CHECK(result.key == 0);
     CHECK(chain.chainCalls > 0);
     CHECK(chain.chainItems >= 6);
+    CHECK(chain.chainParentItems > 0);
 
     // Multi-node key chains still work when only the first node came from the
     // chain prefetch.
@@ -612,6 +646,26 @@ bool TestSnapshotWithChainPrefetchHook() {
     const auto multiResult = multi.Decode(fixture.root, 4);
     CHECK(multiResult.ok);
     CHECK(multiResult.key != 0);
+    return true;
+}
+
+bool TestCurrentValueBankRouteWithChainPrefetch() {
+    SnapshotFixture fixture;
+    SetupSnapshot(fixture, 0, 0x1234);
+    // Keep the encrypted handler branch (bit 0) while marking the descriptor
+    // as transformed (bit 2), so DecodeCurrentValue loads the bank route.
+    fixture.memory.putBytes(fixture.root + game_coordinates::HandlerOffset,
+                            {0x34, 0x12, 1, 5});
+    ChainCacheReader chain;
+    chain.memory = &fixture.memory;
+    const auto result = coord_new::DecodeCurrentValue(
+        chain.reader(), fixture.base, fixture.root);
+    if (!result.ok) {
+        std::cerr << "  current-value result: " << result.reason << "\n";
+    }
+    CHECK(result.ok && result.transformed);
+    CHECK(std::string(result.reason) == "normal-bank-current-value");
+    CHECK(chain.chainParentItems > 0);
     return true;
 }
 
@@ -665,7 +719,7 @@ bool TestLayoutConstantsAndRootMask() {
 } // namespace
 
 int main() {
-    const std::array<std::pair<const char*, bool (*)()>, 10> tests{{
+    const std::array<std::pair<const char*, bool (*)()>, 11> tests{{
         {"fixed backend vectors", &TestFixedBackendVectors},
         {"key-chain statuses", &TestKeyChainStatuses},
         {"plain position and validation", &TestPlainPositionAndValidation},
@@ -674,6 +728,7 @@ int main() {
         {"snapshot metadata and generation", &TestSnapshotDoubleSampleMetadataAndGeneration},
         {"snapshot count change", &TestSnapshotCountChangeAtAddress},
         {"snapshot with chain prefetch hook", &TestSnapshotWithChainPrefetchHook},
+        {"current-value bank route with chain prefetch", &TestCurrentValueBankRouteWithChainPrefetch},
         {"layout constants and root mask", &TestLayoutConstantsAndRootMask},
         {"shadow signature fallback", &TestShadowSignatureFallback},
     }};

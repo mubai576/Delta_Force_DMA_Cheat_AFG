@@ -9,6 +9,7 @@
 #include "../KmBox/Bpro/KmBox.h"
 #include "../KmBox/Net/kmboxNet.h"
 #include "../Memory/Mem.h"
+#include "../Memory/AtkBackend.h"
 #include "../Radar/Radar.h"
 #include "../Read/Coordinates.h"
 #include "../RTModel/RTModel.h"
@@ -1083,9 +1084,7 @@ void RenderSystemPage(float availWidth) {
     ImGui::BeginGroup();
     MenuUI::BeginCard("sys_status", u8"运行状态与配置", colW, nullptr,
                       MenuUI::Icon::Activity, &MenuTheme::kSuccess, &MenuTheme::kSuccessSoft);
-    const char* backendName = mem::IsLocal()
-        ? (mem::UseSjzCoord() ? "SjzCoord" : "IntelLocal (vt_hook)")
-        : "DMA (VMMDLL)";
+    const char* backendName = atk_backend::ActiveModeLabel();
     char pidBuf[32]{};
     std::snprintf(pidBuf, sizeof(pidBuf), "%d", DmaData::PID);
     const std::string curMap = 开关.当前地图.get();

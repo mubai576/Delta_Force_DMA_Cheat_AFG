@@ -1,6 +1,7 @@
 #include "../Memory/BackendConfig.h"
-#include "../Memory/Atkf1Backend.h"
+#include "../Memory/AtkBackend.h"
 
+#include <cstdio>
 #include <iostream>
 #include <string>
 
@@ -22,46 +23,126 @@ void Check(bool condition, int line, const char* expression) {
 int main() {
     using namespace backend_config;
 
+    CHECK(IsValidMode("local"));
+    CHECK(IsValidMode("quic"));
+    CHECK(IsValidMode("l2"));
+    CHECK(!IsValidMode("atk"));
+    CHECK(!IsValidMode("local "));
+
     Values values;
     std::string error;
 
     // Full example with BOM, comments, sections, CRLF, case-insensitive keys.
     const std::string text =
         "\xEF\xBB\xBF# comment\r\n"
-        "[Backend]\r\n"
-        "  Backend = ATKF1 \r\n"
+        "[ATK]\r\n"
+        "  Backend = ATK \r\n"
         "; another comment\r\n"
-        "Atkf1Device=atkf1://quic=192.168.1.100:8443,id=afg-client\r\n"
+        "AtkMode = QUIC\r\n"
+        "AtkLocal=atk\r\n"
+        "AtkQuic=atk://quic=192.168.1.100:8443,id=afg-client\r\n"
+        "AtkL2=atk://l2=auto,backend=npcap\r\n"
+        "AtkDevice=atk://quic=192.168.1.100:8443,id=afg-client\r\n"
         "UnknownKey=ignored\r\n";
     CHECK(ParseText(text, values, &error));
     CHECK(error.empty());
-    CHECK(values.hasBackend && values.backend == "atkf1");
-    CHECK(values.hasAtkf1Device &&
-          values.atkf1Device == "atkf1://quic=192.168.1.100:8443,id=afg-client");
-    CHECK(atkf1_backend::IsAtkf1DeviceSpec(values.atkf1Device.c_str()));
+    CHECK(values.hasBackend && values.backend == "atk");
+    CHECK(values.hasMode && values.mode == "quic");
+    CHECK(values.hasLocalDevice && values.localDevice == "atk");
+    CHECK(values.hasQuicDevice &&
+          values.quicDevice == "atk://quic=192.168.1.100:8443,id=afg-client");
+    CHECK(values.hasL2Device &&
+          values.l2Device == "atk://l2=auto,backend=npcap");
+    CHECK(values.hasAtkDevice &&
+          values.atkDevice == "atk://quic=192.168.1.100:8443,id=afg-client");
+    CHECK(atk_backend::IsAtkDeviceSpec(values.atkDevice.c_str()));
 
-    // Empty/default template only sets Atkf1Device and leaves backend unset.
+    // Legacy keys/values are still accepted for compatibility.
+    Values legacy;
+    CHECK(ParseText("Backend = ATKF1 \r\n"
+                    "Atkf1Device=atk://l2=auto,backend=npcap\r\n",
+                    legacy, &error));
+    CHECK(legacy.hasBackend && legacy.backend == "atkf1");
+    CHECK(!legacy.hasMode);
+    CHECK(legacy.hasAtkDevice &&
+          legacy.atkDevice == "atk://l2=auto,backend=npcap");
+    CHECK(atk_backend::IsAtkDeviceSpec(legacy.atkDevice.c_str()));
+
+    // Empty/default template only sets AtkLocal and leaves mode unset.
     Values templateValues;
-    CHECK(ParseText("Atkf1Device=atkf1\n# Backend=atkf1\n",
+    CHECK(ParseText("AtkLocal=atk\n# AtkMode=local\n# Backend=atk\n",
                     templateValues, &error));
+    CHECK(!templateValues.hasMode);
     CHECK(!templateValues.hasBackend);
-    CHECK(templateValues.hasAtkf1Device && templateValues.atkf1Device == "atkf1");
+    CHECK(templateValues.hasLocalDevice && templateValues.localDevice == "atk");
 
-    // Empty recognized values are errors.
+    // Empty recognized values and invalid modes are errors.
     CHECK(!ParseText("Backend=\n", values, &error));
     CHECK(!error.empty());
+    CHECK(!ParseText("AtkMode=\n", values, &error));
+    CHECK(!error.empty());
+    CHECK(!ParseText("AtkMode=atk\n", values, &error));
+    CHECK(!error.empty());
+    CHECK(!ParseText("AtkLocal=   \n", values, &error));
+    CHECK(!ParseText("AtkQuic=\n", values, &error));
+    CHECK(!ParseText("AtkL2=\n", values, &error));
+    CHECK(!ParseText("AtkDevice =   \n", values, &error));
     CHECK(!ParseText("Atkf1Device =   \n", values, &error));
 
     // Malformed lines and unknown keys are ignored; last recognized value wins.
-    CHECK(ParseText("not a key value\nBackend=dma\nBackend=Local\n",
+    CHECK(ParseText("not a key value\nBackend=atk\nBackend=Atkf1\n"
+                    "AtkMode=local\nAtkMode=L2\n",
                     values, &error));
-    CHECK(values.hasBackend && values.backend == "local");
+    CHECK(values.hasBackend && values.backend == "atkf1");
+    CHECK(values.hasMode && values.mode == "l2");
+    CHECK(ParseText("AtkDevice=atk\nAtkf1Device=atk://l2=auto,backend=npcap\n",
+                    values, &error));
+    CHECK(values.hasAtkDevice &&
+          values.atkDevice == "atk://l2=auto,backend=npcap");
 
     // Missing file succeeds with found=false.
     bool found = true;
     CHECK(LoadFile("Z:\\definitely-missing\\Backend.ini", values, found, &error));
     CHECK(!found);
-    CHECK(!values.hasBackend && !values.hasAtkf1Device);
+    CHECK(!values.hasBackend && !values.hasAtkDevice);
+
+    // SaveFile round-trip and validation.
+    Values saved;
+    saved.hasBackend = true;
+    saved.backend = "atk";
+    saved.hasMode = true;
+    saved.mode = "quic";
+    saved.hasLocalDevice = true;
+    saved.localDevice = "atk";
+    saved.hasQuicDevice = true;
+    saved.quicDevice = "atk://quic=192.168.1.100:8443";
+    saved.hasL2Device = true;
+    saved.l2Device = "atk://l2=auto,backend=npcap";
+    saved.hasAtkDevice = true;
+    saved.atkDevice = "atk://quic=192.168.1.100:8443";
+    const std::string tempPath = "BackendConfigTests_tmp.ini";
+    CHECK(SaveFile(tempPath, saved, &error));
+    Values loaded;
+    found = false;
+    CHECK(LoadFile(tempPath, loaded, found, &error));
+    CHECK(found);
+    CHECK(loaded.hasBackend && loaded.backend == "atk");
+    CHECK(loaded.hasMode && loaded.mode == "quic");
+    CHECK(loaded.hasLocalDevice && loaded.localDevice == "atk");
+    CHECK(loaded.hasQuicDevice &&
+          loaded.quicDevice == "atk://quic=192.168.1.100:8443");
+    CHECK(loaded.hasL2Device &&
+          loaded.l2Device == "atk://l2=auto,backend=npcap");
+    CHECK(loaded.hasAtkDevice &&
+          loaded.atkDevice == "atk://quic=192.168.1.100:8443");
+    std::remove(tempPath.c_str());
+
+    Values invalid;
+    invalid.hasLocalDevice = true;
+    invalid.localDevice = "atk\nBackend=sjz";
+    CHECK(!SaveFile(tempPath, invalid, &error));
+    CHECK(!error.empty());
+    std::remove(tempPath.c_str());
 
     if (g_failures != 0) {
         std::cerr << "BackendConfigTests: " << g_failures << " failures\n";

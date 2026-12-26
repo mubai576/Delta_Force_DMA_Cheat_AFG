@@ -39,13 +39,15 @@
 
 运行目录（例如 `x64\Release\`）需要以下运行库放在可执行文件同目录或系统搜索路径中：
 
-- `vmm.dll`、`leechcore.dll`（DMA / ATKF1 后端使用 VMM 时加载）
+- `vmm.dll`、`leechcore.dll`（ATK 后端经 VMM 接入时必须）
+- `ATK.dll`、`leechcore_device_atk.dll`（ATK 设备适配必需）
+- `msquic.dll`（ATK QUIC 模式必需）
+- Npcap `wpcap.dll`（ATK L2 且 `backend=npcap` 时必需，通常位于 `%SystemRoot%\System32\Npcap\wpcap.dll`；选择 L2 模式时若缺失，程序会自动下载并启动 Npcap 安装程序）
 - `freetype.dll` 及其依赖 `libpng16.dll`、`bz2.dll`、`brotlidec.dll`、`brotlicommon.dll`
 - `qrencode.dll`、`libz.dll`
 - `PhysX.dll`、`PhysXCommon.dll`、`PhysXCooking.dll`、`PhysXFoundation.dll`
-- 使用 ATKF1 后端时另需 `atkf1.dll`、`leechcore_device_atkf1.dll`、`msquic.dll`（QUIC 模式），详见 [Driver/ATKF1/README.md](../Driver/ATKF1/README.md)
 
-本地后端不需要 `vmm.dll` / `leechcore.dll`。
+详见 [Driver/ATKF1/README.md](../Driver/ATKF1/README.md)。
 
 ## 5. 编译命令
 
@@ -62,4 +64,4 @@ $sln = (Get-ChildItem -File *.sln | Select-Object -First 1).FullName
   "-p:OutDir=$PWD\_scratch\build-check\bin\" "-p:IntDir=$PWD\_scratch\build-check\obj\"
 ```
 
-工具脚本 `tools\BuildDualBackend.ps1` 可用于构建含/不含 DMA 运行库的两套输出目录。
+工具脚本 `tools\BuildDualBackend.ps1` 已同步为仅构建 ATK 运行库输出目录；旧 DMA / IntelLocal 后端已移除。

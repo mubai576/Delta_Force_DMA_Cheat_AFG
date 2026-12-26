@@ -5,7 +5,7 @@
 #include "../Read/Coordinates.h"
 #include "../Read/CoordinateReader.hpp"
 #include "../Read/Coord1203/coord_offsets.hpp"
-#include "../Memory/Atkf1Chain.h"
+#include "../Memory/AtkChain.h"
 #include "ArmorArrayLayout.h"
 #include <condition_variable>
 #include <thread>
@@ -150,7 +150,7 @@ static constexpr ULONGLONG kSlowCharacterRefreshMs = 200; // 5 Hz
 static std::mutex g_charCacheMutex;
 static constexpr size_t kCharCacheMaxEntries = 8192;
 
-// ATKF1 remote QUIC batches at most 64 scatter items per request. Packing
+// ATK remote QUIC batches at most 64 scatter items per request. Packing
 // adjacent fields inside the same component into one contiguous block turns
 // 11 items per real player (and 7 per AI) into 3-5 items, cutting the number of
 // round trips per ScatterData iteration.
@@ -1392,7 +1392,7 @@ void Character::Scatter_Prepare(VMMDLL_SCATTER_HANDLE Handle)
 
     // SkipDecode actors only read a small subset in Scatter_Read; preparing the
     // full field set for them wastes scatter slots (and driver batches on
-    // ATKF1/QUIC). Select the decode LOD before preparing so this branch works.
+    // ATK/QUIC). Select the decode LOD before preparing so this branch works.
     if (SkipDecode)
     {
         if (bIsAI || !BisMyTeam)
@@ -1486,9 +1486,9 @@ void Character::Scatter_Prepare(VMMDLL_SCATTER_HANDLE Handle)
 
 float Character::GetBulletSpeed() {
     FireRecoil = 0;
-    if (atkf1_chain::Available() && mem::IsValidPointer(CurrentWeapon)) {
-        atkf1_chain::Item items[2]{};
-        atkf1_chain::Result results[2]{};
+    if (atk_chain::Available() && mem::IsValidPointer(CurrentWeapon)) {
+        atk_chain::Item items[2]{};
+        atk_chain::Result results[2]{};
         float bulletSpeed = 0.0f;
         uintptr_t recoilObj = 0;
         items[0].baseAddress = CurrentWeapon;
@@ -1511,9 +1511,9 @@ float Character::GetBulletSpeed() {
             items[1].outputBuffer = &recoilObj;
             count = 2;
         }
-        if (atkf1_chain::ReadBatch(items, count, results) &&
-            results[0].status == atkf1_chain::kStatusOk) {
-            if (count > 1 && results[1].status == atkf1_chain::kStatusOk &&
+        if (atk_chain::ReadBatch(items, count, results) &&
+            results[0].status == atk_chain::kStatusOk) {
+            if (count > 1 && results[1].status == atk_chain::kStatusOk &&
                 mem::IsValidPointer(recoilObj)) {
                 FireRecoil = recoilObj;
             }
@@ -1546,7 +1546,7 @@ float Character::GetBulletSpeed() {
 
 // WeaponID / WeaponPartNodes / CurrentModularWeaponDesc live within ~0x280
 // bytes of each other. Reading one contiguous block is a single scatter item
-// per player instead of three, which matters on ATKF1/QUIC where item count
+// per player instead of three, which matters on ATK/QUIC where item count
 // drives the number of driver batches.
 static bool WeaponFieldBlockLayout(uint64_t& base, size_t& size) {
     const uint64_t a = Off.WeaponID;
@@ -1585,7 +1585,7 @@ bool Character::Bone_Prepare(VMMDLL_SCATTER_HANDLE Handle) {
     if (!BisMyTeam)
     {
         // Read the whole 64-bone table (0xC00 bytes) as one scatter item per
-        // character instead of 19 separate items. On ATKF1 remote QUIC, the
+        // character instead of 19 separate items. On ATK remote QUIC, the
         // driver scatter limit is 64 items per batch: 1 item/char keeps 20+
         // characters in a single round trip, while 19 items/char split every
         // 3 characters into another QUIC request.
@@ -1944,7 +1944,7 @@ public:
 
         // Wait for the whole batch before returning. A short timeout here used
         // to discard completed work and hand back unresolved results every
-        // frame when remote/ATKF1 decodes took longer than the budget, which
+        // frame when remote/ATK decodes took longer than the budget, which
         // left every encrypted player without a position (all overlay markers vanished).
         // Blocking matches the previous inline decode behavior while the four
         // workers still split the players in parallel.

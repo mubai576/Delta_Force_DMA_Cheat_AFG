@@ -3,9 +3,9 @@ $ErrorActionPreference = 'Stop'
 . (Join-Path $PSScriptRoot 'MsvcToolchain.ps1')
 $buildDirectory = Join-Path $PSScriptRoot 'build'
 New-Item -ItemType Directory -Force -Path $buildDirectory | Out-Null
-$testExecutable = Join-Path $buildDirectory 'Atkf1BackendTests.exe'
-$testSource = Join-Path $PSScriptRoot 'Atkf1BackendTests.cpp'
-$backendSource = Join-Path $PSScriptRoot '../Memory/Atkf1Backend.cpp'
+$testExecutable = Join-Path $buildDirectory 'AtkBackendTests.exe'
+$testSource = Join-Path $PSScriptRoot 'AtkBackendTests.cpp'
+$backendSource = Join-Path $PSScriptRoot '../Memory/AtkBackend.cpp'
 if (Get-Command $Compiler -ErrorAction SilentlyContinue) {
     & $Compiler -std=c++17 -Wall -Wextra -Werror -DWIN32_LEAN_AND_MEAN -DNOMINMAX $testSource $backendSource -o $testExecutable
     $compileExit = $LASTEXITCODE
@@ -18,6 +18,6 @@ if (Get-Command $Compiler -ErrorAction SilentlyContinue) {
         "/Fe$testExecutable", "/Fo$buildDirectory\", $testSource, $backendSource
     )
 }
-if ($compileExit -ne 0) { throw "ATKF1 backend test compilation failed: $compileExit" }
+if ($compileExit -ne 0) { throw "ATK backend test compilation failed: $compileExit" }
 & $testExecutable
-if ($LASTEXITCODE -ne 0) { throw "ATKF1 backend tests failed: $LASTEXITCODE" }
+if ($LASTEXITCODE -ne 0) { throw "ATK backend tests failed: $LASTEXITCODE" }

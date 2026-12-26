@@ -145,7 +145,6 @@ namespace mem
     template <typename T> T RAM(int PID, uint64_t addr)
     {
         T Novalue = {};
-        if (IsLocal()) { LocalReadForPid(PID,addr,&Novalue,sizeof(T));return Novalue; }
         VMMDLL_MemReadEx(DmaData::vHandle, PID, addr, (PBYTE)&Novalue, sizeof(T), 0, VMMDLL_FLAG_NOCACHE);
         return Novalue;
     }
@@ -168,7 +167,6 @@ namespace mem
     template <typename T> T ReadEx(uint64_t addr)
     {
         T Novalue = {};
-        if (IsLocal()) { Read(addr,&Novalue,sizeof(T));return Novalue; }
 
         if (isCr3)
         {
@@ -184,7 +182,6 @@ namespace mem
     template <typename T> T ReadExpid(uint64_t addr, int pid)
     {
         T Novalue = {};
-        if (IsLocal()) { LocalReadForPid(pid,addr,&Novalue,sizeof(T));return Novalue; }
         VMMDLL_MemRead(DmaData::vHandle, pid, addr, (PBYTE)&Novalue, sizeof(T));
         return Novalue;
     }
@@ -196,10 +193,6 @@ namespace mem
         TV buffer{};
         DWORD bytesRead = 0;
         if (size>sizeof(buffer) || size>0xFFFFFFFFULL) return TV();
-        if (IsLocal()) {
-            scatterRead(h,address,static_cast<DWORD>(size),reinterpret_cast<PBYTE>(&buffer),&bytesRead);
-            return bytesRead==size ? buffer : TV();
-        }
         return VMMDLL_Scatter_Read(h, address, size, (PBYTE)&buffer, &bytesRead) ? buffer : TV();
     };
 

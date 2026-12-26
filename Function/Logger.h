@@ -1,5 +1,6 @@
 #pragma once
 
+#include <algorithm>
 #include <atomic>
 #include <chrono>
 #include <cstdarg>
@@ -98,15 +99,19 @@ inline std::string Format(const char* format, va_list args) {
 }
 
 inline void AppendEscaped(std::string& line, std::string_view value) {
-    if (value.find('\n') == std::string_view::npos && value.find('\r') == std::string_view::npos) {
-        line.append(value);
-        return;
+    // Single-byte searches are faster on long single-line messages in MSVC.
+    // After the first break, scan each remaining span only once.
+    auto next = (std::min)(value.find('\r'), value.find('\n'));
+    while (next != std::string_view::npos) {
+        line.append(value.substr(0, next));
+        value.remove_prefix(next);
+        do {
+            line.append(value.front() == '\r' ? "\\r" : "\\n", 2);
+            value.remove_prefix(1);
+        } while (!value.empty() && (value.front() == '\r' || value.front() == '\n'));
+        next = value.find_first_of("\r\n");
     }
-    for (char ch : value) {
-        if (ch == '\n') line += "\\n";
-        else if (ch == '\r') line += "\\r";
-        else line += ch;
-    }
+    line.append(value);
 }
 
 } // namespace detail

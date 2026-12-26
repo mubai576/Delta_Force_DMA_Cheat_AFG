@@ -39,9 +39,31 @@ bool EqualsIgnoreCase(const std::string& left, const char* right) {
     return true;
 }
 
+bool HasLineBreak(const std::string& text) {
+    return text.find('\n') != std::string::npos ||
+           text.find('\r') != std::string::npos;
+}
+
+bool ValidateValue(const std::string& value, const char* key,
+                   std::string* error) {
+    if (value.empty() || HasLineBreak(value)) {
+        if (error) {
+            *error = std::string("Backend.ini: ") + key +
+                     (value.empty() ? " must not be empty"
+                                    : " must not contain line breaks");
+        }
+        return false;
+    }
+    return true;
+}
+
 }  // namespace
 
 namespace backend_config {
+
+bool IsValidMode(const std::string& mode) {
+    return mode == "local" || mode == "quic" || mode == "l2";
+}
 
 bool ParseText(const std::string& text, Values& values, std::string* error) {
     Values parsed;
@@ -68,29 +90,57 @@ bool ParseText(const std::string& text, Values& values, std::string* error) {
         if (separator == std::string::npos) {
             continue;
         }
-        const std::string key = Trim(std::string_view(trimmed).substr(0u, separator));
+        const std::string rawKey = Trim(std::string_view(trimmed).substr(0u, separator));
         const std::string value = Trim(std::string_view(trimmed).substr(separator + 1u));
-        if (key.empty()) {
+        if (rawKey.empty()) {
             continue;
         }
-        if (EqualsIgnoreCase(key, "Backend")) {
-            if (value.empty()) {
-                if (error) {
-                    *error = "Backend.ini: Backend must not be empty";
-                }
+        if (EqualsIgnoreCase(rawKey, "Backend")) {
+            if (!ValidateValue(value, "Backend", error)) {
                 return false;
             }
             parsed.hasBackend = true;
             parsed.backend = LowerAscii(value);
-        } else if (EqualsIgnoreCase(key, "Atkf1Device")) {
+        } else if (EqualsIgnoreCase(rawKey, "AtkMode")) {
             if (value.empty()) {
+                if (error) *error = "Backend.ini: AtkMode must not be empty";
+                return false;
+            }
+            const std::string mode = LowerAscii(value);
+            if (!IsValidMode(mode)) {
                 if (error) {
-                    *error = "Backend.ini: Atkf1Device must not be empty";
+                    *error = "Backend.ini: AtkMode must be local|quic|l2";
                 }
                 return false;
             }
-            parsed.hasAtkf1Device = true;
-            parsed.atkf1Device = value;
+            parsed.hasMode = true;
+            parsed.mode = mode;
+        } else if (EqualsIgnoreCase(rawKey, "AtkLocal")) {
+            if (!ValidateValue(value, "AtkLocal", error)) return false;
+            parsed.hasLocalDevice = true;
+            parsed.localDevice = value;
+        } else if (EqualsIgnoreCase(rawKey, "AtkQuic")) {
+            if (!ValidateValue(value, "AtkQuic", error)) return false;
+            parsed.hasQuicDevice = true;
+            parsed.quicDevice = value;
+        } else if (EqualsIgnoreCase(rawKey, "AtkL2")) {
+            if (!ValidateValue(value, "AtkL2", error)) return false;
+            parsed.hasL2Device = true;
+            parsed.l2Device = value;
+        } else if (EqualsIgnoreCase(rawKey, "AtkDevice") ||
+                   EqualsIgnoreCase(rawKey, "Atkf1Device")) {
+            if (!ValidateValue(value, "AtkDevice", error)) {
+                if (error) {
+                    // Report the key name the user actually wrote.
+                    const std::string prefix = "Backend.ini: AtkDevice";
+                    if (error->rfind(prefix, 0u) == 0u) {
+                        *error = "Backend.ini: " + rawKey + error->substr(prefix.size());
+                    }
+                }
+                return false;
+            }
+            parsed.hasAtkDevice = true;
+            parsed.atkDevice = value;
         }
     }
     values = parsed;
@@ -125,6 +175,53 @@ bool LoadFile(const std::string& path, Values& values, bool& found,
             *error = path + ": " + *error;
         }
         return false;
+    }
+    return true;
+}
+
+bool SaveFile(const std::string& path, const Values& values, std::string* error) {
+    auto writeLine = [&](const char* key, const std::string& value) -> bool {
+        if (value.empty() || HasLineBreak(value)) {
+            if (error) {
+                *error = std::string("Backend.ini: ") + key +
+                         (value.empty() ? " must not be empty"
+                                        : " must not contain line breaks");
+            }
+            return false;
+        }
+        return true;
+    };
+
+    if (values.hasBackend && !writeLine("Backend", values.backend)) return false;
+    if (values.hasMode && !writeLine("AtkMode", values.mode)) return false;
+    if (values.hasLocalDevice && !writeLine("AtkLocal", values.localDevice)) return false;
+    if (values.hasQuicDevice && !writeLine("AtkQuic", values.quicDevice)) return false;
+    if (values.hasL2Device && !writeLine("AtkL2", values.l2Device)) return false;
+    if (values.hasAtkDevice && !writeLine("AtkDevice", values.atkDevice)) return false;
+
+    std::ofstream out(path, std::ios::binary | std::ios::trunc);
+    if (!out) {
+        if (error) {
+            *error = "failed to write config file: " + path;
+        }
+        return false;
+    }
+    out << "# AFG ATK configuration (auto-saved after a successful connection)\n";
+    if (values.hasBackend) out << "Backend=" << values.backend << "\n";
+    if (values.hasMode) out << "AtkMode=" << values.mode << "\n";
+    if (values.hasLocalDevice) out << "AtkLocal=" << values.localDevice << "\n";
+    if (values.hasQuicDevice) out << "AtkQuic=" << values.quicDevice << "\n";
+    if (values.hasL2Device) out << "AtkL2=" << values.l2Device << "\n";
+    if (values.hasAtkDevice) out << "AtkDevice=" << values.atkDevice << "\n";
+    out.flush();
+    if (!out) {
+        if (error) {
+            *error = "failed to write config file: " + path;
+        }
+        return false;
+    }
+    if (error) {
+        error->clear();
     }
     return true;
 }

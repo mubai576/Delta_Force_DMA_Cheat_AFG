@@ -1,12 +1,17 @@
 ﻿#include <iostream>
 #include <cstdio>
 #include <string>
+#include <algorithm>
+#include <array>
+#include <cctype>
+#include <cstring>
+#include <optional>
 #include <windows.h>
 #pragma comment(lib,"advapi32.lib")
 #include "main.h"
 #include "ImguiBase/imguibase.h"
 #include "Memory/Mem.h"
-#include "Memory/Atkf1Backend.h"
+#include "Memory/AtkBackend.h"
 #include "Memory/BackendConfig.h"
 #include "Function/Function.h"
 #include "Read/Read.h"
@@ -55,35 +60,294 @@ static bool EnableDebugPrivilege() {
 
 namespace {
 void PrintUsage() {
-    std::cout << "Usage: AFG-Cheat-SJZ.exe [--backend sjz|local|dma|atkf1] (default: sjz) [--probe]\n"
-                 "       [--atkf1-device <spec>] (default: atkf1; QUIC: atkf1://quic=HOST:PORT[,...])\n"
+    std::cout << "Usage: AFG-Cheat-SJZ.exe [--backend atk|local|quic|l2] [--atk-device <spec>] [--probe]\n"
+                 "       ATK modes:\n"
+                 "         local : named pipe \\\\.\\pipe\\ATK_Control_v1          (device spec: atk)\n"
+                 "         quic  : remote ATKd.exe                       (spec: atk://quic=HOST:PORT[,...])\n"
+                 "         l2    : Ethernet / Npcap                      (spec: atk://l2=<auto|MAC>,backend=npcap[,...])\n"
+                 "       Optional Backend.ini: AtkMode=local|quic|l2, AtkLocal=, AtkQuic=, AtkL2=, AtkDevice=\n"
+                 "       legacy aliases: --backend atkf1, --atkf1-device, Backend=atkf1, Atkf1Device=\n"
                  "       [--log-level trace|debug|info|warn|error|fatal|off] (default: Config.ini, then info)\n"
-                 "       Optional Backend.ini: Backend=, Atkf1Device= (CLI arguments override it)\n"
                  "       AFG-Cheat-SJZ.exe --help\n";
 }
-int ReadChoice(const char* prompt,int fallback) {
+
+std::string Trim(std::string text) {
+    const auto first = text.find_first_not_of(" \t\r\n");
+    if (first == std::string::npos) return {};
+    const auto last = text.find_last_not_of(" \t\r\n");
+    return text.substr(first, last - first + 1);
+}
+
+std::string LowerAscii(std::string text) {
+    std::transform(text.begin(), text.end(), text.begin(), [](unsigned char c) {
+        return static_cast<char>(std::tolower(c));
+    });
+    return text;
+}
+
+bool ReadInputLine(const char* prompt, std::string& output) {
     std::cout << prompt << std::flush;
-    char input[64]{};
-    if (!fgets(input,sizeof(input),stdin)) return fallback;
-    const auto newline=strchr(input,'\n');
-    if (!newline) { int next;while ((next=getchar())!='\n' && next!=EOF) {} }
-    input[strcspn(input,"\r\n")]=0;
-    if (strcmp(input,"1")==0) return 1;
-    if (strcmp(input,"2")==0) return 2;
-    if (strcmp(input,"3")==0) return 3;
-    if (strcmp(input,"4")==0) return 4;
-    return fallback;
+    std::string line;
+    if (!std::getline(std::cin, line)) {
+        std::cout << "\n";
+        return false;
+    }
+    output = Trim(line);
+    return true;
 }
+
+bool ParseModeValue(const std::string& text, atk_backend::Mode& mode) {
+    const std::string value = LowerAscii(text);
+    if (value == "local" || value == "atk-local" || value == "atk_local") {
+        mode = atk_backend::Mode::Local;
+        return true;
+    }
+    if (value == "quic" || value == "atk-quic" || value == "atk_quic") {
+        mode = atk_backend::Mode::Quic;
+        return true;
+    }
+    if (value == "l2" || value == "atk-l2" || value == "atk_l2") {
+        mode = atk_backend::Mode::L2;
+        return true;
+    }
+    return false;
 }
+
+bool PromptMode(atk_backend::Mode& mode) {
+    while (true) {
+        std::cout << "请选择 ATK 驱动模式:\n"
+                     " 1. ATK 本地模式 (命名管道 \\\\.\\pipe\\ATK_Control_v1)\n"
+                     " 2. ATK QUIC 模式 (远程 ATKd.exe)\n"
+                     " 3. ATK L2 模式 (以太网 / Npcap)\n"
+                     "> " << std::flush;
+        std::string line;
+        if (!std::getline(std::cin, line)) {
+            std::cout << "\n";
+            return false;
+        }
+        line = Trim(line);
+        if (line.empty() || line == "1") {
+            mode = atk_backend::Mode::Local;
+            return true;
+        }
+        if (line == "2") {
+            mode = atk_backend::Mode::Quic;
+            return true;
+        }
+        if (line == "3") {
+            mode = atk_backend::Mode::L2;
+            return true;
+        }
+        if (ParseModeValue(line, mode)) return true;
+        std::cout << "无效选择，请输入 1/2/3。\n";
+    }
+}
+
+bool LooksLikeAtkSpec(const std::string& line) {
+    if (line == "atk") return true;
+    if (line.size() <= 3u || _strnicmp(line.c_str(), "atk", 3u) != 0) return false;
+    return line[3] == ':' || line[3] == '/';
+}
+
+std::string PromptDeviceSpec(atk_backend::Mode mode, const std::string& saved) {
+    const std::string fallback = saved.empty()
+        ? (mode == atk_backend::Mode::Local ? "atk"
+           : mode == atk_backend::Mode::L2 ? "atk://l2=auto,backend=npcap"
+                                           : std::string())
+        : saved;
+    while (true) {
+        std::string prompt;
+        if (mode == atk_backend::Mode::Local) {
+            prompt = "请输入 ATK 本地设备串";
+        } else if (mode == atk_backend::Mode::Quic) {
+            prompt = "请输入 ATKd QUIC 地址（HOST:PORT 或完整 atk://quic=... 设备串）";
+        } else {
+            prompt = "请输入 ATK L2 设备串（auto / MAC / 完整 atk://l2=...）";
+        }
+        if (!fallback.empty()) prompt += " [" + fallback + "]";
+        prompt += ": ";
+        std::string line;
+        if (!ReadInputLine(prompt.c_str(), line)) return {};
+        if (line.empty()) {
+            if (fallback.empty()) {
+                std::cout << "输入不能为空。\n";
+                continue;
+            }
+            line = fallback;
+        }
+        std::string spec;
+        if (mode == atk_backend::Mode::Local) {
+            spec = line;
+        } else if (mode == atk_backend::Mode::Quic) {
+            if (LooksLikeAtkSpec(line)) {
+                spec = line;
+            } else {
+                spec = "atk://quic=" + line;
+            }
+        } else {
+            if (LooksLikeAtkSpec(line)) {
+                spec = line;
+            } else if (line.rfind("l2=", 0u) == 0u) {
+                spec = "atk://" + line;
+            } else {
+                spec = "atk://l2=" + line;
+            }
+        }
+        if (!atk_backend::IsAtkDeviceSpec(spec.c_str())) {
+            std::cout << "设备串无效：必须以 atk 开头且长度小于 260 字节。\n";
+            continue;
+        }
+        if (!atk_backend::ModeMatchesDeviceSpec(mode, spec.c_str())) {
+            std::cout << "设备串与所选模式不匹配（本地=atk，QUIC=quic=/host=，L2=l2=）。\n";
+            continue;
+        }
+        std::string error;
+        if (!atk_backend::SetDeviceSpec(spec.c_str(), &error)) {
+            std::cout << error << "\n";
+            continue;
+        }
+        return spec;
+    }
+}
+
+const std::string* DeviceForMode(const backend_config::Values& values,
+                                 atk_backend::Mode mode) {
+    switch (mode) {
+        case atk_backend::Mode::Local:
+            return values.hasLocalDevice ? &values.localDevice : nullptr;
+        case atk_backend::Mode::Quic:
+            return values.hasQuicDevice ? &values.quicDevice : nullptr;
+        case atk_backend::Mode::L2:
+            return values.hasL2Device ? &values.l2Device : nullptr;
+    }
+    return nullptr;
+}
+
+std::string* MutableDeviceForMode(backend_config::Values& values,
+                                  atk_backend::Mode mode) {
+    switch (mode) {
+        case atk_backend::Mode::Local:
+            values.hasLocalDevice = true;
+            return &values.localDevice;
+        case atk_backend::Mode::Quic:
+            values.hasQuicDevice = true;
+            return &values.quicDevice;
+        case atk_backend::Mode::L2:
+            values.hasL2Device = true;
+            return &values.l2Device;
+    }
+    return nullptr;
+}
+
+std::string SavedDeviceForMode(const backend_config::Values& values,
+                               atk_backend::Mode mode) {
+    if (const std::string* spec = DeviceForMode(values, mode)) {
+        if (!spec->empty() &&
+            atk_backend::ModeMatchesDeviceSpec(mode, spec->c_str())) {
+            return *spec;
+        }
+    }
+    if (values.hasAtkDevice &&
+        atk_backend::ModeMatchesDeviceSpec(mode, values.atkDevice.c_str())) {
+        return values.atkDevice;
+    }
+    return {};
+}
+
+bool ResolveSavedSelection(const backend_config::Values& values,
+                           atk_backend::Mode& mode, std::string& spec) {
+    std::optional<atk_backend::Mode> selectedMode;
+    if (values.hasMode) {
+        atk_backend::Mode parsed{};
+        if (ParseModeValue(values.mode, parsed)) selectedMode = parsed;
+    }
+    if (!selectedMode && values.hasAtkDevice) {
+        atk_backend::Mode parsed{};
+        if (atk_backend::ClassifyDeviceSpec(values.atkDevice.c_str(), &parsed)) {
+            selectedMode = parsed;
+        }
+    }
+    if (!selectedMode) return false;
+    const std::string saved = SavedDeviceForMode(values, *selectedMode);
+    if (saved.empty()) return false;
+    mode = *selectedMode;
+    spec = saved;
+    return true;
+}
+
+bool EnsureL2NpcapEnvironment() {
+    if (atk_backend::IsNpcapAvailable()) {
+        return true;
+    }
+    std::cout << "未检测到 Npcap 环境（wpcap.dll），正在自动下载并启动 Npcap 安装程序...\n"
+                 "如弹出 Npcap 安装向导，请按提示完成安装。\n" << std::flush;
+    LOG_WARN("ATK", "未检测到 Npcap，开始自动安装。");
+    std::string error;
+    if (!atk_backend::EnsureNpcap(&error)) {
+        std::cout << "Npcap 自动安装失败：" << error << "\n";
+        LOG_ERROR("ATK", "Npcap 自动安装失败：%s", error.c_str());
+        return false;
+    }
+    std::cout << "Npcap 环境已就绪。\n";
+    LOG_INFO("ATK", "Npcap 环境检查通过。");
+    return true;
+}
+
+bool ConnectAtk(const std::string& spec, std::string* error) {
+    if (!LoadLibraryW(L"leechcore.dll") || !LoadLibraryW(L"vmm.dll")) {
+        if (error) {
+            *error = "加载 leechcore.dll/vmm.dll 失败，Win32 error=" +
+                     std::to_string(static_cast<unsigned long>(GetLastError()));
+        }
+        return false;
+    }
+    if (!atk_backend::SetDeviceSpec(spec.c_str(), error)) return false;
+    if (!atk_backend::LoadRuntime(error)) return false;
+    LOG_INFO("ATK", "ATK device spec: %s", atk_backend::DeviceSpec().c_str());
+    DmaData::vHandle = mem::DMA_Initialize();
+    if (!DmaData::vHandle) {
+        if (error) {
+            *error = "ATK 设备连接失败，Win32 error=" +
+                     std::to_string(static_cast<unsigned long>(GetLastError()));
+        }
+        return false;
+    }
+    return true;
+}
+
+bool SaveAtkSelection(const std::string& path, backend_config::Values& values,
+                      atk_backend::Mode mode, const std::string& spec) {
+    values.hasBackend = true;
+    values.backend = "atk";
+    values.hasMode = true;
+    values.mode = atk_backend::ModeKey(mode);
+    *MutableDeviceForMode(values, mode) = spec;
+    values.hasAtkDevice = true;
+    values.atkDevice = spec;
+    std::string error;
+    if (!backend_config::SaveFile(path, values, &error)) {
+        LOG_WARN("ATK", "保存配置失败: %s", error.c_str());
+        return false;
+    }
+    LOG_INFO("ATK", "已保存连接配置到 %s（%s / %s）", path.c_str(),
+             atk_backend::ModeLabel(mode), spec.c_str());
+    return true;
+}
+}  // namespace
 
 int main(int argc,char** argv)
 {
     setvbuf(stdout, nullptr, _IONBF, 0);
-    auto backend=mem::ReaderBackend::SjzCoord;
+    SetConsoleOutputCP(GetACP());
+    SetConsoleCP(GetACP());
     auto logLevel=app_log::Level::Info;
     bool explicitLogLevel=false;
-    bool explicitBackend=false,probe=false;
-    bool explicitAtkf1Device=false;
+    bool probe=false;
+    bool explicitBackend=false;
+    std::optional<atk_backend::Mode> cliMode;
+    bool explicitAtkDevice=false;
+    std::string cliAtkDevice;
+    std::string cliAtkDeviceError;
     for (int i=1;i<argc;++i) {
         if (strcmp(argv[i],"--help")==0 || strcmp(argv[i],"-h")==0) { PrintUsage();return 0; }
         if (strcmp(argv[i],"--probe")==0) {probe=true;continue;}
@@ -96,147 +360,207 @@ int main(int argc,char** argv)
             continue;
         }
         if (strcmp(argv[i],"--backend")==0 && i+1<argc) {
-            const auto value=argv[++i];
-            if (strcmp(value,"dma")==0) backend=mem::ReaderBackend::Dma;
-            else if (strcmp(value,"local")==0) backend=mem::ReaderBackend::IntelLocal;
-            else if (strcmp(value,"sjz")==0) backend=mem::ReaderBackend::SjzCoord;
-            else if (strcmp(value,"atkf1")==0) backend=mem::ReaderBackend::Atkf1;
-            else { PrintUsage();return 2; }
+            const std::string value = argv[++i];
+            if (_stricmp(value.c_str(), "atk")==0 ||
+                _stricmp(value.c_str(), "atkf1")==0) {
+                cliMode.reset();
+            } else {
+                atk_backend::Mode mode{};
+                if (!ParseModeValue(value, mode)) {
+                    std::cerr << "Unsupported --backend '" << value
+                              << "' (only ATK modes local|quic|l2 are supported)\n";
+                    PrintUsage();return 2;
+                }
+                cliMode = mode;
+            }
             explicitBackend=true;continue;
         }
-        if (strcmp(argv[i],"--atkf1-device")==0) {
+        if (strcmp(argv[i],"--atk-device")==0 || strcmp(argv[i],"--atkf1-device")==0) {
             if (i+1>=argc) { PrintUsage();return 2; }
-            std::string error;
-            if (!atkf1_backend::SetDeviceSpec(argv[++i], &error)) {
-                std::cerr << error << "\n";
+            cliAtkDevice = argv[++i];
+            if (!atk_backend::IsAtkDeviceSpec(cliAtkDevice.c_str())) {
+                atk_backend::SetDeviceSpec(cliAtkDevice.c_str(), &cliAtkDeviceError);
+                std::cerr << cliAtkDeviceError << "\n";
                 PrintUsage();return 2;
             }
-            explicitAtkf1Device=true;
+            explicitAtkDevice=true;
             continue;
         }
         PrintUsage();return 2;
     }
-    {
-        std::string configPath = "Backend.ini";
-        std::error_code ec;
-        if (!std::filesystem::exists(configPath, ec)) {
-            wchar_t exePath[MAX_PATH]{};
-            if (GetModuleFileNameW(nullptr, exePath, MAX_PATH) > 0) {
-                const auto candidate = std::filesystem::path(exePath).parent_path() / "Backend.ini";
-                if (std::filesystem::exists(candidate, ec)) configPath = candidate.string();
-            }
-        }
-        backend_config::Values configValues;
-        bool configFound = false;
-        std::string configError;
-        if (!backend_config::LoadFile(configPath, configValues, configFound, &configError)) {
-            std::cerr << configError << "\n";
+    if (explicitAtkDevice && cliMode) {
+        if (!atk_backend::ModeMatchesDeviceSpec(*cliMode, cliAtkDevice.c_str())) {
+            std::cerr << "--atk-device does not match --backend mode\n";
             return 2;
         }
-        if (configFound) {
-            if (configValues.hasAtkf1Device && !explicitAtkf1Device) {
-                if (!atkf1_backend::SetDeviceSpec(configValues.atkf1Device.c_str(), &configError)) {
-                    std::cerr << configPath << ": " << configError << "\n";
-                    return 2;
-                }
-            }
-            if (configValues.hasBackend && !explicitBackend) {
-                const auto& value = configValues.backend;
-                if (value == "sjz") backend = mem::ReaderBackend::SjzCoord;
-                else if (value == "local") backend = mem::ReaderBackend::IntelLocal;
-                else if (value == "dma") backend = mem::ReaderBackend::Dma;
-                else if (value == "atkf1") backend = mem::ReaderBackend::Atkf1;
-                else {
-                    std::cerr << configPath << ": invalid Backend '" << value
-                              << "' (expected sjz|local|dma|atkf1)\n";
-                    return 2;
-                }
-                explicitBackend = true;
-            }
+    }
+
+    std::string configPath = "Backend.ini";
+    std::error_code ec;
+    if (!std::filesystem::exists(configPath, ec)) {
+        wchar_t exePath[MAX_PATH]{};
+        if (GetModuleFileNameW(nullptr, exePath, MAX_PATH) > 0) {
+            const auto candidate = std::filesystem::path(exePath).parent_path() / "Backend.ini";
+            if (std::filesystem::exists(candidate, ec)) configPath = candidate.string();
         }
     }
+    backend_config::Values configValues;
+    bool configFound = false;
+    std::string configError;
+    if (!backend_config::LoadFile(configPath, configValues, configFound, &configError)) {
+        std::cerr << configError << "\n";
+        return 2;
+    }
+    if (configFound && configValues.hasBackend &&
+        configValues.backend != "atk" && configValues.backend != "atkf1") {
+        std::cerr << configPath << ": unsupported Backend '" << configValues.backend
+                  << "' (only ATK modes are supported)\n";
+        return 2;
+    }
+
     if (explicitLogLevel) app_log::SetLevel(logLevel);
     else app_log::LoadConfigLevel("Config.ini");
     ElevateToHigh();
-    if (!explicitBackend) {
-        const int choice=ReadChoice("请选择读取方式:\n 1. DMA\n 2. 本地 Intel vt_hook 驱动\n 3. 本地 SJZCoord 驱动（解密1203，默认）\n 4. 本地 ATKF1 驱动（LeechCore/VMM）\n> ",3);
-        backend = choice==2 ? mem::ReaderBackend::IntelLocal :
-                   choice==3 ? mem::ReaderBackend::SjzCoord :
-                   choice==4 ? mem::ReaderBackend::Atkf1 : mem::ReaderBackend::Dma;
-    }
-    if (!mem::SelectBackend(backend)) return 1;
-    if (mem::IsLocal()) {
-        mem::isCr3=false;mem::NewisCr3=false;
-        if (!mem::InitializeLocal()) {
-            const char* tag=mem::UseSjzCoord() ? "SjzCoord" : "IntelLocal";
-            LOG_FATAL(tag, "设备连接失败，Win32 error=%lu。请检查本地读取驱动已安装并启动、当前进程具有设备访问权限。", mem::LocalError());
+    if (!mem::SelectBackend(mem::ReaderBackend::Atk)) return 1;
+    mem::isCr3=false;mem::NewisCr3=false;
+
+    std::array<bool, 3> needsInput{false, false, false};
+    atk_backend::Mode activeMode = atk_backend::Mode::Local;
+    std::string activeSpec;
+    bool connected = false;
+
+    auto markNeedsInput = [&](atk_backend::Mode mode) {
+        needsInput[static_cast<std::size_t>(mode)] = true;
+    };
+    auto needsInputFor = [&](atk_backend::Mode mode) {
+        return needsInput[static_cast<std::size_t>(mode)];
+    };
+
+    const auto finishConnect = [&](atk_backend::Mode mode, const std::string& spec,
+                                   bool saveConfiguration) {
+        activeMode = mode;
+        activeSpec = spec;
+        connected = true;
+        if (saveConfiguration && !probe) {
+            SaveAtkSelection(configPath, configValues, mode, spec);
+        }
+        LOG_INFO("ATK", "%s 设备连接成功。", atk_backend::ModeLabel(mode));
+    };
+
+    if (explicitAtkDevice) {
+        atk_backend::Mode mode{};
+        atk_backend::ClassifyDeviceSpec(cliAtkDevice.c_str(), &mode);
+        if (mode == atk_backend::Mode::L2 && !EnsureL2NpcapEnvironment()) {
             return 1;
         }
-        LOG_INFO(mem::UseSjzCoord() ? "SjzCoord" : "IntelLocal", "本地读取设备及协议检查通过。");
-        if (probe) {mem::CloseLocal();return 0;}
+        std::string error;
+        if (!ConnectAtk(cliAtkDevice, &error)) {
+            LOG_FATAL("ATK", "%s 连接失败：%s", atk_backend::ModeLabel(mode), error.c_str());
+            return 1;
+        }
+        finishConnect(mode, cliAtkDevice, true);
+    } else if (explicitBackend && cliMode) {
+        const auto mode = *cliMode;
+        if (mode == atk_backend::Mode::L2 && !EnsureL2NpcapEnvironment()) {
+            return 1;
+        }
+        std::string spec = SavedDeviceForMode(configValues, mode);
+        if (spec.empty()) {
+            spec = PromptDeviceSpec(mode, {});
+            if (spec.empty()) return 1;
+        }
+        std::string error;
+        if (!ConnectAtk(spec, &error)) {
+            LOG_FATAL("ATK", "%s 连接失败：%s", atk_backend::ModeLabel(mode), error.c_str());
+            return 1;
+        }
+        finishConnect(mode, spec, true);
+    } else if (explicitBackend) {
+        atk_backend::Mode mode = atk_backend::Mode::Local;
+        std::string spec = "atk";
+        if (!ResolveSavedSelection(configValues, mode, spec)) {
+            mode = atk_backend::Mode::Local;
+            spec = atk_backend::kDefaultDeviceSpec;
+        }
+        if (mode == atk_backend::Mode::L2 && !EnsureL2NpcapEnvironment()) {
+            return 1;
+        }
+        std::string error;
+        if (!ConnectAtk(spec, &error)) {
+            LOG_FATAL("ATK", "%s 连接失败：%s", atk_backend::ModeLabel(mode), error.c_str());
+            return 1;
+        }
+        finishConnect(mode, spec, true);
     } else {
-        const bool atkf1Backend = mem::UseAtkf1();
-        const char* vmmTag = atkf1Backend ? "ATKF1" : "DMA";
-        // VMM DLLs are delay-loaded so local mode starts without this stack.
-        // Load explicitly here to report missing dependencies before first call.
-        if (!LoadLibraryW(L"leechcore.dll") || !LoadLibraryW(L"vmm.dll")) {
-            LOG_FATAL(vmmTag, "加载 leechcore.dll/vmm.dll 失败，Win32 error=%lu", GetLastError());
-            return 1;
+        atk_backend::Mode savedMode{};
+        std::string savedSpec;
+        if (ResolveSavedSelection(configValues, savedMode, savedSpec)) {
+            std::string error;
+            if (ConnectAtk(savedSpec, &error)) {
+                LOG_INFO("ATK", "使用已保存配置直接连接：%s", atk_backend::ModeLabel(savedMode));
+                finishConnect(savedMode, savedSpec, false);
+            } else {
+                LOG_WARN("ATK", "已保存配置连接失败：%s", error.c_str());
+                markNeedsInput(savedMode);
+            }
         }
-        if (atkf1Backend) {
-            std::string runtimeError;
-            if (!atkf1_backend::LoadRuntime(&runtimeError)) {
-                LOG_FATAL(vmmTag, "ATKF1 runtime error: %s", runtimeError.c_str());
+        while (!connected) {
+            atk_backend::Mode mode{};
+            if (!PromptMode(mode)) {
+                LOG_FATAL("ATK", "未选择驱动模式，退出。");
                 return 1;
             }
-            LOG_INFO(vmmTag, "ATKF1 device spec: %s", atkf1_backend::DeviceSpec().c_str());
-            mem::isCr3=false;mem::NewisCr3=false;
-        } else {
-            mem::isCr3=ReadChoice("请选择是否需要处理动态CR3:\n 1.需要\n 2.不需要（默认）\n> ",2)==1;
-            if (mem::isCr3)
-                mem::NewisCr3=ReadChoice("请选择CR3类型:\n 1.变种Cr3\n 2.正常Cr3（默认）\n> ",2)==1;
+            if (mode == atk_backend::Mode::L2 && !EnsureL2NpcapEnvironment()) {
+                std::cout << "Npcap 环境准备失败，返回驱动选择页面。\n";
+                continue;
+            }
+            const std::string saved = SavedDeviceForMode(configValues, mode);
+            std::string spec;
+            if (!saved.empty() && !needsInputFor(mode)) {
+                spec = saved;
+            } else {
+                spec = PromptDeviceSpec(mode, saved);
+                if (spec.empty()) return 1;
+            }
+            std::string error;
+            if (ConnectAtk(spec, &error)) {
+                needsInput[static_cast<std::size_t>(mode)] = false;
+                finishConnect(mode, spec, true);
+                break;
+            }
+            LOG_ERROR("ATK", "%s 连接失败：%s", atk_backend::ModeLabel(mode), error.c_str());
+            markNeedsInput(mode);
+            std::cout << "连接失败，返回驱动选择页面。\n";
         }
-        DmaData::vHandle=mem::DMA_Initialize();
-        if (probe) {
-            if (!DmaData::vHandle) {LOG_FATAL(vmmTag, "设备连接失败。");return 1;}
-            LOG_INFO(vmmTag, "设备连接成功。");
-            VMMDLL_Close(DmaData::vHandle);DmaData::vHandle=nullptr;return 0;
-        }
-        while (!DmaData::vHandle) {
-            LOG_WARN(vmmTag, "设备连接失败，2 秒后重试。");
-            Sleep(2000);DmaData::vHandle=mem::DMA_Initialize();
-        }
-        LOG_INFO(vmmTag, "设备连接成功。");
     }
+
+    if (probe) {
+        LOG_INFO("ATK", "设备连接成功。");
+        VMMDLL_Close(DmaData::vHandle);
+        DmaData::vHandle = nullptr;
+        return 0;
+    }
+    (void)activeMode;
+    (void)activeSpec;
 
     EnableDebugPrivilege();
     DmaData::PID=mem::Get_Process_Id(Process);
     mem::Baseaddr=mem::Get_Moduleaddr(DmaData::vHandle,DmaData::PID,Process);
     auto lastWaitLog=std::chrono::steady_clock::now()-std::chrono::seconds(5);
     while (!mem::Baseaddr || !DmaData::PID) {
-        const char* tag = mem::UseSjzCoord() ? "SjzCoord" : "IntelLocal";
-        if (mem::IsLocal() && !mem::LocalDeviceReady()) {
-            LOG_FATAL(tag, "设备会话已断开，Win32 error=%lu", mem::LocalError());
-            mem::CloseLocal();return 1;
-        }
-        if (mem::IsLocal() && DmaData::PID && mem::LocalError()==ERROR_ACCESS_DENIED) {
-            LOG_FATAL(tag, "目标进程读取访问失败，Win32 error=5。");
-            mem::CloseLocal();return 1;
-        }
         mem::RefreshConfigSetALL();
         const auto waitNow=std::chrono::steady_clock::now();
         if (waitNow-lastWaitLog>=std::chrono::seconds(5)) {
             LOG_INFO("Startup", "等待游戏进程及模块基址就绪。");
             lastWaitLog=waitNow;
         }
-        if (!mem::IsLocal() && !mem::isCr3) {
-            const char* vmmTag = mem::UseAtkf1() ? "ATKF1" : "DMA";
-            LOG_DEBUG(vmmTag, "尝试修补 CR3。");
-            if (mem::FixCr3()) LOG_INFO(vmmTag, "CR3 修补成功，可继续读取。");
+        if (!mem::isCr3) {
+            LOG_DEBUG("ATK", "尝试修补 CR3。");
+            if (mem::FixCr3()) LOG_INFO("ATK", "CR3 修补成功，可继续读取。");
         }
         DmaData::PID=mem::Get_Process_Id(Process);
         mem::Baseaddr=mem::Get_Moduleaddr(DmaData::vHandle,DmaData::PID,Process);
-        Sleep(mem::IsLocal() ? 1000 : 10);
+        Sleep(10);
     }
     if (key.InitKeyboard()) LOG_INFO("Input", "热键状态获取成功。");
     else LOG_WARN("Input", "热键状态获取失败，请尝试重启主机。");

@@ -1,5 +1,6 @@
 import argparse
 import base64
+from contextlib import contextmanager
 import http.client
 import json
 import os
@@ -51,6 +52,8 @@ def check_static_files(host, port, web_root):
                 connection.request(method, f"/{name}?v=1")
                 response = connection.getresponse()
                 check(response.status == 200, f"{name} status")
+                check(response.getheader("Referrer-Policy") == "no-referrer", f"{name} referrer")
+                check(response.getheader("X-Content-Type-Options") == "nosniff", f"{name} MIME policy")
                 check(int(response.getheader("Content-Length")) == len(expected), f"{name} length")
                 check(response.read() == (expected if method == "GET" else b""), f"{name} body")
             finally:
@@ -155,31 +158,87 @@ def make_snapshot(room, x, map_key):
     }
 
 
-def run_test(server, web_root):
+@contextmanager
+def running_server(server, web_root, token=None):
     host = "127.0.0.1"
-    probe = socket.socket()
-    probe.bind((host, 0))
-    port = probe.getsockname()[1]
-    probe.close()
+    with socket.socket() as probe:
+        probe.bind((host, 0))
+        port = probe.getsockname()[1]
 
+    args = [server, "--host", host, "--port", str(port), "--web-root", web_root]
+    if token:
+        args.extend(["--token", token])
     process = subprocess.Popen(
-        [
-            server,
-            "--host",
-            host,
-            "--port",
-            str(port),
-            "--token",
-            "radar-token_01",
-            "--web-root",
-            web_root,
-        ],
+        args,
         stdout=subprocess.PIPE,
         stderr=subprocess.PIPE,
         text=True,
     )
     try:
         wait_for_port(host, port)
+        yield host, port
+    finally:
+        process.terminate()
+        try:
+            output, error = process.communicate(timeout=3)
+        except subprocess.TimeoutExpired:
+            process.kill()
+            output, error = process.communicate()
+        if process.returncode not in (0, 1):
+            sys.stderr.write(output)
+            sys.stderr.write(error)
+
+
+def check_local_access(host, port):
+    origin = f"http://{host}:{port}"
+    foreign = "http://example.invalid"
+    upgrade = {
+        "Upgrade": "websocket",
+        "Connection": "Upgrade",
+        "Sec-WebSocket-Key": base64.b64encode(os.urandom(16)).decode(),
+        "Sec-WebSocket-Version": "13",
+    }
+    for method, headers, expected in [
+        ("GET", {}, 200),
+        ("GET", {"Origin": origin}, 200),
+        ("GET", {"Host": f"LOCALHOST:{port}", "Origin": f"http://localhost:{port}"}, 200),
+        ("GET", {"Origin": foreign}, 403),
+        ("HEAD", {"Origin": "null"}, 403),
+        ("GET", {"Origin": f"http://{host}:1"}, 403),
+        ("GET", {"Host": "example.invalid"}, 403),
+        ("GET", {"Host": "localhost:"}, 403),
+        ("GET", {"Host": "localhost:65536"}, 403),
+        ("GET", {"Host": "127.0.0.1:80.example.invalid"}, 403),
+        ("GET", {"Host": "example.invalid", "Origin": foreign}, 403),
+        ("GET", {"Origin": foreign, "origin": origin}, 400),
+        ("GET", {"Authorization": "Bearer first", "authorization": "Bearer second"}, 400),
+        ("GET", {**upgrade, "Origin": foreign}, 403),
+        ("GET", {**upgrade, "Origin": origin}, 101),
+    ]:
+        connection = http.client.HTTPConnection(host, port, timeout=3)
+        try:
+            path = "/" if "Upgrade" in headers else "/api/health"
+            connection.request(method, path, headers=headers)
+            response = connection.getresponse()
+            check(response.status == expected, f"{method} {path} {headers}: {response.status} != {expected}")
+            check(response.getheader("Access-Control-Allow-Origin") is None, "anonymous CORS")
+            if expected != 101:
+                check(response.getheader("Cross-Origin-Resource-Policy") == "same-origin", "resource policy")
+            if method == "HEAD":
+                check(not response.read(), "HEAD body")
+        finally:
+            connection.close()
+
+
+def run_test(server, web_root):
+    with running_server(server, web_root) as (host, port):
+        check_local_access(host, port)
+
+    with running_server(server, web_root, "radar-token_01") as (host, port):
+        status, _ = http_request(host, port, "/api/health?token=radar-token_01")
+        check(status == 200, "legacy query authentication")
+        status, _ = http_request(host, port, "/api/health?token=radar-token_01", token="other")
+        check(status == 401, "invalid Authorization overridden by query")
         websocket = connect_websocket(host, port, "radar-token_01")
         for room, x, map_key in [
             ("alpha", 100, "map_db"),
@@ -280,16 +339,6 @@ def run_test(server, web_root):
 
         print("RadarServer integration test passed.")
         return 0
-    finally:
-        process.terminate()
-        try:
-            output, error = process.communicate(timeout=3)
-        except subprocess.TimeoutExpired:
-            process.kill()
-            output, error = process.communicate()
-        if process.returncode not in (0, 1):
-            sys.stderr.write(output)
-            sys.stderr.write(error)
 
 
 def main():

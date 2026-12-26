@@ -16,15 +16,19 @@ struct ReadSpan {
   Address address = 0;
   std::size_t size = 0;
 };
-// Declarative pointer-chain read used by cached readers (ATKF1 backend):
+// Declarative pointer-chain read used by cached readers (ATK backend):
 // apply Offsets[0..hopCount) to Base and read a pointer after each offset,
-// then read FinalLength bytes at (last pointer + FinalOffset).
+// then read FinalLength bytes at (last pointer + FinalOffset). FinalLength 0
+// resolves the final address without reading data. parentIndex == -1 marks a
+// root chain; otherwise the chain starts at the earlier chain's resolved
+// address (see the ATK READ_CHAIN parent/child fan-out).
 inline constexpr std::size_t kMaxReadChainHops = 16;
 struct ReadChain {
   Address base = 0;
   std::int64_t finalOffset = 0;
   std::size_t finalLength = 0;
   std::uint32_t hopCount = 0;
+  std::int32_t parentIndex = -1;
   std::int64_t offsets[kMaxReadChainHops] = {};
 };
 // Reader is callable like the old std::function alias, and carries optional
@@ -32,7 +36,7 @@ struct ReadChain {
 //  - invalidate()      drop volatile blocks, keep session-static module blocks
 //  - invalidateAll()   drop every cached block (used by Watch::stable ABA checks)
 //  - prefetch()        fetch all needed blocks in one scatter batch
-//  - chainPrefetch()   resolve dependent pointer chains in one ATKF1 batch
+//  - chainPrefetch()   resolve dependent pointer chains in one ATK batch
 //  - pin()             keep a validated session-static block across invalidations
 struct Reader {
   std::function<bool(Address, void *, std::size_t)> fn;

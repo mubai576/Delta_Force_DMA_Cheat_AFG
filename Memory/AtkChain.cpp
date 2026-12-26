@@ -1,4 +1,4 @@
-#include "Atkf1Chain.h"
+#include "AtkChain.h"
 #include "Mem.h"
 
 #include <Windows.h>
@@ -6,6 +6,7 @@
 #include <cstdlib>
 #include <cstring>
 #include <mutex>
+#include <unordered_map>
 #include <vector>
 
 namespace {
@@ -27,7 +28,8 @@ RuntimeState& State() {
 
 bool ChainDisabledByEnv() {
   static const bool disabled = []() {
-    const char* value = std::getenv("AFG_ATKF1_CHAIN");
+    const char* value = std::getenv("AFG_ATK_CHAIN");
+    if (!value || !value[0]) value = std::getenv("AFG_ATKF1_CHAIN");
     return value && value[0] && std::strcmp(value, "0") == 0;
   }();
   return disabled;
@@ -78,7 +80,7 @@ bool RefreshLocked(RuntimeState& state, VMM_HANDLE vmm, DWORD pid,
 }
 
 bool SnapshotRuntime(HANDLE* outLc, std::uint64_t* outDtb) {
-  if (ChainDisabledByEnv() || !mem::UseAtkf1()) return false;
+  if (ChainDisabledByEnv() || !mem::UseAtk()) return false;
   const VMM_HANDLE vmm = DmaData::vHandle;
   const DWORD pid = static_cast<DWORD>(DmaData::PID);
   if (!vmm || !pid) return false;
@@ -93,9 +95,14 @@ void MarkTransportFailure() {
   state.backoffUntil = GetTickCount64() + 2000ULL;
 }
 
+struct Component {
+  std::vector<std::size_t> indices;  // ascending original indices
+  std::size_t totalBytes = 0u;
+};
+
 }  // namespace
 
-namespace atkf1_chain {
+namespace atk_chain {
 
 std::mutex& CommandLock() {
   static std::mutex mutex;
@@ -132,34 +139,76 @@ bool ReadBatch(Item* items, std::size_t count, Result* results) {
   std::uint64_t defaultDtb = 0;
   if (!SnapshotRuntime(&lc, &defaultDtb) || !lc) return false;
 
+  // Validate items and compute their parent/child tree root. Invalid items
+  // (including children of invalid parents) are reported individually.
+  std::vector<bool> invalid(count, false);
+  std::vector<std::size_t> roots(count, 0u);
   std::vector<std::size_t> validIndices;
   validIndices.reserve(count);
   for (std::size_t i = 0; i < count; ++i) {
-    if (!IsValidItem(items[i])) {
+    const Item& item = items[i];
+    bool ok = IsValidItem(item);
+    std::size_t root = i;
+    if (ok && HasParent(item)) {
+      const std::size_t parent = static_cast<std::size_t>(item.parentIndex);
+      if (parent >= i || invalid[parent]) {
+        ok = false;
+      } else {
+        root = roots[parent];
+      }
+    }
+    if (!ok) {
+      invalid[i] = true;
       results[i].status = kStatusInvalidParam;
       continue;
     }
+    roots[i] = root;
     validIndices.push_back(i);
   }
   if (validIndices.empty()) return true;
 
+  // Group whole parent/child trees into connected components so chunking can
+  // never place a child in a different LcCommand batch than its parent.
+  std::vector<Component> components;
+  std::unordered_map<std::size_t, std::size_t> rootToComponent;
+  for (const std::size_t index : validIndices) {
+    const std::size_t root = roots[index];
+    auto inserted = rootToComponent.emplace(root, components.size());
+    if (inserted.second) components.push_back(Component{});
+    Component& comp = components[inserted.first->second];
+    comp.indices.push_back(index);
+    comp.totalBytes += items[index].finalLength;
+  }
+
+  std::vector<std::size_t> originalToLocal(count, count);
   std::vector<Item> chunkItems;
   std::vector<Result> chunkResults;
   std::vector<std::uint8_t> request;
 
-  std::size_t cursor = 0u;
-  while (cursor < validIndices.size()) {
+  std::size_t componentPos = 0u;
+  while (componentPos < components.size()) {
     std::size_t chunkCount = 0u;
     std::uint64_t chunkBytes = 0u;
-    while (cursor + chunkCount < validIndices.size() &&
-           chunkCount < kMaxItems) {
-      const Item& candidate = items[validIndices[cursor + chunkCount]];
+    std::vector<std::size_t> chunkOriginal;
+    while (componentPos < components.size()) {
+      const Component& comp = components[componentPos];
+      if (comp.indices.size() > kMaxItems ||
+          comp.totalBytes > kMaxTotalBytes) {
+        MarkTransportFailure();
+        return false;
+      }
       if (chunkCount != 0u &&
-          candidate.finalLength > kMaxTotalBytes - chunkBytes) {
+          (chunkCount + comp.indices.size() > kMaxItems ||
+           chunkBytes + comp.totalBytes > kMaxTotalBytes)) {
         break;
       }
-      chunkBytes += candidate.finalLength;
-      ++chunkCount;
+      for (const std::size_t index : comp.indices) {
+        originalToLocal[index] = chunkOriginal.size();
+        chunkOriginal.push_back(index);
+      }
+      chunkCount += comp.indices.size();
+      chunkBytes += comp.totalBytes;
+      ++componentPos;
     }
     if (chunkCount == 0u) {
       MarkTransportFailure();
@@ -168,8 +217,25 @@ bool ReadBatch(Item* items, std::size_t count, Result* results) {
 
     chunkItems.clear();
     chunkItems.reserve(chunkCount);
-    for (std::size_t i = 0; i < chunkCount; ++i) {
-      chunkItems.push_back(items[validIndices[cursor + i]]);
+    for (std::size_t local = 0u; local < chunkCount; ++local) {
+      const std::size_t original = chunkOriginal[local];
+      Item item = items[original];
+      if (HasParent(item)) {
+        const std::size_t parentOriginal =
+            static_cast<std::size_t>(item.parentIndex);
+        const std::size_t parentLocal = originalToLocal[parentOriginal];
+        if (parentLocal >= local) {
+          MarkTransportFailure();
+          return false;
+        }
+        item.parentIndex = static_cast<std::int32_t>(parentLocal);
+      } else {
+        item.parentIndex = 0;
+      }
+      chunkItems.push_back(item);
+    }
+    for (const std::size_t original : chunkOriginal) {
+      originalToLocal[original] = count;
     }
     if (!BuildRequest(chunkItems.data(), chunkItems.size(), defaultDtb,
                       &request)) {
@@ -204,10 +270,9 @@ bool ReadBatch(Item* items, std::size_t count, Result* results) {
       return false;
     }
 
-    for (std::size_t i = 0; i < chunkCount; ++i) {
-      results[validIndices[cursor + i]] = chunkResults[i];
+    for (std::size_t local = 0u; local < chunkCount; ++local) {
+      results[chunkOriginal[local]] = chunkResults[local];
     }
-    cursor += chunkCount;
   }
   return true;
 }
@@ -219,4 +284,4 @@ bool Read(Item& item, Result* result) {
   return true;
 }
 
-}  // namespace atkf1_chain
+}  // namespace atk_chain

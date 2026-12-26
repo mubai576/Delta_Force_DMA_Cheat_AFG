@@ -206,6 +206,7 @@ class ShadowContext {
 
   bool valid = false;
   Address anon_base = 0;
+  Address callback_entry = 0;
   Address manager_r13 = 0;
   ShadowLayout layout{};
   std::uint64_t key_salt = 0;
@@ -236,10 +237,10 @@ class ShadowContext {
       return false;
     }
 
-    Address callback_entry = 0;
-    if (!reader(base + coord_current::CallbackSlotRva, &callback_entry,
-                sizeof(callback_entry)) ||
-        !Ptr(callback_entry)) {
+    Address callback_entry_slot = 0;
+    if (!reader(base + coord_current::CallbackSlotRva, &callback_entry_slot,
+                sizeof(callback_entry_slot)) ||
+        !Ptr(callback_entry_slot)) {
       init_error = "callback slot unreadable";
       return false;
     }
@@ -248,8 +249,8 @@ class ShadowContext {
     };
     layout = ShadowLayout{};
     bool have_layout = false;
-    if (callback_entry > layout.callback_entry_offset) {
-      const Address hardcoded_anon = callback_entry - layout.callback_entry_offset;
+    if (callback_entry_slot > layout.callback_entry_offset) {
+      const Address hardcoded_anon = callback_entry_slot - layout.callback_entry_offset;
       if (Ptr(hardcoded_anon) &&
           layout_scan::ValidateLayout(reader, hardcoded_anon, layout,
                                       decode_manager)) {
@@ -260,7 +261,7 @@ class ShadowContext {
     if (!have_layout) {
       ShadowLayout signature_layout;
       Address signature_anon = 0;
-      if (!layout_scan::ResolveBySignature(reader, base, callback_entry,
+      if (!layout_scan::ResolveBySignature(reader, base, callback_entry_slot,
                                            decode_manager, signature_layout,
                                            signature_anon)) {
         init_error = "shadow layout not found (hardcoded + signature)";
@@ -270,6 +271,7 @@ class ShadowContext {
       anon_base = signature_anon;
     }
 
+    this->callback_entry = anon_base + layout.callback_entry_offset;
     std::uint64_t encoded_r13 = 0;
     if (!reader(anon_base + layout.layer1_mode_offset, &layer1_mode,
                 sizeof(layer1_mode)) ||

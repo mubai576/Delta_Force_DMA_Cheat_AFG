@@ -3,8 +3,8 @@ $ErrorActionPreference = 'Stop'
 . (Join-Path $PSScriptRoot 'MsvcToolchain.ps1')
 $buildDirectory = Join-Path $PSScriptRoot 'build'
 New-Item -ItemType Directory -Force -Path $buildDirectory | Out-Null
-$testExecutable = Join-Path $buildDirectory 'Atkf1ChainTests.exe'
-$testSource = Join-Path $PSScriptRoot 'Atkf1ChainTests.cpp'
+$testExecutable = Join-Path $buildDirectory 'AtkChainTests.exe'
+$testSource = Join-Path $PSScriptRoot 'AtkChainTests.cpp'
 if (Get-Command $Compiler -ErrorAction SilentlyContinue) {
     & $Compiler -std=c++17 -Wall -Wextra -Werror -DWIN32_LEAN_AND_MEAN -DNOMINMAX $testSource -o $testExecutable
     $compileExit = $LASTEXITCODE
@@ -17,6 +17,6 @@ if (Get-Command $Compiler -ErrorAction SilentlyContinue) {
         "/Fe$testExecutable", "/Fo$buildDirectory\", $testSource
     )
 }
-if ($compileExit -ne 0) { throw "ATKF1 chain test compilation failed: $compileExit" }
+if ($compileExit -ne 0) { throw "ATK chain test compilation failed: $compileExit" }
 & $testExecutable
-if ($LASTEXITCODE -ne 0) { throw "ATKF1 chain tests failed: $LASTEXITCODE" }
+if ($LASTEXITCODE -ne 0) { throw "ATK chain tests failed: $LASTEXITCODE" }

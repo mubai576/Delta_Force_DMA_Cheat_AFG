@@ -19,6 +19,12 @@ void TestParsing() {
         parsed.push_back(std::stoi(line));
     });
     Require(!complete && parsed == std::vector<int>{1, 2}, "bad number aborted later entries");
+    std::istringstream binary(std::string("3") + '\0' + "4\n5\n");
+    parsed.clear();
+    const bool validText = config_file::ReadLines(binary, [&](const std::string& line) {
+        parsed.push_back(std::stoi(line));
+    });
+    Require(!validText && parsed == std::vector<int>{5}, "embedded NUL applied a partial setting");
     Require(config_file::ParseFloat(" 1.25 \r") == 1.25f, "float value changed");
     for (const auto* text : {"NaN", "inf", "-inf", "", "1.0x", "1e400"}) {
         std::istringstream bad(std::string("size=") + text);
@@ -55,6 +61,28 @@ std::string Contents(const std::filesystem::path& path) {
     return std::string(std::istreambuf_iterator<char>(file), {});
 }
 
+void TestRelativeSave(const std::filesystem::path& directory) {
+    const auto original = std::filesystem::current_path();
+    const auto other = directory / L"other";
+    std::filesystem::create_directory(other);
+    std::filesystem::current_path(directory);
+    bool committed;
+    {
+        config_file::PendingFile pending(L"relative.ini");
+        config_file::PendingFile abandoned(L"unused.ini");
+        pending.Stream() << "first directory";
+        std::filesystem::current_path(other);
+        committed = pending.Commit();
+    }
+    std::filesystem::current_path(original);
+    const auto target = directory / L"relative.ini";
+    Require(committed && Contents(target) == "first directory", "working directory change lost save");
+    Require(std::filesystem::is_empty(other), "save followed working directory change");
+    std::filesystem::remove(target);
+    std::filesystem::remove(other);
+    Require(std::filesystem::is_empty(directory), "working directory change leaked temporary file");
+}
+
 void TestSave(const std::filesystem::path& directory) {
     Require(std::filesystem::is_directory(directory) && std::filesystem::is_empty(directory),
             "expected an empty directory for save tests");
@@ -70,6 +98,11 @@ void TestSave(const std::filesystem::path& directory) {
         Require(file.Commit(), "new file commit failed");
     }
     Require(Contents(target) == expected, "legacy encoding or log level changed");
+    {
+        const auto invalid = target.native() + L'\0' + L".tmp";
+        config_file::PendingFile blocked(invalid);
+        Require(!blocked.Stream().is_open() && !blocked.Commit(), "embedded NUL truncated file path");
+    }
     {
         config_file::PendingFile file(target);
         file.Stream() << "incomplete";
@@ -116,8 +149,10 @@ void TestSave(const std::filesystem::path& directory) {
 int main(int argc, char** argv) {
     try {
         Require(argc == 2, "expected an empty test directory");
+        const auto directory = std::filesystem::absolute(argv[1]);
         TestParsing();
-        TestSave(argv[1]);
+        TestSave(directory);
+        TestRelativeSave(directory);
         std::cout << "PASS: config parsing, array bounds, legacy bytes, save failure and replacement\n";
     } catch (const std::exception& error) {
         std::cerr << "FAIL: " << error.what() << '\n';

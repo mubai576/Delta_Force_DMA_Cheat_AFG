@@ -1,5 +1,5 @@
 ﻿#include"Mem.h"
-#include "Atkf1Backend.h"
+#include "AtkBackend.h"
 #include "ExactReader.hpp"
 #include "../Function/Logger.h"
 #include <array>
@@ -19,17 +19,10 @@ std::shared_mutex mutexDec;
 //初始化DMA
 VMM_HANDLE mem::DMA_Initialize()
 {
-    if (IsLocal()) return nullptr;
-    if (UseAtkf1()) {
-        const auto owned = atkf1_backend::BuildVmmArgs();
-        vector<LPCSTR> args;
-        args.reserve(owned.size());
-        for (const auto& arg : owned) args.push_back(arg.c_str());
-        return VMMDLL_Initialize(static_cast<DWORD>(args.size()), args.data());
-    }
-    // Create a vector of command-line arguments
-    vector<LPCSTR> args = { "-norefresh", "-device", "FPGA" };
-    // Initialize the VMM library with these arguments and get the handle
+    const auto owned = atk_backend::BuildVmmArgs();
+    vector<LPCSTR> args;
+    args.reserve(owned.size());
+    for (const auto& arg : owned) args.push_back(arg.c_str());
     return VMMDLL_Initialize(static_cast<DWORD>(args.size()), args.data());
 }
 
@@ -37,7 +30,7 @@ unsigned char abort2[4] = { 0x10, 0x00, 0x10, 0x00 };
 bool mem::SetFPGA()
 {
     if (IsLocal()) return false;
-    if (UseAtkf1()) return true;
+    if (UseAtk()) return true;
     ULONG64 qwID = 0, qwVersionMajor = 0, qwVersionMinor = 0;
     if (!VMMDLL_ConfigGet(DmaData::vHandle, LC_OPT_FPGA_FPGA_ID, &qwID) ||
         !VMMDLL_ConfigGet(DmaData::vHandle, LC_OPT_FPGA_VERSION_MAJOR, &qwVersionMajor) ||
@@ -73,11 +66,11 @@ bool mem::DMA_Init() {
     if (IsLocal()) return false;
 
     vector<LPCSTR> args = { "-norefresh", "-device", "fpga://algo=0" };
-    vector<string> atkf1Args;
-    if (UseAtkf1()) {
-        atkf1Args = atkf1_backend::BuildVmmArgs();
+    vector<string> atkArgs;
+    if (UseAtk()) {
+        atkArgs = atk_backend::BuildVmmArgs();
         args.clear();
-        for (const auto& arg : atkf1Args) args.push_back(arg.c_str());
+        for (const auto& arg : atkArgs) args.push_back(arg.c_str());
     }
 
     DmaData::vHandle = VMMDLL_Initialize(args.size(), args.data());
@@ -85,7 +78,7 @@ bool mem::DMA_Init() {
     {
         return false;
     }
-    if (UseAtkf1()) {
+    if (UseAtk()) {
         return true;
     }
 
@@ -106,7 +99,6 @@ bool mem::DMA_Init() {
 //DMA获取进程ID
 int mem::Get_Process_Id(const char* process_name)
 {
-    if (IsLocal()) return LocalProcessId(process_name);
     DWORD buffer;
     if (VMMDLL_PidGetFromName(DmaData::vHandle, (LPSTR)process_name, &buffer))
         return buffer;
@@ -115,7 +107,6 @@ int mem::Get_Process_Id(const char* process_name)
 
 bool mem::Read(uintptr_t address, void* buffer, size_t size)
 {
-    if (IsLocal()) return LocalReadForPid(DmaData::PID,address,buffer,size);
     const auto handle = DmaData::vHandle;
     const auto pid = DmaData::PID;
     const bool physicalMode = isCr3;
@@ -141,7 +132,6 @@ bool mem::Read(uintptr_t address, void* buffer, size_t size)
 //DMA获取模块基址
 uint64_t mem::Get_Moduleaddr(VMM_HANDLE Hvmm, int PID, const char* module_name)
 {
-    if (IsLocal()) return LocalModule(PID,module_name);
     return VMMDLL_ProcessGetModuleBaseU(Hvmm, PID, (LPSTR)module_name);
 }
 
@@ -330,7 +320,6 @@ bool mem::FixCr3()
 void mem::ReadTArry(uint64_t Adr, int Count, uint64_t* actors) {
 
 
-    if (IsLocal()) { if (Count>0) Read(Adr,actors,static_cast<size_t>(Count)*sizeof(uint64_t));return; }
     VMMDLL_MemReadEx(DmaData::vHandle, DmaData::PID, (uint64_t)Adr, (PBYTE)actors, Count * sizeof(uint64_t), 0, VMMDLL_FLAG_NOCACHE);
 
 
@@ -370,8 +359,7 @@ uint64_t mem::FindSignature(const char* signature, uint64_t range_start, uint64_
         PID = DmaData::PID;
 
     std::vector<uint8_t> buffer(range_end - range_start);
-    if (IsLocal() ? !LocalReadForPid(PID,range_start,buffer.data(),buffer.size()) :
-        !VMMDLL_MemReadEx(DmaData::vHandle, PID, range_start, buffer.data(), buffer.size(), 0, VMMDLL_FLAG_NOCACHE))
+    if (!VMMDLL_MemReadEx(DmaData::vHandle, PID, range_start, buffer.data(), buffer.size(), 0, VMMDLL_FLAG_NOCACHE))
         return 0;
 
     const char* pat = signature;
@@ -663,7 +651,7 @@ bool c_keys::IsKeyDown(uint32_t virtual_key_code)
     if (gafAsyncKeyStateExport < 0x7FFFFFFFFFFF || !remoteKeyState)
         return false;
     // UI/Aim threads only read the background-polled bitmap. Never issue a
-    // VMM read here: an ATKF1/backend stall must not freeze menu, hotkeys or
+    // VMM read here: an ATK/backend stall must not freeze menu, hotkeys or
     // rendering behind a synchronous memory call.
     uint8_t snapshot[64]{};
     {
@@ -682,7 +670,6 @@ bool c_keys::IsKeyDown(uint32_t virtual_key_code)
 }
 
 void mem::scatterClear(VMMDLL_SCATTER_HANDLE h) {
-    if (IsLocal()) { LocalScatterClear(h);return; }
     VMMDLL_Scatter_Clear(h, DmaData::PID, VMMDLL_FLAG_NOCACHE | VMMDLL_FLAG_ZEROPAD_ON_FAIL);
 }
 
@@ -692,12 +679,10 @@ bool mem::IsValidPointer(uint64_t Ptr)
 }
 
 void mem::scatterExec(VMMDLL_SCATTER_HANDLE h) {
-    if (IsLocal()) { LocalScatterExecute(h);return; }
     VMMDLL_Scatter_ExecuteRead(h);
 }
 
 VMMDLL_SCATTER_HANDLE mem::scatterInit() {
-    if (IsLocal()) return LocalScatterInit();
     return VMMDLL_Scatter_Initialize(DmaData::vHandle, DmaData::PID, VMMDLL_FLAG_NOCACHE | VMMDLL_FLAG_ZEROPAD_ON_FAIL);
 }
 
@@ -715,21 +700,13 @@ bool mem::ReadBatchChecked(ReadSpec* specs, size_t count, bool* ok)
         scatterPrep(h, specs[i].addr, static_cast<int>(specs[i].size));
     }
     scatterExec(h);
-    const bool local = IsLocal();
     bool allOk = true;
     for (size_t i = 0; i < count; ++i) {
         if (!specs[i].addr || !specs[i].buf || !specs[i].size) continue;
         DWORD bytesRead = 0;
-        bool itemOk = false;
-        if (local) {
-            scatterRead(h, specs[i].addr, static_cast<DWORD>(specs[i].size),
-                static_cast<PBYTE>(specs[i].buf), &bytesRead);
-            itemOk = bytesRead == specs[i].size;
-        } else {
-            itemOk = VMMDLL_Scatter_Read(h, specs[i].addr, specs[i].size,
-                static_cast<PBYTE>(specs[i].buf), &bytesRead) != FALSE &&
-                bytesRead == specs[i].size;
-        }
+        const bool itemOk = VMMDLL_Scatter_Read(h, specs[i].addr, specs[i].size,
+            static_cast<PBYTE>(specs[i].buf), &bytesRead) != FALSE &&
+            bytesRead == specs[i].size;
         if (ok) ok[i] = itemOk;
         allOk = allOk && itemOk;
     }
@@ -743,18 +720,15 @@ void mem::ReadBatch(ReadSpec* specs, size_t count)
 }
 
 void mem::scatterDestroy(VMMDLL_SCATTER_HANDLE h) {
-    if (IsLocal()) { LocalScatterDestroy(h);return; }
     VMMDLL_Scatter_CloseHandle(h);
 }
 
 void mem::scatterPrep(VMMDLL_SCATTER_HANDLE h, uint64_t address, int size) {
-    if (IsLocal()) { LocalScatterPrepare(h,address,size);return; }
     VMMDLL_Scatter_Prepare(h, address, size);
 }
 
 void mem::scatterRead(VMMDLL_SCATTER_HANDLE hS, QWORD addr, DWORD size, PBYTE pb, PDWORD pcbRead)
 {
-    if (IsLocal()) { LocalScatterRead(hS,addr,size,pb,pcbRead);return; }
     VMMDLL_Scatter_Read(hS, addr, size, pb, pcbRead);
 }
 
@@ -790,7 +764,6 @@ std::string mem::RegistryQueryValue(std::string path, DWORD type) {
 
 std::vector<int> mem::GetPidList(std::string name)
 {
-    if (IsLocal()) { const int pid=LocalProcessId(name.c_str());return pid ? std::vector<int>{pid} : std::vector<int>{}; }
     PVMMDLL_PROCESS_INFORMATION process_info = NULL;
     DWORD total_processes = 0;
     std::vector<int> list = { };

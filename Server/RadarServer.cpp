@@ -177,11 +177,12 @@ std::string QueryParam(std::string_view query, std::string_view key) {
     return {};
 }
 
-std::map<std::string, std::string> ParseHeaders(std::string_view headers) {
-    std::map<std::string, std::string> result;
+using RequestHeaders = std::map<std::string, std::string>;
+
+bool ParseHeaders(std::string_view headers, RequestHeaders& result) {
     std::size_t pos = headers.find("\r\n");
     if (pos == std::string_view::npos)
-        return result;
+        return false;
     pos += 2;
     while (pos < headers.size()) {
         const std::size_t end = headers.find("\r\n", pos);
@@ -193,33 +194,44 @@ std::map<std::string, std::string> ParseHeaders(std::string_view headers) {
         const std::size_t colon = line.find(':');
         if (colon != std::string_view::npos) {
             const std::string name = ToLower(Trim(line.substr(0, colon)));
-            const std::string value = Trim(line.substr(colon + 1));
-            if (!name.empty())
-                result[name] = value;
+            // Keep only the fields we consume. A second host, origin or
+            // credential must never silently replace the first one.
+            if (name == "host" || name == "origin" || name == "authorization" ||
+                name == "upgrade" || name == "sec-websocket-key") {
+                if (!result.emplace(name, Trim(line.substr(colon + 1))).second)
+                    return false;
+            }
         }
         if (end == std::string_view::npos)
             break;
         pos = end + 2;
     }
-    return result;
+    return true;
 }
 
-std::string BearerToken(const std::map<std::string, std::string>& headers) {
-    const auto it = headers.find("authorization");
-    if (it == headers.end()) return {};
-    constexpr std::string_view prefix = "Bearer ";
-    if (it->second.size() <= prefix.size() ||
-        it->second.compare(0, prefix.size(), prefix) != 0)
-        return {};
-    return it->second.substr(prefix.size());
+// An anonymous listener is only available on loopback. Check Host even when
+// a browser omits Origin, and check Origin before a WebSocket upgrade as well.
+bool IsLoopbackRequest(const RequestHeaders& headers) {
+    const auto host = headers.find("host");
+    if (host == headers.end()) return false;
+    const std::string authority = ToLower(host->second);
+    const auto hostname = std::string_view(authority).substr(0, authority.find(':'));
+    if (hostname != "127.0.0.1" && hostname != "localhost")
+        return false;
+    const auto origin = headers.find("origin");
+    return origin == headers.end() || ToLower(origin->second) == "http://" + authority;
 }
 
-bool IsAuthorized(std::string_view query,
-                  const std::map<std::string, std::string>& headers) {
+bool IsAuthorized(std::string_view query, const RequestHeaders& headers) {
     if (g_access_token.empty()) return true;
-    const std::string query_token = QueryParam(query, "token");
-    const std::string header_token = BearerToken(headers);
-    return query_token == g_access_token || header_token == g_access_token;
+    const auto it = headers.find("authorization");
+    if (it == headers.end())
+        return QueryParam(query, "token") == g_access_token;
+    constexpr std::string_view prefix = "Bearer ";
+    const std::string_view authorization = it->second;
+    if (authorization.substr(0, prefix.size()) != prefix)
+        return false;
+    return authorization.substr(prefix.size()) == g_access_token;
 }
 
 bool SendAll(Socket sock, const void* data, std::size_t size) {
@@ -533,8 +545,12 @@ bool SendHttpHeaders(Socket sock, int status, const char* status_text,
            << "Content-Length: " << length << "\r\n"
            << "Cache-Control: no-store\r\n"
            << "Referrer-Policy: no-referrer\r\n"
-           << "Access-Control-Allow-Origin: *\r\n"
-           << "Connection: close\r\n\r\n";
+           << "X-Content-Type-Options: nosniff\r\n";
+    if (g_access_token.empty())
+        header << "Cross-Origin-Resource-Policy: same-origin\r\n";
+    else
+        header << "Access-Control-Allow-Origin: *\r\n";
+    header << "Connection: close\r\n\r\n";
     const std::string head = header.str();
     return SendAll(sock, head.data(), head.size());
 }
@@ -996,7 +1012,7 @@ std::string RoomsJson() {
 
 void HandleHttpRequest(Socket client, const std::string& method,
                        const std::string& target,
-                       const std::map<std::string, std::string>& headers) {
+                       const RequestHeaders& headers) {
     const std::size_t query_pos = target.find('?');
     const std::string raw_path =
         query_pos == std::string::npos ? target : target.substr(0, query_pos);
@@ -1077,19 +1093,14 @@ void HandleHttpRequest(Socket client, const std::string& method,
     SendStaticFile(client, file_path, MimeType(path), head_only);
 }
 
-bool HandleWebSocketHandshake(Socket client, const std::string& headers_text,
-                              const std::map<std::string, std::string>& headers) {
-    const auto key_it = headers.find("sec-websocket-key");
-    if (key_it == headers.end() || key_it->second.empty())
-        return false;
-    const std::string accept = WebSocketAccept(key_it->second);
+bool HandleWebSocketHandshake(Socket client, std::string_view key) {
+    const std::string accept = WebSocketAccept(key);
     const std::string response =
         "HTTP/1.1 101 Switching Protocols\r\n"
         "Upgrade: websocket\r\n"
         "Connection: Upgrade\r\n"
         "Sec-WebSocket-Accept: " +
         accept + "\r\n\r\n";
-    (void)headers_text;
     return SendAll(client, response.data(), response.size());
 }
 
@@ -1110,7 +1121,17 @@ void HandleClient(Socket client) {
     std::string method;
     std::string target;
     line_stream >> method >> target;
-    const auto headers = ParseHeaders(headers_text);
+    RequestHeaders headers;
+    if (method.empty() || target.empty() || !ParseHeaders(headers_text, headers)) {
+        SendHttpResponse(client, 400, "Bad Request", "text/plain; charset=utf-8",
+                         "Bad Request", method == "HEAD");
+        return;
+    }
+    if (g_access_token.empty() && !IsLoopbackRequest(headers)) {
+        SendHttpResponse(client, 403, "Forbidden", "text/plain; charset=utf-8",
+                         "Forbidden", method == "HEAD");
+        return;
+    }
 
     const auto upgrade_it = headers.find("upgrade");
     const auto key_it = headers.find("sec-websocket-key");
@@ -1128,7 +1149,7 @@ void HandleClient(Socket client) {
                              "Unauthorized");
             return;
         }
-        if (!HandleWebSocketHandshake(client, headers_text, headers))
+        if (!HandleWebSocketHandshake(client, key_it->second))
             return;
         // Allow idle WebSockets while retaining the HTTP send timeout.
         if (!SetSocketTimeout(client, SO_RCVTIMEO, 0))
@@ -1166,11 +1187,6 @@ void HandleClient(Socket client) {
         return;
     }
 
-    if (method.empty() || target.empty()) {
-        SendHttpResponse(client, 400, "Bad Request", "text/plain; charset=utf-8",
-                         "Bad Request");
-        return;
-    }
     HandleHttpRequest(client, method, target, headers);
 }
 

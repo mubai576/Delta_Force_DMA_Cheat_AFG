@@ -162,6 +162,7 @@ void TestFormatting() {
     LOG_INFO(nullptr, "fallback module");
     LOG_INFO("Line\r\nBreak", "\r\n");
     app_log::Write(app_log::Level::Info, "Binary", std::string("a\0b\nend", 7));
+    app_log::Write(app_log::Level::Info, "\nMix\r", payload + "\r\n\n\rX\rY\nZ\r\n");
     app_log::Message parts;
     parts.Append("count=%d", 3);
     parts.Append(" name=%s", "sample");
@@ -173,6 +174,8 @@ void TestFormatting() {
     Require(text.find("[App] fallback module\n") != std::string::npos, "null module fallback missing");
     Require(text.find("[Line\\r\\nBreak] \n") != std::string::npos, "module can split a record");
     Require(text.find(std::string("a\0b\\nend\n", 9)) != std::string::npos, "binary data truncated");
+    Require(text.find("[\\nMix\\r] " + payload + "\\r\\n\\n\\rX\\rY\\nZ\n") != std::string::npos,
+        "consecutive or separated line breaks changed");
     Require(text.find("[TRACE] [Parts] count=3 name=sample\n") != std::string::npos, "message assembly failed");
     std::istringstream lines(text);
     std::string line;
@@ -182,7 +185,7 @@ void TestFormatting() {
         Require(std::regex_match(line, prefix), "invalid timestamp/level/module prefix");
         ++count;
     }
-    Require(count == 7, "each record must occupy exactly one line");
+    Require(count == 8, "each record must occupy exactly one line");
 }
 
 void TestOff() {

@@ -45,16 +45,29 @@ function normalizeRoomId(raw) {
   return /^[A-Za-z0-9_-]{1,32}$/.test(text) ? text : 'default';
 }
 
-export const ROOM_ID = normalizeRoomId(new URLSearchParams(location.search).get('room'));
 function normalizeAccessToken(raw) {
   const text = String(raw ?? '').trim();
   return /^[A-Za-z0-9_-]{1,64}$/.test(text) ? text : '';
 }
 
-const hashParams = new URLSearchParams(location.hash.replace(/^#/, ''));
-export const ACCESS_TOKEN = normalizeAccessToken(
-  hashParams.get('token') || new URLSearchParams(location.search).get('token')
-);
+const queryParams = new URLSearchParams(location.search);
+const hashParams = new URLSearchParams(location.hash.slice(1));
+export const ROOM_ID = normalizeRoomId(queryParams.get('room'));
+export const ACCESS_TOKEN = normalizeAccessToken(hashParams.get('token') || queryParams.get('token'));
+
+// 兼容旧链接。替换当前历史记录，避免刷新时再次把令牌发到服务器的请求 URL。
+if (queryParams.has('token')) {
+  queryParams.delete('token');
+  if (ACCESS_TOKEN) hashParams.set('token', ACCESS_TOKEN);
+  try {
+    const url = new URL(location.href);
+    url.search = queryParams.toString();
+    url.hash = hashParams.toString();
+    history.replaceState(history.state, '', url);
+  } catch {
+    // 受限的浏览器环境可能禁用 History API，仍可使用本次读取的令牌。
+  }
+}
 
 export function applyUiState() {
   const toggleHidden = (id, show) => {
@@ -124,6 +137,18 @@ export function saveCfg() {
   draw();
 }
 
+function configNumber(value) {
+  if (typeof value !== 'number' && !(typeof value === 'string' && value.trim())) return undefined;
+  const number = Number(value);
+  return Number.isFinite(number) ? number : undefined;
+}
+
+function configFlag(value, fallback) {
+  if (value === true || value === 1 || value === '1' || value === 'true') return true;
+  if (value === false || value === 0 || value === '0' || value === 'false') return false;
+  return fallback;
+}
+
 export function loadCfg() {
   let o = {};
   try {
@@ -134,20 +159,18 @@ export function loadCfg() {
   }
   for (const id of ids) {
     if (!c[id]) continue;
-    const val = id in o ? o[id] : DEFAULTS[id];
-    if (c[id].type === 'checkbox') c[id].checked = !!val;
-    else {
-      c[id].value = String(val);
+    if (c[id].type === 'checkbox') {
+      c[id].checked = configFlag(o[id], DEFAULTS[id]);
+    } else {
+      c[id].value = String(configNumber(o[id]) ?? DEFAULTS[id]);
       if (c[id].tagName === 'SELECT' && !c[id].value) {
         c[id].value = String(DEFAULTS[id]);
       }
     }
   }
   for (const axis of ['u', 'v']) {
-    const value = o.camera?.[axis];
-    if (typeof value !== 'number' && !(typeof value === 'string' && value.trim())) continue;
-    const coordinate = Number(value);
-    if (Number.isFinite(coordinate)) app.camera[axis] = coordinate;
+    const coordinate = configNumber(o.camera?.[axis]);
+    if (coordinate !== undefined) app.camera[axis] = coordinate;
   }
   applyUiState();
 }
@@ -304,20 +327,22 @@ export async function poll() {
   }
 }
 
+const beijingClock = new Intl.DateTimeFormat('zh-CN', {
+  timeZone: 'Asia/Shanghai',
+  year: 'numeric',
+  month: '2-digit',
+  day: '2-digit',
+  hour: '2-digit',
+  minute: '2-digit',
+  second: '2-digit',
+  hourCycle: 'h23'
+});
+
 export function updateBeijingTime() {
   const el = $('beijingTime');
   if (!el) return;
   const parts = Object.fromEntries(
-    new Intl.DateTimeFormat('zh-CN', {
-      timeZone: 'Asia/Shanghai',
-      year: 'numeric',
-      month: '2-digit',
-      day: '2-digit',
-      hour: '2-digit',
-      minute: '2-digit',
-      second: '2-digit',
-      hour12: false
-    })
+    beijingClock
       .formatToParts(new Date())
       .filter((p) => p.type !== 'literal')
       .map((p) => [p.type, p.value])

@@ -70,6 +70,26 @@ inline dfcoord::ReadChain ChainRead2(Address base, std::int64_t offset0,
   chain.finalLength = length;
   return chain;
 }
+// Child chains start at an earlier chain's resolved address (ATK READ_CHAIN
+// parent/child fan-out), sharing shared prefix hops without re-reading them.
+inline dfcoord::ReadChain ChainChild0(std::int32_t parentIndex,
+                                      std::int64_t finalOffset,
+                                      std::size_t length) {
+  dfcoord::ReadChain chain{};
+  chain.parentIndex = parentIndex;
+  chain.finalOffset = finalOffset;
+  chain.finalLength = length;
+  return chain;
+}
+inline dfcoord::ReadChain ChainChild1(std::int32_t parentIndex,
+                                      std::int64_t offset0,
+                                      std::int64_t finalOffset,
+                                      std::size_t length) {
+  dfcoord::ReadChain chain = ChainChild0(parentIndex, finalOffset, length);
+  chain.hopCount = 1;
+  chain.offsets[0] = offset0;
+  return chain;
+}
 // Fetch the packed-key header (context+0x10) and first node key in one chain
 // request. When count <= 1 this is the whole key read; larger chains fall back
 // to the normal loop after the header is available.
@@ -308,9 +328,13 @@ inline Result DecodeCurrentValue(
     }
     const Address metaSlot =
         bank + coord_current::MetadataTablesOffset + 0x18ULL * selector;
-    chains[count++] = ChainRead0(metaSlot, 8);
-    chains[count++] = ChainRead1(
-        metaSlot, 0, static_cast<std::int64_t>(0x28ULL * entry_index), 0x28);
+    // Resolve the metadata table pointer once; the record read continues from
+    // that resolved address as a zero-length parent/child fan-out.
+    const std::int32_t metadataParent = static_cast<std::int32_t>(count);
+    chains[count++] = ChainRead1(metaSlot, 0, 0, 0);
+    chains[count++] = ChainChild0(
+        metadataParent,
+        static_cast<std::int64_t>(0x28ULL * entry_index), 0x28);
     reader.chainPrefetch(chains.data(), count);
   }
   std::uint8_t bank_flag = 0;
@@ -421,10 +445,12 @@ inline Result DecodeCurrentValue(
                                      ? coord_current::ContextSecondaryOffset
                                      : coord_current::ContextPrimaryOffset;
   if (reader.chainPrefetch) {
-    std::array<dfcoord::ReadChain, 3> chains{};
-    chains[0] = ChainRead0(bank + context_offset, 8);
-    chains[1] = ChainRead1(bank + context_offset, 0, 0, 8);
-    chains[2] = ChainRead2(bank + context_offset, 0, 0, 8, 8);
+    std::array<dfcoord::ReadChain, 2> chains{};
+    // Parent resolves `context` and loads context[0..8) (vtable pointer);
+    // ChainPrefetch also caches the raw context pointer at bank+context_offset.
+    chains[0] = ChainRead1(bank + context_offset, 0, 0, 8);
+    // Child starts at context, dereferences vtable and reads key_getter.
+    chains[1] = ChainChild1(0, 0, 8, 8);
     reader.chainPrefetch(chains.data(), chains.size());
   }
   Address context = 0, vtable = 0, key_getter = 0;
@@ -655,7 +681,7 @@ class ExternalSnapshotDecoder {
       const Address bank =
           base_ + coord_current::BankBaseRva + coord_current::BankStride * bi;
       if (reader_.chainPrefetch) {
-        std::array<dfcoord::ReadChain, 6> chains{};
+        std::array<dfcoord::ReadChain, 7> chains{};
         std::size_t chainCount = 0;
         if (bi != 6) {
           chains[chainCount++] = ChainRead0(
@@ -665,13 +691,16 @@ class ExternalSnapshotDecoder {
             ChainRead0(bank + coord_current::FrameGenerationOffset, 4);
         const Address metaSlot =
             bank + coord_current::MetadataTablesOffset + 0x18ULL * selector;
-        chains[chainCount++] = ChainRead0(metaSlot, 8);
-        chains[chainCount++] = ChainRead1(
-            metaSlot, 0,
+        const std::int32_t metadataParent =
+            static_cast<std::int32_t>(chainCount);
+        chains[chainCount++] = ChainRead1(metaSlot, 0, 0, 0);
+        chains[chainCount++] = ChainChild0(
+            metadataParent,
             static_cast<std::int64_t>(0x28ULL * (index & 0xfff)), 0x28);
         const Address getterSlot =
             base_ + coord_current::SnapshotAccessorSlotRva;
-        chains[chainCount++] = ChainRead0(getterSlot, 8);
+        // Resolves the data-getter pointer and reads its 4-byte code; the raw
+        // pointer value at getterSlot is cached from the resolved address.
         chains[chainCount++] = ChainRead1(getterSlot, 0, 0, 4);
         reader_.chainPrefetch(chains.data(), chainCount);
       }
@@ -698,23 +727,26 @@ class ExternalSnapshotDecoder {
       const Address frame = bank + coord_current::FrameBaseOffset +
                             coord_current::FrameStride * (generation & 3);
       if (reader_.chainPrefetch) {
-        std::array<dfcoord::ReadChain, 9> chains{};
+        std::array<dfcoord::ReadChain, 6> chains{};
         std::size_t chainCount = 0;
-        chains[chainCount++] = ChainRead0(frame, 4);
-        chains[chainCount++] = ChainRead0(frame + 8, 8);
-        chains[chainCount++] = ChainRead0(frame + 0x28, 8);
-        chains[chainCount++] = ChainRead0(frame + 0x3c, 1);
-        chains[chainCount++] = ChainRead1(
-            frame + 8, 0,
+        // One span covers frame references (+0), table (+8), context (+0x28)
+        // and the +0x3c flag; the frame slot is 0x40 bytes wide.
+        chains[chainCount++] = ChainRead0(frame, 0x3d);
+        // Resolve the snapshot table pointer once and fan out to the entry.
+        const std::int32_t tableParent = static_cast<std::int32_t>(chainCount);
+        chains[chainCount++] = ChainRead1(frame + 8, 0, 0, 0);
+        chains[chainCount++] = ChainChild0(
+            tableParent,
             static_cast<std::int64_t>(0x10ULL * (index & 0xfff)), 16);
-        // Context block includes vtable, packed-key node pointer (+0x10) and
-        // count (+0x18). Fetching it here removes the separate key-prefetch
-        // chain round trip for the first sample below.
+        // Parent resolves `context` and reads the context block including the
+        // vtable, packed-key node pointer (+0x10) and count (+0x18).
+        const std::int32_t contextParent =
+            static_cast<std::int32_t>(chainCount);
         chains[chainCount++] = ChainRead1(frame + 0x28, 0, 0, 0x30);
-        chains[chainCount++] = ChainRead2(frame + 0x28, 0, 0, 8, 8);
-        // First key node (context+0x10 -> node). Multi-node keys fall back to
-        // cached reads for the remaining nodes.
-        chains[chainCount++] = ChainRead2(frame + 0x28, 0, 0x10, 0, 16);
+        // Children start at context; shared prefix frame+0x28 -> context is
+        // traversed only once instead of once per chain.
+        chains[chainCount++] = ChainChild1(contextParent, 0, 8, 8);
+        chains[chainCount++] = ChainChild1(contextParent, 0x10, 0, 16);
         reader_.chainPrefetch(chains.data(), chainCount);
       }
       std::int32_t references = -1;
