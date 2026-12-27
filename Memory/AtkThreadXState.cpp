@@ -30,11 +30,21 @@ using PfnAtkProbeRemove = atk_xstate::WireResult(__stdcall*)(
     AtkClient, std::uint64_t);
 using PfnAtkSessionSetPermissions = atk_xstate::WireResult(__stdcall*)(
     AtkClient, std::uint32_t, std::uint32_t);
+using PfnAtkCaptureInstall = atk_xstate::WireResult(__stdcall*)(
+    AtkClient, const atk_xstate::WireCaptureInstallParams*, std::uint64_t*);
+using PfnAtkCaptureRemove = atk_xstate::WireResult(__stdcall*)(
+    AtkClient, std::uint64_t);
+using PfnAtkCaptureClear = atk_xstate::WireResult(__stdcall*)(
+    AtkClient, std::uint64_t);
+using PfnAtkCapturePoll = atk_xstate::WireResult(__stdcall*)(
+    AtkClient, const atk_xstate::WireCapturePollParams*, void*, std::uint32_t,
+    atk_xstate::WireCapturePollInfo*);
 
 struct RuntimeState {
   std::mutex mutex;
   bool api_attempted = false;
   bool api_ok = false;
+  bool capture_ok = false;
   HMODULE module = nullptr;
   PfnAtkConnect connect = nullptr;
   PfnAtkConnectQuic connect_quic = nullptr;
@@ -43,6 +53,10 @@ struct RuntimeState {
   PfnAtkProbeInstall probe_install = nullptr;
   PfnAtkProbeRemove probe_remove = nullptr;
   PfnAtkSessionSetPermissions set_permissions = nullptr;
+  PfnAtkCaptureInstall capture_install = nullptr;
+  PfnAtkCaptureRemove capture_remove = nullptr;
+  PfnAtkCaptureClear capture_clear = nullptr;
+  PfnAtkCapturePoll capture_poll = nullptr;
   AtkClient client = nullptr;
   std::string client_spec;
   bool client_is_quic = false;
@@ -193,6 +207,16 @@ bool LoadApiLocked(RuntimeState& state) {
       reinterpret_cast<void*>(GetProcAddress(module, "ATKProbeRemove")));
   state.set_permissions = reinterpret_cast<PfnAtkSessionSetPermissions>(
       reinterpret_cast<void*>(GetProcAddress(module, "ATKSessionSetPermissions")));
+  state.capture_install = reinterpret_cast<PfnAtkCaptureInstall>(
+      reinterpret_cast<void*>(GetProcAddress(module, "ATKCaptureInstall")));
+  state.capture_remove = reinterpret_cast<PfnAtkCaptureRemove>(
+      reinterpret_cast<void*>(GetProcAddress(module, "ATKCaptureRemove")));
+  state.capture_clear = reinterpret_cast<PfnAtkCaptureClear>(
+      reinterpret_cast<void*>(GetProcAddress(module, "ATKCaptureClear")));
+  state.capture_poll = reinterpret_cast<PfnAtkCapturePoll>(
+      reinterpret_cast<void*>(GetProcAddress(module, "ATKCapturePoll")));
+  state.capture_ok = state.capture_install && state.capture_remove &&
+                     state.capture_clear && state.capture_poll;
   state.api_ok = state.connect && state.connect_quic && state.disconnect &&
                  state.query_thread_context;
   return state.api_ok;
@@ -214,6 +238,24 @@ void CopyResult(const atk_xstate::WireResult& source,
   summary->wire_status = source.wire_status;
   summary->kernel_ntstatus = source.kernel_ntstatus;
   summary->win32_error = static_cast<std::int32_t>(source.win32_error);
+}
+
+void CopyResult(const atk_xstate::WireResult& source,
+                atk_xstate::CaptureStatus* status) {
+  if (!status) return;
+  status->transport_error = source.transport_error;
+  status->wire_status = source.wire_status;
+  status->kernel_ntstatus = source.kernel_ntstatus;
+  status->win32_error = static_cast<std::int32_t>(source.win32_error);
+}
+
+void CopyResult(const atk_xstate::ProbeSummary& source,
+                atk_xstate::CaptureStatus* status) {
+  if (!status) return;
+  status->transport_error = source.transport_error;
+  status->wire_status = source.wire_status;
+  status->kernel_ntstatus = source.kernel_ntstatus;
+  status->win32_error = source.win32_error;
 }
 
 bool ResultOk(const atk_xstate::WireResult& result) {
@@ -290,6 +332,45 @@ bool ExecuteQueryLocked(RuntimeState& state,
   return false;
 }
 
+bool EnsureCaptureClientLocked(RuntimeState& state,
+                               atk_xstate::CaptureStatus* status) {
+  if (!LoadApiLocked(state) || !state.capture_ok) return false;
+  atk_xstate::ProbeSummary connection{};
+  if (!EnsureClientLocked(state, &connection)) {
+    CopyResult(connection, status);
+    return false;
+  }
+  return true;
+}
+
+template <typename Fn>
+bool ExecuteCaptureLocked(RuntimeState& state, bool need_hook, Fn&& fn,
+                          atk_xstate::WireResult* out_result,
+                          atk_xstate::CaptureStatus* status) {
+  for (int attempt = 0; attempt < 2; ++attempt) {
+    if (!EnsureCaptureClientLocked(state, status)) return false;
+    if (need_hook && !state.client_is_quic) {
+      if (!state.set_permissions) return false;
+      atk_xstate::WireResult grant =
+          state.set_permissions(state.client, atk_xstate::kPermHook, 1u);
+      if (!ResultOk(grant)) {
+        *out_result = grant;
+        CopyResult(grant, status);
+        return false;
+      }
+    }
+    *out_result = fn(state.client);
+    CopyResult(*out_result, status);
+    if (ResultOk(*out_result)) {
+      if (status) status->request_ok = true;
+      return true;
+    }
+    if (out_result->transport_error == atk_xstate::kAtkTrOk) return false;
+    DisconnectLocked(state);
+  }
+  return false;
+}
+
 }  // namespace
 
 namespace atk_xstate {
@@ -305,6 +386,103 @@ bool Available() {
   RuntimeState& state = State();
   std::lock_guard<std::mutex> lock(state.mutex);
   return LoadApiLocked(state);
+}
+
+bool CaptureAvailable() {
+  if (DisabledByEnv() || !mem::UseAtk()) return false;
+  atk_backend::Mode mode = atk_backend::Mode::Local;
+  if (!atk_backend::ClassifyDeviceSpec(atk_backend::DeviceSpec().c_str(),
+                                       &mode) ||
+      mode == atk_backend::Mode::L2) {
+    return false;
+  }
+  RuntimeState& state = State();
+  std::lock_guard<std::mutex> lock(state.mutex);
+  return LoadApiLocked(state) && state.capture_ok;
+}
+
+bool CaptureInstall(const WireCaptureInstallParams& params,
+                    std::uint64_t* out_capture_id, CaptureStatus* status) {
+  CaptureStatus localStatus{};
+  CaptureStatus* outStatus = status ? status : &localStatus;
+  *outStatus = CaptureStatus{};
+  if (!out_capture_id) return false;
+  *out_capture_id = 0u;
+  if (DisabledByEnv() || !mem::UseAtk()) return false;
+  RuntimeState& state = State();
+  std::lock_guard<std::mutex> lock(state.mutex);
+  if (!LoadApiLocked(state) || !state.capture_ok) return false;
+  std::uint64_t assigned = 0u;
+  WireResult result{};
+  const bool ok = ExecuteCaptureLocked(
+      state, true,
+      [&](AtkClient client) -> WireResult {
+        std::uint64_t id = 0u;
+        WireResult res =
+            state.capture_install(client, &params, &id);
+        if (ResultOk(res)) assigned = id;
+        return res;
+      },
+      &result, outStatus);
+  if (ok) *out_capture_id = assigned;
+  return ok;
+}
+
+bool CaptureRemove(std::uint64_t capture_id, CaptureStatus* status) {
+  CaptureStatus localStatus{};
+  CaptureStatus* outStatus = status ? status : &localStatus;
+  *outStatus = CaptureStatus{};
+  if (DisabledByEnv() || !mem::UseAtk() || capture_id == 0u) return false;
+  RuntimeState& state = State();
+  std::lock_guard<std::mutex> lock(state.mutex);
+  if (!LoadApiLocked(state) || !state.capture_ok) return false;
+  WireResult result{};
+  return ExecuteCaptureLocked(
+      state, true,
+      [&](AtkClient client) {
+        return state.capture_remove(client, capture_id);
+      },
+      &result, outStatus);
+}
+
+bool CaptureClear(std::uint64_t capture_id, CaptureStatus* status) {
+  CaptureStatus localStatus{};
+  CaptureStatus* outStatus = status ? status : &localStatus;
+  *outStatus = CaptureStatus{};
+  if (DisabledByEnv() || !mem::UseAtk()) return false;
+  RuntimeState& state = State();
+  std::lock_guard<std::mutex> lock(state.mutex);
+  if (!LoadApiLocked(state) || !state.capture_ok) return false;
+  WireResult result{};
+  return ExecuteCaptureLocked(
+      state, true,
+      [&](AtkClient client) {
+        return state.capture_clear(client, capture_id);
+      },
+      &result, outStatus);
+}
+
+bool CapturePoll(const WireCapturePollParams& params, void* out_buffer,
+                 std::uint32_t buffer_bytes,
+                 WireCapturePollInfo* out_info, CaptureStatus* status) {
+  CaptureStatus localStatus{};
+  CaptureStatus* outStatus = status ? status : &localStatus;
+  *outStatus = CaptureStatus{};
+  if (!out_info || (buffer_bytes > 0u && !out_buffer)) return false;
+  *out_info = WireCapturePollInfo{};
+  out_info->struct_size = sizeof(*out_info);
+  if (DisabledByEnv() || !mem::UseAtk()) return false;
+  RuntimeState& state = State();
+  std::lock_guard<std::mutex> lock(state.mutex);
+  if (!LoadApiLocked(state) || !state.capture_ok) return false;
+  WireResult result{};
+  return ExecuteCaptureLocked(
+      state, false,
+      [&](AtkClient client) {
+        return state.capture_poll(client, &params, out_buffer, buffer_bytes,
+                                  out_info);
+      },
+      &result, outStatus);
 }
 
 bool ProbeRunningOnly(std::uint32_t process_id, std::uint32_t max_threads,

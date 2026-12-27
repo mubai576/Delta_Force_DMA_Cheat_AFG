@@ -146,6 +146,9 @@
     <ClCompile Include="Read\Read.cpp">
       <Filter>Read</Filter>
     </ClCompile>
+    <ClCompile Include="Read\CoordCapture.cpp">
+      <Filter>Read</Filter>
+    </ClCompile>
     <ClCompile Include="Update\Update.cpp">
       <Filter>Update</Filter>
     </ClCompile>
@@ -308,6 +311,12 @@
       <Filter>Draw</Filter>
     </ClInclude>
     <ClInclude Include="Read\Read.h">
+      <Filter>Read</Filter>
+    </ClInclude>
+    <ClInclude Include="Read\CoordCapture.h">
+      <Filter>Read</Filter>
+    </ClInclude>
+    <ClInclude Include="Read\CoordCaptureFormat.h">
       <Filter>Read</Filter>
     </ClInclude>
     <ClInclude Include="Update\Update.h">

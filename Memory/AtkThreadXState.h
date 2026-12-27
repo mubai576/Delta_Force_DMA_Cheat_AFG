@@ -57,6 +57,40 @@ bool ProbeFullScan(std::uint32_t process_id, std::uint32_t max_threads,
                    std::vector<Candidate>* candidates,
                    ProbeSummary* summary = nullptr);
 
+// Unified Capture ABI wrapper (Phase 1 PROBE_SINGLE / PROBE_PAIR). Uses the
+// same cached ATK.dll client as the thread-context probes. L2 mode does not
+// support capture and returns false. Callers supply full SDK request structs.
+struct CaptureStatus {
+  bool request_ok = false;
+  std::int32_t win32_error = 0;
+  std::uint32_t transport_error = 0;
+  std::uint32_t wire_status = 0;
+  std::int32_t kernel_ntstatus = 0;
+};
+
+// True when the unified capture exports exist and the active ATK spec supports
+// capture (local pipe or QUIC; not L2) and the probe env switch is enabled.
+bool CaptureAvailable();
+
+bool CaptureInstall(const WireCaptureInstallParams& params,
+                    std::uint64_t* out_capture_id,
+                    CaptureStatus* status = nullptr);
+
+bool CaptureRemove(std::uint64_t capture_id,
+                   CaptureStatus* status = nullptr);
+
+bool CaptureClear(std::uint64_t capture_id,
+                  CaptureStatus* status = nullptr);
+
+// Polls the ring buffer. out_buffer receives only the event stream payload;
+// out_info is filled by the SDK. On success returns true and status->request_ok
+// is set; empty polls are still successes.
+bool CapturePoll(const WireCapturePollParams& params,
+                 void* out_buffer,
+                 std::uint32_t buffer_bytes,
+                 WireCapturePollInfo* out_info,
+                 CaptureStatus* status = nullptr);
+
 // Compatibility helper: tries RUNNING_ONLY first and falls back to the full
 // paginated scan when RUNNING_ONLY returns no usable candidates or fails.
 // anchor_handle is retained for API compatibility and is not required by the

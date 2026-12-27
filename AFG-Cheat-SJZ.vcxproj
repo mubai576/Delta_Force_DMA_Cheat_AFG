@@ -188,6 +188,7 @@
     <ClCompile Include="Radar\Radar.cpp" />
     <ClCompile Include="Read\Read.cpp" />
     <ClCompile Include="Read\Coordinates.cpp" />
+    <ClCompile Include="Read\CoordCapture.cpp" />
     <ClCompile Include="Read\Coord1203\coord_decoder_impl.cpp" />
     <ClCompile Include="RTModel\RTModel.cpp" />
     <ClCompile Include="UE4Math\matrix.cpp" />
@@ -251,6 +252,8 @@
     <ClInclude Include="Read\Read.h" />
     <ClInclude Include="Read\Coordinates.h" />
     <ClInclude Include="Read\CoordinateReader.hpp" />
+    <ClInclude Include="Read\CoordCapture.h" />
+    <ClInclude Include="Read\CoordCaptureFormat.h" />
     <ClInclude Include="Read\Coord1203\coord_core.hpp" />
     <ClInclude Include="Read\Coord1203\coord_key.hpp" />
     <ClInclude Include="Read\Coord1203\coord_offsets.hpp" />

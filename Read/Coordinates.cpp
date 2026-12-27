@@ -1,5 +1,6 @@
 ﻿#include "Coordinates.h"
 #include "CoordinateReader.hpp"
+#include "CoordCapture.h"
 #include "../Memory/AtkChain.h"
 #include "../Memory/AtkThreadXState.h"
 #include "../Memory/Backend.h"
@@ -22,6 +23,13 @@ namespace {
 bool CoordDiagEnabled() {
     static const bool enabled = []() {
         const char* v = std::getenv("AFG_COORD_DIAG");
+        return v && v[0] && std::strcmp(v, "0") != 0;
+    }();
+    return enabled;
+}
+bool CoordCaptureVerifyEnabled() {
+    static const bool enabled = []() {
+        const char* v = std::getenv("AFG_COORD_CAPTURE_VERIFY");
         return v && v[0] && std::strcmp(v, "0") != 0;
     }();
     return enabled;
@@ -911,7 +919,10 @@ bool EnsureShadowKey(DecoderState& st, bool force = false) {
 bool CurrentBuild() { return !开关.国际服 && !开关.台服; }
 void SetWorld(std::uint64_t world) {
     const auto prev=active_world.exchange(world,std::memory_order_relaxed);
-    if (prev!=world) protected_ptr_key_world.store(0,std::memory_order_release);
+    if (prev!=world) {
+        protected_ptr_key_world.store(0,std::memory_order_release);
+        coord_capture::OnWorldChanged(world);
+    }
 }
 void SetWorldOrigin(float x, float y, float z) {
     if (!std::isfinite(x) || !std::isfinite(y) || !std::isfinite(z)) return;
@@ -1145,6 +1156,57 @@ static bool ReadComponentInternal(std::uint64_t component, FVector& position, bo
             MakeSessionReader(pid,base,identity,isCr3,world),
             state.base, &state.shadow);
     }
+    // Unified ATK capture (dispatcher return value) is tried first: it reads
+    // the decrypted FVector already produced by the game's own function and
+    // avoids the shadow/key AES path while values are fresh. Any miss/stale
+    // entry falls through to the existing local decode below.
+    if (coord_capture::ReadComponentFromCapture(
+            component, static_cast<std::uint32_t>(state.pid), state.base,
+            state.world, position)) {
+        const bool captured_xy_ok =
+            std::isfinite(position.X) && std::isfinite(position.Y) &&
+            std::isfinite(position.Z) &&
+            (std::fabs(position.X) >= 1.f || std::fabs(position.Y) >= 1.f ||
+             (allowZeroXY && std::fabs(position.Z) >= 1.f));
+        if (captured_xy_ok) {
+            coord_enc_state.store(2, std::memory_order_relaxed);
+            if (CoordCaptureVerifyEnabled()) {
+                static thread_local auto last_verify =
+                    std::chrono::steady_clock::now() -
+                    std::chrono::seconds(9);
+                const auto nowv = std::chrono::steady_clock::now();
+                if (nowv - last_verify >= std::chrono::seconds(2)) {
+                    last_verify = nowv;
+                    EnsureShadowKey(state);
+                    const auto ref = state.decoder->Decode(component);
+                    const auto rxyz = ref.value.xyz();
+                    if (ref.ok) {
+                        const float dx = position.X - rxyz[0];
+                        const float dy = position.Y - rxyz[1];
+                        const float dz = position.Z - rxyz[2];
+                        fprintf(stderr,
+                                "[COORD-CAPTURE-VERIFY] component=0x%llX "
+                                "capture=(%.2f,%.2f,%.2f) "
+                                "local=(%.2f,%.2f,%.2f) diff=(%.3f,%.3f,%.3f) "
+                                "route=%s\n",
+                                (unsigned long long)component, position.X,
+                                position.Y, position.Z, rxyz[0], rxyz[1],
+                                rxyz[2], dx, dy, dz,
+                                ref.reason ? ref.reason : "?");
+                    } else {
+                        fprintf(stderr,
+                                "[COORD-CAPTURE-VERIFY] component=0x%llX "
+                                "capture=(%.2f,%.2f,%.2f) local_ok=0 reason=%s\n",
+                                (unsigned long long)component, position.X,
+                                position.Y, position.Z,
+                                ref.reason ? ref.reason : "?");
+                    }
+                }
+            }
+            return true;
+        }
+        position = FVector(0, 0, 0);
+    }
     EnsureShadowKey(state);
     auto decoded=state.decoder->Decode(component);
     // PositionReader::Decode already verified the shadow generation in the
@@ -1207,6 +1269,7 @@ static bool ReadComponentInternal(std::uint64_t component, FVector& position, bo
             }
         }
         position=FVector(xyz[0],xyz[1],xyz[2]);
+        coord_capture::NoteLocalFallback();
         return true;
     }
     std::uint64_t owner=0;
@@ -1214,6 +1277,7 @@ static bool ReadComponentInternal(std::uint64_t component, FVector& position, bo
         owner &= game_coordinates::RootPointerMask;
         if (ReadRepMovementLocationImpl(owner,position)) {
             coord_enc_state.store(2,std::memory_order_relaxed);
+            coord_capture::NoteLocalFallback();
             return true;
         }
     }

@@ -15,6 +15,7 @@
 #include "Memory/BackendConfig.h"
 #include "Function/Function.h"
 #include "Read/Read.h"
+#include "Read/CoordCapture.h"
 #include "RTModel/RTModel.h"
 #include "AimBot/AimBot.h"
 #include "Function/Logger.h"
@@ -596,6 +597,7 @@ int main(int argc,char** argv)
     joinWorker(F);
     joinWorker(G);
     joinWorker(H);
+    coord_capture::Shutdown();
     RTModel::StopRayThread();
     return 0;
 }
