@@ -9,6 +9,7 @@
 #include <unordered_map>
 #include <vector>
 
+// ATK 链式读取运行状态：缓存当前 VMM/LeechCore 句柄与 DTB，并把请求串行发送到驱动。
 namespace {
 
 struct RuntimeState {

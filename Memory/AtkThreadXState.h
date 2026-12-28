@@ -15,6 +15,8 @@
 #include <cstdint>
 #include <vector>
 
+// ATK 线程上下文与统一捕获运行层：动态调用已加载 ATK.dll 的探针接口，
+// 返回原始候选快照或捕获事件，密钥和业务坐标校验由上层完成。
 namespace atk_xstate {
 
 struct ProbeSummary {

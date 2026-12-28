@@ -10,6 +10,7 @@
 #include <cctype>
 #include <cstring>
 
+// ATK 设备串、运行库加载与 Npcap 环境准备的具体实现；初始化参数最终交给 VMMDLL。
 namespace {
 
 std::string g_deviceSpec = atk_backend::kDefaultDeviceSpec;

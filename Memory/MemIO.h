@@ -1,5 +1,6 @@
 ﻿#pragma once
 
+// 兼容旧 VMM 物理模式的内存访问封装，维护进程 DTB、页转换缓存与逐页读取状态。
 namespace MemIO
 {
 	void Init(void* hVmm);

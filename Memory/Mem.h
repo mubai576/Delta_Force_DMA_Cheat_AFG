@@ -10,6 +10,7 @@
 #include <thread>
 #include <unordered_map>
 #include <shared_mutex>
+// 旧读取层共享的 VMM 句柄、目标进程和 scatter 状态；新代码应优先通过 MemorySession 契约访问。
 namespace DmaData
 {
     inline VMM_HANDLE vHandle;
@@ -41,6 +42,7 @@ enum class e_registry_type
     qword_little_endian = REG_QWORD_LITTLE_ENDIAN
 };
 
+// 通过 VMM 查询远程 Windows 注册表值的兼容封装，用于获取系统版本等只读主机信息。
 class c_registry
 {
 private:
@@ -56,6 +58,7 @@ public:
     std::string QueryValue(const char* path, e_registry_type type);
 };
 
+// 键盘/鼠标状态读取器：支持本地输入以及经远程内核状态轮询得到的按键位图。
 class c_keys
 {
 private:
@@ -99,6 +102,7 @@ public:
 };
 inline c_keys key;
 
+// 旧 VMM/ATK 读取门面：保留现有采集和坐标解密调用所需的批量读取、模块地址与 scatter 接口。
 namespace mem
 {
     inline bool isCr3 = false;

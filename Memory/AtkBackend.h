@@ -21,6 +21,7 @@
 //   * atk                                  local named pipe
 //   * atk://quic=HOST:PORT[,name=,id=...]  LAN MsQuic (TLS 1.3 / UDP)
 //   * atk://l2=<mac|auto>,backend=npcap     L2 Ethernet via Npcap (wpcap.dll)
+// ATK 设备串与运行库管理：校验本地管道、QUIC 和 L2 三种模式，并准备 VMM 初始化参数。
 namespace atk_backend {
 
 // LeechCore device spec for a locally running ATK agent (named pipe).

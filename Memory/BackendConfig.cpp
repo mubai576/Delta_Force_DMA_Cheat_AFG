@@ -6,6 +6,7 @@
 #include <sstream>
 #include <string_view>
 
+// Backend.ini 编解码：统一处理大小写、注释、旧 ATK 键名和危险换行字符。
 namespace {
 
 std::string Trim(std::string_view text) {

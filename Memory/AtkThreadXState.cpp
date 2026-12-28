@@ -13,6 +13,7 @@
 #include <thread>
 #include <vector>
 
+// 动态导出 ATK 线程上下文、探针和统一捕获 API 的实现；所有调用共享已加载的 ATK 客户端。
 namespace {
 
 using AtkClient = void*;

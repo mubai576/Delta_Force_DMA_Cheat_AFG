@@ -10,6 +10,8 @@
 
 #include <mutex>
 
+// ATK 链式批量读取运行层：复用当前 VMM 的 LeechCore 连接，串行发送链式命令，
+// 将多个父/子指针链按驱动限制拆批并汇总逐项结果。
 namespace atk_chain {
 
 // Process-wide serialization for ATK LcCommand calls issued by the client

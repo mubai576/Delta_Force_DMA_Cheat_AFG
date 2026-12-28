@@ -7,6 +7,7 @@
 #include <unordered_map>
 #include <thread>
 
+// 旧读取层实现：在 VMM/ATK 之上提供批量读取、scatter、模块地址和键鼠状态等兼容接口。
 using namespace std;
 int win_logon_pid = 0;
 uint64_t win32kbase = 0;

@@ -4,6 +4,8 @@
 #include <cstdint>
 
 namespace exact_memory {
+// 完整读取适配器：虚拟模式直接读取，物理模式按页翻译后分段读取；
+// 回调必须表示全部字节成功，不能以补零伪装成功。
 // Callback success must mean a complete read, without zero-padding failures.
 // Translation is deliberately performed per virtual page and never cached here.
 template<class VirtualRead, class Translate, class PhysicalRead>

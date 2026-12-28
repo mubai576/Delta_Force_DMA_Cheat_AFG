@@ -15,6 +15,7 @@
 #include <cstring>
 #include <vector>
 
+// ATK 线程上下文与统一捕获的 ABI 镜像及纯辅助函数；线格式版本由驱动和 SDK 共同约束。
 namespace atk_xstate {
 
 inline constexpr std::uint32_t kPermRead = 1u;

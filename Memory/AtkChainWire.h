@@ -24,6 +24,8 @@
 #include <cstring>
 #include <vector>
 
+// ATK 链式读取协议镜像：与驱动侧线格式保持一致，只放纯数据结构和校验辅助，
+// 不依赖 VMM/ATK 运行库，便于协议测试。
 namespace atk_chain {
 
 inline constexpr std::uint64_t kLcCommandReadChain = 0x41544B4600000001ULL;

@@ -6,6 +6,7 @@
 #include <thread>
 #include "libs/vmmdll.h"
 #include <winternl.h>
+// 旧物理模式兼容实现：按虚拟页转换并缓存页数据，供需要显式 DTB/页表遍历的读取路径使用。
 static constexpr auto PAGE_SIZE = 0x1000;
 static VMM_HANDLE hVmm = nullptr;
 static unsigned __int32 ProcessId = 0;

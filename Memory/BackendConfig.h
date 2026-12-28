@@ -18,6 +18,7 @@
 // by the caller after parsing.
 // Section headers such as [Backend] are ignored; keys are case-insensitive.
 // Unknown keys and lines without '=' are ignored for forward compatibility.
+// Backend.ini 的解析、校验和写回规则：兼容旧 ATK 键名，但不接受已移除后端。
 namespace backend_config {
 
 struct Values {

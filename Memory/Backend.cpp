@@ -3,6 +3,7 @@
 #include <atomic>
 #include <cstdint>
 
+// 后端选择与兼容读取入口：连接建立后不允许切换后端，避免散射句柄被错误解释。
 namespace {
 std::atomic<mem::ReaderBackend> selected{mem::ReaderBackend::Atk};
 }  // namespace

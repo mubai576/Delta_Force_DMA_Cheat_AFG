@@ -4,6 +4,7 @@
 #include <cstdint>
 
 namespace mem {
+// 后端选择与兼容读取入口；当前仅支持 ATK，通过 LeechCore/VMM 暴露批量虚拟读取。
 // ATK is the only supported reader backend. It reaches the ATK kernel driver
 // through MemProcFS/VMM (leechcore.dll + leechcore_device_atk.dll + ATK.dll)
 // and exposes three connection modes via the LeechCore device spec:
