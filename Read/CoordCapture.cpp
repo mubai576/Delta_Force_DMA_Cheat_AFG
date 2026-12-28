@@ -1,3 +1,7 @@
+// 坐标捕获模块实现。
+// 后台线程维护 ATK 探针捕获并持续解析解密分发器事件，成功样本按组件地址
+// 写入带序号和新鲜度的缓存；读侧只消费仍属于当前 PID/世界且未过期的坐标，
+// 任意失败都返回 false，由上层回退到本地阴影解密链路。
 #include "CoordCapture.h"
 
 #include "CoordCaptureFormat.h"
@@ -120,6 +124,8 @@ struct PositionEntry {
   bool player_linked = false;
 };
 
+// 捕获线程发布数据，坐标读取器只读取结果而不触发游戏内存访问。
+// 所有映射和位置缓存统一由 g_state_mutex 保护，读侧不会拿到半更新状态。
 struct PlayerInfo {
   std::uint64_t player_state = 0;
   std::uint64_t pawn = 0;
@@ -149,7 +155,7 @@ std::atomic<std::uint64_t> g_desired_base{0};
 std::atomic<std::uint64_t> g_desired_world{0};
 std::atomic<bool> g_reset_pending{false};
 
-// Counters read by diagnostics/tests.
+// 诊断与测试读取的累计计数；热路径使用原子累加，避免为统计额外争用缓存锁。
 std::atomic<std::uint64_t> g_requests{0};
 std::atomic<std::uint64_t> g_hits{0};
 std::atomic<std::uint64_t> g_misses{0};
@@ -436,6 +442,8 @@ void RefreshPlayerRoster(std::uint32_t pid, std::uint64_t world) {
   }
 }
 
+// 缓存保留时间明显长于读侧 TTL，便于诊断短暂停顿；超过容量上限时整体清空，
+// 防止异常地址持续涌入导致内存无界增长。
 void PrunePositions(std::uint64_t now_ms) {
   const std::uint64_t max_age_ms =
       (std::max)(static_cast<std::uint64_t>(GetConfig().ttl_ms) * 8ULL,
@@ -497,6 +505,9 @@ RawPoll PollOnce(std::uint64_t capture_id, std::uint32_t pid,
   return result;
 }
 
+// 逐层校验事件归属、配对标志和寄存器完整性，再执行解密并生成局部样本。
+// 只有整批解析和校验结束后才在 g_state_mutex 下发布位置，避免向读侧暴露
+// 其它进程、其它捕获组或上一世界残留的数据。
 void ProcessPollPayload(const std::uint8_t* payload,
                         std::uint32_t payload_bytes,
                         std::uint32_t event_count, std::uint64_t capture_id,
@@ -1004,6 +1015,8 @@ void LogStats(std::uint32_t pid, std::uint64_t capture_id,
   (void)d_stale;
 }
 
+// 捕获线程的唯一职责是维持探针生命周期并拉取事件。安装、失效重试、世界切换
+// 后的队列排空以及玩家名册刷新均在这里串行完成，读线程无需等待这些操作。
 void ThreadMain() {
   const Config cfg = GetConfig();
   std::vector<std::uint8_t> buffer(atk_xstate::kCapMaxPollBytes);
@@ -1197,6 +1210,8 @@ void EnsureThreadStarted() {
 
 }  // namespace
 
+// 读侧入口：先确保捕获线程已启动，再在锁内检查组件映射、PID 和 TTL。
+// 坐标值复制到调用方缓冲区后立即释放锁；未命中或样本失效时返回 false。
 bool ReadComponentFromCapture(std::uint64_t component, std::uint32_t pid,
                               std::uint64_t base, std::uint64_t world,
                               FVector& position) {
@@ -1301,6 +1316,8 @@ void NoteLocalFallback() {
   }
 }
 
+// 世界地址变化意味着旧实体和组件可能已被回收；先清空可读缓存，再通知捕获线程
+// 丢弃切换前已经排队的事件，防止旧坐标被关联到复用的新地址。
 void OnWorldChanged(std::uint64_t world) {
   if (!GetConfig().enabled) return;
   if (g_desired_world.exchange(world, std::memory_order_acq_rel) == world) {
