@@ -22,7 +22,8 @@
 #include <WinUser.h>
 #include "../struct.h"
 
-
+// ImguiBase 负责 Win32 透明覆盖窗口、D3D11 交换链和 ImGui 主循环。
+// 它把每帧控制权交给 Menu()/Draw()，但不参与内存读取、目标选择或雷达发送。
 extern DWORD picker_flags;
 extern ImGuiWindowFlags window_flags;
 extern ID3D11Device* g_pd3dDevice;
@@ -36,6 +37,7 @@ void ImGUI_Init(int X, int Y);
 
 namespace font
 {
+    // 字体对象由 ImGui 字体图集管理，路径固定为系统微软雅黑及其粗体。
     extern ImFont* calibri_bold ;
     extern ImFont* calibri_bold_hint ;
     extern ImFont* calibri_bold_hint2 ;
@@ -51,6 +53,7 @@ namespace font
 
 namespace texture
 {
+    // 内嵌 PNG 解码后创建 D3D11 着色器资源，退出时由 CleanupDeviceD3D 统一释放。
     extern ID3D11ShaderResourceView* left_background ;
     extern ID3D11ShaderResourceView* modelbackground ;
     extern ID3D11ShaderResourceView* background ;

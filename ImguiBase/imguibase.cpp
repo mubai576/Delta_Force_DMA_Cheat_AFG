@@ -12,6 +12,9 @@
 #include <thread>
 #include <cstdio>
 
+// ImguiBase 的运行逻辑集中在 ImGUI_Init：创建隐藏透明窗口与 D3D11 设备，
+// 初始化字体/纹理，然后在本线程驱动 ImGui 帧循环；返回即通知 main 停线程。
+
 #ifndef WDA_EXCLUDEFROMCAPTURE
 #define WDA_EXCLUDEFROMCAPTURE 0x00000011
 #endif
@@ -65,6 +68,7 @@ namespace texture
 
 bool CreateRenderTarget()
 {
+    // 每次交换链重建后都要重新取得后台缓冲区并创建 RTV。
     ID3D11Texture2D* pBackBuffer = nullptr;
     if (FAILED(g_pSwapChain->GetBuffer(0, IID_PPV_ARGS(&pBackBuffer)))) return false;
     const HRESULT result = g_pd3dDevice->CreateRenderTargetView(pBackBuffer, nullptr, &g_mainRenderTargetView);
@@ -74,6 +78,7 @@ bool CreateRenderTarget()
 
 bool CreateDeviceD3D(HWND hWnd)
 {
+    // 优先硬件 D3D11；不支持时回退 WARP，随后基于当前窗口尺寸创建后台缓冲。
     DXGI_SWAP_CHAIN_DESC sd;
     ZeroMemory(&sd, sizeof(sd));
     sd.BufferCount = 2;
@@ -105,12 +110,14 @@ bool CreateDeviceD3D(HWND hWnd)
 
 void CleanupRenderTarget()
 {
+    // 先解绑输出合并阶段，再释放引用，避免交换链仍指向已销毁目标。
     if (g_pd3dDeviceContext) g_pd3dDeviceContext->OMSetRenderTargets(0, nullptr, nullptr);
     if (g_mainRenderTargetView) { g_mainRenderTargetView->Release(); g_mainRenderTargetView = nullptr; }
 }
 
 void CleanupDeviceD3D()
 {
+    // 释放顺序固定为 RTV/纹理 -> 交换链 -> 上下文 -> 设备。
     CleanupRenderTarget();
     for (auto* view : { &texture::left_background, &texture::modelbackground, &texture::logo,
                         &texture::playermoder, &texture::brimstoneimage, &texture::item,
@@ -129,6 +136,7 @@ extern IMGUI_IMPL_API LRESULT ImGui_ImplWin32_WndProcHandler(HWND hWnd, UINT msg
 
 LRESULT WINAPI WndProc_External(HWND hWnd, UINT msg, WPARAM wParam, LPARAM lParam)
 {
+    // 先让 ImGui Win32 后端处理输入；未消费的消息再走窗口生命周期分支。
     if (ImGui_ImplWin32_WndProcHandler(hWnd, msg, wParam, lParam))
         return true;
 
@@ -143,7 +151,7 @@ LRESULT WINAPI WndProc_External(HWND hWnd, UINT msg, WPARAM wParam, LPARAM lPara
     case WM_SIZE:
         if (g_pd3dDevice != NULL && wParam != SIZE_MINIMIZED)
         {
-            // Coalesce resize messages before touching the swap chain.
+            // 只记录最新的宽高，在帧循环安全点统一重建交换链，避免连续 WM_SIZE 重入。
             g_ResizeWidth = LOWORD(lParam);
             g_ResizeHeight = HIWORD(lParam);
         }
@@ -159,9 +167,10 @@ LRESULT WINAPI WndProc_External(HWND hWnd, UINT msg, WPARAM wParam, LPARAM lPara
     return ::DefWindowProcW(hWnd, msg, wParam, lParam);
 }
 
-//IMGUI初始化
+// 初始化覆盖窗口并运行整段渲染循环。函数返回时所有 D3D 资源与 ImGui 上下文均已释放。
 void ImGUI_Init(int X, int Y)
 {
+    // 第一阶段建立无边框透明窗口；WDA_EXCLUDEFROMCAPTURE 失败只告警，不阻止运行。
     WNDCLASSEXW wc = { sizeof(wc), CS_CLASSDC, WndProc_External, 0L, 0L, GetModuleHandle(nullptr), nullptr, nullptr, nullptr, nullptr, L"ImGui Example", nullptr };
     ::RegisterClassExW(&wc);
     HWND hwnd = ::CreateWindowW(wc.lpszClassName, L"Dear ImGui DirectX11 Example", WS_POPUP, 0, 0, X, Y, nullptr, nullptr, wc.hInstance, nullptr);
@@ -182,6 +191,7 @@ void ImGUI_Init(int X, int Y)
     ::ShowWindow(hwnd, SW_SHOWDEFAULT);
     ::UpdateWindow(hwnd);
 
+    // 初始使用分层且鼠标穿透的工具窗口；是否捕获鼠标会在每帧根据 ImGui 状态切换。
     LONG exStyle = GetWindowLong(hwnd, GWL_EXSTYLE);
     exStyle |= WS_EX_TRANSPARENT | WS_EX_LAYERED | WS_EX_TOOLWINDOW;
     SetWindowLong(hwnd, GWL_EXSTYLE, exStyle);//鼠标穿透
@@ -244,7 +254,7 @@ void ImGUI_Init(int X, int Y)
     初始化图片();
     ItemMap = initializeItem();
 
-    // 置顶只设置一次（每帧 SetWindowPos/SWP_SHOWWINDOW 会持续触发 DWM 重排 → 拖累游戏帧）
+    // 置顶只设置一次（每帧 SetWindowPos/SWP_SHOWWINDOW 会持续触发 DWM 重排 → 拖累游戏帧）。
     ::SetWindowPos(hwnd, HWND_TOPMOST, 0, 0, X, Y, SWP_SHOWWINDOW);
     int _prevClickThrough = -1;
 
@@ -252,6 +262,7 @@ void ImGUI_Init(int X, int Y)
     ::timeBeginPeriod(1);   // 提升系统定时器精度到1ms，否则 sleep_for 按 15.6ms 粒度 → 帧率被卡在~64
     while (!done)
     {
+        // 每帧先排空 Win32 消息；WM_QUIT 会结束循环并进入统一清理路径。
         MSG msg;
         while (::PeekMessage(&msg, nullptr, 0U, 0U, PM_REMOVE))
         {
@@ -275,7 +286,8 @@ void ImGUI_Init(int X, int Y)
 
 
         {
-            // 鼠标坐标每帧更新（开销很小）
+            // 鼠标坐标每帧更新；仅当 ImGui 是否捕获鼠标的状态变化时才改写窗口样式，
+            // 避免菜单打开时也把点击穿透到游戏。
             POINT MousePos;
             GetCursorPos(&MousePos);
             ScreenToClient(hwnd, &MousePos);
@@ -298,12 +310,13 @@ void ImGUI_Init(int X, int Y)
             }
         }
 
+        // 第三阶段构建并提交一帧：NewFrame -> Menu/Draw -> Render -> Present。
         auto _t0 = std::chrono::steady_clock::now();
         ImGui_ImplDX11_NewFrame();
         ImGui_ImplWin32_NewFrame();
         ImGui::NewFrame();
 
-        //菜单绘制函数
+        // 菜单与所有叠加层都在同一个 ImGui 帧中绘制。
         Menu();
         ImGui::EndFrame();
         ImGui::Render();
@@ -331,7 +344,7 @@ void ImGUI_Init(int X, int Y)
             }
         }
 
-        // 关闭垂直同步时也做个刷新率帧率上限，避免 Present(0,0) 无上限空转吃满 GPU 拖累游戏
+        // 关闭垂直同步时按显示器刷新率限帧；先粗睡再短暂自旋，降低空转对游戏的 GPU 抢占。
         if (true)
         {
             static int _hz = 0;
@@ -362,6 +375,7 @@ void ImGUI_Init(int X, int Y)
     }
 
     ::timeEndPeriod(1);
+    // 先让菜单等待异步任务并释放其纹理，再按 ImGui 后端的逆序销毁上下文与 D3D。
     MenuPages::Shutdown();
     ImGui_ImplDX11_Shutdown();
     ImGui_ImplWin32_Shutdown();
