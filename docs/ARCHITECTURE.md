@@ -78,7 +78,7 @@ flowchart LR
 | `Server/` | HTTP/WebSocket 接收、房间状态、鉴权、状态契约转换、静态文件服务 | 面向桌面推送端和浏览器 |
 | `web/` | 浏览器端 ES Modules、地图/头像/物品资源 | 消费 `/api/state` 并渲染地图与面板 |
 | `Function/` | 配置读写、日志、名称池、武器/物品辅助数据和通用工具 | 横切桌面端多个模块 |
-| `Driver/ATKF1/`、`LModes/`、`avatars/`、`Physx 4.1/` | ATK 适配说明/脚本、模型、图片与 PhysX 依赖 | 运行时资源和平台适配 |
+| `Driver/ATKF1/`、`LModes/`、`web/avatars/`、`Physx 4.1/` | ATK 适配说明/脚本、模型、图片与 PhysX 依赖 | 运行时资源和平台适配 |
 | `tests/`、`tools/`、`docs/` | 离线验证、辅助工具和工程文档 | 支撑构建与回归 |
 
 当前没有独立的 `core`/`domain` 库。桌面端所有目录直接链接进同一可执行文件，跨模块调用依赖头文件、`extern` 全局变量和约定式锁；这使新增采集字段较快，但也意味着模块边界不是编译器强制的边界。
@@ -299,7 +299,7 @@ flowchart LR
 | `Config.ini` | `main` 读取日志级别；`Menu` 自动加载功能开关和显示配置；菜单保存时更新 | 日志、绘制、功能和运行开关 |
 | `WeaponConfig.ini` | `Menu` 加载和保存 | 瞄准/武器相关参数 |
 | `AFG_POSITION_CAPTURE*` 环境变量 | `PositionCapture.cpp` 首次调用时读取 | `AFG_POSITION_CAPTURE=1` 显式开启捕获，其他值默认关闭；其余变量控制轮询、TTL、诊断；进程内固定 |
-| 模型与图片 | `LModes/`、`avatars/`、`Physx 4.1/`、`web/maps/` 等 | RTModel、桌面菜单、网页渲染 |
+| 模型与图片 | `LModes/`、`web/avatars/`、`Physx 4.1/`、`web/maps/` 等 | RTModel、桌面菜单、网页渲染 |
 | 日志 | 桌面端统一 `Function/Logger.h`；服务端使用标准输出 | 各进程内独立，不跨进程汇总 |
 
 配置文件通过临时文件原子替换后提交。命令行显式日志级别优先于 `Config.ini`。`README.md` 中的 `Draw.json` 在当前主流程中未看到对应运行时加载路径，应视为文档/代码待核对项，而不是已确认的运行时依赖。

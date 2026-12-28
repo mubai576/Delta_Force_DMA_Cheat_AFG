@@ -17,7 +17,7 @@ AFG 是一个面向《三角洲行动》客户端（`DeltaForceClient-Win64-Ship
 | `Function/` | 配置读写、日志、名称池、坐标转换、菜单工具与物品/武器数据 |
 | `Radar/` | 外部地图/位置数据推送与二维码生成 |
 | `Server/` | C++ 网页雷达服务端（WebSocket 推送接收 + HTTP 前端托管 + 房间隔离） |
-| `web/` | 网页雷达前端静态资源（适配自 `解密1203/web`，支持 `?room=` 房间参数） |
+| `web/` | 网页雷达前端静态资源，以及桌面/网页共用的 `web/avatars/` 干员头像 |
 | `KmBox/` | KmBox Net 与 BPro 输入设备封装 |
 | `Driver/` | ATK 适配说明与运行库同步脚本 |
 | `UE4Math/` | 向量、矩阵、四元数、旋转与变换数学类型 |

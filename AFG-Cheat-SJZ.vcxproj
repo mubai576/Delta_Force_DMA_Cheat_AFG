@@ -73,6 +73,14 @@
   <PropertyGroup>
     <DXSDK_DIR Condition="'$(DXSDK_DIR)'==''">C:\Program Files (x86)\Microsoft DirectX SDK (June 2010)\</DXSDK_DIR>
   </PropertyGroup>
+  <PropertyGroup Condition="'$(Configuration)|$(Platform)'=='Debug|x64'">
+    <OutDir>$(SolutionDir)x64\Debug\</OutDir>
+    <IntDir>$(SolutionDir)x64\Debug\obj\$(ProjectName)\</IntDir>
+  </PropertyGroup>
+  <PropertyGroup Condition="'$(Configuration)|$(Platform)'=='Release|x64'">
+    <OutDir>$(SolutionDir)x64\Release\</OutDir>
+    <IntDir>$(SolutionDir)x64\Release\obj\$(ProjectName)\</IntDir>
+  </PropertyGroup>
   <PropertyGroup Condition="'$(Configuration)|$(Platform)'=='Release|x64'">
     <IncludePath>$(SolutionDir)..\deps\vcpkg\installed\x64-windows\include;$(DXSDK_DIR)Include;Radar;$(IncludePath)</IncludePath>
     <LibraryPath>$(SolutionDir)..\deps\vcpkg\installed\x64-windows\lib;$(DXSDK_DIR)Lib\x64;$(LibraryPath)</LibraryPath>
@@ -283,4 +291,10 @@
   <Import Project="$(VCTargetsPath)\Microsoft.Cpp.targets" />
   <ImportGroup Label="ExtensionTargets">
   </ImportGroup>
+  <Target Name="CopySharedAvatarAssets" AfterTargets="Build" Condition="'$(Platform)'=='x64'">
+    <ItemGroup>
+      <SharedAvatarFile Include="$(ProjectDir)web\avatars\**\*" />
+    </ItemGroup>
+    <Copy SourceFiles="@(SharedAvatarFile)" DestinationFolder="$(OutDir)web\avatars\%(SharedAvatarFile.RecursiveDir)" SkipUnchangedFiles="true" />
+  </Target>
 </Project>

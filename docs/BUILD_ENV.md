@@ -33,7 +33,7 @@
 
 工程登记了 `Imgui\IMGUI\texture.h` 与 `Imgui\IMGUI\font.h`（嵌入图片/字体数组）。仓库源码树中如缺少这两个头文件，需要从资源包补齐，或使用与当前界面匹配的合法 C 头文件占位。资源头文件必须保持可被 MSVC 正确解析的编码与数组定义。
 
-`Imgui/image/`、`avatars/`、`LModes/` 等目录保存界面图片、角色头像与地图模型数据；这些大体积资源在本仓库中按本地资源管理。
+`Imgui/image/`、`web/avatars/`、`LModes/` 等目录保存界面图片、角色头像与地图模型数据；这些大体积资源在本仓库中按本地资源管理。
 
 ## 4. 运行时 DLL
 
@@ -57,7 +57,7 @@ $sln = (Get-ChildItem -File *.sln | Select-Object -First 1).FullName
 & $msbuild $sln -p:Configuration=Release -p:Platform=x64 -m
 ```
 
-构建产物默认输出到 `x64\Release\`。如需避免覆盖正在运行的可执行文件，可指定临时输出目录：
+构建产物默认输出到 `x64\Release\`，编译中间产物按项目隔离在 `x64\Release\obj\<ProjectName>\`（Debug 配置对应 `x64\Debug\obj\<ProjectName>\`）。如需避免覆盖正在运行的可执行文件，可指定临时输出目录：
 
 ```powershell
 & $msbuild $sln -p:Configuration=Release -p:Platform=x64 -m `

@@ -103,12 +103,11 @@ flowchart TD
 ├── RTModel/                       # PhysX 4.1 场景/模型与射线可见性线程
 ├── Radar/                         # 外部地图数据推送与二维码
 ├── Server/                        # 独立 HTTP 和 WebSocket 服务端工程
-├── web/                           # 浏览器入口、ES 模块、样式和静态资源
+├── web/                           # 浏览器入口、ES 模块、样式和静态资源（含共用干员头像）
 ├── KmBox/                         # KmBox 串口 / 网络输入设备封装
 ├── Function/                      # 投影、FName 名称池、配置读写、日志、物品/武器字典
 ├── UE4Math/                       # 向量/矩阵/四元数/旋转/变换数学库
 ├── Imgui/                         # 内置 ImGui、DX11/Win32 后端与界面资源
-├── avatars/                       # 角色头像资源（Hero ID 对应 PNG）
 ├── LModes/                        # 地图模型数据
 ├── Driver/ATKF1/                  # ATK 适配说明与运行库同步脚本
 ├── tools/                         # 构建与坐标解析工具脚本

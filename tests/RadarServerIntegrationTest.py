@@ -44,7 +44,12 @@ def wait_for_port(host, port, timeout=5.0):
 
 
 def check_static_files(host, port, web_root):
-    for name in ("index.html", "maps/zero-dam.jpg"):
+    for name in (
+        "index.html",
+        "maps/zero-dam.jpg",
+        "avatars/88000000025.png",
+        "avatars/88000000052.png",
+    ):
         expected = (Path(web_root) / name).read_bytes()
         for method in ("GET", "HEAD"):
             connection = http.client.HTTPConnection(host, port, timeout=3)

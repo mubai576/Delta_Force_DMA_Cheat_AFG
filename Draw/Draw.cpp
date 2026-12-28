@@ -168,7 +168,30 @@ bool BigMapResolvePlayerPos(uint64_t Key, const FVector& Raw, bool ShowFog,
     return true;
 }
 
-// 1203 风格干员头像：<程序目录>/avatars/<HeroID>.png，按需加载并缓存。
+// 干员头像统一放在 web/avatars，由构建步骤复制到运行目录，桌面端与网页共用。
+// 优先从可执行文件目录读取，避免桌面程序从不同工作目录启动时拿到不同资源。
+std::filesystem::path ResolveSharedAvatarDirectory()
+{
+    std::error_code ec;
+    wchar_t modulePath[MAX_PATH]{};
+    const DWORD length = GetModuleFileNameW(nullptr, modulePath, MAX_PATH);
+    if (length > 0 && length < MAX_PATH) {
+        const auto executableDirectory =
+            std::filesystem::path(modulePath).parent_path() / "web" / "avatars";
+        if (std::filesystem::is_directory(executableDirectory, ec) && !ec)
+            return executableDirectory;
+    }
+    ec.clear();
+    const auto currentDirectory = std::filesystem::current_path(ec);
+    if (!ec) {
+        const auto repositoryDirectory = currentDirectory / "web" / "avatars";
+        if (std::filesystem::is_directory(repositoryDirectory, ec) && !ec)
+            return repositoryDirectory;
+    }
+    return {};
+}
+
+// 1203 风格干员头像：<程序目录>/web/avatars/<HeroID>.png，按需加载并缓存。
 struct BigMapAvatarTexture
 {
     ID3D11ShaderResourceView* srv = nullptr;
@@ -190,13 +213,15 @@ const BigMapAvatarTexture* BigMapGetAvatar(uint64_t HeroId)
     if (avatarId >= 2100654080ULL && avatarId < 2100655000ULL) {
         avatarId = 88000000000ULL + (avatarId - 2100654080ULL);
     }
-    const auto file = std::filesystem::current_path(ec) / "avatars" /
-                      (std::to_string(avatarId) + ".png");
-    if (!ec && std::filesystem::exists(file, ec) && !ec) {
-        int w = 0, h = 0;
-        if (LoadTextureFromFile(file.string().c_str(), &entry.srv, &w, &h)) {
-            entry.width = w;
-            entry.height = h;
+    const auto avatarDirectory = ResolveSharedAvatarDirectory();
+    if (!avatarDirectory.empty()) {
+        const auto file = avatarDirectory / (std::to_string(avatarId) + ".png");
+        if (std::filesystem::is_regular_file(file, ec) && !ec) {
+            int w = 0, h = 0;
+            if (LoadTextureFromFile(file.string().c_str(), &entry.srv, &w, &h)) {
+                entry.width = w;
+                entry.height = h;
+            }
         }
     }
     auto inserted = cache.emplace(HeroId, entry);
