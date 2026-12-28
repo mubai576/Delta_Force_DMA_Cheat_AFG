@@ -10,6 +10,9 @@
 #include <unordered_map>
 #include <unordered_set>
 #include <mutex>
+
+// Draw 是本进程的本地渲染模块。它从 GData 的只读快照复制本帧数据，
+// 在同一个相机快照下完成投影与 ImGui 绘制；网络雷达由 Radar/Server 独立生成。
 std::unordered_map<uint64_t, float> playerConditionTimer; // 假设玩家 ID 是 int 类型
 static float 最近距离 = FLT_MAX;
 static FVector2D 最近头骨骼点;
@@ -820,8 +823,7 @@ void DrawTacticalPanel(const std::vector<Character>& characters,
 } // namespace
 
 
-// Clears the last-known-position cache on world change so recycled actor
-// addresses cannot show a previous match's ghost marker.
+// 战术面板由 F1 长按控制，只影响本地可见状态，不进入持久化配置。
 static bool g_tacticalPanelVisible = false;
 
 bool TacticalPanelVisible()
@@ -836,6 +838,7 @@ void SetTacticalPanelVisible(bool visible)
 
 void BigMapResetPlayerCache()
 {
+    // 世界切换后旧 Actor 地址可能被新对象复用，最后位置缓存不能跨 Epoch 保留。
     auto& st = GetBigMapResolveState();
     std::lock_guard<std::mutex> lk(st.mtx);
     st.cache.clear();
@@ -844,6 +847,8 @@ void BigMapResetPlayerCache()
 
 void Draw()
 {
+    // 每帧入口固定相机和数据快照，再依次处理战术面板、范围提示、世界投影和各类 ESP。
+    // 在持锁区间内只复制容器，具体绘制放到锁外，避免阻塞后台采集线程。
     ImDrawList* Draw = ImGui::GetForegroundDrawList();
     // 一次固定同一份相机观测快照，本帧所有投影共用该版本。
     FMinimalViewInfo DrawCam; FMatrix DrawMat;
@@ -906,6 +911,7 @@ void Draw()
     ADBox = GData::DrawADBox;
     DrawC.unlock_shared();
 
+    // 先绘制不依赖世界投影的战术面板，再计算准星、FOV 和玩家/物资投影。
     DrawTacticalPanel(ACharacter, ATacticalDead, drawSelfPos, drawSelfTeamId, drawSelfHeroId, drawSelfInfo);
 
     const float Scale = (float)16.f / 14.f;

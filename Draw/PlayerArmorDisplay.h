@@ -9,6 +9,7 @@
 
 namespace player_armor {
 
+// 预览项和旧版拆分标签都归并到这一个头盔|护甲文本项，避免重复显示。
 inline constexpr const char* kPreviewLabel = "45|12";
 inline constexpr const char* kWeaponPreviewLabel = "M4A1";
 inline constexpr const char* kLegacyHelmetLabel = u8"\u5934(45)";
@@ -24,7 +25,7 @@ inline int NormalizeLevel(int level)
     return level >= 1 && level <= 6 ? level : 0;
 }
 
-// Armor colors are fixed and independent of the configurable loot palette.
+// 护甲等级颜色固定，不跟随用户配置的物资品质配色变化。
 inline ImU32 LevelColor(int level)
 {
     static const ImU32 colors[] = {
@@ -41,6 +42,7 @@ inline ImU32 LevelColor(int level)
 
 inline std::string FormatValue(int, float durability, bool equipped)
 {
+    // 未装备、负值和非有限耐久统一显示为 0；过大的整数先夹紧再取整，避免转换溢出。
     if (!equipped) return "0";
     if (!std::isfinite(durability) || durability <= 0.0f) return "0";
     const double value = (std::min)(static_cast<double>(durability),
@@ -55,6 +57,7 @@ inline std::string FormatValue(int level, float durability)
 
 struct Label
 {
+    // 最终显示文本为“头盔|护甲”，两个等级同时决定各自数值颜色。
     std::string helmet;
     std::string armor;
     int helmetLevel = 0;
@@ -73,8 +76,8 @@ inline Label MakeLabel(int helmetLevel, float helmetHp, int armorLevel, float ar
     Label label;
     label.helmetLevel = NormalizeLevel(helmetLevel);
     label.armorLevel = NormalizeLevel(armorLevel);
-    // The caller controls visibility with the armor toggle/distance filter.
-    // Keep empty or unavailable slots visible as 0|0, including range dummies.
+    // 是否显示由调用方的护甲开关和距离过滤决定；空槽仍显示 0，
+    // 这样范围占位项与真实角色保持同一种三段布局。
     label.visible = true;
     label.helmet = FormatValue(label.helmetLevel, helmetHp, helmetEquipped);
     label.armor = FormatValue(label.armorLevel, armorHp, armorEquipped);
@@ -87,7 +90,7 @@ inline Label MakeLabel(int helmetLevel, float helmetHp, int armorLevel, float ar
                      NormalizeLevel(helmetLevel) != 0, NormalizeLevel(armorLevel) != 0);
 }
 
-// Stack centered rows upward from the box, leaving space for a top health bar.
+// 从角色框顶部向上堆叠居中文本行，并为顶部血条预留 12 像素间隔。
 class TopLabelLayout
 {
 public:
@@ -112,7 +115,7 @@ private:
     float fontSize_;
 };
 
-// The same three-segment layout is used by the live overlay and its preview.
+// 实时 ESP 与设置页预览共用三段式布局，保证两边宽度和颜色规则一致。
 template <typename DrawText>
 inline void DrawLabel(ImFont* font, float fontSize, ImVec2 position, const Label& label,
                       DrawText drawText)
@@ -125,7 +128,8 @@ inline void DrawLabel(ImFont* font, float fontSize, ImVec2 position, const Label
     drawText(position, LevelColor(label.armorLevel), label.armor.c_str());
 }
 
-// Merge old armor items and move the equipment preview to the shared top area.
+// 兼容旧版“头/甲”两个独立配置项：找到任一旧项后合并成新预览项，
+// 并把护甲与武器预览统一移动到设置页顶部的共享区域。
 template <typename Item>
 inline void NormalizePreviewItems(std::vector<Item>& items, int topPosition)
 {

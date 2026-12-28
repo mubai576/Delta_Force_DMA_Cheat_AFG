@@ -3,10 +3,15 @@
 #include <unordered_map>
 extern std::unordered_map<uint64_t, float> playerConditionTimer;
 
+// Draw 是本地叠加层：读取旧 GData 快照与统一相机视图，在 ImGui 前台列表上绘制
+// ESP、小地图、大地图和战术面板。它不访问游戏内存，也不负责 Radar/ 的网页外发。
 void Draw();
-// Clears BigMapResolvePlayerPos's last-known-position cache on world change so
-// recycled actor addresses cannot show a previous match's ghost marker.
+
+// 世界切换时清空大地图玩家的最后有效位置缓存，
+// 防止复用的 Actor 地址把上一局的“幽灵标记”带到新对局。
 void BigMapResetPlayerCache();
+
+// 角度与四元数辅助函数只做数学转换，不持有任何绘制状态。
 inline float ToRadians(float degrees) {
     return degrees * 3.1415926535f / 180.0f;
 }
