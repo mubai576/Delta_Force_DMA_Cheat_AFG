@@ -18,8 +18,8 @@
 std::map<std::string, Item> ItemMap;
 Camera GameCamera;
 float px, py;
-bool KmBoxNet×´Ì¬ = false;
-bool KmBoxBPro×´Ì¬ = false;
+bool KmBoxNetçŠ¶æ€ = false;
+bool KmBoxBProçŠ¶æ€ = false;
 
 static int LastWeaponID = -1;
 static float LastFOV = -1;
@@ -142,8 +142,8 @@ std::string GetFname(int Index) {
     const auto pid = DmaData::PID;
     const auto base = mem::Baseaddr;
     const bool isCr3 = mem::isCr3;
-    const std::uint64_t version = static_cast<std::uint64_t>(¿ª¹Ø.¹ú¼Ê·ş) |
-        (static_cast<std::uint64_t>(¿ª¹Ø.Ì¨·ş) << 1) | (static_cast<std::uint64_t>(isCr3) << 2);
+    const std::uint64_t version = static_cast<std::uint64_t>(å¼€å…³.å›½é™…æœ) |
+        (static_cast<std::uint64_t>(å¼€å…³.å°æœ) << 1) | (static_cast<std::uint64_t>(isCr3) << 2);
     const name_pool::Context context{
         base, static_cast<std::uint32_t>(pid), Off.GFName,
         version, static_cast<std::uintptr_t>(identity)
@@ -159,80 +159,80 @@ std::string GetFname(int Index) {
     };
     const auto name=FnameResolver().Resolve(context, Index, reader,
         [](unsigned int length, unsigned char* buffer) { decrypt_buffer(length, buffer); },
-        [](const std::string& message) { LOG("[NamePool] %s\n", message.c_str()); });
+        [](const std::string& message) { LOG_DEBUG("åç§°æ± ", "%s", message.c_str()); });
     return mem::ReaderIdentity()==identity && DmaData::PID==pid && mem::Baseaddr==base &&
         mem::isCr3==isCr3 ? name : "None";
 }
 
 std::vector<KeyRoom>GetKtyroom(std::string MapName) {
 
-    if (MapName == u8"ÁãºÅ´ó°Ó")
+    if (MapName == u8"é›¶å·å¤§å")
     {
         static const std::vector<KeyRoom> DBKey = {
-            KeyRoom{u8"¶«Â¥¾­ÀíÊÒ",6,FVector(10029.812500,-16203.713867,724.484131)},
-            KeyRoom{u8"±äµçÕ¾¼¼ÊõÊÒ",6,FVector(12028.637695,7191.133301,525.814941)},
-            KeyRoom{u8"Î÷Â¥µ÷¿Ø·¿",5,FVector(4893.195801,-21366.078125,728.762939)},
-            KeyRoom{u8"Î÷Â¥¼àÊÓÊÒ",5,FVector(6257.988281,-18204.814453,729.673584)},
-            KeyRoom{u8"ÊÛÆ±°ì¹«ÊÒ",4,FVector(35494.761719,25123.781250,3153.968506)},
-            KeyRoom{u8"¾üÓª±£¹ÜÊÒ",4,FVector(-20237.244141,-25270.808594,1758.612427)},
-            KeyRoom{u8"Éè±¸ÁìÓÃÊÒ",5,FVector(12267.282227,-17873.195312,199.348618)},
-            KeyRoom{u8"Ë®Äà³§ËŞÉá201",4,FVector(-27527.087891,-3785.617676,298.301575)},
-            KeyRoom{u8"ÖĞĞÄ¹ó±öÊÒ",4,FVector(36890.476562,20949.390625,3885.793213)},
-            KeyRoom{u8"Ë®Äà³§°ì¹«ÊÒ",4,FVector(-19404.158203,530.051025,-84.251022)},
-            KeyRoom{u8"µØÏÂÍ¨µÀÔ¿³×",4,FVector(1073.791016,-225.485291,-2512.289795)},
-            KeyRoom{u8"Î÷Â¥Ò½ÎñÊÒ",3,FVector(6316.950195,-18361.904297,185.159409)},
-            KeyRoom{u8"Î÷Â¥Ò½ÎñÊÒ",3,FVector(5708.073730,13542.834961,313.095764)},
+            KeyRoom{u8"ä¸œæ¥¼ç»ç†å®¤",6,FVector(10029.812500,-16203.713867,724.484131)},
+            KeyRoom{u8"å˜ç”µç«™æŠ€æœ¯å®¤",6,FVector(12028.637695,7191.133301,525.814941)},
+            KeyRoom{u8"è¥¿æ¥¼è°ƒæ§æˆ¿",5,FVector(4893.195801,-21366.078125,728.762939)},
+            KeyRoom{u8"è¥¿æ¥¼ç›‘è§†å®¤",5,FVector(6257.988281,-18204.814453,729.673584)},
+            KeyRoom{u8"å”®ç¥¨åŠå…¬å®¤",4,FVector(35494.761719,25123.781250,3153.968506)},
+            KeyRoom{u8"å†›è¥ä¿ç®¡å®¤",4,FVector(-20237.244141,-25270.808594,1758.612427)},
+            KeyRoom{u8"è®¾å¤‡é¢†ç”¨å®¤",5,FVector(12267.282227,-17873.195312,199.348618)},
+            KeyRoom{u8"æ°´æ³¥å‚å®¿èˆ201",4,FVector(-27527.087891,-3785.617676,298.301575)},
+            KeyRoom{u8"ä¸­å¿ƒè´µå®¾å®¤",4,FVector(36890.476562,20949.390625,3885.793213)},
+            KeyRoom{u8"æ°´æ³¥å‚åŠå…¬å®¤",4,FVector(-19404.158203,530.051025,-84.251022)},
+            KeyRoom{u8"åœ°ä¸‹é€šé“é’¥åŒ™",4,FVector(1073.791016,-225.485291,-2512.289795)},
+            KeyRoom{u8"è¥¿æ¥¼åŒ»åŠ¡å®¤",3,FVector(6316.950195,-18361.904297,185.159409)},
+            KeyRoom{u8"è¥¿æ¥¼åŒ»åŠ¡å®¤",3,FVector(5708.073730,13542.834961,313.095764)},
         };
 
         return DBKey;
     }
 
-    if (MapName == u8"³¤¹­Ïª¹È")
+    if (MapName == u8"é•¿å¼“æºªè°·")
     {
         static const std::vector<KeyRoom> CGKey = {
-            KeyRoom{u8"¾Æµê¹úÍõ·¿",6,FVector(25860.998047,12113.690430,452.258179)},
-            KeyRoom{u8"À×´ïÎŞÈË»úÆ½Ì¨",6,FVector(-52777.457031,-743.846069,5366.166016)},
-            KeyRoom{u8"¾ÆµêÍõ×Ó·¿",5,FVector(22573.312500,10758.807617,-91.783325)},
-            KeyRoom{u8"À×´ïÊı¾İÖĞĞÄ",5,FVector(-51893.339844,-489.767090,5378.565430)},
-            KeyRoom{u8"ÊµÑéÂ¥×ÊÁÏÊÒ",5,FVector(-37371.718750,-45.112183,2323.155762)},
-            KeyRoom{u8"¾ÆµêºÚÌÒ·¿",5,FVector(30966.001953,5716.739746,-105.284798)},
-            KeyRoom{u8"À×´ïÕ¾¿ØÖÆÊÒ",5,FVector(-52166.343750,110.197510,5378.652344)},
-            KeyRoom{u8"ÊµÑéÂ¥°ì¹«ÊÒ",5,FVector(-37162.902344,670.450256,3430.226562)},
-            KeyRoom{u8"¾Æµê½«¾ü·¿",5,FVector(27146.632812,12726.365234,-89.813843)},
-            KeyRoom{u8"¾Æµê·½Æ¬·¿",5,FVector(30966.337891,8802.279297,-106.527283)},
-            KeyRoom{u8"Ğ¡Õò²ÍÌü",4,FVector(-779.509766,-21322.849609,2683.958496)},
-            //KeyRoom{u8"ÔËÊä»ú»áÒéÊÒ",4,FVector()},
-            KeyRoom{u8"À×´ïÕ¾»áÒéÊÒ",4,FVector(-48454.773438,-1344.429199,3296.167480)},
-            KeyRoom{u8"¼ì²éÕ¾¿â·¿",3,FVector(48170.980469,28528.818359,-45.243591)},
-            KeyRoom{u8"À×´ï²àÃÅÔ¿³×",3,FVector(-48167.750000,6214.383789,3293.633789)},
-            KeyRoom{u8"ÄÁ³¡¹ÜÀí·¿",3,FVector(24733.779297,60734.871094,640.957764)},
-            KeyRoom{u8"Ìú¼¹³µÕ¾ÊÛÆ±ÊÒ",3,FVector(5462.390625,-55394.363281,2276.620605)},
+            KeyRoom{u8"é…’åº—å›½ç‹æˆ¿",6,FVector(25860.998047,12113.690430,452.258179)},
+            KeyRoom{u8"é›·è¾¾æ— äººæœºå¹³å°",6,FVector(-52777.457031,-743.846069,5366.166016)},
+            KeyRoom{u8"é…’åº—ç‹å­æˆ¿",5,FVector(22573.312500,10758.807617,-91.783325)},
+            KeyRoom{u8"é›·è¾¾æ•°æ®ä¸­å¿ƒ",5,FVector(-51893.339844,-489.767090,5378.565430)},
+            KeyRoom{u8"å®éªŒæ¥¼èµ„æ–™å®¤",5,FVector(-37371.718750,-45.112183,2323.155762)},
+            KeyRoom{u8"é…’åº—é»‘æ¡ƒæˆ¿",5,FVector(30966.001953,5716.739746,-105.284798)},
+            KeyRoom{u8"é›·è¾¾ç«™æ§åˆ¶å®¤",5,FVector(-52166.343750,110.197510,5378.652344)},
+            KeyRoom{u8"å®éªŒæ¥¼åŠå…¬å®¤",5,FVector(-37162.902344,670.450256,3430.226562)},
+            KeyRoom{u8"é…’åº—å°†å†›æˆ¿",5,FVector(27146.632812,12726.365234,-89.813843)},
+            KeyRoom{u8"é…’åº—æ–¹ç‰‡æˆ¿",5,FVector(30966.337891,8802.279297,-106.527283)},
+            KeyRoom{u8"å°é•‡é¤å…",4,FVector(-779.509766,-21322.849609,2683.958496)},
+            //KeyRoom{u8"è¿è¾“æœºä¼šè®®å®¤",4,FVector()},
+            KeyRoom{u8"é›·è¾¾ç«™ä¼šè®®å®¤",4,FVector(-48454.773438,-1344.429199,3296.167480)},
+            KeyRoom{u8"æ£€æŸ¥ç«™åº“æˆ¿",3,FVector(48170.980469,28528.818359,-45.243591)},
+            KeyRoom{u8"é›·è¾¾ä¾§é—¨é’¥åŒ™",3,FVector(-48167.750000,6214.383789,3293.633789)},
+            KeyRoom{u8"ç‰§åœºç®¡ç†æˆ¿",3,FVector(24733.779297,60734.871094,640.957764)},
+            KeyRoom{u8"é“è„Šè½¦ç«™å”®ç¥¨å®¤",3,FVector(5462.390625,-55394.363281,2276.620605)},
         };
 
         return CGKey;
     }
 
-    if (MapName == u8"°Í¿ËÊ²")
+    if (MapName == u8"å·´å…‹ä»€")
     {
         static const std::vector<KeyRoom> BKSKey = {
-            KeyRoom{u8"µØÏÂ½ğ¿â´¢²Ø¼ä",6,FVector(25860.998047,12113.690430,452.258179)},
-            KeyRoom{u8"×Ü²Ã»áÒéÊÒ",6,FVector(-52777.457031,-743.846069,5366.166016)},
-            KeyRoom{u8"ÂÃµêÓÃ²Í¼ä",6,FVector(22573.312500,10758.807617,-91.783325)},
-            KeyRoom{u8"RelinkÖ²ÈëÊÖÊõÊÒ",5,FVector(-51893.339844,-489.767090,5378.565430)},
-            KeyRoom{u8"²©Îï¹İÕ¹ÌüÌ×¼ä",6,FVector(-37371.718750,-45.112183,2323.155762)},
-            KeyRoom{u8"ÀÏÔ¡³¡¹ó±öÊÒ",6,FVector(30966.001953,5716.739746,-105.284798)},
-            KeyRoom{u8"Ò½ÁÆ»áÒéÊÒ",5,FVector(-52166.343750,110.197510,5378.652344)},
-            KeyRoom{u8"²©Îï¹İ·ÏÆúÕ¹Ìü",5,FVector(-37162.902344,670.450256,3430.226562)},
-            KeyRoom{u8"1ºÅÉóÑ¶ÊÒ",5,FVector(27146.632812,12726.365234,-89.813843)},
-            KeyRoom{u8"ÉúÎïÊı¾İ»ú·¿",5,FVector(30966.337891,8802.279297,-106.527283)},
-            KeyRoom{u8"º£Ñó¼à²âÌü",4,FVector(-779.509766,-21322.849609,2683.958496)},
-            KeyRoom{u8"ÀÏÔ¡³¡²ÍÌü",4,FVector(-48454.773438,-1344.429199,3296.167480)},
-            KeyRoom{u8"ÃÅÕïÊÒ",5,FVector(48170.980469,28528.818359,-45.243591)},
-            KeyRoom{u8"ÂÃµêÔ±¹¤ĞİÏ¢ÊÒ",4,FVector(-48167.750000,6214.383789,3293.633789)},
-            KeyRoom{u8"²©Îï¹İ¼à¿ØÊÒ",5,FVector(24733.779297,60734.871094,640.957764)},
-            KeyRoom{u8"¶«³ÇÃñÕ¬ÎÔÊÒ",4,FVector(5462.390625,-55394.363281,2276.620605)},
-            KeyRoom{u8"°Í±ğËş¹©µçÈ¨ÏŞ¿¨",5,FVector(5462.390625,-55394.363281,2276.620605)},
-            KeyRoom{u8"Î÷ÓòÃñÕ¬ÎÔÊÒ",4,FVector(5462.390625,-55394.363281,2276.620605)},
+            KeyRoom{u8"åœ°ä¸‹é‡‘åº“å‚¨è—é—´",6,FVector(25860.998047,12113.690430,452.258179)},
+            KeyRoom{u8"æ€»è£ä¼šè®®å®¤",6,FVector(-52777.457031,-743.846069,5366.166016)},
+            KeyRoom{u8"æ—…åº—ç”¨é¤é—´",6,FVector(22573.312500,10758.807617,-91.783325)},
+            KeyRoom{u8"Relinkæ¤å…¥æ‰‹æœ¯å®¤",5,FVector(-51893.339844,-489.767090,5378.565430)},
+            KeyRoom{u8"åšç‰©é¦†å±•å…å¥—é—´",6,FVector(-37371.718750,-45.112183,2323.155762)},
+            KeyRoom{u8"è€æµ´åœºè´µå®¾å®¤",6,FVector(30966.001953,5716.739746,-105.284798)},
+            KeyRoom{u8"åŒ»ç–—ä¼šè®®å®¤",5,FVector(-52166.343750,110.197510,5378.652344)},
+            KeyRoom{u8"åšç‰©é¦†åºŸå¼ƒå±•å…",5,FVector(-37162.902344,670.450256,3430.226562)},
+            KeyRoom{u8"1å·å®¡è®¯å®¤",5,FVector(27146.632812,12726.365234,-89.813843)},
+            KeyRoom{u8"ç”Ÿç‰©æ•°æ®æœºæˆ¿",5,FVector(30966.337891,8802.279297,-106.527283)},
+            KeyRoom{u8"æµ·æ´‹ç›‘æµ‹å…",4,FVector(-779.509766,-21322.849609,2683.958496)},
+            KeyRoom{u8"è€æµ´åœºé¤å…",4,FVector(-48454.773438,-1344.429199,3296.167480)},
+            KeyRoom{u8"é—¨è¯Šå®¤",5,FVector(48170.980469,28528.818359,-45.243591)},
+            KeyRoom{u8"æ—…åº—å‘˜å·¥ä¼‘æ¯å®¤",4,FVector(-48167.750000,6214.383789,3293.633789)},
+            KeyRoom{u8"åšç‰©é¦†ç›‘æ§å®¤",5,FVector(24733.779297,60734.871094,640.957764)},
+            KeyRoom{u8"ä¸œåŸæ°‘å®…å§å®¤",4,FVector(5462.390625,-55394.363281,2276.620605)},
+            KeyRoom{u8"å·´åˆ«å¡”ä¾›ç”µæƒé™å¡",5,FVector(5462.390625,-55394.363281,2276.620605)},
+            KeyRoom{u8"è¥¿åŸŸæ°‘å®…å§å®¤",4,FVector(5462.390625,-55394.363281,2276.620605)},
         };
 
         return BKSKey;
@@ -292,7 +292,7 @@ bool LoadTextureFromFile(const char* filename, ID3D11ShaderResourceView** out_sr
     return true;
 }
 
-bool ReadWeaponConfig2(const std::string& filename, int weaponID, float fov, ²Ëµ¥¿ª¹Ø& settings) {
+bool ReadWeaponConfig2(const std::string& filename, int weaponID, float fov, èœå•å¼€å…³& settings) {
     std::ifstream infile(filename);
     if (infile.is_open()) {
         std::string line;
@@ -301,43 +301,43 @@ bool ReadWeaponConfig2(const std::string& filename, int weaponID, float fov, ²Ëµ
             WeaponConfig config{};
             if (iss >> config.WeaponID >> config.FOV >> config.XAxisStrength >> config.YAxisStrength >>
                 config.SecondStageDelay >> config.SecondStageXAxisStrength >> config.SecondStageYAxisStrength) {
-                // Èç¹ûÕÒµ½Æ¥ÅäµÄWeaponIDºÍFOV
+                // å¦‚æœæ‰¾åˆ°åŒ¹é…çš„WeaponIDå’ŒFOV
                 if (config.WeaponID == weaponID && config.FOV == fov) {
-                    // ½«¶ÁÈ¡µÄÊı¾İ¸³Öµ¸ø¿ª¹Ø¶ÔÏó
-                    settings.Ñ¹Ç¹XÖáÁ¦¶È = config.XAxisStrength;
-                    settings.Ñ¹Ç¹YÖáÁ¦¶È = config.YAxisStrength;
-                    settings.µÚ¶ş½×¶ÎÑÓ³Ù = config.SecondStageDelay;
-                    settings.µÚ¶ş½×¶ÎXÖáÁ¦¶È = config.SecondStageXAxisStrength;
-                    settings.µÚ¶ş½×¶ÎYÖáÁ¦¶È = config.SecondStageYAxisStrength;
+                    // å°†è¯»å–çš„æ•°æ®èµ‹å€¼ç»™å¼€å…³å¯¹è±¡
+                    settings.å‹æªXè½´åŠ›åº¦ = config.XAxisStrength;
+                    settings.å‹æªYè½´åŠ›åº¦ = config.YAxisStrength;
+                    settings.ç¬¬äºŒé˜¶æ®µå»¶è¿Ÿ = config.SecondStageDelay;
+                    settings.ç¬¬äºŒé˜¶æ®µXè½´åŠ›åº¦ = config.SecondStageXAxisStrength;
+                    settings.ç¬¬äºŒé˜¶æ®µYè½´åŠ›åº¦ = config.SecondStageYAxisStrength;
                     infile.close();
-                    return true; // ³É¹¦ÕÒµ½²¢¸³Öµ
+                    return true; // æˆåŠŸæ‰¾åˆ°å¹¶èµ‹å€¼
                 }
             }
         }
         infile.close();
     }
 
-    settings.Ñ¹Ç¹XÖáÁ¦¶È = 0;
-    settings.Ñ¹Ç¹YÖáÁ¦¶È = 5;
-    settings.µÚ¶ş½×¶ÎÑÓ³Ù = 50;
-    settings.µÚ¶ş½×¶ÎXÖáÁ¦¶È = 0;
-    settings.µÚ¶ş½×¶ÎYÖáÁ¦¶È = 0;
+    settings.å‹æªXè½´åŠ›åº¦ = 0;
+    settings.å‹æªYè½´åŠ›åº¦ = 5;
+    settings.ç¬¬äºŒé˜¶æ®µå»¶è¿Ÿ = 50;
+    settings.ç¬¬äºŒé˜¶æ®µXè½´åŠ›åº¦ = 0;
+    settings.ç¬¬äºŒé˜¶æ®µYè½´åŠ›åº¦ = 0;
 
-    return false; // Î´ÕÒµ½Æ¥ÅäµÄÅäÖÃ
+    return false; // æœªæ‰¾åˆ°åŒ¹é…çš„é…ç½®
 }
 
 void CheckAndUpdateWeaponConfig() {
-    // »ñÈ¡µ±Ç°WeaponIDºÍFOV£¨¿çÏß³Ì¿ìÕÕ£©
+    // è·å–å½“å‰WeaponIDå’ŒFOVï¼ˆè·¨çº¿ç¨‹å¿«ç…§ï¼‰
     int currentWeaponID = 0; float currentFOV = 0.0f;
     { std::shared_lock<std::shared_mutex> _pl(PlayerLock); currentWeaponID = (int)GData::LPlayere.WeaponID; }
     currentFOV = afg::runtime::snapshot_legacy_camera_fov();
 
-    // ÅĞ¶ÏWeaponIDºÍFOVÊÇ·ñ±ä¶¯
+    // åˆ¤æ–­WeaponIDå’ŒFOVæ˜¯å¦å˜åŠ¨
     if (currentWeaponID != LastWeaponID || currentFOV != LastFOV) {
-        // µ÷ÓÃReadWeaponConfig2¼ÓÔØĞÂµÄÅäÖÃ
-        ReadWeaponConfig2("weapon_configs.txt", currentWeaponID, static_cast<int>(currentFOV), ¿ª¹Ø);
+        // è°ƒç”¨ReadWeaponConfig2åŠ è½½æ–°çš„é…ç½®
+        ReadWeaponConfig2("weapon_configs.txt", currentWeaponID, static_cast<int>(currentFOV), å¼€å…³);
 
-        // ¸üĞÂ¼ÇÂ¼Öµ
+        // æ›´æ–°è®°å½•å€¼
         LastWeaponID = currentWeaponID;
         LastFOV = currentFOV;
     }
@@ -385,164 +385,164 @@ FVector2D DrawRadar(FVector2D MYxy, FVector2D Dxy, float MyYaw, float X, float Y
 }
 
 bool GetBox(std::string BoxName) {
-    if (¿ª¹Ø.¿ìµİÏä && BoxName == u8"¿ìµİÏä")return true;
-    if (¿ª¹Ø.Ò½ÁÆ°ü && BoxName == u8"Ò½ÁÆ°ü")return true;
-    if (¿ª¹Ø.ÊÕÄÉºĞ && BoxName == u8"ÊÕÄÉºĞ")return true;
-    if (¿ª¹Ø.µçÄÔ»úÏä && BoxName == u8"µçÄÔ»úÏä")return true;
-    if (¿ª¹Ø.À¬»øÏä && BoxName == u8"À¬»øÏä")return true;
-    if (¿ª¹Ø.³éÌë¹ñ && BoxName == u8"³éÌë¹ñ")return true;
-    if (¿ª¹Ø.Ò»¼şÒÂ·ş && BoxName == u8"Ò»¼şÒÂ·ş")return true;
-    if (¿ª¹Ø.±£ÏÕÏä && BoxName == u8"±£ÏÕÏä")return true;
-    if (¿ª¹Ø.´óÎäÆ÷Ïä && BoxName == u8"´óÎäÆ÷Ïä")return true;
-    if (¿ª¹Ø.ÂÃĞĞ°ü && BoxName == u8"ÂÃĞĞ°ü")return true;
-    if (¿ª¹Ø.ÄñÎÑ && BoxName == u8"ÄñÎÑ")return true;
-    if (¿ª¹Ø.µ¯Ò©Ïä && BoxName == u8"µ¯Ò©Ïä")return true;
-    if (¿ª¹Ø.¸ß¼¶ÂÃĞĞÏä && BoxName == u8"¸ß¼¶ÂÃĞĞÏä")return true;
-    if (¿ª¹Ø.¹¤¾ß¹ñ && BoxName == u8"¹¤¾ß¹ñ")return true;
-    if (¿ª¹Ø.·şÎñÆ÷ && BoxName == u8"·şÎñÆ÷")return true;
-    if (¿ª¹Ø.ÊÖÌáÏä && BoxName == u8"ÊÖÌáÏä")return true;
-    if (¿ª¹Ø.Ò½ÁÆÎï×Ê¶Ñ && BoxName == u8"Ò½ÁÆÎï×Ê¶Ñ")return true;
-    if (¿ª¹Ø.º½¿Õ´¢ÎïÏä && BoxName == u8"º½¿Õ´¢ÎïÏä")return true;
-    if (¿ª¹Ø.²ØÄäÎï && BoxName == u8"²ØÄäÎï")return true;
-    if (¿ª¹Ø.Ò°ÍâÎï×ÊÏä && BoxName == u8"Ò°ÍâÎï×ÊÏä")return true;
-    if (¿ª¹Ø.Ğ¡±£ÏÕÏä && BoxName == u8"Ğ¡±£ÏÕÏä")return true;
-    if (¿ª¹Ø.µÇÉ½°ü && BoxName == u8"µÇÉ½°ü")return true;
-    if (¿ª¹Ø.¸ß¼¶´¢ÎïÏä && BoxName == u8"¸ß¼¶´¢ÎïÏä")return true;
-    if (¿ª¹Ø.²ØÄäÎï && BoxName == u8"Èı½Ç°ö")return true;
-    if (¿ª¹Ø.¸ß¼¶´¢ÎïÏä && BoxName == u8"·´Ó¦¶ÑÈİÆ÷")return true;
-    if (¿ª¹Ø.±£ÏÕÏä && BoxName == u8"¹ş·ò¿Ë·µ»Ø²Õ")return true;
-    if (¿ª¹Ø.µçÄÔ»úÏä && BoxName == u8"»µµôµÄµçÊÓ")return true;
-    if (¿ª¹Ø.ÊÕÄÉºĞ && BoxName == u8"±Ú¹ñ")return true;
-    if (¿ª¹Ø.²ØÄäÎï && BoxName == u8"¼Ğ²ã")return true;
-    if (¿ª¹Ø.¸ß¼¶´¢ÎïÏä && BoxName == u8"ÆÁ±ÎÏä")return true;
-    if (¿ª¹Ø.¸ß¼¶´¢ÎïÏä && BoxName == u8"¹¤Òµ½ğÊô´¢ÎïÏä")return true;
-    if (¿ª¹Ø.¹¤¾ß¹ñ && BoxName == u8"Ó¦¼±¹ñ")return true;
-    if (¿ª¹Ø.À¬»øÏä && BoxName == u8"·ÏÁÏÍ°")return true;
-    if (¿ª¹Ø.¸ß¼¶´¢ÎïÏä && BoxName == u8"·ÅÉäĞÔ´¢ÎïÏä")return true;
-    if (¿ª¹Ø.ÊÕÄÉºĞ && BoxName == u8"ÎÄ¼ş¹ñ")return true;
-    if (¿ª¹Ø.ÊÖÌáÏä && BoxName == u8"ÂÃĞĞÏä")return true;
-    if (¿ª¹Ø.µÇÉ½°ü && BoxName == u8"ºËÈ¼ÁÏ±³°ü")return true;
-    if (¿ª¹Ø.¸ß¼¶´¢ÎïÏä && BoxName == u8"Ë®Äà³µ")return true;
-    if (¿ª¹Ø.Ò°ÍâÎï×ÊÏä && BoxName == u8"»î¶¯Îï×ÊÏä")return true;
-    if (¿ª¹Ø.º½¿Õ´¢ÎïÏä && BoxName == u8"»ğ¼ı´¢Îï²Ö")return true;
-    if (¿ª¹Ø.µ¯Ò©Ïä && BoxName == u8"È¼ÁÏ°ô")return true;
-    if (¿ª¹Ø.ÊÕÄÉºĞ && BoxName == u8"¼àÓüÂíÍ°")return true;
-    if (¿ª¹Ø.º½¿Õ´¢ÎïÏä && BoxName == u8"Ö±Éı»úÎï×ÊÏä")return true;
-    if (¿ª¹Ø.²ØÄäÎï && BoxName == u8"ÕæÀíÖ®¿Ú")return true;
-    if (¿ª¹Ø.²ØÄäÎï && BoxName == u8"ÉñÃØÏä")return true;
-    if (¿ª¹Ø.²ØÄäÎï && BoxName == u8"¼ÀÌ³")return true;
-    if (¿ª¹Ø.µçÄÔ»úÏä && BoxName == u8"±Ê¼Ç±¾µçÄÔ")return true;
-    if (¿ª¹Ø.±£ÏÕÏä && BoxName == u8"º½Ìì·µ»Ø²Õ")return true;
-    if (¿ª¹Ø.Ò½ÁÆÎï×Ê¶Ñ && BoxName == u8"Ò©Æ·±£ÎÂÏä")return true;
-    if (¿ª¹Ø.À¬»øÏä && BoxName == u8"·øÉä·ÏÁÏÏä")return true;
-    if (¿ª¹Ø.±£ÏÕÏä && BoxName == u8"½ğ±Ò¶Ñ")return true;
-    if (¿ª¹Ø.Ò»¼şÒÂ·ş && BoxName == u8"·À»¤·ş")return true;
-    if (¿ª¹Ø.´óÎäÆ÷Ïä && BoxName == u8"°¢ÈøÀ­ÎÀ¶ÓÎäÆ÷Ïä")return true;
-    if (¿ª¹Ø.ÂÃĞĞ°ü && BoxName == u8"ËæÉí°ü")return true;
-    if (¿ª¹Ø.µÇÉ½°ü && BoxName == u8"°°´ü")return true;
-    if (¿ª¹Ø.ÊÕÄÉºĞ && BoxName == u8"ÂíÍ°")return true;
-    if (¿ª¹Ø.µçÄÔ»úÏä && BoxName == u8"º§¿ÍµçÄÔ")return true;
-    if (¿ª¹Ø.²ØÄäÎï && BoxName == u8"öùÓã³²Ñ¨")return true;
+    if (å¼€å…³.å¿«é€’ç®± && BoxName == u8"å¿«é€’ç®±")return true;
+    if (å¼€å…³.åŒ»ç–—åŒ… && BoxName == u8"åŒ»ç–—åŒ…")return true;
+    if (å¼€å…³.æ”¶çº³ç›’ && BoxName == u8"æ”¶çº³ç›’")return true;
+    if (å¼€å…³.ç”µè„‘æœºç®± && BoxName == u8"ç”µè„‘æœºç®±")return true;
+    if (å¼€å…³.åƒåœ¾ç®± && BoxName == u8"åƒåœ¾ç®±")return true;
+    if (å¼€å…³.æŠ½å±‰æŸœ && BoxName == u8"æŠ½å±‰æŸœ")return true;
+    if (å¼€å…³.ä¸€ä»¶è¡£æœ && BoxName == u8"ä¸€ä»¶è¡£æœ")return true;
+    if (å¼€å…³.ä¿é™©ç®± && BoxName == u8"ä¿é™©ç®±")return true;
+    if (å¼€å…³.å¤§æ­¦å™¨ç®± && BoxName == u8"å¤§æ­¦å™¨ç®±")return true;
+    if (å¼€å…³.æ—…è¡ŒåŒ… && BoxName == u8"æ—…è¡ŒåŒ…")return true;
+    if (å¼€å…³.é¸Ÿçª && BoxName == u8"é¸Ÿçª")return true;
+    if (å¼€å…³.å¼¹è¯ç®± && BoxName == u8"å¼¹è¯ç®±")return true;
+    if (å¼€å…³.é«˜çº§æ—…è¡Œç®± && BoxName == u8"é«˜çº§æ—…è¡Œç®±")return true;
+    if (å¼€å…³.å·¥å…·æŸœ && BoxName == u8"å·¥å…·æŸœ")return true;
+    if (å¼€å…³.æœåŠ¡å™¨ && BoxName == u8"æœåŠ¡å™¨")return true;
+    if (å¼€å…³.æ‰‹æç®± && BoxName == u8"æ‰‹æç®±")return true;
+    if (å¼€å…³.åŒ»ç–—ç‰©èµ„å † && BoxName == u8"åŒ»ç–—ç‰©èµ„å †")return true;
+    if (å¼€å…³.èˆªç©ºå‚¨ç‰©ç®± && BoxName == u8"èˆªç©ºå‚¨ç‰©ç®±")return true;
+    if (å¼€å…³.è—åŒ¿ç‰© && BoxName == u8"è—åŒ¿ç‰©")return true;
+    if (å¼€å…³.é‡å¤–ç‰©èµ„ç®± && BoxName == u8"é‡å¤–ç‰©èµ„ç®±")return true;
+    if (å¼€å…³.å°ä¿é™©ç®± && BoxName == u8"å°ä¿é™©ç®±")return true;
+    if (å¼€å…³.ç™»å±±åŒ… && BoxName == u8"ç™»å±±åŒ…")return true;
+    if (å¼€å…³.é«˜çº§å‚¨ç‰©ç®± && BoxName == u8"é«˜çº§å‚¨ç‰©ç®±")return true;
+    if (å¼€å…³.è—åŒ¿ç‰© && BoxName == u8"ä¸‰è§’èšŒ")return true;
+    if (å¼€å…³.é«˜çº§å‚¨ç‰©ç®± && BoxName == u8"ååº”å †å®¹å™¨")return true;
+    if (å¼€å…³.ä¿é™©ç®± && BoxName == u8"å“ˆå¤«å…‹è¿”å›èˆ±")return true;
+    if (å¼€å…³.ç”µè„‘æœºç®± && BoxName == u8"åæ‰çš„ç”µè§†")return true;
+    if (å¼€å…³.æ”¶çº³ç›’ && BoxName == u8"å£æŸœ")return true;
+    if (å¼€å…³.è—åŒ¿ç‰© && BoxName == u8"å¤¹å±‚")return true;
+    if (å¼€å…³.é«˜çº§å‚¨ç‰©ç®± && BoxName == u8"å±è”½ç®±")return true;
+    if (å¼€å…³.é«˜çº§å‚¨ç‰©ç®± && BoxName == u8"å·¥ä¸šé‡‘å±å‚¨ç‰©ç®±")return true;
+    if (å¼€å…³.å·¥å…·æŸœ && BoxName == u8"åº”æ€¥æŸœ")return true;
+    if (å¼€å…³.åƒåœ¾ç®± && BoxName == u8"åºŸæ–™æ¡¶")return true;
+    if (å¼€å…³.é«˜çº§å‚¨ç‰©ç®± && BoxName == u8"æ”¾å°„æ€§å‚¨ç‰©ç®±")return true;
+    if (å¼€å…³.æ”¶çº³ç›’ && BoxName == u8"æ–‡ä»¶æŸœ")return true;
+    if (å¼€å…³.æ‰‹æç®± && BoxName == u8"æ—…è¡Œç®±")return true;
+    if (å¼€å…³.ç™»å±±åŒ… && BoxName == u8"æ ¸ç‡ƒæ–™èƒŒåŒ…")return true;
+    if (å¼€å…³.é«˜çº§å‚¨ç‰©ç®± && BoxName == u8"æ°´æ³¥è½¦")return true;
+    if (å¼€å…³.é‡å¤–ç‰©èµ„ç®± && BoxName == u8"æ´»åŠ¨ç‰©èµ„ç®±")return true;
+    if (å¼€å…³.èˆªç©ºå‚¨ç‰©ç®± && BoxName == u8"ç«ç®­å‚¨ç‰©ä»“")return true;
+    if (å¼€å…³.å¼¹è¯ç®± && BoxName == u8"ç‡ƒæ–™æ£’")return true;
+    if (å¼€å…³.æ”¶çº³ç›’ && BoxName == u8"ç›‘ç‹±é©¬æ¡¶")return true;
+    if (å¼€å…³.èˆªç©ºå‚¨ç‰©ç®± && BoxName == u8"ç›´å‡æœºç‰©èµ„ç®±")return true;
+    if (å¼€å…³.è—åŒ¿ç‰© && BoxName == u8"çœŸç†ä¹‹å£")return true;
+    if (å¼€å…³.è—åŒ¿ç‰© && BoxName == u8"ç¥ç§˜ç®±")return true;
+    if (å¼€å…³.è—åŒ¿ç‰© && BoxName == u8"ç¥­å›")return true;
+    if (å¼€å…³.ç”µè„‘æœºç®± && BoxName == u8"ç¬”è®°æœ¬ç”µè„‘")return true;
+    if (å¼€å…³.ä¿é™©ç®± && BoxName == u8"èˆªå¤©è¿”å›èˆ±")return true;
+    if (å¼€å…³.åŒ»ç–—ç‰©èµ„å † && BoxName == u8"è¯å“ä¿æ¸©ç®±")return true;
+    if (å¼€å…³.åƒåœ¾ç®± && BoxName == u8"è¾å°„åºŸæ–™ç®±")return true;
+    if (å¼€å…³.ä¿é™©ç®± && BoxName == u8"é‡‘å¸å †")return true;
+    if (å¼€å…³.ä¸€ä»¶è¡£æœ && BoxName == u8"é˜²æŠ¤æœ")return true;
+    if (å¼€å…³.å¤§æ­¦å™¨ç®± && BoxName == u8"é˜¿è¨æ‹‰å«é˜Ÿæ­¦å™¨ç®±")return true;
+    if (å¼€å…³.æ—…è¡ŒåŒ… && BoxName == u8"éšèº«åŒ…")return true;
+    if (å¼€å…³.ç™»å±±åŒ… && BoxName == u8"éè¢‹")return true;
+    if (å¼€å…³.æ”¶çº³ç›’ && BoxName == u8"é©¬æ¡¶")return true;
+    if (å¼€å…³.ç”µè„‘æœºç®± && BoxName == u8"éª‡å®¢ç”µè„‘")return true;
+    if (å¼€å…³.è—åŒ¿ç‰© && BoxName == u8"é³„é±¼å·¢ç©´")return true;
 
     return false;
 }
 
 PBox GetIsPBoxinfo(int BoxID) {
-    if (BoxID == 701)return { u8"Ó¦¼±¹ñ", D¹¤¾ß¹ñ, To_ImColor(¿ª¹Ø.¹¤¾ß¹ñÑÕÉ«) };
-    if (BoxID == 900)return { u8"º§¿ÍµçÄÔ", DµçÄÔ»úÏä, To_ImColor(¿ª¹Ø.µçÄÔ»úÏäÑÕÉ«) };
-    if (BoxID == 901)return { u8"ËæÉí°ü", DÂÃĞĞ°ü, To_ImColor(¿ª¹Ø.ÂÃĞĞ°üÑÕÉ«) };
-    if (BoxID == 902)return { u8"¿ìµİÏä", D¿ìµİÏä, To_ImColor(¿ª¹Ø.¿ìµİÏäÑÕÉ«) };
-    if (BoxID == 903)return { u8"ÂÃĞĞÏä", DÊÖÌáÏä, To_ImColor(¿ª¹Ø.ÊÖÌáÏäÑÕÉ«) };
-    if (BoxID == 904)return { u8"Ò½ÁÆ°ü", DÒ½ÁÆ°ü, To_ImColor(¿ª¹Ø.Ò½ÁÆ°üÑÕÉ«) };
-    if (BoxID == 905)return { u8"Ò½ÁÆ°ü", DÒ½ÁÆ°ü, To_ImColor(¿ª¹Ø.Ò½ÁÆ°üÑÕÉ«) };
-    if (BoxID == 906)return { u8"ÊÕÄÉºĞ", DÊÕÄÉºĞ, To_ImColor(¿ª¹Ø.ÊÕÄÉºĞÑÕÉ«) };
-    if (BoxID == 908)return { u8"°¢ÈøÀ­ÎÀ¶ÓÎäÆ÷Ïä", D´óÎäÆ÷Ïä, To_ImColor(¿ª¹Ø.´óÎäÆ÷ÏäÑÕÉ«) };
-    if (BoxID == 909)return { u8"µçÄÔ»úÏä", DµçÄÔ»úÏä, To_ImColor(¿ª¹Ø.µçÄÔ»úÏäÑÕÉ«) };
-    if (BoxID == 910)return { u8"»µµôµÄµçÊÓ", DµçÄÔ»úÏä, To_ImColor(¿ª¹Ø.µçÄÔ»úÏäÑÕÉ«) };
-    if (BoxID == 913)return { u8"À¬»øÏä", DÀ¬»øÏä, To_ImColor(¿ª¹Ø.À¬»øÏäÑÕÉ«) };
-    if (BoxID == 914)return { u8"³éÌë¹ñ", D³éÌë¹ñ, To_ImColor(¿ª¹Ø.³éÌë¹ñÑÕÉ«) };
-    if (BoxID == 916)return { u8"Ò»¼şÒÂ·ş", DÒ»¼şÒÂ·ş, To_ImColor(¿ª¹Ø.Ò»¼şÒÂ·şÑÕÉ«) };
-    if (BoxID == 920)return { u8"±£ÏÕÏä", D±£ÏÕÏä, To_ImColor(¿ª¹Ø.±£ÏÕÏäÑÕÉ«) };
-    if (BoxID == 922)return { u8"ÂíÍ°", DÊÕÄÉºĞ, To_ImColor(¿ª¹Ø.ÊÕÄÉºĞÑÕÉ«) };
-    if (BoxID == 924)return { u8"À¬»øÏä", DÀ¬»øÏä, To_ImColor(¿ª¹Ø.À¬»øÏäÑÕÉ«) };
-    if (BoxID == 925)return { u8"°°´ü", DµÇÉ½°ü, To_ImColor(¿ª¹Ø.µÇÉ½°üÑÕÉ«) };
-    if (BoxID == 926)return { u8"´óÎäÆ÷Ïä", D´óÎäÆ÷Ïä, To_ImColor(¿ª¹Ø.´óÎäÆ÷ÏäÑÕÉ«) };
-    if (BoxID == 927)return { u8"ÂÃĞĞ°ü", DÂÃĞĞ°ü, To_ImColor(¿ª¹Ø.ÂÃĞĞ°üÑÕÉ«) };
-    if (BoxID == 930)return { u8"ÄñÎÑ", DÄñÎÑ, To_ImColor(¿ª¹Ø.ÄñÎÑÑÕÉ«) };
-    if (BoxID == 931)return { u8"±Ê¼Ç±¾µçÄÔ", DµçÄÔ»úÏä, To_ImColor(¿ª¹Ø.µçÄÔ»úÏäÑÕÉ«) };
-    if (BoxID == 933)return { u8"µ¯Ò©Ïä", Dµ¯Ò©Ïä, To_ImColor(¿ª¹Ø.µ¯Ò©ÏäÑÕÉ«) };
-    if (BoxID == 934)return { u8"¸ß¼¶ÂÃĞĞÏä", D¸ß¼¶ÂÃĞĞÏä, To_ImColor(¿ª¹Ø.¸ß¼¶ÂÃĞĞÏäÑÕÉ«) };
-    if (BoxID == 936)return { u8"¹¤¾ß¹ñ", D¹¤¾ß¹ñ, To_ImColor(¿ª¹Ø.¹¤¾ß¹ñÑÕÉ«) };
-    if (BoxID == 937)return { u8"·şÎñÆ÷", D·şÎñÆ÷, To_ImColor(¿ª¹Ø.·şÎñÆ÷ÑÕÉ«) };
-    if (BoxID == 938)return { u8"ÊÖÌáÏä", DÊÖÌáÏä, To_ImColor(¿ª¹Ø.ÊÖÌáÏäÑÕÉ«) };
-    if (BoxID == 940)return { u8"Ò½ÁÆÎï×Ê¶Ñ", DÒ½ÁÆÎï×Ê¶Ñ, To_ImColor(¿ª¹Ø.Ò½ÁÆÎï×Ê¶ÑÑÕÉ«) };
-    if (BoxID == 943)return { u8"º½¿Õ´¢ÎïÏä", Dº½¿Õ´¢ÎïÏä, To_ImColor(¿ª¹Ø.º½¿Õ´¢ÎïÏäÑÕÉ«) };
-    if (BoxID == 945)return { u8"¿ìµİÏä", D¿ìµİÏä, To_ImColor(¿ª¹Ø.¿ìµİÏäÑÕÉ«) };
-    if (BoxID == 946)return { u8"²ØÄäÎï", D²ØÄäÎï, To_ImColor(¿ª¹Ø.²ØÄäÎïÑÕÉ«) };
-    if (BoxID == 947)return { u8"Ò»¼şÒÂ·ş", DÒ»¼şÒÂ·ş, To_ImColor(¿ª¹Ø.Ò»¼şÒÂ·şÑÕÉ«) };
-    if (BoxID == 948)return { u8"Ò°ÍâÎï×ÊÏä", DÒ°ÍâÎï×ÊÏä, To_ImColor(¿ª¹Ø.Ò°ÍâÎï×ÊÏäÑÕÉ«) };
-    if (BoxID == 949)return { u8"±Ú¹ñ", DÊÕÄÉºĞ, To_ImColor(¿ª¹Ø.ÊÕÄÉºĞÑÕÉ«) };
-    if (BoxID == 950)return { u8"Ğ¡±£ÏÕÏä", DĞ¡±£ÏÕÏä, To_ImColor(¿ª¹Ø.Ğ¡±£ÏÕÏäÑÕÉ«) };
-    if (BoxID == 951)return { u8"¼ÀÌ³", D²ØÄäÎï, To_ImColor(¿ª¹Ø.²ØÄäÎïÑÕÉ«) };
-    if (BoxID == 952)return { u8"ÎÄ¼ş¹ñ", DÊÕÄÉºĞ, To_ImColor(¿ª¹Ø.ÊÕÄÉºĞÑÕÉ«) };
-    if (BoxID == 954)return { u8"»ğ¼ı´¢Îï²Ö", Dº½¿Õ´¢ÎïÏä, To_ImColor(¿ª¹Ø.º½¿Õ´¢ÎïÏäÑÕÉ«) };
-    if (BoxID == 955)return { u8"Ë®Äà³µ", D¸ß¼¶´¢ÎïÏä, To_ImColor(¿ª¹Ø.¸ß¼¶´¢ÎïÏäÑÕÉ«) };
-    if (BoxID == 956)return { u8"µÇÉ½°ü", DµÇÉ½°ü, To_ImColor(¿ª¹Ø.µÇÉ½°üÑÕÉ«) };
-    if (BoxID == 957)return { u8"¸ß¼¶´¢ÎïÏä", D¸ß¼¶´¢ÎïÏä, To_ImColor(¿ª¹Ø.¸ß¼¶´¢ÎïÏäÑÕÉ«) };
-    if (BoxID == 958)return { u8"Ö±Éı»úÎï×ÊÏä", Dº½¿Õ´¢ÎïÏä, To_ImColor(¿ª¹Ø.º½¿Õ´¢ÎïÏäÑÕÉ«) };
-    if (BoxID == 962)return { u8"¹ş·ò¿Ë·µ»Ø²Õ", D±£ÏÕÏä, To_ImColor(¿ª¹Ø.±£ÏÕÏäÑÕÉ«) };
-    if (BoxID == 963)return { u8"º½Ìì·µ»Ø²Õ", D±£ÏÕÏä, To_ImColor(¿ª¹Ø.±£ÏÕÏäÑÕÉ«) };
-    if (BoxID == 964)return { u8"º½Ìì·µ»Ø²Õ", D±£ÏÕÏä, To_ImColor(¿ª¹Ø.±£ÏÕÏäÑÕÉ«) };
-    if (BoxID == 965)return { u8"º½Ìì·µ»Ø²Õ", D±£ÏÕÏä, To_ImColor(¿ª¹Ø.±£ÏÕÏäÑÕÉ«) };
-    if (BoxID == 966)return { u8"º½Ìì·µ»Ø²Õ", D±£ÏÕÏä, To_ImColor(¿ª¹Ø.±£ÏÕÏäÑÕÉ«) };
-    if (BoxID == 967)return { u8"º½Ìì·µ»Ø²Õ", D±£ÏÕÏä, To_ImColor(¿ª¹Ø.±£ÏÕÏäÑÕÉ«) };
-    if (BoxID == 968)return { u8"öùÓã³²Ñ¨", D²ØÄäÎï, To_ImColor(¿ª¹Ø.²ØÄäÎïÑÕÉ«) };
-    if (BoxID == 970)return { u8"¼àÓüÂíÍ°", DÊÕÄÉºĞ, To_ImColor(¿ª¹Ø.ÊÕÄÉºĞÑÕÉ«) };
-    if (BoxID == 971)return { u8"Èı½Ç°ö", D²ØÄäÎï, To_ImColor(¿ª¹Ø.²ØÄäÎïÑÕÉ«) };
-    if (BoxID == 972)return { u8"ÉñÃØÏä", D²ØÄäÎï, To_ImColor(¿ª¹Ø.²ØÄäÎïÑÕÉ«) };
-    if (BoxID == 973)return { u8"»î¶¯Îï×ÊÏä", DÒ°ÍâÎï×ÊÏä, To_ImColor(¿ª¹Ø.Ò°ÍâÎï×ÊÏäÑÕÉ«) };
-    if (BoxID == 974)return { u8"ÕæÀíÖ®¿Ú", D²ØÄäÎï, To_ImColor(¿ª¹Ø.²ØÄäÎïÑÕÉ«) };
-    if (BoxID == 975)return { u8"¿ìµİÏä", D¿ìµİÏä, To_ImColor(¿ª¹Ø.¿ìµİÏäÑÕÉ«) };
-    if (BoxID == 976)return { u8"ÊÖÌáÏä", DÊÖÌáÏä, To_ImColor(¿ª¹Ø.ÊÖÌáÏäÑÕÉ«) };
-    if (BoxID == 982)return { u8"¼Ğ²ã", D²ØÄäÎï, To_ImColor(¿ª¹Ø.²ØÄäÎïÑÕÉ«) };
-    if (BoxID == 985)return { u8"½ğ±Ò¶Ñ", D±£ÏÕÏä, To_ImColor(¿ª¹Ø.±£ÏÕÏäÑÕÉ«) };
-    if (BoxID == 986)return { u8"Ò©Æ·±£ÎÂÏä", DÒ½ÁÆÎï×Ê¶Ñ, To_ImColor(¿ª¹Ø.Ò½ÁÆÎï×Ê¶ÑÑÕÉ«) };
-    if (BoxID == 987)return { u8"·À»¤·ş", DÒ»¼şÒÂ·ş, To_ImColor(¿ª¹Ø.Ò»¼şÒÂ·şÑÕÉ«) };
-    if (BoxID == 988)return { u8"·øÉä·ÏÁÏÏä", DÀ¬»øÏä, To_ImColor(¿ª¹Ø.À¬»øÏäÑÕÉ«) };
-    if (BoxID == 989)return { u8"¹¤Òµ½ğÊô´¢ÎïÏä", D¸ß¼¶´¢ÎïÏä, To_ImColor(¿ª¹Ø.¸ß¼¶´¢ÎïÏäÑÕÉ«) };
-    if (BoxID == 990)return { u8"ºËÈ¼ÁÏ±³°ü", DµÇÉ½°ü, To_ImColor(¿ª¹Ø.µÇÉ½°üÑÕÉ«) };
-    if (BoxID == 991)return { u8"·ÏÁÏÍ°", DÀ¬»øÏä, To_ImColor(¿ª¹Ø.À¬»øÏäÑÕÉ«) };
-    if (BoxID == 992)return { u8"·ÅÉäĞÔ´¢ÎïÏä", D¸ß¼¶´¢ÎïÏä, To_ImColor(¿ª¹Ø.¸ß¼¶´¢ÎïÏäÑÕÉ«) };
-    if (BoxID == 993)return { u8"·´Ó¦¶ÑÈİÆ÷", D¸ß¼¶´¢ÎïÏä, To_ImColor(¿ª¹Ø.¸ß¼¶´¢ÎïÏäÑÕÉ«) };
-    if (BoxID == 994)return { u8"ÆÁ±ÎÏä", D¸ß¼¶´¢ÎïÏä, To_ImColor(¿ª¹Ø.¸ß¼¶´¢ÎïÏäÑÕÉ«) };
-    if (BoxID == 995)return { u8"È¼ÁÏ°ô", Dµ¯Ò©Ïä, To_ImColor(¿ª¹Ø.µ¯Ò©ÏäÑÕÉ«) };
-    if (BoxID == 999)return { u8"±£ÏÕÏä", D±£ÏÕÏä, To_ImColor(¿ª¹Ø.±£ÏÕÏäÑÕÉ«) };
+    if (BoxID == 701)return { u8"åº”æ€¥æŸœ", Då·¥å…·æŸœ, To_ImColor(å¼€å…³.å·¥å…·æŸœé¢œè‰²) };
+    if (BoxID == 900)return { u8"éª‡å®¢ç”µè„‘", Dç”µè„‘æœºç®±, To_ImColor(å¼€å…³.ç”µè„‘æœºç®±é¢œè‰²) };
+    if (BoxID == 901)return { u8"éšèº«åŒ…", Dæ—…è¡ŒåŒ…, To_ImColor(å¼€å…³.æ—…è¡ŒåŒ…é¢œè‰²) };
+    if (BoxID == 902)return { u8"å¿«é€’ç®±", Då¿«é€’ç®±, To_ImColor(å¼€å…³.å¿«é€’ç®±é¢œè‰²) };
+    if (BoxID == 903)return { u8"æ—…è¡Œç®±", Dæ‰‹æç®±, To_ImColor(å¼€å…³.æ‰‹æç®±é¢œè‰²) };
+    if (BoxID == 904)return { u8"åŒ»ç–—åŒ…", DåŒ»ç–—åŒ…, To_ImColor(å¼€å…³.åŒ»ç–—åŒ…é¢œè‰²) };
+    if (BoxID == 905)return { u8"åŒ»ç–—åŒ…", DåŒ»ç–—åŒ…, To_ImColor(å¼€å…³.åŒ»ç–—åŒ…é¢œè‰²) };
+    if (BoxID == 906)return { u8"æ”¶çº³ç›’", Dæ”¶çº³ç›’, To_ImColor(å¼€å…³.æ”¶çº³ç›’é¢œè‰²) };
+    if (BoxID == 908)return { u8"é˜¿è¨æ‹‰å«é˜Ÿæ­¦å™¨ç®±", Då¤§æ­¦å™¨ç®±, To_ImColor(å¼€å…³.å¤§æ­¦å™¨ç®±é¢œè‰²) };
+    if (BoxID == 909)return { u8"ç”µè„‘æœºç®±", Dç”µè„‘æœºç®±, To_ImColor(å¼€å…³.ç”µè„‘æœºç®±é¢œè‰²) };
+    if (BoxID == 910)return { u8"åæ‰çš„ç”µè§†", Dç”µè„‘æœºç®±, To_ImColor(å¼€å…³.ç”µè„‘æœºç®±é¢œè‰²) };
+    if (BoxID == 913)return { u8"åƒåœ¾ç®±", Dåƒåœ¾ç®±, To_ImColor(å¼€å…³.åƒåœ¾ç®±é¢œè‰²) };
+    if (BoxID == 914)return { u8"æŠ½å±‰æŸœ", DæŠ½å±‰æŸœ, To_ImColor(å¼€å…³.æŠ½å±‰æŸœé¢œè‰²) };
+    if (BoxID == 916)return { u8"ä¸€ä»¶è¡£æœ", Dä¸€ä»¶è¡£æœ, To_ImColor(å¼€å…³.ä¸€ä»¶è¡£æœé¢œè‰²) };
+    if (BoxID == 920)return { u8"ä¿é™©ç®±", Dä¿é™©ç®±, To_ImColor(å¼€å…³.ä¿é™©ç®±é¢œè‰²) };
+    if (BoxID == 922)return { u8"é©¬æ¡¶", Dæ”¶çº³ç›’, To_ImColor(å¼€å…³.æ”¶çº³ç›’é¢œè‰²) };
+    if (BoxID == 924)return { u8"åƒåœ¾ç®±", Dåƒåœ¾ç®±, To_ImColor(å¼€å…³.åƒåœ¾ç®±é¢œè‰²) };
+    if (BoxID == 925)return { u8"éè¢‹", Dç™»å±±åŒ…, To_ImColor(å¼€å…³.ç™»å±±åŒ…é¢œè‰²) };
+    if (BoxID == 926)return { u8"å¤§æ­¦å™¨ç®±", Då¤§æ­¦å™¨ç®±, To_ImColor(å¼€å…³.å¤§æ­¦å™¨ç®±é¢œè‰²) };
+    if (BoxID == 927)return { u8"æ—…è¡ŒåŒ…", Dæ—…è¡ŒåŒ…, To_ImColor(å¼€å…³.æ—…è¡ŒåŒ…é¢œè‰²) };
+    if (BoxID == 930)return { u8"é¸Ÿçª", Dé¸Ÿçª, To_ImColor(å¼€å…³.é¸Ÿçªé¢œè‰²) };
+    if (BoxID == 931)return { u8"ç¬”è®°æœ¬ç”µè„‘", Dç”µè„‘æœºç®±, To_ImColor(å¼€å…³.ç”µè„‘æœºç®±é¢œè‰²) };
+    if (BoxID == 933)return { u8"å¼¹è¯ç®±", Då¼¹è¯ç®±, To_ImColor(å¼€å…³.å¼¹è¯ç®±é¢œè‰²) };
+    if (BoxID == 934)return { u8"é«˜çº§æ—…è¡Œç®±", Dé«˜çº§æ—…è¡Œç®±, To_ImColor(å¼€å…³.é«˜çº§æ—…è¡Œç®±é¢œè‰²) };
+    if (BoxID == 936)return { u8"å·¥å…·æŸœ", Då·¥å…·æŸœ, To_ImColor(å¼€å…³.å·¥å…·æŸœé¢œè‰²) };
+    if (BoxID == 937)return { u8"æœåŠ¡å™¨", DæœåŠ¡å™¨, To_ImColor(å¼€å…³.æœåŠ¡å™¨é¢œè‰²) };
+    if (BoxID == 938)return { u8"æ‰‹æç®±", Dæ‰‹æç®±, To_ImColor(å¼€å…³.æ‰‹æç®±é¢œè‰²) };
+    if (BoxID == 940)return { u8"åŒ»ç–—ç‰©èµ„å †", DåŒ»ç–—ç‰©èµ„å †, To_ImColor(å¼€å…³.åŒ»ç–—ç‰©èµ„å †é¢œè‰²) };
+    if (BoxID == 943)return { u8"èˆªç©ºå‚¨ç‰©ç®±", Dèˆªç©ºå‚¨ç‰©ç®±, To_ImColor(å¼€å…³.èˆªç©ºå‚¨ç‰©ç®±é¢œè‰²) };
+    if (BoxID == 945)return { u8"å¿«é€’ç®±", Då¿«é€’ç®±, To_ImColor(å¼€å…³.å¿«é€’ç®±é¢œè‰²) };
+    if (BoxID == 946)return { u8"è—åŒ¿ç‰©", Dè—åŒ¿ç‰©, To_ImColor(å¼€å…³.è—åŒ¿ç‰©é¢œè‰²) };
+    if (BoxID == 947)return { u8"ä¸€ä»¶è¡£æœ", Dä¸€ä»¶è¡£æœ, To_ImColor(å¼€å…³.ä¸€ä»¶è¡£æœé¢œè‰²) };
+    if (BoxID == 948)return { u8"é‡å¤–ç‰©èµ„ç®±", Dé‡å¤–ç‰©èµ„ç®±, To_ImColor(å¼€å…³.é‡å¤–ç‰©èµ„ç®±é¢œè‰²) };
+    if (BoxID == 949)return { u8"å£æŸœ", Dæ”¶çº³ç›’, To_ImColor(å¼€å…³.æ”¶çº³ç›’é¢œè‰²) };
+    if (BoxID == 950)return { u8"å°ä¿é™©ç®±", Då°ä¿é™©ç®±, To_ImColor(å¼€å…³.å°ä¿é™©ç®±é¢œè‰²) };
+    if (BoxID == 951)return { u8"ç¥­å›", Dè—åŒ¿ç‰©, To_ImColor(å¼€å…³.è—åŒ¿ç‰©é¢œè‰²) };
+    if (BoxID == 952)return { u8"æ–‡ä»¶æŸœ", Dæ”¶çº³ç›’, To_ImColor(å¼€å…³.æ”¶çº³ç›’é¢œè‰²) };
+    if (BoxID == 954)return { u8"ç«ç®­å‚¨ç‰©ä»“", Dèˆªç©ºå‚¨ç‰©ç®±, To_ImColor(å¼€å…³.èˆªç©ºå‚¨ç‰©ç®±é¢œè‰²) };
+    if (BoxID == 955)return { u8"æ°´æ³¥è½¦", Dé«˜çº§å‚¨ç‰©ç®±, To_ImColor(å¼€å…³.é«˜çº§å‚¨ç‰©ç®±é¢œè‰²) };
+    if (BoxID == 956)return { u8"ç™»å±±åŒ…", Dç™»å±±åŒ…, To_ImColor(å¼€å…³.ç™»å±±åŒ…é¢œè‰²) };
+    if (BoxID == 957)return { u8"é«˜çº§å‚¨ç‰©ç®±", Dé«˜çº§å‚¨ç‰©ç®±, To_ImColor(å¼€å…³.é«˜çº§å‚¨ç‰©ç®±é¢œè‰²) };
+    if (BoxID == 958)return { u8"ç›´å‡æœºç‰©èµ„ç®±", Dèˆªç©ºå‚¨ç‰©ç®±, To_ImColor(å¼€å…³.èˆªç©ºå‚¨ç‰©ç®±é¢œè‰²) };
+    if (BoxID == 962)return { u8"å“ˆå¤«å…‹è¿”å›èˆ±", Dä¿é™©ç®±, To_ImColor(å¼€å…³.ä¿é™©ç®±é¢œè‰²) };
+    if (BoxID == 963)return { u8"èˆªå¤©è¿”å›èˆ±", Dä¿é™©ç®±, To_ImColor(å¼€å…³.ä¿é™©ç®±é¢œè‰²) };
+    if (BoxID == 964)return { u8"èˆªå¤©è¿”å›èˆ±", Dä¿é™©ç®±, To_ImColor(å¼€å…³.ä¿é™©ç®±é¢œè‰²) };
+    if (BoxID == 965)return { u8"èˆªå¤©è¿”å›èˆ±", Dä¿é™©ç®±, To_ImColor(å¼€å…³.ä¿é™©ç®±é¢œè‰²) };
+    if (BoxID == 966)return { u8"èˆªå¤©è¿”å›èˆ±", Dä¿é™©ç®±, To_ImColor(å¼€å…³.ä¿é™©ç®±é¢œè‰²) };
+    if (BoxID == 967)return { u8"èˆªå¤©è¿”å›èˆ±", Dä¿é™©ç®±, To_ImColor(å¼€å…³.ä¿é™©ç®±é¢œè‰²) };
+    if (BoxID == 968)return { u8"é³„é±¼å·¢ç©´", Dè—åŒ¿ç‰©, To_ImColor(å¼€å…³.è—åŒ¿ç‰©é¢œè‰²) };
+    if (BoxID == 970)return { u8"ç›‘ç‹±é©¬æ¡¶", Dæ”¶çº³ç›’, To_ImColor(å¼€å…³.æ”¶çº³ç›’é¢œè‰²) };
+    if (BoxID == 971)return { u8"ä¸‰è§’èšŒ", Dè—åŒ¿ç‰©, To_ImColor(å¼€å…³.è—åŒ¿ç‰©é¢œè‰²) };
+    if (BoxID == 972)return { u8"ç¥ç§˜ç®±", Dè—åŒ¿ç‰©, To_ImColor(å¼€å…³.è—åŒ¿ç‰©é¢œè‰²) };
+    if (BoxID == 973)return { u8"æ´»åŠ¨ç‰©èµ„ç®±", Dé‡å¤–ç‰©èµ„ç®±, To_ImColor(å¼€å…³.é‡å¤–ç‰©èµ„ç®±é¢œè‰²) };
+    if (BoxID == 974)return { u8"çœŸç†ä¹‹å£", Dè—åŒ¿ç‰©, To_ImColor(å¼€å…³.è—åŒ¿ç‰©é¢œè‰²) };
+    if (BoxID == 975)return { u8"å¿«é€’ç®±", Då¿«é€’ç®±, To_ImColor(å¼€å…³.å¿«é€’ç®±é¢œè‰²) };
+    if (BoxID == 976)return { u8"æ‰‹æç®±", Dæ‰‹æç®±, To_ImColor(å¼€å…³.æ‰‹æç®±é¢œè‰²) };
+    if (BoxID == 982)return { u8"å¤¹å±‚", Dè—åŒ¿ç‰©, To_ImColor(å¼€å…³.è—åŒ¿ç‰©é¢œè‰²) };
+    if (BoxID == 985)return { u8"é‡‘å¸å †", Dä¿é™©ç®±, To_ImColor(å¼€å…³.ä¿é™©ç®±é¢œè‰²) };
+    if (BoxID == 986)return { u8"è¯å“ä¿æ¸©ç®±", DåŒ»ç–—ç‰©èµ„å †, To_ImColor(å¼€å…³.åŒ»ç–—ç‰©èµ„å †é¢œè‰²) };
+    if (BoxID == 987)return { u8"é˜²æŠ¤æœ", Dä¸€ä»¶è¡£æœ, To_ImColor(å¼€å…³.ä¸€ä»¶è¡£æœé¢œè‰²) };
+    if (BoxID == 988)return { u8"è¾å°„åºŸæ–™ç®±", Dåƒåœ¾ç®±, To_ImColor(å¼€å…³.åƒåœ¾ç®±é¢œè‰²) };
+    if (BoxID == 989)return { u8"å·¥ä¸šé‡‘å±å‚¨ç‰©ç®±", Dé«˜çº§å‚¨ç‰©ç®±, To_ImColor(å¼€å…³.é«˜çº§å‚¨ç‰©ç®±é¢œè‰²) };
+    if (BoxID == 990)return { u8"æ ¸ç‡ƒæ–™èƒŒåŒ…", Dç™»å±±åŒ…, To_ImColor(å¼€å…³.ç™»å±±åŒ…é¢œè‰²) };
+    if (BoxID == 991)return { u8"åºŸæ–™æ¡¶", Dåƒåœ¾ç®±, To_ImColor(å¼€å…³.åƒåœ¾ç®±é¢œè‰²) };
+    if (BoxID == 992)return { u8"æ”¾å°„æ€§å‚¨ç‰©ç®±", Dé«˜çº§å‚¨ç‰©ç®±, To_ImColor(å¼€å…³.é«˜çº§å‚¨ç‰©ç®±é¢œè‰²) };
+    if (BoxID == 993)return { u8"ååº”å †å®¹å™¨", Dé«˜çº§å‚¨ç‰©ç®±, To_ImColor(å¼€å…³.é«˜çº§å‚¨ç‰©ç®±é¢œè‰²) };
+    if (BoxID == 994)return { u8"å±è”½ç®±", Dé«˜çº§å‚¨ç‰©ç®±, To_ImColor(å¼€å…³.é«˜çº§å‚¨ç‰©ç®±é¢œè‰²) };
+    if (BoxID == 995)return { u8"ç‡ƒæ–™æ£’", Då¼¹è¯ç®±, To_ImColor(å¼€å…³.å¼¹è¯ç®±é¢œè‰²) };
+    if (BoxID == 999)return { u8"ä¿é™©ç®±", Dä¿é™©ç®±, To_ImColor(å¼€å…³.ä¿é™©ç®±é¢œè‰²) };
 
     //return { std::to_string(BoxID).c_str(), NULL};
     return { "None", NULL };
 }
 
-// ·â×°»æÖÆÎïÆ·ÏêÏ¸ĞÅÏ¢µÄº¯Êı
+// å°è£…ç»˜åˆ¶ç‰©å“è¯¦ç»†ä¿¡æ¯çš„å‡½æ•°
 void DrawItemDetails(
-    int Itemindex,                   // µ±Ç°ÎïÆ·µÄË÷Òı
-    float ´óĞ¡±ÈÀı,                    // Ëõ·Å±ÈÀı
-    float ÁĞ±í×ó±ß,                    // ÁĞ±íµÄ×ó±ß½çÎ»ÖÃ
-    float ÁĞ±í¶¥±ß,                    // ÁĞ±íµÄ¶¥²¿Î»ÖÃ
-    std::string Name,          // ÎïÆ·Ãû³Æ
-    float Price,                      // ÎïÆ·¼Û¸ñ
-    int Dis,                        // ¾àÀë
-    ImTextureID Image,                // ÎïÆ·Í¼Æ¬
-    ImColor Color              // ÎÄ±¾ÑÕÉ«
+    int Itemindex,                   // å½“å‰ç‰©å“çš„ç´¢å¼•
+    float å¤§å°æ¯”ä¾‹,                    // ç¼©æ”¾æ¯”ä¾‹
+    float åˆ—è¡¨å·¦è¾¹,                    // åˆ—è¡¨çš„å·¦è¾¹ç•Œä½ç½®
+    float åˆ—è¡¨é¡¶è¾¹,                    // åˆ—è¡¨çš„é¡¶éƒ¨ä½ç½®
+    std::string Name,          // ç‰©å“åç§°
+    float Price,                      // ç‰©å“ä»·æ ¼
+    int Dis,                        // è·ç¦»
+    ImTextureID Image,                // ç‰©å“å›¾ç‰‡
+    ImColor Color              // æ–‡æœ¬é¢œè‰²
 ) {
-    // ¶¯Ì¬¼ÆËã³ß´çºÍÎ»ÖÃ
-    float itemHeight = 40.0f * ´óĞ¡±ÈÀı;
-    float paddingTop = 25.0f * ´óĞ¡±ÈÀı;
-    float paddingLeft = 50.0f * ´óĞ¡±ÈÀı;
-    float imageSize = 35.0f * ´óĞ¡±ÈÀı;
-    float fontScaling = 12.0f * ´óĞ¡±ÈÀı;
-    float lineGap = 1.0f * ´óĞ¡±ÈÀı; // ·Ö¸îÏßÓë±³¾°¾ØĞÎÖ®¼äµÄ¼äÏ¶
+    // åŠ¨æ€è®¡ç®—å°ºå¯¸å’Œä½ç½®
+    float itemHeight = 40.0f * å¤§å°æ¯”ä¾‹;
+    float paddingTop = 25.0f * å¤§å°æ¯”ä¾‹;
+    float paddingLeft = 50.0f * å¤§å°æ¯”ä¾‹;
+    float imageSize = 35.0f * å¤§å°æ¯”ä¾‹;
+    float fontScaling = 12.0f * å¤§å°æ¯”ä¾‹;
+    float lineGap = 1.0f * å¤§å°æ¯”ä¾‹; // åˆ†å‰²çº¿ä¸èƒŒæ™¯çŸ©å½¢ä¹‹é—´çš„é—´éš™
 
-    // ¸ñÊ½»¯¼Û¸ñ
+    // æ ¼å¼åŒ–ä»·æ ¼
     std::string priceText = "(";
     std::ostringstream oss;
     oss.precision(2);
@@ -555,69 +555,69 @@ void DrawItemDetails(
 
 
 
-    // »æÖÆ±³¾°¾ØĞÎ£¨Îª·Ö¸îÏßÁô³ö¼äÏ¶£©
-    ImVec2 rectMin = { ÁĞ±í×ó±ß, ÁĞ±í¶¥±ß + paddingTop + (Itemindex * itemHeight) };
-    ImVec2 rectMax = { ÁĞ±í×ó±ß + 180 * ´óĞ¡±ÈÀı, ÁĞ±í¶¥±ß + paddingTop + itemHeight + (Itemindex * itemHeight) - lineGap };
+    // ç»˜åˆ¶èƒŒæ™¯çŸ©å½¢ï¼ˆä¸ºåˆ†å‰²çº¿ç•™å‡ºé—´éš™ï¼‰
+    ImVec2 rectMin = { åˆ—è¡¨å·¦è¾¹, åˆ—è¡¨é¡¶è¾¹ + paddingTop + (Itemindex * itemHeight) };
+    ImVec2 rectMax = { åˆ—è¡¨å·¦è¾¹ + 180 * å¤§å°æ¯”ä¾‹, åˆ—è¡¨é¡¶è¾¹ + paddingTop + itemHeight + (Itemindex * itemHeight) - lineGap };
     ImGui::GetForegroundDrawList()->AddRectFilled(rectMin, rectMax, ImColor(163, 163, 163, 255));
 
-    // »æÖÆÎïÆ·Í¼Æ¬
-    ImVec2 imageMin = { ÁĞ±í×ó±ß + 5 * ´óĞ¡±ÈÀı, ÁĞ±í¶¥±ß + paddingTop + 2 + (Itemindex * itemHeight) };
-    ImVec2 imageMax = { ÁĞ±í×ó±ß + 45 * ´óĞ¡±ÈÀı, ÁĞ±í¶¥±ß + paddingTop + 2 + imageSize + (Itemindex * itemHeight) - lineGap };
+    // ç»˜åˆ¶ç‰©å“å›¾ç‰‡
+    ImVec2 imageMin = { åˆ—è¡¨å·¦è¾¹ + 5 * å¤§å°æ¯”ä¾‹, åˆ—è¡¨é¡¶è¾¹ + paddingTop + 2 + (Itemindex * itemHeight) };
+    ImVec2 imageMax = { åˆ—è¡¨å·¦è¾¹ + 45 * å¤§å°æ¯”ä¾‹, åˆ—è¡¨é¡¶è¾¹ + paddingTop + 2 + imageSize + (Itemindex * itemHeight) - lineGap };
     ImGui::GetForegroundDrawList()->AddImage(Image, imageMin, imageMax);
 
-    // »æÖÆÎïÆ·Ãû³Æ
-    ImVec2 namePos = { ÁĞ±í×ó±ß + paddingLeft, ÁĞ±í¶¥±ß + paddingTop + 2 + (Itemindex * itemHeight) };
-    »æÖÆ×ÖÌåÃè±ß(fontScaling, namePos.x, namePos.y, Color, Name.c_str());
+    // ç»˜åˆ¶ç‰©å“åç§°
+    ImVec2 namePos = { åˆ—è¡¨å·¦è¾¹ + paddingLeft, åˆ—è¡¨é¡¶è¾¹ + paddingTop + 2 + (Itemindex * itemHeight) };
+    ç»˜åˆ¶å­—ä½“æè¾¹(fontScaling, namePos.x, namePos.y, Color, Name.c_str());
 
-    // »æÖÆ¼Û¸ñÎÄ±¾
-    ImVec2 pricePos = { ÁĞ±í×ó±ß + paddingLeft, ÁĞ±í¶¥±ß + paddingTop + fontScaling + 4 + (Itemindex * itemHeight) };
-    »æÖÆ×ÖÌåÃè±ß(fontScaling, pricePos.x, pricePos.y, Color, priceText.c_str());
+    // ç»˜åˆ¶ä»·æ ¼æ–‡æœ¬
+    ImVec2 pricePos = { åˆ—è¡¨å·¦è¾¹ + paddingLeft, åˆ—è¡¨é¡¶è¾¹ + paddingTop + fontScaling + 4 + (Itemindex * itemHeight) };
+    ç»˜åˆ¶å­—ä½“æè¾¹(fontScaling, pricePos.x, pricePos.y, Color, priceText.c_str());
 
-    // »æÖÆ·Ö¸îÏß
-    ImVec2 lineStart = { ÁĞ±í×ó±ß, ÁĞ±í¶¥±ß + paddingTop + itemHeight + (Itemindex * itemHeight) - lineGap };
-    ImVec2 lineEnd = { ÁĞ±í×ó±ß + 180 * ´óĞ¡±ÈÀı, ÁĞ±í¶¥±ß + paddingTop + itemHeight + (Itemindex * itemHeight) - lineGap };
-    ImGui::GetForegroundDrawList()->AddLine(lineStart, lineEnd, ImColor(255, 255, 255, 255), 1.0f * ´óĞ¡±ÈÀı);
+    // ç»˜åˆ¶åˆ†å‰²çº¿
+    ImVec2 lineStart = { åˆ—è¡¨å·¦è¾¹, åˆ—è¡¨é¡¶è¾¹ + paddingTop + itemHeight + (Itemindex * itemHeight) - lineGap };
+    ImVec2 lineEnd = { åˆ—è¡¨å·¦è¾¹ + 180 * å¤§å°æ¯”ä¾‹, åˆ—è¡¨é¡¶è¾¹ + paddingTop + itemHeight + (Itemindex * itemHeight) - lineGap };
+    ImGui::GetForegroundDrawList()->AddLine(lineStart, lineEnd, ImColor(255, 255, 255, 255), 1.0f * å¤§å°æ¯”ä¾‹);
 
 }
 
-// ·â×°»æÖÆ¸ß¼ÛÖµÎï×ÊÁĞ±íÍ·²¿µÄº¯Êı
-void DrawHighValueHeader(float ´óĞ¡±ÈÀı, float ÁĞ±í×ó±ß, float ÁĞ±í¶¥±ß, std::string ±êÌâÎÄ±¾) {
-    // Ìî³äÑÕÉ«£¨RGBA£©
+// å°è£…ç»˜åˆ¶é«˜ä»·å€¼ç‰©èµ„åˆ—è¡¨å¤´éƒ¨çš„å‡½æ•°
+void DrawHighValueHeader(float å¤§å°æ¯”ä¾‹, float åˆ—è¡¨å·¦è¾¹, float åˆ—è¡¨é¡¶è¾¹, std::string æ ‡é¢˜æ–‡æœ¬) {
+    // å¡«å……é¢œè‰²ï¼ˆRGBAï¼‰
     ImColor fillColor(130, 209, 255, 255);
 
-    // ¶¯Ì¬¼ÆËã³ß´çºÍÎ»ÖÃ
-    float headerHeight = 25.0f * ´óĞ¡±ÈÀı; // ±êÌâ¸ß¶È
-    float headerWidth = 180.0f * ´óĞ¡±ÈÀı; // ±êÌâ¿í¶È
-    float lineThickness = 1.0f * ´óĞ¡±ÈÀı; // ÏßÌõ´ÖÏ¸
-    float textOffsetX = 40.0f * ´óĞ¡±ÈÀı;  // ÎÄ×ÖË®Æ½Æ«ÒÆ
-    float textOffsetY = 5.0f * ´óĞ¡±ÈÀı;   // ÎÄ×Ö´¹Ö±Æ«ÒÆ
-    float fontSize = 14.0f * ´óĞ¡±ÈÀı;     // ×ÖÌå´óĞ¡
+    // åŠ¨æ€è®¡ç®—å°ºå¯¸å’Œä½ç½®
+    float headerHeight = 25.0f * å¤§å°æ¯”ä¾‹; // æ ‡é¢˜é«˜åº¦
+    float headerWidth = 180.0f * å¤§å°æ¯”ä¾‹; // æ ‡é¢˜å®½åº¦
+    float lineThickness = 1.0f * å¤§å°æ¯”ä¾‹; // çº¿æ¡ç²—ç»†
+    float textOffsetX = 40.0f * å¤§å°æ¯”ä¾‹;  // æ–‡å­—æ°´å¹³åç§»
+    float textOffsetY = 5.0f * å¤§å°æ¯”ä¾‹;   // æ–‡å­—å‚ç›´åç§»
+    float fontSize = 14.0f * å¤§å°æ¯”ä¾‹;     // å­—ä½“å¤§å°
 
-    // »æÖÆ±³¾°Ìî³ä¾ØĞÎ
-    ImVec2 rectMin = { ÁĞ±í×ó±ß, ÁĞ±í¶¥±ß };
-    ImVec2 rectMax = { ÁĞ±í×ó±ß + headerWidth, ÁĞ±í¶¥±ß + headerHeight };
+    // ç»˜åˆ¶èƒŒæ™¯å¡«å……çŸ©å½¢
+    ImVec2 rectMin = { åˆ—è¡¨å·¦è¾¹, åˆ—è¡¨é¡¶è¾¹ };
+    ImVec2 rectMax = { åˆ—è¡¨å·¦è¾¹ + headerWidth, åˆ—è¡¨é¡¶è¾¹ + headerHeight };
     ImGui::GetForegroundDrawList()->AddRectFilled(rectMin, rectMax, ImColor(163, 163, 163, 255));
 
-    // »æÖÆ¶¥²¿Ìî³ä¾ØĞÎ£¨ÓÃÓÚ¸ßÁÁ»òÆäËûĞ§¹û£©
-    ImVec2 headerFillMin = { ÁĞ±í×ó±ß, ÁĞ±í¶¥±ß };
-    ImVec2 headerFillMax = { ÁĞ±í×ó±ß + headerWidth, ÁĞ±í¶¥±ß + 5 * ´óĞ¡±ÈÀı };
+    // ç»˜åˆ¶é¡¶éƒ¨å¡«å……çŸ©å½¢ï¼ˆç”¨äºé«˜äº®æˆ–å…¶ä»–æ•ˆæœï¼‰
+    ImVec2 headerFillMin = { åˆ—è¡¨å·¦è¾¹, åˆ—è¡¨é¡¶è¾¹ };
+    ImVec2 headerFillMax = { åˆ—è¡¨å·¦è¾¹ + headerWidth, åˆ—è¡¨é¡¶è¾¹ + 5 * å¤§å°æ¯”ä¾‹ };
     ImGui::GetForegroundDrawList()->AddRectFilled(headerFillMin, headerFillMax, fillColor);
 
-    // »æÖÆ±êÌâÎÄ±¾
-    // ¼ÙÉèÓĞÒ»¸öº¯Êı `»æÖÆ×ÖÌåÃè±ß` ÓÃÓÚ»æÖÆ´øÃè±ßµÄÎÄ±¾
-    ImVec2 textPos = { ÁĞ±í×ó±ß + textOffsetX, ÁĞ±í¶¥±ß + textOffsetY };
-    »æÖÆ×ÖÌåÃè±ß(fontSize, textPos.x, textPos.y + 2, ImColor(255, 255, 255, 255), ±êÌâÎÄ±¾.c_str());
+    // ç»˜åˆ¶æ ‡é¢˜æ–‡æœ¬
+    // å‡è®¾æœ‰ä¸€ä¸ªå‡½æ•° `ç»˜åˆ¶å­—ä½“æè¾¹` ç”¨äºç»˜åˆ¶å¸¦æè¾¹çš„æ–‡æœ¬
+    ImVec2 textPos = { åˆ—è¡¨å·¦è¾¹ + textOffsetX, åˆ—è¡¨é¡¶è¾¹ + textOffsetY };
+    ç»˜åˆ¶å­—ä½“æè¾¹(fontSize, textPos.x, textPos.y + 2, ImColor(255, 255, 255, 255), æ ‡é¢˜æ–‡æœ¬.c_str());
 
-    // »æÖÆ·Ö¸îÏß
-    ImVec2 lineStart = { ÁĞ±í×ó±ß, ÁĞ±í¶¥±ß + headerHeight };
-    ImVec2 lineEnd = { ÁĞ±í×ó±ß + headerWidth, ÁĞ±í¶¥±ß + headerHeight };
+    // ç»˜åˆ¶åˆ†å‰²çº¿
+    ImVec2 lineStart = { åˆ—è¡¨å·¦è¾¹, åˆ—è¡¨é¡¶è¾¹ + headerHeight };
+    ImVec2 lineEnd = { åˆ—è¡¨å·¦è¾¹ + headerWidth, åˆ—è¡¨é¡¶è¾¹ + headerHeight };
     ImGui::GetForegroundDrawList()->AddLine(lineStart, lineEnd, ImColor(255, 255, 255, 255), lineThickness);
 }
 
 Item GetItemData(std::string itemId, const std::map<std::string, Item>& itemDatabase) {
     auto it = itemDatabase.find(itemId);
     if (it == itemDatabase.end()) {
-        return Item{ u8"Î´Â¼Èë", NULL, 6, 0 };  // Indicates item not found
+        return Item{ u8"æœªå½•å…¥", NULL, 6, 0 };  // Indicates item not found
     }
     else {
         return it->second;  // Indicates item not found
@@ -625,14 +625,14 @@ Item GetItemData(std::string itemId, const std::map<std::string, Item>& itemData
 }
 
 
-// ¹éÒ»»¯ÏòÁ¿
+// å½’ä¸€åŒ–å‘é‡
 ImVec2 Normalize(ImVec2 Vec)
 {
     float Length = sqrt(Vec.x * Vec.x + Vec.y * Vec.y);
     return ImVec2(Vec.x / Length, Vec.y / Length);
 }
 
-FVector2D ÄÚ´æ×ÔÃéËã·¨(FVector ZZpos, FVector DRpos) {
+FVector2D å†…å­˜è‡ªç„ç®—æ³•(FVector ZZpos, FVector DRpos) {
 
     FVector2D PointingAngle;
     FVector zbc;
@@ -653,88 +653,88 @@ bool bIsProp(uint64_t weaponCode) {
     static const std::unordered_set<uint64_t> propWeapons = {
         18080000002,  // RPG-7
         18080000003,  // AT-4
-        18080000006,  // AT-4ÕëÊ½µ¼µ¯·¢ÉäÆ÷
-        18080000007,  // RPG-AI×¨ÓÃ
-        18080000009,  // Ñ²·Éµ¯
-        18080000010,  // ÈıÁª×°ÊÖÅÚ
-        18080000011,  // »¢¶×ÅÚ
-        18070000030,  // ¼¤ËØÇ¹
-        18100000001,  // ÅçÇ¹
-        18100000003,  // ¶à¹¦ÄÜÎ¬ĞŞ¹¤¾ß
-        18100000004,  // ³ı²üÒÇ
-        21010000001,  // ÆÆÆ¬ÊÖÀ×
-        21010000012,  // ´ÅÎüÕ¨µ¯
-        21010000005,  // ËÙÄıÑÚÌå
-        21010000006,  // ¸´ºÏĞÍÈ¼ÉÕµ¯
-        18130000001,  // µç»÷¼ıÊ¸
-        18130000002,  // Õì²ì¼ıÊ¸
-        21020300006,  // Éù²¨ÏİÚå
-        21010000018,  // ÖÂÃ¤¶¾Îí
-        21010000017   // Á÷Ó©¼¯ÈºÏµÍ³
+        18080000006,  // AT-4é’ˆå¼å¯¼å¼¹å‘å°„å™¨
+        18080000007,  // RPG-AIä¸“ç”¨
+        18080000009,  // å·¡é£å¼¹
+        18080000010,  // ä¸‰è”è£…æ‰‹ç‚®
+        18080000011,  // è™è¹²ç‚®
+        18070000030,  // æ¿€ç´ æª
+        18100000001,  // å–·æª
+        18100000003,  // å¤šåŠŸèƒ½ç»´ä¿®å·¥å…·
+        18100000004,  // é™¤é¢¤ä»ª
+        21010000001,  // ç ´ç‰‡æ‰‹é›·
+        21010000012,  // ç£å¸ç‚¸å¼¹
+        21010000005,  // é€Ÿå‡æ©ä½“
+        21010000006,  // å¤åˆå‹ç‡ƒçƒ§å¼¹
+        18130000001,  // ç”µå‡»ç®­çŸ¢
+        18130000002,  // ä¾¦å¯Ÿç®­çŸ¢
+        21020300006,  // å£°æ³¢é™·é˜±
+        21010000018,  // è‡´ç›²æ¯’é›¾
+        21010000017   // æµè¤é›†ç¾¤ç³»ç»Ÿ
     };
 
     return propWeapons.find(weaponCode) != propWeapons.end();
 }
 
 ImColor GetTeamColor(int TeamId) {
-    // Ô¤¶¨Òå 20 ÖÖ²»Í¬µÄÑÕÉ«
+    // é¢„å®šä¹‰ 20 ç§ä¸åŒçš„é¢œè‰²
     static const ImColor colors[] = {
-        ImColor(255, 0, 0),        // ºìÉ«
-        ImColor(0, 255, 0),        // ÂÌÉ«
-        ImColor(0, 0, 255),        // À¶É«
-        ImColor(255, 255, 0),      // »ÆÉ«
-        ImColor(255, 0, 255),      // ×ÏÉ«
-        ImColor(0, 255, 255),      // ÇàÉ«
-        ImColor(255, 165, 0),      // ³ÈÉ«
-        ImColor(128, 0, 128),      // Éî×ÏÉ«
-        ImColor(255, 192, 203),    // ·ÛÉ«
-        ImColor(128, 128, 0),      // éÏé­É«
-        ImColor(0, 128, 128),      // À¶ÂÌÉ«
-        ImColor(128, 0, 0),        // ÉîºìÉ«
-        ImColor(0, 128, 0),        // ÉîÂÌÉ«
-        ImColor(0, 0, 128),        // ÉîÀ¶É«
-        ImColor(128, 128, 128),    // »ÒÉ«
-        ImColor(75, 0, 130),       // µåÀ¶É«
-        ImColor(139, 69, 19),      // ×ØÉ«
-        ImColor(255, 20, 147),     // Éî·ÛÉ«
-        ImColor(0, 255, 127),      // ´ºÂÌÉ«
-        ImColor(70, 130, 180)      // ¸ÖÀ¶É«
+        ImColor(255, 0, 0),        // çº¢è‰²
+        ImColor(0, 255, 0),        // ç»¿è‰²
+        ImColor(0, 0, 255),        // è“è‰²
+        ImColor(255, 255, 0),      // é»„è‰²
+        ImColor(255, 0, 255),      // ç´«è‰²
+        ImColor(0, 255, 255),      // é’è‰²
+        ImColor(255, 165, 0),      // æ©™è‰²
+        ImColor(128, 0, 128),      // æ·±ç´«è‰²
+        ImColor(255, 192, 203),    // ç²‰è‰²
+        ImColor(128, 128, 0),      // æ©„æ¦„è‰²
+        ImColor(0, 128, 128),      // è“ç»¿è‰²
+        ImColor(128, 0, 0),        // æ·±çº¢è‰²
+        ImColor(0, 128, 0),        // æ·±ç»¿è‰²
+        ImColor(0, 0, 128),        // æ·±è“è‰²
+        ImColor(128, 128, 128),    // ç°è‰²
+        ImColor(75, 0, 130),       // é›è“è‰²
+        ImColor(139, 69, 19),      // æ£•è‰²
+        ImColor(255, 20, 147),     // æ·±ç²‰è‰²
+        ImColor(0, 255, 127),      // æ˜¥ç»¿è‰²
+        ImColor(70, 130, 180)      // é’¢è“è‰²
     };
 
-    // È·±£ TeamId ÔÚºÏ·¨·¶Î§ÄÚ
+    // ç¡®ä¿ TeamId åœ¨åˆæ³•èŒƒå›´å†…
     if (TeamId >= 0 && TeamId < 20) {
         return colors[TeamId];
     }
 
-    // Èç¹û TeamId ³¬³ö·¶Î§£¬·µ»ØÄ¬ÈÏÑÕÉ«£¨°×É«£©
+    // å¦‚æœ TeamId è¶…å‡ºèŒƒå›´ï¼Œè¿”å›é»˜è®¤é¢œè‰²ï¼ˆç™½è‰²ï¼‰
     return ImColor(255, 255, 255);
 }
 
 std::map<int, std::string> operatorMap = {
-    {2100654105,u8"ÍşÁú"},
-    {2100654106,u8"º§×¦"},
-    {2100654107,u8"·äÒ½"},
-    {2100654108,u8"Â¶ÄÈ"},
-    {2100654109,u8"ÄÁÑòÈË"},
-    {2100654110,u8"ºìÀÇ"},
-    {2100654115,u8"ÎÚÂ³Â³"},
-    {2100654116,u8"¹Æ"},
-    {2100654117,u8"ÉîÀ¶"},
-    {2100654118,u8"ÎŞÃû"},
-    {2100654119,u8"¼²·ç"},
-    {2100654120,u8"ÒøÒí"},
-    {2100654121,u8"±ÈÌØ"},
-    {2100654122,u8"³àèÉ"},
-    {2100654123,u8"³àèÉÇ×ÎÀ"},
-    {2100654124,u8"³àèÉÇ×ÎÀ"},
-    {2100654125,u8"µû"},
-    {2100654126,u8"»ØÏì"},
-    {2100654127,u8"Òºµª"},
-    {2100654128,u8"µÂÄÂÀ¼"},
-    {2100654129,u8"µÂÄÂÀ¼¸±¹Ù"},
-    {2100654130,u8"µÂÄÂÀ¼¸±¹Ù"},
-    {2100654131,u8"ÂÃÈË"},
-    {2100654132,u8"Ò°»ğ"}
+    {2100654105,u8"å¨é¾™"},
+    {2100654106,u8"éª‡çˆª"},
+    {2100654107,u8"èœ‚åŒ»"},
+    {2100654108,u8"éœ²å¨œ"},
+    {2100654109,u8"ç‰§ç¾Šäºº"},
+    {2100654110,u8"çº¢ç‹¼"},
+    {2100654115,u8"ä¹Œé²é²"},
+    {2100654116,u8"è›Š"},
+    {2100654117,u8"æ·±è“"},
+    {2100654118,u8"æ— å"},
+    {2100654119,u8"ç–¾é£"},
+    {2100654120,u8"é“¶ç¿¼"},
+    {2100654121,u8"æ¯”ç‰¹"},
+    {2100654122,u8"èµ¤æ­"},
+    {2100654123,u8"èµ¤æ­äº²å«"},
+    {2100654124,u8"èµ¤æ­äº²å«"},
+    {2100654125,u8"è¶"},
+    {2100654126,u8"å›å“"},
+    {2100654127,u8"æ¶²æ°®"},
+    {2100654128,u8"å¾·ç©†å…°"},
+    {2100654129,u8"å¾·ç©†å…°å‰¯å®˜"},
+    {2100654130,u8"å¾·ç©†å…°å‰¯å®˜"},
+    {2100654131,u8"æ—…äºº"},
+    {2100654132,u8"é‡ç«"}
 };
 
 std::string GetHeroName(uint64_t operatorCode) {
@@ -757,53 +757,53 @@ std::string GetHeroName(uint64_t operatorCode) {
 ImColor LevelGetColor(int L) {
 
     if (L == 1)
-        return  To_ImColor(¿ª¹Ø.Ò»¼¶ÎïÆ·ÑÕÉ«);
+        return  To_ImColor(å¼€å…³.ä¸€çº§ç‰©å“é¢œè‰²);
     if (L == 2)
-        return  To_ImColor(¿ª¹Ø.¶ş¼¶ÎïÆ·ÑÕÉ«);
+        return  To_ImColor(å¼€å…³.äºŒçº§ç‰©å“é¢œè‰²);
     if (L == 3)
-        return  To_ImColor(¿ª¹Ø.Èı¼¶ÎïÆ·ÑÕÉ«);
+        return  To_ImColor(å¼€å…³.ä¸‰çº§ç‰©å“é¢œè‰²);
     if (L == 4)
-        return  To_ImColor(¿ª¹Ø.ËÄ¼¶ÎïÆ·ÑÕÉ«);
+        return  To_ImColor(å¼€å…³.å››çº§ç‰©å“é¢œè‰²);
     if (L == 5)
-        return  To_ImColor(¿ª¹Ø.Îå¼¶ÎïÆ·ÑÕÉ«);
+        return  To_ImColor(å¼€å…³.äº”çº§ç‰©å“é¢œè‰²);
     if (L == 6)
-        return  To_ImColor(¿ª¹Ø.Áù¼¶ÎïÆ·ÑÕÉ«);
+        return  To_ImColor(å¼€å…³.å…­çº§ç‰©å“é¢œè‰²);
 
-    return To_ImColor(¿ª¹Ø.Ò»¼¶ÎïÆ·ÑÕÉ«);
+    return To_ImColor(å¼€å…³.ä¸€çº§ç‰©å“é¢œè‰²);
 }
 
 void DrawHealth(float Health, float MaxHealth, ImColor HealthColor, FQuat position) {
 
-    // ¼ÆËãÑªÁ¿Ìî³ä±ÈÀı
-    float healthRatio = Health / MaxHealth;  // ±ÈÀı£¬0µ½1Ö®¼ä
+    // è®¡ç®—è¡€é‡å¡«å……æ¯”ä¾‹
+    float healthRatio = Health / MaxHealth;  // æ¯”ä¾‹ï¼Œ0åˆ°1ä¹‹é—´
 
-    // ÉèÖÃÌõµÄ³ß´ç
-    float fillWidth = position.W * healthRatio;  // ºáÏòÌõµÄÌî³ä¿í¶È£¨¸ù¾İÑªÁ¿±ÈÀı£©
+    // è®¾ç½®æ¡çš„å°ºå¯¸
+    float fillWidth = position.W * healthRatio;  // æ¨ªå‘æ¡çš„å¡«å……å®½åº¦ï¼ˆæ ¹æ®è¡€é‡æ¯”ä¾‹ï¼‰
     float fillHeight = position.Z * healthRatio;
 
     ImRect rect;
-    if (¿ª¹Ø.ÑªÌõÎ»ÖÃ == 0)
+    if (å¼€å…³.è¡€æ¡ä½ç½® == 0)
     {
         rect.Min.x = position.X;
         rect.Min.y = position.Y - 8;
         rect.Max.x = position.X + position.W;
         rect.Max.y = position.Y - 5;
     }
-    if (¿ª¹Ø.ÑªÌõÎ»ÖÃ == 1)
+    if (å¼€å…³.è¡€æ¡ä½ç½® == 1)
     {
         rect.Min.x = position.X;
         rect.Min.y = position.Y + position.Z + 8;
         rect.Max.x = position.X + position.W;
         rect.Max.y = position.Y + position.Z + 5;
     }
-    if (¿ª¹Ø.ÑªÌõÎ»ÖÃ == 2)
+    if (å¼€å…³.è¡€æ¡ä½ç½® == 2)
     {
         rect.Min.x = position.X - 8;
         rect.Min.y = position.Y;
         rect.Max.x = rect.Min.x + 3;
         rect.Max.y = position.Z + position.Y;
     }
-    if (¿ª¹Ø.ÑªÌõÎ»ÖÃ == 3)
+    if (å¼€å…³.è¡€æ¡ä½ç½® == 3)
     {
         rect.Min.x = position.X + position.W + 8;
         rect.Min.y = position.Y;
@@ -811,67 +811,67 @@ void DrawHealth(float Health, float MaxHealth, ImColor HealthColor, FQuat positi
         rect.Max.y = position.Z + position.Y;
     }
 
-    //±ß¿ò
+    //è¾¹æ¡†
     ImGui::GetForegroundDrawList()->AddRect(rect.Min, rect.Max, ImColor(HealthColor.Value.x, HealthColor.Value.y, HealthColor.Value.z, HealthColor.Value.w - 180));
 
-    //½¡¿µÌõÌî³äÉÏ±ßÏÂ±ß
-    if (¿ª¹Ø.ÑªÌõÎ»ÖÃ == 0 || ¿ª¹Ø.ÑªÌõÎ»ÖÃ == 1)
+    //å¥åº·æ¡å¡«å……ä¸Šè¾¹ä¸‹è¾¹
+    if (å¼€å…³.è¡€æ¡ä½ç½® == 0 || å¼€å…³.è¡€æ¡ä½ç½® == 1)
     {
-        // »æÖÆ·Ö¸ôÏß
+        // ç»˜åˆ¶åˆ†éš”çº¿
         float interval = rect.GetWidth() / 7;
         for (int i = 1; i <= 6; i++)
         {
             ImVec2 start = ImVec2(rect.Min.x + i * interval, rect.Min.y);
             ImVec2 end = ImVec2(rect.Min.x + i * interval, rect.Max.y);
-            ImGui::GetForegroundDrawList()->AddLine(start, end, IM_COL32(0, 0, 0, 255), 1.0f);  // »æÖÆ´¹Ö±·Ö¸ôÏß
+            ImGui::GetForegroundDrawList()->AddLine(start, end, IM_COL32(0, 0, 0, 255), 1.0f);  // ç»˜åˆ¶å‚ç›´åˆ†éš”çº¿
         }
 
-        ImRect fill_rect = ImRect(rect.Min, rect.Min + ImVec2(fillWidth, rect.GetHeight())); // ºáÏòÌî³ä
-        if (¿ª¹Ø.Íæ¼Ò½¡¿µÀàĞÍ == 0)
-            ImGui::GetForegroundDrawList()->AddRectFilledMultiColor(fill_rect.Min, fill_rect.Max, HealthColor, ImColor(252, 245, 222), ImColor(252, 245, 222), HealthColor);  // ½¥±äÌî³ä
-        else if (¿ª¹Ø.Íæ¼Ò½¡¿µÀàĞÍ == 1)
-            ImGui::GetForegroundDrawList()->AddRectFilled(fill_rect.Min, fill_rect.Max, HealthColor);  // µ¥É«Ìî³ä
+        ImRect fill_rect = ImRect(rect.Min, rect.Min + ImVec2(fillWidth, rect.GetHeight())); // æ¨ªå‘å¡«å……
+        if (å¼€å…³.ç©å®¶å¥åº·ç±»å‹ == 0)
+            ImGui::GetForegroundDrawList()->AddRectFilledMultiColor(fill_rect.Min, fill_rect.Max, HealthColor, ImColor(252, 245, 222), ImColor(252, 245, 222), HealthColor);  // æ¸å˜å¡«å……
+        else if (å¼€å…³.ç©å®¶å¥åº·ç±»å‹ == 1)
+            ImGui::GetForegroundDrawList()->AddRectFilled(fill_rect.Min, fill_rect.Max, HealthColor);  // å•è‰²å¡«å……
 
     }
 
-    //½¡¿µÌõÌî³ä×ó±ßÓÒ±ß
-    if (¿ª¹Ø.ÑªÌõÎ»ÖÃ == 2 || ¿ª¹Ø.ÑªÌõÎ»ÖÃ == 3)
+    //å¥åº·æ¡å¡«å……å·¦è¾¹å³è¾¹
+    if (å¼€å…³.è¡€æ¡ä½ç½® == 2 || å¼€å…³.è¡€æ¡ä½ç½® == 3)
     {
-        // »æÖÆ·Ö¸ôÏß
+        // ç»˜åˆ¶åˆ†éš”çº¿
         float interval = rect.GetHeight() / 7;
         for (int i = 1; i <= 6; i++)
         {
             ImVec2 start = ImVec2(rect.Min.x, rect.Min.y + i * interval);
             ImVec2 end = ImVec2(rect.Max.x, rect.Min.y + i * interval);
-            ImGui::GetForegroundDrawList()->AddLine(start, end, IM_COL32(0, 0, 0, 255), 1.0f);  // »æÖÆË®Æ½·Ö¸ôÏß
+            ImGui::GetForegroundDrawList()->AddLine(start, end, IM_COL32(0, 0, 0, 255), 1.0f);  // ç»˜åˆ¶æ°´å¹³åˆ†éš”çº¿
         }
 
         ImRect fill_rect = ImRect(rect.Min.x, rect.Min.y + (rect.GetHeight() - fillHeight), rect.Max.x, rect.Max.y);
-        if (¿ª¹Ø.Íæ¼Ò½¡¿µÀàĞÍ == 0)
-            ImGui::GetForegroundDrawList()->AddRectFilledMultiColor(fill_rect.Min, fill_rect.Max, ImColor(252, 245, 222), ImColor(252, 245, 222), HealthColor, HealthColor); // ½¥±äÌî³ä
-        else if (¿ª¹Ø.Íæ¼Ò½¡¿µÀàĞÍ == 1)
-            ImGui::GetForegroundDrawList()->AddRectFilled(fill_rect.Min, fill_rect.Max, HealthColor);  // µ¥É«Ìî³ä
+        if (å¼€å…³.ç©å®¶å¥åº·ç±»å‹ == 0)
+            ImGui::GetForegroundDrawList()->AddRectFilledMultiColor(fill_rect.Min, fill_rect.Max, ImColor(252, 245, 222), ImColor(252, 245, 222), HealthColor, HealthColor); // æ¸å˜å¡«å……
+        else if (å¼€å…³.ç©å®¶å¥åº·ç±»å‹ == 1)
+            ImGui::GetForegroundDrawList()->AddRectFilled(fill_rect.Min, fill_rect.Max, HealthColor);  // å•è‰²å¡«å……
     }
 }
 
-void »æÖÆ×ÖÌåÃè±ß(float size, int x, int y, ImColor color, const char* str)
+void ç»˜åˆ¶å­—ä½“æè¾¹(float size, int x, int y, ImColor color, const char* str)
 {
     auto Draw = ImGui::GetForegroundDrawList();
 
-    Draw->AddText(font::calibri_bold_hint, size, ImVec2(x - ¿ª¹Ø.×ÖÌåÃè±ß´ÖÏ¸, y + ¿ª¹Ø.×ÖÌåÃè±ß´ÖÏ¸), To_ImColor(¿ª¹Ø.×ÖÌåÃè±ßÑÕÉ«), str);
-    Draw->AddText(font::calibri_bold_hint, size, ImVec2(x - ¿ª¹Ø.×ÖÌåÃè±ß´ÖÏ¸, y - ¿ª¹Ø.×ÖÌåÃè±ß´ÖÏ¸), To_ImColor(¿ª¹Ø.×ÖÌåÃè±ßÑÕÉ«), str);
-    Draw->AddText(font::calibri_bold_hint, size, ImVec2(x + ¿ª¹Ø.×ÖÌåÃè±ß´ÖÏ¸, y + ¿ª¹Ø.×ÖÌåÃè±ß´ÖÏ¸), To_ImColor(¿ª¹Ø.×ÖÌåÃè±ßÑÕÉ«), str);
-    Draw->AddText(font::calibri_bold_hint, size, ImVec2(x + ¿ª¹Ø.×ÖÌåÃè±ß´ÖÏ¸, y - ¿ª¹Ø.×ÖÌåÃè±ß´ÖÏ¸), To_ImColor(¿ª¹Ø.×ÖÌåÃè±ßÑÕÉ«), str);
+    Draw->AddText(font::calibri_bold_hint, size, ImVec2(x - å¼€å…³.å­—ä½“æè¾¹ç²—ç»†, y + å¼€å…³.å­—ä½“æè¾¹ç²—ç»†), To_ImColor(å¼€å…³.å­—ä½“æè¾¹é¢œè‰²), str);
+    Draw->AddText(font::calibri_bold_hint, size, ImVec2(x - å¼€å…³.å­—ä½“æè¾¹ç²—ç»†, y - å¼€å…³.å­—ä½“æè¾¹ç²—ç»†), To_ImColor(å¼€å…³.å­—ä½“æè¾¹é¢œè‰²), str);
+    Draw->AddText(font::calibri_bold_hint, size, ImVec2(x + å¼€å…³.å­—ä½“æè¾¹ç²—ç»†, y + å¼€å…³.å­—ä½“æè¾¹ç²—ç»†), To_ImColor(å¼€å…³.å­—ä½“æè¾¹é¢œè‰²), str);
+    Draw->AddText(font::calibri_bold_hint, size, ImVec2(x + å¼€å…³.å­—ä½“æè¾¹ç²—ç»†, y - å¼€å…³.å­—ä½“æè¾¹ç²—ç»†), To_ImColor(å¼€å…³.å­—ä½“æè¾¹é¢œè‰²), str);
     Draw->AddText(font::calibri_bold_hint, size, ImVec2(x, y), color, str);
 }
 
 void DrawBox(ImVec2 position, ImVec2 size, float Color[4], float fineness) {
 
-    if (¿ª¹Ø.Íæ¼Ò·½¿òÀàĞÍ == 0)
+    if (å¼€å…³.ç©å®¶æ–¹æ¡†ç±»å‹ == 0)
     {
         ImGui::GetForegroundDrawList()->AddRect(position, position + size, To_ImColor(Color), 0, 0, fineness);
     }
-    else if (¿ª¹Ø.Íæ¼Ò·½¿òÀàĞÍ == 1)
+    else if (å¼€å…³.ç©å®¶æ–¹æ¡†ç±»å‹ == 1)
     {
         ImGui::GetForegroundDrawList()->AddLine(position, position + ImVec2(0, size.y / 3), To_ImColor(Color), fineness);
         ImGui::GetForegroundDrawList()->AddLine(position, position + ImVec2(size.x / 3, 0), To_ImColor(Color), fineness);
@@ -888,9 +888,9 @@ bool WorldToScreen4D(FVector Position, FQuat& Screen, FMatrix Matrix, FMinimalVi
 {
     // if (Position.X == 0 && Position.Y == 0 && Position.Z == 0)return false;
 
-    if (!¿ª¹Ø.ÒÑ¼ÓÃÜ) {
+    if (!å¼€å…³.å·²åŠ å¯†) {
 
-        if (¿ª¹Ø.»æÖÆ´óµØÍ¼À×´ï && ¿ª¹Ø.´óµØÍ¼À×´ïÆÁ±Î»æÖÆ && Map::DrawMap)
+        if (å¼€å…³.ç»˜åˆ¶å¤§åœ°å›¾é›·è¾¾ && å¼€å…³.å¤§åœ°å›¾é›·è¾¾å±è”½ç»˜åˆ¶ && Map::DrawMap)
             return false;
 
 
@@ -911,9 +911,9 @@ bool WorldToScreen4D(FVector Position, FQuat& Screen, FMatrix Matrix, FMinimalVi
         Screen.X = testx - (Screen.W / 2);
         return true;
     }
-    else if (¿ª¹Ø.ÒÑ¼ÓÃÜ)
+    else if (å¼€å…³.å·²åŠ å¯†)
     {
-        if (¿ª¹Ø.»æÖÆ´óµØÍ¼À×´ï && ¿ª¹Ø.´óµØÍ¼À×´ïÆÁ±Î»æÖÆ && Map::DrawMap)
+        if (å¼€å…³.ç»˜åˆ¶å¤§åœ°å›¾é›·è¾¾ && å¼€å…³.å¤§åœ°å›¾é›·è¾¾å±è”½ç»˜åˆ¶ && Map::DrawMap)
             return false;
 
         FQuat TEST;
@@ -956,9 +956,9 @@ bool WorldToScreen2D(FVector Position, FVector2D& Screen, FMatrix Matrix, FMinim
 {
     //if (Position.X == 0 && Position.Y == 0 && Position.Z == 0)return false;
 
-    if (!¿ª¹Ø.ÒÑ¼ÓÃÜ) {
+    if (!å¼€å…³.å·²åŠ å¯†) {
 
-        if (¿ª¹Ø.»æÖÆ´óµØÍ¼À×´ï && ¿ª¹Ø.´óµØÍ¼À×´ïÆÁ±Î»æÖÆ && Map::DrawMap)
+        if (å¼€å…³.ç»˜åˆ¶å¤§åœ°å›¾é›·è¾¾ && å¼€å…³.å¤§åœ°å›¾é›·è¾¾å±è”½ç»˜åˆ¶ && Map::DrawMap)
             return false;
 
         float ScreenW = (Matrix._14 * Position.X) + (Matrix._24 * Position.Y) + (Matrix._34 * Position.Z + Matrix._44);
@@ -973,9 +973,9 @@ bool WorldToScreen2D(FVector Position, FVector2D& Screen, FMatrix Matrix, FMinim
         return true;
 
     }
-    else  if (¿ª¹Ø.ÒÑ¼ÓÃÜ)
+    else  if (å¼€å…³.å·²åŠ å¯†)
     {
-        if (¿ª¹Ø.»æÖÆ´óµØÍ¼À×´ï && ¿ª¹Ø.´óµØÍ¼À×´ïÆÁ±Î»æÖÆ && Map::DrawMap)
+        if (å¼€å…³.ç»˜åˆ¶å¤§åœ°å›¾é›·è¾¾ && å¼€å…³.å¤§åœ°å›¾é›·è¾¾å±è”½ç»˜åˆ¶ && Map::DrawMap)
             return false;
         FVector2D ScreenLocation;
         FMatrix RotationMatrix = Camera.Rotation.GetMatrix();
@@ -1012,19 +1012,19 @@ int GetDis(FVector MyPos, FVector PlayerPos) {
 }
 
 std::map<uint8_t, std::string> EAICharacterTag = {
-    {1, u8"¶Ü±ø"},
-    {2, u8"ÆÕÍ¨±ø"},
-    {3, u8"¾Ñ»÷±ø"},
+    {1, u8"ç›¾å…µ"},
+    {2, u8"æ™®é€šå…µ"},
+    {3, u8"ç‹™å‡»å…µ"},
     {4, u8"Shield"},
-    {5, u8"ÖØ¼×±ø"},
-    {6, u8"É¡±ø"},
-    {7, u8"½üÕ½±ø"},
-    {8, u8"»ğÑæ±ø"},
-    {9, u8"RPG±ø"},
+    {5, u8"é‡ç”²å…µ"},
+    {6, u8"ä¼å…µ"},
+    {7, u8"è¿‘æˆ˜å…µ"},
+    {8, u8"ç«ç„°å…µ"},
+    {9, u8"RPGå…µ"},
     {10, u8"Boss"},
-    {11, u8"ÄĞÍÅ"},
-    {12, u8"öùÓã"},
-    {13, u8"·ÇÈËÀà" }
+    {11, u8"ç”·å›¢"},
+    {12, u8"é³„é±¼"},
+    {13, u8"éäººç±»" }
 };
 
 std::string WstringToUTF8(const std::wstring& wstr) {
@@ -1033,7 +1033,7 @@ std::string WstringToUTF8(const std::wstring& wstr) {
     if (len <= 0) {
         return res;
     }
-    res.resize(len - 1); // ¼õ1È¥³ıÄ©Î²µÄ null ÖÕÖ¹·û
+    res.resize(len - 1); // å‡1å»é™¤æœ«å°¾çš„ null ç»ˆæ­¢ç¬¦
     WideCharToMultiByte(CP_UTF8, 0, wstr.c_str(), -1, &res[0], len, nullptr, nullptr);
     return res;
 }
@@ -1081,26 +1081,26 @@ int getHelmetLevel(uint64_t HelmetItemID)
 
 
 void UpOff() {
-    //¹ú·ş (class offsets checked against SJZSDK1206; ?=SDKÎ´µ¼³ö/ÎŞ·¨È·ÈÏ£¬±£ÁôÔ­Öµ)
-    if (!¿ª¹Ø.¹ú¼Ê·ş)
+    //å›½æœ (class offsets checked against SJZSDK1206; ?=SDKæœªå¯¼å‡º/æ— æ³•ç¡®è®¤ï¼Œä¿ç•™åŸå€¼)
+    if (!å¼€å…³.å›½é™…æœ)
     {
-        Off.Uworld = 0x1E122428; // ½âÃÜ1204 coord_current::WorldRva
+        Off.Uworld = 0x1E122428; // è§£å¯†1204 coord_current::WorldRva
         Off.Matrix = 0x1263C520;
         Off.GFName = 0x1ECE8700;////2026-12-04 build: live-verified GNamePool (entry[0]=="None", idx1000=="InterpCurveVector2D")
 
         Off.GameState = 0x140; // World -> GameState
-        Off.MapConfig = 0x660; // ? GPGameState/DFMGameState -> MapConfig (SDKÎ´µ¼³ö)
+        Off.MapConfig = 0x660; // ? GPGameState/DFMGameState -> MapConfig (SDKæœªå¯¼å‡º)
         Off.ULevelArray = 0x158; // World -> Levels
         Off.ULevelArray_Count = 0x160; // World -> Levels
         Off.ULevel = 0xF8; // World -> PersistentLevel
-        Off.WorldArray = 0x98; // ½âÃÜ1203: ULevel -> Actors (not World.StreamingLevels)
+        Off.WorldArray = 0x98; // è§£å¯†1203: ULevel -> Actors (not World.StreamingLevels)
         Off.WorldArray_Count = 0xA0; // ULevel -> Actors.Num
         Off.NetDriver = 0x30; // World -> NetDriver
-        Off.NetDriverArray = 0x528; // ? NetDriver -> Ô­ÉúÊı×é(°´+8Æ«ÒÆÍÆ¶Ï)
+        Off.NetDriverArray = 0x528; // ? NetDriver -> åŸç”Ÿæ•°ç»„(æŒ‰+8åç§»æ¨æ–­)
         Off.NetDriverArray_Count = 0x530; // ?
-        Off.NetDriverArray2 = 0x578; // ? NetDriver -> Ô­ÉúÊı×é(°´+8Æ«ÒÆÍÆ¶Ï)
+        Off.NetDriverArray2 = 0x578; // ? NetDriver -> åŸç”Ÿæ•°ç»„(æŒ‰+8åç§»æ¨æ–­)
         Off.NetDriverArray2_Count = 0x580; // ?
-        Off.FName = 0x1C; // ½âÃÜ1203: Actor ¶ÔÏóÃû NamePrivate (dumper: ¶ÔÏóÃû@0x1C, ÀàÃû@0x28; ĞèÖ§³Ö wide ÌõÄ¿)
+        Off.FName = 0x1C; // è§£å¯†1203: Actor å¯¹è±¡å NamePrivate (dumper: å¯¹è±¡å@0x1C, ç±»å@0x28; éœ€æ”¯æŒ wide æ¡ç›®)
         Off.GameInstance = 0x190; // World -> OwningGameInstance
         Off.LocalPlayers = 0x38; // GameInstance -> LocalPlayers
         Off.UPlayer = 0x0;
@@ -1132,14 +1132,14 @@ void UpOff() {
         Off.bIsFiring = 0x664; // GPBlackboardComponent -> bIsFiring
         Off.CurrentWeapon = 0x5A8; // GPBlackboardComponent -> CurrentWeapon
         Off.CachedAttributeSetFireMode = 0x1278; // WeaponBase -> CachedAttributeSetFireMode
-        Off.FiringMode = 0x120 + 0xC; // ? GPWeaponAttributeSetFireMode -> FiringMode (SDKÎ´µ¼³öÊôĞÔ)
+        Off.FiringMode = 0x120 + 0xC; // ? GPWeaponAttributeSetFireMode -> FiringMode (SDKæœªå¯¼å‡ºå±æ€§)
         Off.CachedAttributeSetWeaponAmmo = 0x1280; // WeaponBase -> CachedAttributeSetWeaponAmmo
-        Off.WeaponAmmoCount = 0x48; // ? GPWeaponAttributeSetWeaponAmmo -> WeaponAmmoCount (SDKÎ´µ¼³öÊôĞÔ) // Êµ»úÑéÖ¤: +0x48=µ±Ç°µ¯Ò©, +0x50 ºãÎª0
+        Off.WeaponAmmoCount = 0x48; // ? GPWeaponAttributeSetWeaponAmmo -> WeaponAmmoCount (SDKæœªå¯¼å‡ºå±æ€§) // å®æœºéªŒè¯: +0x48=å½“å‰å¼¹è¯, +0x50 æ’ä¸º0
         Off.WeaponID = 0x900; // WeaponBase -> ModularReplicateInfo.PoorItemId
         Off.WeaponPartNodes = 0x8F0; // WeaponBase -> ModularReplicateInfo.WeaponPartNodes
         Off.CurrentModularWeaponDesc = 0xAA0; // WeaponBase -> CurrentModularWeaponDesc
         Off.ModularWeaponDescPoorItemId = 0x158; // GPModularWeaponDesc -> ModularWeaponInfo.PoorItemId
-        Off.WeaponGUID = 0x9D8; // WeaponBase -> ServerActorName (»»Ç¹±ä»¯¼ì²â)
+        Off.WeaponGUID = 0x9D8; // WeaponBase -> ServerActorName (æ¢æªå˜åŒ–æ£€æµ‹)
         Off.UWeaponDataComponentFiring = 0x438; // live-verified 2026-12-20: WeaponBase -> GPWeaponDataComponentFiring (DCFiring)
         Off.UGPWeaponFireRecoilBase = 0x580; // GPWeaponDataComponentFiring -> FireRecoilMethod
         Off.UGPWeaponFuncComponentFiring = 0x38; // GPWeaponFireRecoilBase -> FCFiring
@@ -1156,11 +1156,11 @@ void UpOff() {
         Off.CharacterMovement = 0x3D8; // CHARACTER -> CharacterMovement
         Off.Velocity = 0x10C; // MovementComponent -> Velocity
         Off.BoneArray = 0x760; // SkeletalMeshComponent -> CachedBoneSpaceTransforms (probe-verified: DataPtr@+0, Num=75@+0x8)
-        Off.FActor = 0x210; // ? Ô­Éú ComponentToWorld (SDKÎ´µ¼³ö)
-        Off.LastRenderTimeOnScreen = 0x2E8; // ? Ô­Éú×Ö¶Î (SDKÎ´µ¼³ö)
-        Off.LastSubmitTime = 0x2EC; // ? Ô­Éú×Ö¶Î (SDKÎ´µ¼³ö)
+        Off.FActor = 0x210; // ? åŸç”Ÿ ComponentToWorld (SDKæœªå¯¼å‡º)
+        Off.LastRenderTimeOnScreen = 0x2E8; // ? åŸç”Ÿå­—æ®µ (SDKæœªå¯¼å‡º)
+        Off.LastSubmitTime = 0x2EC; // ? åŸç”Ÿå­—æ®µ (SDKæœªå¯¼å‡º)
         Off.AICharacterTags = 0x3FC0; // DFMAICharacter -> CharacterTags
-        Off.FDFMCommonItemRow = 0xE40; // ? InventoryPickup -> ItemRow (SDKÎ´µ¼³ö, ĞÂ°æ¸ÄÎªItemID½á¹¹)
+        Off.FDFMCommonItemRow = 0xE40; // ? InventoryPickup -> ItemRow (SDKæœªå¯¼å‡º, æ–°ç‰ˆæ”¹ä¸ºItemIDç»“æ„)
         Off.Name = 0x18; // DFMCommonItemRow -> Name
         Off.GameItemType = 0x48; // DFMCommonItemRow -> GameItemType
         Off.Quality = 0x68; // DFMCommonItemRow -> Quality
@@ -1168,10 +1168,10 @@ void UpOff() {
         Off.Width = 0x78; // DFMCommonItemRow -> width
         Off.InitialGuidePrice = 0xDC; // DFMCommonItemRow -> InitialGuidePrice
         Off.CurrentLootingPlayers = 0x2308; // InventoryPickup_Container -> CurrentLootingPlayers
-        Off.bHasOpened = 0x1C54; // ? InventoryPickup_OpenBox -> bHasOpened (BP×Ö¶Î)
-        Off.boxId = 0x1C48; // ? InventoryPickup_OpenBox -> boxId (BP×Ö¶Î)
+        Off.bHasOpened = 0x1C54; // ? InventoryPickup_OpenBox -> bHasOpened (BPå­—æ®µ)
+        Off.boxId = 0x1C48; // ? InventoryPickup_OpenBox -> boxId (BPå­—æ®µ)
         Off.PwdSum = 0x1200; // Interactor_CodedLock -> PwdSum (SDK1206)
-        Off.Password = 0x12EC; // Interactor_Oscilloscope -> Password (SDK1206£¬µçÄÔÃÜÂë)
+        Off.Password = 0x12EC; // Interactor_Oscilloscope -> Password (SDK1206ï¼Œç”µè„‘å¯†ç )
         Off.PwdDigitsNum = 0x11C0; // Interactor_CodedLock -> PwdDigitsNum (SDK1206)
         Off.PassWordCorrectType = 0x1450; // Interactor_CodedLock -> PassWordCorrectType (SDK1206)
         Off.bIsEmpty = 0x2628; // InventoryPickup_Container -> bIsEmpty (SDK1206)
@@ -1182,14 +1182,14 @@ void UpOff() {
         Off.ExitTriggerType = 0x10A0; // Interactor_ExitTrigger -> TriggerType (SDK1206)
         Off.ExitCountDownState = 0x12D8; // Interactor_ExitTrigger -> CountDownState (SDK1206)
         Off.EvacAreaSceneRoot = 0x3C8; // EvacAreaBase -> SceneRoot (SDK1206)
-        Off.MorseCodePassword = 0x178; // MorseCode ½»»¥×é¼ş Password ×Ö¶Î (SDK1206£¬°´ClassSizeÍÆ¶Ï)
+        Off.MorseCodePassword = 0x178; // MorseCode äº¤äº’ç»„ä»¶ Password å­—æ®µ (SDK1206ï¼ŒæŒ‰ClassSizeæ¨æ–­)
         Off.GeneratePasswordVerify = 0x108; // InteractorGeneratePasswordComponent -> VerifyPassword (SDK1206)
-        Off.DustbinBoxID = 0x1238; // Interactor_SingleItemContainer -> DustbinBoxID (SDK1206£¬ÈİÆ÷ boxId ¶µµ×)
+        Off.DustbinBoxID = 0x1238; // Interactor_SingleItemContainer -> DustbinBoxID (SDK1206ï¼Œå®¹å™¨ boxId å…œåº•)
         Off.SafeBoxId = 0x127C; // Interactor_SingleItemContainer -> SafeBoxId (SDK1206)
         Off.CachedOpenBox = 0x1268; // Interactor_SingleItemContainer -> CachedOpenBox (SDK1206)
-        Off.bFinished = 0x1298; // Interactor_SingleItemContainer -> bFinished (SDK1206£¬ÒÑ¿ªÈİÆ÷¶µµ×)
-        Off.FInventoryItemInfo = 0x898; // InventoryItemInfo ½á¹¹´óĞ¡ (Êı×éstride)
-        Off.FFDFMCommonItemRow = 0x538; // ? InventoryItemInfo -> ItemRow (SDKÎ´µ¼³ö)
+        Off.bFinished = 0x1298; // Interactor_SingleItemContainer -> bFinished (SDK1206ï¼Œå·²å¼€å®¹å™¨å…œåº•)
+        Off.FInventoryItemInfo = 0x898; // InventoryItemInfo ç»“æ„å¤§å° (æ•°ç»„stride)
+        Off.FFDFMCommonItemRow = 0x538; // ? InventoryItemInfo -> ItemRow (SDKæœªå¯¼å‡º)
         Off.DeadBodyBoxInfo = 0x2B30; // InventoryPickup_DeadBody -> DeadBodyBoxInfo
         Off.DeadBodyPlayerName = 0x28C8; // InventoryPickup_DeadBody -> PlayerName_Buffer (FString)
         Off.DeadBodyIsAI = 0x2A12; // InventoryPickup_DeadBody -> bIsAI
@@ -1208,8 +1208,8 @@ void UpOff() {
         Off.FireRecoilTargetRotation = 0x1C40; // WeaponFireRecoilDFM -> TargetRotation Vector2D{X=Yaw,Y=Pitch} (per-shot, live-verified)
     }
 
-    //¹ú¼Ê·ş
-    if (¿ª¹Ø.¹ú¼Ê·ş)
+    //å›½é™…æœ
+    if (å¼€å…³.å›½é™…æœ)
     {
         Off.Uworld = 0x12809E60 + 0x1008;//48 8b 1d ?? ?? ?? ?? eb 2f
         Off.Matrix = 0x127FAE00;
@@ -1261,7 +1261,7 @@ void UpOff() {
         Off.CachedAttributeSetFireMode = 0x1120; // WeaponBase -> CachedAttributeSetFireMode
         Off.FiringMode = 0x120 + 0xC; // GPWeaponAttributeSetFireMode -> FiringMode
         Off.CachedAttributeSetWeaponAmmo = 0x1128; // WeaponBase -> CachedAttributeSetWeaponAmmo
-        Off.WeaponAmmoCount = 0x48; // GPWeaponAttributeSetWeaponAmmo -> WeaponAmmoCount // Êµ»úÑéÖ¤: +0x48=µ±Ç°µ¯Ò©, +0x50 ºãÎª0
+        Off.WeaponAmmoCount = 0x48; // GPWeaponAttributeSetWeaponAmmo -> WeaponAmmoCount // å®æœºéªŒè¯: +0x48=å½“å‰å¼¹è¯, +0x50 æ’ä¸º0
         Off.WeaponID = 0x828; // WeaponBase -> WeaponID
         Off.WeaponPartNodes = 0x8F0; // WeaponBase -> ModularReplicateInfo.WeaponPartNodes
         Off.CurrentModularWeaponDesc = 0xAA0; // WeaponBase -> CurrentModularWeaponDesc
@@ -1298,7 +1298,7 @@ void UpOff() {
         Off.bHasOpened = 0x1C54; // InventoryPickup_OpenBox -> bHasOpened
         Off.boxId = 0x1C48; // InventoryPickup_OpenBox -> boxId
         Off.PwdSum = 0xDA0; // Interactor_CodedLock -> PwdSum
-        Off.Password = 0xD44; // ÃÜÂë½»»¥×é¼ş Password ×Ö¶Î
+        Off.Password = 0xD44; // å¯†ç äº¤äº’ç»„ä»¶ Password å­—æ®µ
         Off.FInventoryItemInfo = 0x5B0; // InventoryItemInfo -> BindPlayerId
         Off.FFDFMCommonItemRow = 0x538; // InventoryItemInfo -> BindPlayerId
         Off.DeadBodyBoxInfo = 0x1F38; // InventoryPickup_DeadBody -> DeadBodyBoxInfo
@@ -1316,8 +1316,8 @@ void UpOff() {
         Off.FireRecoilTargetRotation = 0;
     }
 
-    //Ì¨·ş¿Í»§¶Ë
-    if (¿ª¹Ø.Ì¨·ş)
+    //å°æœå®¢æˆ·ç«¯
+    if (å¼€å…³.å°æœ)
     {
         Off.Uworld = 0x1282A830 + 0x1008;//48 8b 1d ?? ?? ?? ?? eb 2f
         Off.Matrix = 0x1281B7D0;
@@ -1369,7 +1369,7 @@ void UpOff() {
         Off.CachedAttributeSetFireMode = 0x1120; // WeaponBase -> CachedAttributeSetFireMode
         Off.FiringMode = 0x120 + 0xC; // GPWeaponAttributeSetFireMode -> FiringMode
         Off.CachedAttributeSetWeaponAmmo = 0x1128; // WeaponBase -> CachedAttributeSetWeaponAmmo
-        Off.WeaponAmmoCount = 0x48; // GPWeaponAttributeSetWeaponAmmo -> WeaponAmmoCount // Êµ»úÑéÖ¤: +0x48=µ±Ç°µ¯Ò©, +0x50 ºãÎª0
+        Off.WeaponAmmoCount = 0x48; // GPWeaponAttributeSetWeaponAmmo -> WeaponAmmoCount // å®æœºéªŒè¯: +0x48=å½“å‰å¼¹è¯, +0x50 æ’ä¸º0
         Off.WeaponID = 0x828; // WeaponBase -> WeaponID
         Off.WeaponPartNodes = 0x8F0; // WeaponBase -> ModularReplicateInfo.WeaponPartNodes
         Off.CurrentModularWeaponDesc = 0xAA0; // WeaponBase -> CurrentModularWeaponDesc
@@ -1406,7 +1406,7 @@ void UpOff() {
         Off.bHasOpened = 0x1C54; // InventoryPickup_OpenBox -> bHasOpened
         Off.boxId = 0x1C48; // InventoryPickup_OpenBox -> boxId
         Off.PwdSum = 0xDA0; // Interactor_CodedLock -> PwdSum
-        Off.Password = 0xD44; // ÃÜÂë½»»¥×é¼ş Password ×Ö¶Î
+        Off.Password = 0xD44; // å¯†ç äº¤äº’ç»„ä»¶ Password å­—æ®µ
         Off.FInventoryItemInfo = 0x5B0; // InventoryItemInfo -> BindPlayerId
         Off.FFDFMCommonItemRow = 0x538; // InventoryItemInfo -> BindPlayerId
         Off.DeadBodyBoxInfo = 0x1F38; // InventoryPickup_DeadBody -> DeadBodyBoxInfo
@@ -1428,7 +1428,7 @@ void UpOff() {
     }
 }
 
-// ¶ÁÈ¡ÎäÆ÷ÅäÖÃ
+// è¯»å–æ­¦å™¨é…ç½®
 std::vector<WeaponConfig> ReadWeaponConfigs(const std::string& filename) {
     std::vector<WeaponConfig> configs;
     std::ifstream infile(filename);
@@ -1447,26 +1447,26 @@ std::vector<WeaponConfig> ReadWeaponConfigs(const std::string& filename) {
     return configs;
 }
 
-// ±£´æÎäÆ÷ÅäÖÃ
+// ä¿å­˜æ­¦å™¨é…ç½®
 void SaveWeaponConfig(const std::string& filename, const WeaponConfig& config) {
     std::vector<WeaponConfig> configs = ReadWeaponConfigs(filename);
 
-    // ¼ì²éÊÇ·ñÓĞÏàÍ¬µÄWeaponIDºÍFOV£¬Èç¹ûÓĞÔò¸üĞÂ
+    // æ£€æŸ¥æ˜¯å¦æœ‰ç›¸åŒçš„WeaponIDå’ŒFOVï¼Œå¦‚æœæœ‰åˆ™æ›´æ–°
     bool found = false;
     for (auto& cfg : configs) {
         if (cfg.WeaponID == config.WeaponID && cfg.FOV == config.FOV) {
-            cfg = config; // ¸²¸ÇÅäÖÃ
+            cfg = config; // è¦†ç›–é…ç½®
             found = true;
             break;
         }
     }
 
-    // Èç¹ûÃ»ÓĞÕÒµ½£¬ÔòÌí¼ÓĞÂµÄÅäÖÃ
+    // å¦‚æœæ²¡æœ‰æ‰¾åˆ°ï¼Œåˆ™æ·»åŠ æ–°çš„é…ç½®
     if (!found) {
         configs.push_back(config);
     }
 
-    // Ğ´»ØÎÄ¼ş
+    // å†™å›æ–‡ä»¶
     std::ofstream outfile(filename);
     if (outfile.is_open()) {
         for (const auto& cfg : configs) {
@@ -1478,7 +1478,7 @@ void SaveWeaponConfig(const std::string& filename, const WeaponConfig& config) {
 }
 
 std::map<uint64_t, std::string> weaponMap = {
-    //²½Ç¹
+    //æ­¥æª
   {18010000001, "M4A1"},
   {18010000006, "AKM"},
   {18010000008, "QBZ95-1"},
@@ -1491,45 +1491,45 @@ std::map<uint64_t, std::string> weaponMap = {
   {18010000016, "M7"},
   {18010000017, "SG552"},
   {18010000018, "AK-12"},
-  {18010000020, u8"³ÈÉ«AK"},
+  {18010000020, u8"æ©™è‰²AK"},
   {18010000021, "SCAR-H"},
   {18010000022, "CZ805"},
   {18010000023, "G3"},
   {18010000024, "PTR-32"},
   {18010000031, "CAR-15"},
   {18010000037, "AS Val"},
-  {18010000038, u8"ÌÚÁúÍ»»÷²½Ç¹"},
-  {18010000040, u8"K437Í»»÷²½Ç¹"},
-  {18010000042, u8"KC17Í»»÷²½Ç¹"},
+  {18010000038, u8"è…¾é¾™çªå‡»æ­¥æª"},
+  {18010000040, u8"K437çªå‡»æ­¥æª"},
+  {18010000042, u8"KC17çªå‡»æ­¥æª"},
 
 
 
-  //³å·æÇ¹
+  //å†²é”‹æª
   {18020000001, "MP5"},
   {18020000002, "P90"},
   {18020000003, "Vector"},
   {18020000004, "Uzi"},
-  {18020000005, u8"Ò°Å£"},
+  {18020000005, u8"é‡ç‰›"},
   {18020000006, "SMG-45"},
   {18020000007, "Micro-Uzi"},
   {18020000008, "SR-3M"},
-  {18020000009, u8"ÓÂÊ¿³å·æÇ¹"},
-  {18020000010, u8"MP7"},//³å·æÇ¹
-  {18020000011, u8"QCQ171"},//³å·æÇ¹
+  {18020000009, u8"å‹‡å£«å†²é”‹æª"},
+  {18020000010, u8"MP7"},//å†²é”‹æª
+  {18020000011, u8"QCQ171"},//å†²é”‹æª
 
-  //ö±µ¯Ç¹
+  //éœ°å¼¹æª
   {18030000001, "M1014"},
   {18030000002, "S12K"},
   {18030000004, "M870"},
-  {18030000005, u8"725Ë«¹Üö±µ¯Ç¹"},
+  {18030000005, u8"725åŒç®¡éœ°å¼¹æª"},
 
-  //Çá»úÇ¹
+  //è½»æœºæª
   {18040000001, "PKM"},
   {18040000002, "M249"},
   {18040000003, "M250"},
   {18040000004, "QJB201"},
 
-  //ÉäÊÖ²½Ç¹
+  //å°„æ‰‹æ­¥æª
   {18050000001, "SKS"},
   {18050000002, "Mini14"},
   {18050000003, "VSS"},
@@ -1538,19 +1538,19 @@ std::map<uint64_t, std::string> weaponMap = {
   {18050000006, "SKS"},
   {18050000007, "SR-25"},
   {18050000008, "SR9"},
-  {18050000031, "PSG-1"},//¾«È·ÉäÊÖ²½Ç¹
+  {18050000031, "PSG-1"},//ç²¾ç¡®å°„æ‰‹æ­¥æª
 
-  //¾Ñ»÷Ç¹
-  {18060000001,u8"CS/LR5¾Ñ»÷Ç¹"},
+  //ç‹™å‡»æª
+  {18060000001,u8"CS/LR5ç‹™å‡»æª"},
   {18060000007, "SV-98"},
   {18060000008, "R93"},
   {18060000009, "M700"},
   {18060000011, "AWM"},
 
-  //ÊÖÇ¹
+  //æ‰‹æª
   {18070000002, "QSZ92G"},
-  {18070000003, u8".357×óÂÖ"},
-  {18070000004, u8"É³Ä®Ö®Ó¥"},
+  {18070000003, u8".357å·¦è½®"},
+  {18070000004, u8"æ²™æ¼ ä¹‹é¹°"},
   {18070000005, "G18"},
   {18070000006, "93R"},
   {18070000007, "CF98-A"},
@@ -1559,65 +1559,65 @@ std::map<uint64_t, std::string> weaponMap = {
   {18070000010, "G17"},
   {18070000033, "M1911"},
 
-  //»ğÅÚ
+  //ç«ç‚®
   {18080000002, "RPG-7"},
   {18080000003, "AT-4"},
-  {18080000006, u8"AT-4ÕëÊ½µ¼µ¯·¢ÉäÆ÷"},
-  {18080000007, u8"RPG-AI×¨ÓÃ"},
-  {18080000009, u8"Ñ²·Éµ¯"},
-  {18080000010, u8"ÈıÁª×°ÊÖÅÚ"},
-  {18080000011, u8"»¢¶×ÅÚ"},
+  {18080000006, u8"AT-4é’ˆå¼å¯¼å¼¹å‘å°„å™¨"},
+  {18080000007, u8"RPG-AIä¸“ç”¨"},
+  {18080000009, u8"å·¡é£å¼¹"},
+  {18080000010, u8"ä¸‰è”è£…æ‰‹ç‚®"},
+  {18080000011, u8"è™è¹²ç‚®"},
 
-  //Õ½ÊõµÀ¾ß
-    {18070000030, u8"¼¤ËØÇ¹"},
-    {18100000001, u8"ÅçÇ¹"},
-    {18100000002, u8"Õ½ÊõØ°Ê×"},
-    {18100000003, u8"¶à¹¦ÄÜÎ¬ĞŞ¹¤¾ß"},
-    {18100000004, u8"³ı²üÒÇ"},
-    {18110000001, u8"¿ÕÊÖ"},
-    {21010000001, u8"ÆÆÆ¬ÊÖÀ×"},
-    {21010000012, u8"´ÅÎüÕ¨µ¯"},
-    {21010000005, u8"ËÙÄıÑÚÌå"},
-    {21010000006, u8"¸´ºÏĞÍÈ¼ÉÕµ¯"},
-    {18130000001, u8"µç»÷¼ıÊ¸"},
-    {18130000002, u8"Õì²ì¼ıÊ¸"},
-    {21020300006, u8"Éù²¨ÏİÚå"},
-    {21010000018, u8"ÖÂÃ¤¶¾Îí"},
-    {21010000017, u8"Á÷Ó©¼¯ÈºÏµÍ³"},
-    {21010000024, u8"ĞıÈĞ·ÉĞĞÆ÷"},
+  //æˆ˜æœ¯é“å…·
+    {18070000030, u8"æ¿€ç´ æª"},
+    {18100000001, u8"å–·æª"},
+    {18100000002, u8"æˆ˜æœ¯åŒ•é¦–"},
+    {18100000003, u8"å¤šåŠŸèƒ½ç»´ä¿®å·¥å…·"},
+    {18100000004, u8"é™¤é¢¤ä»ª"},
+    {18110000001, u8"ç©ºæ‰‹"},
+    {21010000001, u8"ç ´ç‰‡æ‰‹é›·"},
+    {21010000012, u8"ç£å¸ç‚¸å¼¹"},
+    {21010000005, u8"é€Ÿå‡æ©ä½“"},
+    {21010000006, u8"å¤åˆå‹ç‡ƒçƒ§å¼¹"},
+    {18130000001, u8"ç”µå‡»ç®­çŸ¢"},
+    {18130000002, u8"ä¾¦å¯Ÿç®­çŸ¢"},
+    {21020300006, u8"å£°æ³¢é™·é˜±"},
+    {21010000018, u8"è‡´ç›²æ¯’é›¾"},
+    {21010000017, u8"æµè¤é›†ç¾¤ç³»ç»Ÿ"},
+    {21010000024, u8"æ—‹åˆƒé£è¡Œå™¨"},
 
-    //ÌØÊâÎäÆ÷
-    {18150000001, u8"¸´ºÏ¹­" },
+    //ç‰¹æ®Šæ­¦å™¨
+    {18150000001, u8"å¤åˆå¼“" },
 };
 
 
 
 int getWeaponType(uint64_t weaponID) {
-    // ¶¨ÒåÇ¹ĞµID·¶Î§ÓëÇ¹ĞµÀàĞÍµÄÓ³Éä¹ØÏµ
+    // å®šä¹‰æªæ¢°IDèŒƒå›´ä¸æªæ¢°ç±»å‹çš„æ˜ å°„å…³ç³»
     std::map<std::pair<uint64_t, uint64_t>, int> weaponTypeMap = {
-        {{18010000001, 18010000050}, 0},//²½Ç¹
-        {{18020000001, 18020000011}, 1},//³å·æÇ¹
-        {{18030000001, 18030000005}, 2},//ö±µ¯Ç¹
-        {{18040000001, 18040000004}, 3},//Çá»úÇ¹
-        {{18050000001, 18050000031}, 4},//ÉäÊÖ²½Ç¹
-        {{18060000001, 18060000011}, 5},//¾Ñ»÷²½Ç¹
-        {{18150000001, 18150000002}, 5},//¸´ºÏ¹­
-        {{18070000002, 18070000033}, 6}//ÊÖÇÀ
+        {{18010000001, 18010000050}, 0},//æ­¥æª
+        {{18020000001, 18020000011}, 1},//å†²é”‹æª
+        {{18030000001, 18030000005}, 2},//éœ°å¼¹æª
+        {{18040000001, 18040000004}, 3},//è½»æœºæª
+        {{18050000001, 18050000031}, 4},//å°„æ‰‹æ­¥æª
+        {{18060000001, 18060000011}, 5},//ç‹™å‡»æ­¥æª
+        {{18150000001, 18150000002}, 5},//å¤åˆå¼“
+        {{18070000002, 18070000033}, 6}//æ‰‹æŠ¢
     };
-    // ±éÀúÓ³Éä¹ØÏµ£¬²éÕÒÇ¹ĞµÀàĞÍ
+    // éå†æ˜ å°„å…³ç³»ï¼ŒæŸ¥æ‰¾æªæ¢°ç±»å‹
     for (const auto& range : weaponTypeMap) {
         if (weaponID >= range.first.first && weaponID <= range.first.second) {
             return range.second;
         }
     }
 
-    // ¾É°æ±¾Ö»Ã¶¾ÙÒÑÖªÇø¼äµÄÎäÆ÷£»ĞÂÈü¼¾Ç¹Ğµºó×º¿ÉÄÜ³¬³öÇø¼ä£¬
-    // ÕâÀï°´ 1801~1807 Ç°×º¶µµ×¹éÀà£¬±ÜÃâÕı³£¶Ô¾ÖÖĞÎäÆ÷±»ÎóÅĞÎªÎ´Öª(8)¶øÌø¹ıÄ¿±ê¸ú×Ù¡£
+    // æ—§ç‰ˆæœ¬åªæšä¸¾å·²çŸ¥åŒºé—´çš„æ­¦å™¨ï¼›æ–°èµ›å­£æªæ¢°åç¼€å¯èƒ½è¶…å‡ºåŒºé—´ï¼Œ
+    // è¿™é‡ŒæŒ‰ 1801~1807 å‰ç¼€å…œåº•å½’ç±»ï¼Œé¿å…æ­£å¸¸å¯¹å±€ä¸­æ­¦å™¨è¢«è¯¯åˆ¤ä¸ºæœªçŸ¥(8)è€Œè·³è¿‡ç›®æ ‡è·Ÿè¸ªã€‚
     const uint64_t prefix = weaponID / 10000000ULL;
     if (prefix >= 1801ULL && prefix <= 1807ULL) {
         return static_cast<int>(prefix - 1801ULL);
     }
-    return 8;//Î´ÖªÇ¹Ğµ
+    return 8;//æœªçŸ¥æªæ¢°
 }
 
 std::string GetWeaponName(uint64_t weaponCode) {
@@ -1625,7 +1625,7 @@ std::string GetWeaponName(uint64_t weaponCode) {
         return weaponMap[weaponCode];
     }
     else {
-        return reinterpret_cast<const char*>(u8"Î´ÖªÎäÆ÷");
+        return reinterpret_cast<const char*>(u8"æœªçŸ¥æ­¦å™¨");
     }
 }
 
@@ -1651,10 +1651,10 @@ std::vector<std::string> list_com_ports() {
         const auto deviceDescription = PortDescription(hDevInfo, deviceInfoData);
         if (!deviceDescription.empty()) {
 
-            // ²éÕÒ COM ¶Ë¿Ú
+            // æŸ¥æ‰¾ COM ç«¯å£
             size_t comPos = deviceDescription.find("COM");
             if (comPos != std::string::npos) {
-                // ÌáÈ¡ COM ¶Ë¿ÚÃû³Æ
+                // æå– COM ç«¯å£åç§°
                 size_t endPos = deviceDescription.find(")", comPos);
                 if (endPos != std::string::npos) {
                     std::string comPort = deviceDescription.substr(comPos, endPos - comPos);
@@ -1669,34 +1669,34 @@ std::vector<std::string> list_com_ports() {
     return comPorts;
 }
 
-void Ğü¸¡ÌáÊ¾(const char* desc, float wrap_width_multiplier) {
+void æ‚¬æµ®æç¤º(const char* desc, float wrap_width_multiplier) {
     if (ImGui::IsItemHovered()) {
-        // ±£´æµ±Ç°µÄ ImGui ÑùÊ½
+        // ä¿å­˜å½“å‰çš„ ImGui æ ·å¼
         ImGuiStyle& style = ImGui::GetStyle();
         ImVec2 originalWindowPadding = style.WindowPadding;
         ImVec2 originalFramePadding = style.FramePadding;
 
-        // È¥³ıÄÚ¼ä¾à
-        style.WindowPadding = ImVec2(5.0f, 5.0f); // ÉèÖÃ´°¿ÚÄÚ¼ä¾àÎª½ÏĞ¡µÄÖµ
+        // å»é™¤å†…é—´è·
+        style.WindowPadding = ImVec2(5.0f, 5.0f); // è®¾ç½®çª—å£å†…é—´è·ä¸ºè¾ƒå°çš„å€¼
 
-        // ÉèÖÃ¹¤¾ßÌáÊ¾µÄ±³¾°ÑÕÉ«ºÍÎÄ±¾ÑÕÉ«
-        ImGui::PushStyleColor(ImGuiCol_PopupBg, ImGui::GetColorU32(c::accent)); // ±³¾°ÑÕÉ«
-        ImGui::PushStyleColor(ImGuiCol_Text, IM_COL32(0, 0, 0, 255)); // ÎÄ±¾ÑÕÉ«ÎªºÚÉ«
+        // è®¾ç½®å·¥å…·æç¤ºçš„èƒŒæ™¯é¢œè‰²å’Œæ–‡æœ¬é¢œè‰²
+        ImGui::PushStyleColor(ImGuiCol_PopupBg, ImGui::GetColorU32(c::accent)); // èƒŒæ™¯é¢œè‰²
+        ImGui::PushStyleColor(ImGuiCol_Text, IM_COL32(0, 0, 0, 255)); // æ–‡æœ¬é¢œè‰²ä¸ºé»‘è‰²
 
-        // ¼ÆËã»ùÓÚ×ÖÌå´óĞ¡µÄ»»ĞĞ¿í¶È
+        // è®¡ç®—åŸºäºå­—ä½“å¤§å°çš„æ¢è¡Œå®½åº¦
         float wrap_width = ImGui::GetFontSize() * wrap_width_multiplier;
 
-        // ¿ªÊ¼ÏÔÊ¾¹¤¾ßÌáÊ¾
+        // å¼€å§‹æ˜¾ç¤ºå·¥å…·æç¤º
         ImGui::BeginTooltip();
-        ImGui::PushTextWrapPos(wrap_width); // ÉèÖÃ»»ĞĞ¿í¶È
-        ImGui::TextUnformatted(desc); // ÏÔÊ¾ÌáÊ¾ÄÚÈİ
+        ImGui::PushTextWrapPos(wrap_width); // è®¾ç½®æ¢è¡Œå®½åº¦
+        ImGui::TextUnformatted(desc); // æ˜¾ç¤ºæç¤ºå†…å®¹
         ImGui::PopTextWrapPos();
         ImGui::EndTooltip();
 
-        // »Ö¸´Ô­ÏÈµÄÑùÊ½
-        ImGui::PopStyleColor(2); // µ¯³öÁ½¸öÑÕÉ«ÉèÖÃ£¨±³¾°ÑÕÉ«ºÍÎÄ±¾ÑÕÉ«£©
+        // æ¢å¤åŸå…ˆçš„æ ·å¼
+        ImGui::PopStyleColor(2); // å¼¹å‡ºä¸¤ä¸ªé¢œè‰²è®¾ç½®ï¼ˆèƒŒæ™¯é¢œè‰²å’Œæ–‡æœ¬é¢œè‰²ï¼‰
 
-        // »Ö¸´Ô­Ê¼µÄ ImGui ÑùÊ½
+        // æ¢å¤åŸå§‹çš„ ImGui æ ·å¼
         style.WindowPadding = originalWindowPadding;
         style.FramePadding = originalFramePadding;
     }
@@ -1749,7 +1749,7 @@ bool ping(const std::string& ipAddress, int timeout) {
                    ipAddress.c_str(), static_cast<const char*>(nullptr)) == 0;
 }
 
-// ¹¤¾ßº¯Êı£ºÈ¥³ı×Ö·û´®Ç°ºóµÄ¿Õ¸ñ
+// å·¥å…·å‡½æ•°ï¼šå»é™¤å­—ç¬¦ä¸²å‰åçš„ç©ºæ ¼
 std::string Trim(const std::string& str) {
     auto start = std::find_if_not(str.begin(), str.end(), [](unsigned char c) { return std::isspace(c); });
     auto end = std::find_if_not(str.rbegin(), str.rend(), [](unsigned char c) { return std::isspace(c); }).base();
@@ -1760,12 +1760,12 @@ void parsehitbox(const std::string& text, bool (&values)[19]) {
     config_file::ParseList(text, values);
 }
 
-bool LoadWeaponConfig(std::array<ÎäÆ÷ÅäÖÃ, 9>& ÎäÆ÷, const std::string& filename) {
+bool LoadWeaponConfig(std::array<æ­¦å™¨é…ç½®, 9>& æ­¦å™¨, const std::string& filename) {
     std::ifstream file(filename);
     if (!file) return false;
     int currentWeaponIndex = -1;
     return config_file::ReadLines(file, [&](std::string& line) {
-        line = Trim(line); // È¥³ıĞĞÊ×Î²¿Õ¸ñ
+        line = Trim(line); // å»é™¤è¡Œé¦–å°¾ç©ºæ ¼
         if (line.empty()) return;
         if (line.front() == '[') {
             currentWeaponIndex = -1;
@@ -1773,7 +1773,7 @@ bool LoadWeaponConfig(std::array<ÎäÆ÷ÅäÖÃ, 9>& ÎäÆ÷, const std::string& filename
             const auto tag = Trim(line.substr(1, line.size() - 2));
             size_t consumed = 0;
             const int index = std::stoi(tag, &consumed);
-            if (consumed != tag.size() || index < 0 || static_cast<size_t>(index) >= ÎäÆ÷.size()) {
+            if (consumed != tag.size() || index < 0 || static_cast<size_t>(index) >= æ­¦å™¨.size()) {
                 throw std::out_of_range("invalid section index");
             }
             currentWeaponIndex = index;
@@ -1783,126 +1783,126 @@ bool LoadWeaponConfig(std::array<ÎäÆ÷ÅäÖÃ, 9>& ÎäÆ÷, const std::string& filename
         const auto pos = line.find('=');
         if (pos == std::string::npos) throw std::invalid_argument("missing separator");
 
-        std::string key = Trim(line.substr(0, pos)); // ÌáÈ¡¼ü²¢È¥³ı¿Õ¸ñ
-        std::string valueStr = Trim(line.substr(pos + 1)); // ÌáÈ¡Öµ×Ö·û´®²¢È¥³ı¿Õ¸ñ
-        ÎäÆ÷ÅäÖÃ& config = ÎäÆ÷[currentWeaponIndex];
+        std::string key = Trim(line.substr(0, pos)); // æå–é”®å¹¶å»é™¤ç©ºæ ¼
+        std::string valueStr = Trim(line.substr(pos + 1)); // æå–å€¼å­—ç¬¦ä¸²å¹¶å»é™¤ç©ºæ ¼
+        æ­¦å™¨é…ç½®& config = æ­¦å™¨[currentWeaponIndex];
 
-        if (key == "×ÔÃé°´¼ü1") config.×ÔÃé°´¼ü1 = std::stoi(valueStr);
-        if (key == "×ÔÃé°´¼ü2") config.×ÔÃé°´¼ü2 = std::stoi(valueStr);
-        if (key == "ÇĞ»»²¿Î»°´¼ü") config.ÇĞ»»²¿Î»°´¼ü = std::stoi(valueStr);
-        if (key == "ËøÍ·°´¼ü") config.ËøÍ·°´¼ü = std::stoi(valueStr);
+        if (key == "è‡ªç„æŒ‰é”®1") config.è‡ªç„æŒ‰é”®1 = std::stoi(valueStr);
+        if (key == "è‡ªç„æŒ‰é”®2") config.è‡ªç„æŒ‰é”®2 = std::stoi(valueStr);
+        if (key == "åˆ‡æ¢éƒ¨ä½æŒ‰é”®") config.åˆ‡æ¢éƒ¨ä½æŒ‰é”® = std::stoi(valueStr);
+        if (key == "é”å¤´æŒ‰é”®") config.é”å¤´æŒ‰é”® = std::stoi(valueStr);
 
-        if (key == "ÅĞ¶Ï×Óµ¯") config.ÅĞ¶Ï×Óµ¯ = std::stoi(valueStr);
-        if (key == "ÅĞ¶Ï¿ª¾µ") config.ÅĞ¶Ï¿ª¾µ = std::stoi(valueStr);
-        if (key == "Ëã·¨Ñ¹Ç¹") config.Ëã·¨Ñ¹Ç¹ = std::stoi(valueStr);
-        if (key == "Ëã·¨Ñ¹Ç¹Ç¿¶È") config.Ëã·¨Ñ¹Ç¹Ç¿¶È = config_file::ParseFloat(valueStr);
-        if (key == "Ñ¹Ç¹±£³ÖÊ±¼ä") config.Ñ¹Ç¹±£³ÖÊ±¼ä = config_file::ParseFloat(valueStr);
+        if (key == "åˆ¤æ–­å­å¼¹") config.åˆ¤æ–­å­å¼¹ = std::stoi(valueStr);
+        if (key == "åˆ¤æ–­å¼€é•œ") config.åˆ¤æ–­å¼€é•œ = std::stoi(valueStr);
+        if (key == "ç®—æ³•å‹æª") config.ç®—æ³•å‹æª = std::stoi(valueStr);
+        if (key == "ç®—æ³•å‹æªå¼ºåº¦") config.ç®—æ³•å‹æªå¼ºåº¦ = config_file::ParseFloat(valueStr);
+        if (key == "å‹æªä¿æŒæ—¶é—´") config.å‹æªä¿æŒæ—¶é—´ = config_file::ParseFloat(valueStr);
 
-        if (key == "ÆôÓÃ×ÔÃé") config.ÆôÓÃ×ÔÃé = std::stoi(valueStr);
-        if (key == "ÏÔÊ¾·¶Î§") config.ÏÔÊ¾·¶Î§ = std::stoi(valueStr);
-        if (key == "×ÔÃé¶¯Ì¬·¶Î§") config.×ÔÃé¶¯Ì¬·¶Î§ = std::stoi(valueStr);
-        if (key == "×ÔÃéÉäÏß") config.×ÔÃéÉäÏß = std::stoi(valueStr);
-        if (key == "ÆôÓÃÔ¤ÅĞ") config.ÆôÓÃÔ¤ÅĞ = std::stoi(valueStr);
-        if (key == "Ô¤ÅĞÇ¿¶È") config.Ô¤ÅĞÇ¿¶È = config_file::ParseFloat(valueStr);
-        if (key == "¶îÍâÔ¤ÅĞÊ±¼ä") config.¶îÍâÔ¤ÅĞÊ±¼ä = config_file::ParseFloat(valueStr);
-        if (key == "ºöÂÔÕÏ°­") config.ºöÂÔÕÏ°­ = std::stoi(valueStr);
-        if (key == "ºöÂÔÈË»ú") config.ºöÂÔÈË»ú = std::stoi(valueStr);
-        if (key == "ºöÂÔµ¹µØ") config.ºöÂÔµ¹µØ = std::stoi(valueStr);
-        if (key == "³ÖĞøËø¶¨") config.³ÖĞøËø¶¨ = std::stoi(valueStr);
+        if (key == "å¯ç”¨è‡ªç„") config.å¯ç”¨è‡ªç„ = std::stoi(valueStr);
+        if (key == "æ˜¾ç¤ºèŒƒå›´") config.æ˜¾ç¤ºèŒƒå›´ = std::stoi(valueStr);
+        if (key == "è‡ªç„åŠ¨æ€èŒƒå›´") config.è‡ªç„åŠ¨æ€èŒƒå›´ = std::stoi(valueStr);
+        if (key == "è‡ªç„å°„çº¿") config.è‡ªç„å°„çº¿ = std::stoi(valueStr);
+        if (key == "å¯ç”¨é¢„åˆ¤") config.å¯ç”¨é¢„åˆ¤ = std::stoi(valueStr);
+        if (key == "é¢„åˆ¤å¼ºåº¦") config.é¢„åˆ¤å¼ºåº¦ = config_file::ParseFloat(valueStr);
+        if (key == "é¢å¤–é¢„åˆ¤æ—¶é—´") config.é¢å¤–é¢„åˆ¤æ—¶é—´ = config_file::ParseFloat(valueStr);
+        if (key == "å¿½ç•¥éšœç¢") config.å¿½ç•¥éšœç¢ = std::stoi(valueStr);
+        if (key == "å¿½ç•¥äººæœº") config.å¿½ç•¥äººæœº = std::stoi(valueStr);
+        if (key == "å¿½ç•¥å€’åœ°") config.å¿½ç•¥å€’åœ° = std::stoi(valueStr);
+        if (key == "æŒç»­é”å®š") config.æŒç»­é”å®š = std::stoi(valueStr);
 
-        if (key == "ÇĞ»»Ä¿±êÑÓ³Ù") config.ÇĞ»»Ä¿±êÑÓ³Ù = config_file::ParseFloat(valueStr);
-        if (key == "×ÔÃé·¶Î§") config.×ÔÃé·¶Î§ = config_file::ParseFloat(valueStr);
-        if (key == "×ÔÃéÆ½»¬X") config.×ÔÃéÆ½»¬X = config_file::ParseFloat(valueStr);
-        if (key == "×ÔÃéÆ½»¬Y") config.×ÔÃéÆ½»¬Y = config_file::ParseFloat(valueStr);
-        if (key == "×ÔÃéÇ¿¶È") config.×ÔÃéÇ¿¶È = config_file::ParseFloat(valueStr);
-        if (key == "×ÔÃé¾àÀë") config.×ÔÃé¾àÀë = config_file::ParseFloat(valueStr);
+        if (key == "åˆ‡æ¢ç›®æ ‡å»¶è¿Ÿ") config.åˆ‡æ¢ç›®æ ‡å»¶è¿Ÿ = config_file::ParseFloat(valueStr);
+        if (key == "è‡ªç„èŒƒå›´") config.è‡ªç„èŒƒå›´ = config_file::ParseFloat(valueStr);
+        if (key == "è‡ªç„å¹³æ»‘X") config.è‡ªç„å¹³æ»‘X = config_file::ParseFloat(valueStr);
+        if (key == "è‡ªç„å¹³æ»‘Y") config.è‡ªç„å¹³æ»‘Y = config_file::ParseFloat(valueStr);
+        if (key == "è‡ªç„å¼ºåº¦") config.è‡ªç„å¼ºåº¦ = config_file::ParseFloat(valueStr);
+        if (key == "è‡ªç„è·ç¦»") config.è‡ªç„è·ç¦» = config_file::ParseFloat(valueStr);
 
         if (key == "hitbox") parsehitbox(valueStr, config.hitbox);
         if (key == "hitbox2") parsehitbox(valueStr, config.hitbox2);
 
-        if (key == "ÃüÖĞ¿òÂß¼­") config.ÃüÖĞ¿òÂß¼­ = std::stoi(valueStr);
-        if (key == "¿ªÆôÓÅÏÈ²¿Î»") config.¿ªÆôÓÅÏÈ²¿Î» = std::stoi(valueStr);
-        if (key == "×ÔÃé²¿Î»") config.×ÔÃé²¿Î» = std::stoi(valueStr);
+        if (key == "å‘½ä¸­æ¡†é€»è¾‘") config.å‘½ä¸­æ¡†é€»è¾‘ = std::stoi(valueStr);
+        if (key == "å¼€å¯ä¼˜å…ˆéƒ¨ä½") config.å¼€å¯ä¼˜å…ˆéƒ¨ä½ = std::stoi(valueStr);
+        if (key == "è‡ªç„éƒ¨ä½") config.è‡ªç„éƒ¨ä½ = std::stoi(valueStr);
 
 
-        //ÒÔÏÂ´ÅĞÔ´¥·¢¿ØÖÆ
-        if (key == "°â»ú°´¼ü1") config.°â»ú°´¼ü1 = std::stoi(valueStr);
-        if (key == "°â»úÇĞ»»²¿Î»°´¼ü") config.°â»úÇĞ»»²¿Î»°´¼ü = std::stoi(valueStr);
-        if (key == "°â»úËøÍ·°´¼ü") config.°â»úËøÍ·°´¼ü = std::stoi(valueStr);
+        //ä»¥ä¸‹ç£æ€§è§¦å‘æ§åˆ¶
+        if (key == "æ‰³æœºæŒ‰é”®1") config.æ‰³æœºæŒ‰é”®1 = std::stoi(valueStr);
+        if (key == "æ‰³æœºåˆ‡æ¢éƒ¨ä½æŒ‰é”®") config.æ‰³æœºåˆ‡æ¢éƒ¨ä½æŒ‰é”® = std::stoi(valueStr);
+        if (key == "æ‰³æœºé”å¤´æŒ‰é”®") config.æ‰³æœºé”å¤´æŒ‰é”® = std::stoi(valueStr);
 
-        if (key == "°â»úÅĞ¶Ï¿ª¾µ") config.°â»úÅĞ¶Ï¿ª¾µ = std::stoi(valueStr);
-        if (key == "°â»úËã·¨Ñ¹Ç¹") config.°â»úËã·¨Ñ¹Ç¹ = std::stoi(valueStr);
-        if (key == "°â»úËã·¨Ñ¹Ç¹Ç¿¶È") config.°â»úËã·¨Ñ¹Ç¹Ç¿¶È = config_file::ParseFloat(valueStr);
+        if (key == "æ‰³æœºåˆ¤æ–­å¼€é•œ") config.æ‰³æœºåˆ¤æ–­å¼€é•œ = std::stoi(valueStr);
+        if (key == "æ‰³æœºç®—æ³•å‹æª") config.æ‰³æœºç®—æ³•å‹æª = std::stoi(valueStr);
+        if (key == "æ‰³æœºç®—æ³•å‹æªå¼ºåº¦") config.æ‰³æœºç®—æ³•å‹æªå¼ºåº¦ = config_file::ParseFloat(valueStr);
 
-        if (key == "ÆôÓÃ°â»ú") config.ÆôÓÃ°â»ú = std::stoi(valueStr);
-        if (key == "´ÅĞÔ°â»ú") config.´ÅĞÔ°â»ú = std::stoi(valueStr);
-        if (key == "°â»úÏÔÊ¾·¶Î§") config.°â»úÏÔÊ¾·¶Î§ = std::stoi(valueStr);
-        if (key == "°â»ú¶¯Ì¬·¶Î§") config.°â»ú¶¯Ì¬·¶Î§ = std::stoi(valueStr);
-        if (key == "°â»úÆôÓÃÔ¤ÅĞ") config.°â»úÆôÓÃÔ¤ÅĞ = std::stoi(valueStr);
-        if (key == "°â»úºöÂÔÈË»ú") config.°â»úºöÂÔÈË»ú = std::stoi(valueStr);
-        if (key == "°â»úºöÂÔµ¹µØ") config.°â»úºöÂÔµ¹µØ = std::stoi(valueStr);
-        if (key == "°â»ú³ÖĞøËø¶¨") config.°â»ú³ÖĞøËø¶¨ = std::stoi(valueStr);
+        if (key == "å¯ç”¨æ‰³æœº") config.å¯ç”¨æ‰³æœº = std::stoi(valueStr);
+        if (key == "ç£æ€§æ‰³æœº") config.ç£æ€§æ‰³æœº = std::stoi(valueStr);
+        if (key == "æ‰³æœºæ˜¾ç¤ºèŒƒå›´") config.æ‰³æœºæ˜¾ç¤ºèŒƒå›´ = std::stoi(valueStr);
+        if (key == "æ‰³æœºåŠ¨æ€èŒƒå›´") config.æ‰³æœºåŠ¨æ€èŒƒå›´ = std::stoi(valueStr);
+        if (key == "æ‰³æœºå¯ç”¨é¢„åˆ¤") config.æ‰³æœºå¯ç”¨é¢„åˆ¤ = std::stoi(valueStr);
+        if (key == "æ‰³æœºå¿½ç•¥äººæœº") config.æ‰³æœºå¿½ç•¥äººæœº = std::stoi(valueStr);
+        if (key == "æ‰³æœºå¿½ç•¥å€’åœ°") config.æ‰³æœºå¿½ç•¥å€’åœ° = std::stoi(valueStr);
+        if (key == "æ‰³æœºæŒç»­é”å®š") config.æ‰³æœºæŒç»­é”å®š = std::stoi(valueStr);
 
-        if (key == "°â»úÇĞ»»Ä¿±êÑÓ³Ù") config.°â»úÇĞ»»Ä¿±êÑÓ³Ù = config_file::ParseFloat(valueStr);
-        if (key == "°â»ú·¶Î§") config.°â»ú·¶Î§ = config_file::ParseFloat(valueStr);
-        if (key == "°â»úÆ½»¬X") config.°â»úÆ½»¬X = config_file::ParseFloat(valueStr);
-        if (key == "°â»úÆ½»¬Y") config.°â»úÆ½»¬Y = config_file::ParseFloat(valueStr);
-        if (key == "°â»úÇ¿¶È") config.°â»úÇ¿¶È = config_file::ParseFloat(valueStr);
-        if (key == "°â»ú¾àÀë") config.°â»ú¾àÀë = config_file::ParseFloat(valueStr);
-        if (key == "È«×Ô¶¯ÑÓ³Ù") config.³ÖĞø°´×¡Ê±¼ä = config_file::ParseFloat(valueStr);
+        if (key == "æ‰³æœºåˆ‡æ¢ç›®æ ‡å»¶è¿Ÿ") config.æ‰³æœºåˆ‡æ¢ç›®æ ‡å»¶è¿Ÿ = config_file::ParseFloat(valueStr);
+        if (key == "æ‰³æœºèŒƒå›´") config.æ‰³æœºèŒƒå›´ = config_file::ParseFloat(valueStr);
+        if (key == "æ‰³æœºå¹³æ»‘X") config.æ‰³æœºå¹³æ»‘X = config_file::ParseFloat(valueStr);
+        if (key == "æ‰³æœºå¹³æ»‘Y") config.æ‰³æœºå¹³æ»‘Y = config_file::ParseFloat(valueStr);
+        if (key == "æ‰³æœºå¼ºåº¦") config.æ‰³æœºå¼ºåº¦ = config_file::ParseFloat(valueStr);
+        if (key == "æ‰³æœºè·ç¦»") config.æ‰³æœºè·ç¦» = config_file::ParseFloat(valueStr);
+        if (key == "å…¨è‡ªåŠ¨å»¶è¿Ÿ") config.æŒç»­æŒ‰ä½æ—¶é—´ = config_file::ParseFloat(valueStr);
 
-        if (key == "°â»úhitbox") parsehitbox(valueStr, config.°â»úhitbox);
-        if (key == "°â»úhitbox2") parsehitbox(valueStr, config.°â»úhitbox2);
+        if (key == "æ‰³æœºhitbox") parsehitbox(valueStr, config.æ‰³æœºhitbox);
+        if (key == "æ‰³æœºhitbox2") parsehitbox(valueStr, config.æ‰³æœºhitbox2);
 
-        if (key == "°â»úÃüÖĞ¿òÂß¼­") config.°â»úÃüÖĞ¿òÂß¼­ = std::stoi(valueStr);
-        if (key == "°â»ú¿ªÆôÓÅÏÈ²¿Î»") config.°â»ú¿ªÆôÓÅÏÈ²¿Î» = std::stoi(valueStr);
-        if (key == "°â»ú²¿Î»") config.°â»ú²¿Î» = std::stoi(valueStr);
+        if (key == "æ‰³æœºå‘½ä¸­æ¡†é€»è¾‘") config.æ‰³æœºå‘½ä¸­æ¡†é€»è¾‘ = std::stoi(valueStr);
+        if (key == "æ‰³æœºå¼€å¯ä¼˜å…ˆéƒ¨ä½") config.æ‰³æœºå¼€å¯ä¼˜å…ˆéƒ¨ä½ = std::stoi(valueStr);
+        if (key == "æ‰³æœºéƒ¨ä½") config.æ‰³æœºéƒ¨ä½ = std::stoi(valueStr);
 
     });
 }
 
-bool SaveWeaponConfig(const std::array<ÎäÆ÷ÅäÖÃ, 9>& ÎäÆ÷, const std::string& filename) {
+bool SaveWeaponConfig(const std::array<æ­¦å™¨é…ç½®, 9>& æ­¦å™¨, const std::string& filename) {
     config_file::PendingFile pending(filename);
     auto& file = pending.Stream();
     if (!file.is_open()) return false;
 
-    for (size_t i = 0; i < ÎäÆ÷.size(); ++i) {
-        const ÎäÆ÷ÅäÖÃ& config = ÎäÆ÷[i];
+    for (size_t i = 0; i < æ­¦å™¨.size(); ++i) {
+        const æ­¦å™¨é…ç½®& config = æ­¦å™¨[i];
         file << "[" << i << "]\n";
-        file << "×ÔÃé°´¼ü1=" << config.×ÔÃé°´¼ü1 << "\n";
-        file << "×ÔÃé°´¼ü2=" << config.×ÔÃé°´¼ü2 << "\n";
-        file << "ÇĞ»»²¿Î»°´¼ü=" << config.ÇĞ»»²¿Î»°´¼ü << "\n";
-        file << "ËøÍ·°´¼ü=" << config.ËøÍ·°´¼ü << "\n";
+        file << "è‡ªç„æŒ‰é”®1=" << config.è‡ªç„æŒ‰é”®1 << "\n";
+        file << "è‡ªç„æŒ‰é”®2=" << config.è‡ªç„æŒ‰é”®2 << "\n";
+        file << "åˆ‡æ¢éƒ¨ä½æŒ‰é”®=" << config.åˆ‡æ¢éƒ¨ä½æŒ‰é”® << "\n";
+        file << "é”å¤´æŒ‰é”®=" << config.é”å¤´æŒ‰é”® << "\n";
 
-        file << "ÅĞ¶Ï×Óµ¯=" << config.ÅĞ¶Ï×Óµ¯ << "\n";
-        file << "ÅĞ¶Ï¿ª¾µ=" << config.ÅĞ¶Ï¿ª¾µ << "\n";
-        file << "Ëã·¨Ñ¹Ç¹=" << config.Ëã·¨Ñ¹Ç¹ << "\n";
-        file << "Ëã·¨Ñ¹Ç¹Ç¿¶È=" << config.Ëã·¨Ñ¹Ç¹Ç¿¶È << "\n";
-        file << "Ñ¹Ç¹±£³ÖÊ±¼ä=" << config.Ñ¹Ç¹±£³ÖÊ±¼ä << "\n";
+        file << "åˆ¤æ–­å­å¼¹=" << config.åˆ¤æ–­å­å¼¹ << "\n";
+        file << "åˆ¤æ–­å¼€é•œ=" << config.åˆ¤æ–­å¼€é•œ << "\n";
+        file << "ç®—æ³•å‹æª=" << config.ç®—æ³•å‹æª << "\n";
+        file << "ç®—æ³•å‹æªå¼ºåº¦=" << config.ç®—æ³•å‹æªå¼ºåº¦ << "\n";
+        file << "å‹æªä¿æŒæ—¶é—´=" << config.å‹æªä¿æŒæ—¶é—´ << "\n";
 
-        file << "ÆôÓÃ×ÔÃé=" << config.ÆôÓÃ×ÔÃé << "\n";
-        file << "ÏÔÊ¾·¶Î§=" << config.ÏÔÊ¾·¶Î§ << "\n";
-        file << "×ÔÃé¶¯Ì¬·¶Î§=" << config.×ÔÃé¶¯Ì¬·¶Î§ << "\n";
-        file << "×ÔÃéÉäÏß=" << config.×ÔÃéÉäÏß << "\n";
-        file << "ÆôÓÃÔ¤ÅĞ=" << config.ÆôÓÃÔ¤ÅĞ << "\n";
-        file << "Ô¤ÅĞÇ¿¶È=" << config.Ô¤ÅĞÇ¿¶È << "\n";
-        file << "¶îÍâÔ¤ÅĞÊ±¼ä=" << config.¶îÍâÔ¤ÅĞÊ±¼ä << "\n";
-        file << "ºöÂÔÕÏ°­=" << config.ºöÂÔÕÏ°­ << "\n";
-        file << "ºöÂÔÈË»ú=" << config.ºöÂÔÈË»ú << "\n";
-        file << "ºöÂÔµ¹µØ=" << config.ºöÂÔµ¹µØ << "\n";
-        file << "³ÖĞøËø¶¨=" << config.³ÖĞøËø¶¨ << "\n";
+        file << "å¯ç”¨è‡ªç„=" << config.å¯ç”¨è‡ªç„ << "\n";
+        file << "æ˜¾ç¤ºèŒƒå›´=" << config.æ˜¾ç¤ºèŒƒå›´ << "\n";
+        file << "è‡ªç„åŠ¨æ€èŒƒå›´=" << config.è‡ªç„åŠ¨æ€èŒƒå›´ << "\n";
+        file << "è‡ªç„å°„çº¿=" << config.è‡ªç„å°„çº¿ << "\n";
+        file << "å¯ç”¨é¢„åˆ¤=" << config.å¯ç”¨é¢„åˆ¤ << "\n";
+        file << "é¢„åˆ¤å¼ºåº¦=" << config.é¢„åˆ¤å¼ºåº¦ << "\n";
+        file << "é¢å¤–é¢„åˆ¤æ—¶é—´=" << config.é¢å¤–é¢„åˆ¤æ—¶é—´ << "\n";
+        file << "å¿½ç•¥éšœç¢=" << config.å¿½ç•¥éšœç¢ << "\n";
+        file << "å¿½ç•¥äººæœº=" << config.å¿½ç•¥äººæœº << "\n";
+        file << "å¿½ç•¥å€’åœ°=" << config.å¿½ç•¥å€’åœ° << "\n";
+        file << "æŒç»­é”å®š=" << config.æŒç»­é”å®š << "\n";
 
-        file << "ÇĞ»»Ä¿±êÑÓ³Ù=" << config.ÇĞ»»Ä¿±êÑÓ³Ù << "\n";
-        file << "×ÔÃé·¶Î§=" << config.×ÔÃé·¶Î§ << "\n";
-        file << "×ÔÃéÆ½»¬X=" << config.×ÔÃéÆ½»¬X << "\n";
-        file << "×ÔÃéÆ½»¬Y=" << config.×ÔÃéÆ½»¬Y << "\n";
-        file << "×ÔÃéÇ¿¶È=" << config.×ÔÃéÇ¿¶È << "\n";
-        file << "×ÔÃé¾àÀë=" << config.×ÔÃé¾àÀë << "\n";
+        file << "åˆ‡æ¢ç›®æ ‡å»¶è¿Ÿ=" << config.åˆ‡æ¢ç›®æ ‡å»¶è¿Ÿ << "\n";
+        file << "è‡ªç„èŒƒå›´=" << config.è‡ªç„èŒƒå›´ << "\n";
+        file << "è‡ªç„å¹³æ»‘X=" << config.è‡ªç„å¹³æ»‘X << "\n";
+        file << "è‡ªç„å¹³æ»‘Y=" << config.è‡ªç„å¹³æ»‘Y << "\n";
+        file << "è‡ªç„å¼ºåº¦=" << config.è‡ªç„å¼ºåº¦ << "\n";
+        file << "è‡ªç„è·ç¦»=" << config.è‡ªç„è·ç¦» << "\n";
 
         file << "hitbox=";
         for (int i = 0; i < 19; i++) {
             file << config.hitbox[i];
-            if (i < 18) { // ×îºóÒ»¸öÔªËØºóÃæ²»ĞèÒª¶ººÅ
+            if (i < 18) { // æœ€åä¸€ä¸ªå…ƒç´ åé¢ä¸éœ€è¦é€—å·
                 file << ",";
             }
         }
@@ -1910,374 +1910,374 @@ bool SaveWeaponConfig(const std::array<ÎäÆ÷ÅäÖÃ, 9>& ÎäÆ÷, const std::string& fi
         file << "hitbox2=";
         for (int i = 0; i < 19; i++) {
             file << config.hitbox2[i];
-            if (i < 18) { // ×îºóÒ»¸öÔªËØºóÃæ²»ĞèÒª¶ººÅ
+            if (i < 18) { // æœ€åä¸€ä¸ªå…ƒç´ åé¢ä¸éœ€è¦é€—å·
                 file << ",";
             }
         }
         file << "\n";
-        file << "ÃüÖĞ¿òÂß¼­=" << config.ÃüÖĞ¿òÂß¼­ << "\n";
+        file << "å‘½ä¸­æ¡†é€»è¾‘=" << config.å‘½ä¸­æ¡†é€»è¾‘ << "\n";
 
 
-        file << "¿ªÆôÓÅÏÈ²¿Î»=" << config.¿ªÆôÓÅÏÈ²¿Î» << "\n";
-        file << "×ÔÃé²¿Î»=" << config.×ÔÃé²¿Î» << "\n";
+        file << "å¼€å¯ä¼˜å…ˆéƒ¨ä½=" << config.å¼€å¯ä¼˜å…ˆéƒ¨ä½ << "\n";
+        file << "è‡ªç„éƒ¨ä½=" << config.è‡ªç„éƒ¨ä½ << "\n";
 
-        //ÒÔÏÂ´ÅĞÔ´¥·¢¿ØÖÆ
-        file << "°â»ú°´¼ü1=" << config.°â»ú°´¼ü1 << "\n";
-        file << "°â»úÇĞ»»²¿Î»°´¼ü=" << config.°â»úÇĞ»»²¿Î»°´¼ü << "\n";
-        file << "°â»úËøÍ·°´¼ü=" << config.°â»úËøÍ·°´¼ü << "\n";
+        //ä»¥ä¸‹ç£æ€§è§¦å‘æ§åˆ¶
+        file << "æ‰³æœºæŒ‰é”®1=" << config.æ‰³æœºæŒ‰é”®1 << "\n";
+        file << "æ‰³æœºåˆ‡æ¢éƒ¨ä½æŒ‰é”®=" << config.æ‰³æœºåˆ‡æ¢éƒ¨ä½æŒ‰é”® << "\n";
+        file << "æ‰³æœºé”å¤´æŒ‰é”®=" << config.æ‰³æœºé”å¤´æŒ‰é”® << "\n";
 
-        file << "°â»úÅĞ¶Ï¿ª¾µ=" << config.°â»úÅĞ¶Ï¿ª¾µ << "\n";
-        file << "°â»úËã·¨Ñ¹Ç¹=" << config.°â»úËã·¨Ñ¹Ç¹ << "\n";
-        file << "°â»úËã·¨Ñ¹Ç¹Ç¿¶È=" << config.°â»úËã·¨Ñ¹Ç¹Ç¿¶È << "\n";
+        file << "æ‰³æœºåˆ¤æ–­å¼€é•œ=" << config.æ‰³æœºåˆ¤æ–­å¼€é•œ << "\n";
+        file << "æ‰³æœºç®—æ³•å‹æª=" << config.æ‰³æœºç®—æ³•å‹æª << "\n";
+        file << "æ‰³æœºç®—æ³•å‹æªå¼ºåº¦=" << config.æ‰³æœºç®—æ³•å‹æªå¼ºåº¦ << "\n";
 
-        file << "ÆôÓÃ°â»ú=" << config.ÆôÓÃ°â»ú << "\n";
-        file << "´ÅĞÔ°â»ú=" << config.´ÅĞÔ°â»ú << "\n";
-        file << "°â»úÏÔÊ¾·¶Î§=" << config.°â»úÏÔÊ¾·¶Î§ << "\n";
-        file << "°â»ú¶¯Ì¬·¶Î§=" << config.°â»ú¶¯Ì¬·¶Î§ << "\n";
-        file << "°â»úÆôÓÃÔ¤ÅĞ=" << config.°â»úÆôÓÃÔ¤ÅĞ << "\n";
-        file << "°â»úºöÂÔÈË»ú=" << config.°â»úºöÂÔÈË»ú << "\n";
-        file << "°â»úºöÂÔµ¹µØ=" << config.°â»úºöÂÔµ¹µØ << "\n";
-        file << "°â»ú³ÖĞøËø¶¨=" << config.°â»ú³ÖĞøËø¶¨ << "\n";
+        file << "å¯ç”¨æ‰³æœº=" << config.å¯ç”¨æ‰³æœº << "\n";
+        file << "ç£æ€§æ‰³æœº=" << config.ç£æ€§æ‰³æœº << "\n";
+        file << "æ‰³æœºæ˜¾ç¤ºèŒƒå›´=" << config.æ‰³æœºæ˜¾ç¤ºèŒƒå›´ << "\n";
+        file << "æ‰³æœºåŠ¨æ€èŒƒå›´=" << config.æ‰³æœºåŠ¨æ€èŒƒå›´ << "\n";
+        file << "æ‰³æœºå¯ç”¨é¢„åˆ¤=" << config.æ‰³æœºå¯ç”¨é¢„åˆ¤ << "\n";
+        file << "æ‰³æœºå¿½ç•¥äººæœº=" << config.æ‰³æœºå¿½ç•¥äººæœº << "\n";
+        file << "æ‰³æœºå¿½ç•¥å€’åœ°=" << config.æ‰³æœºå¿½ç•¥å€’åœ° << "\n";
+        file << "æ‰³æœºæŒç»­é”å®š=" << config.æ‰³æœºæŒç»­é”å®š << "\n";
 
-        file << "°â»úÇĞ»»Ä¿±êÑÓ³Ù=" << config.°â»úÇĞ»»Ä¿±êÑÓ³Ù << "\n";
-        file << "°â»ú·¶Î§=" << config.°â»ú·¶Î§ << "\n";
-        file << "°â»úÆ½»¬X=" << config.°â»úÆ½»¬X << "\n";
-        file << "°â»úÆ½»¬Y=" << config.°â»úÆ½»¬Y << "\n";
-        file << "°â»úÇ¿¶È=" << config.°â»úÇ¿¶È << "\n";
-        file << "°â»ú¾àÀë=" << config.°â»ú¾àÀë << "\n";
-        file << "È«×Ô¶¯ÑÓ³Ù=" << config.³ÖĞø°´×¡Ê±¼ä << "\n";
+        file << "æ‰³æœºåˆ‡æ¢ç›®æ ‡å»¶è¿Ÿ=" << config.æ‰³æœºåˆ‡æ¢ç›®æ ‡å»¶è¿Ÿ << "\n";
+        file << "æ‰³æœºèŒƒå›´=" << config.æ‰³æœºèŒƒå›´ << "\n";
+        file << "æ‰³æœºå¹³æ»‘X=" << config.æ‰³æœºå¹³æ»‘X << "\n";
+        file << "æ‰³æœºå¹³æ»‘Y=" << config.æ‰³æœºå¹³æ»‘Y << "\n";
+        file << "æ‰³æœºå¼ºåº¦=" << config.æ‰³æœºå¼ºåº¦ << "\n";
+        file << "æ‰³æœºè·ç¦»=" << config.æ‰³æœºè·ç¦» << "\n";
+        file << "å…¨è‡ªåŠ¨å»¶è¿Ÿ=" << config.æŒç»­æŒ‰ä½æ—¶é—´ << "\n";
 
-        file << "°â»úhitbox=";
+        file << "æ‰³æœºhitbox=";
         for (int i = 0; i < 19; i++) {
-            file << config.°â»úhitbox[i];
-            if (i < 18) { // ×îºóÒ»¸öÔªËØºóÃæ²»ĞèÒª¶ººÅ
+            file << config.æ‰³æœºhitbox[i];
+            if (i < 18) { // æœ€åä¸€ä¸ªå…ƒç´ åé¢ä¸éœ€è¦é€—å·
                 file << ",";
             }
         }
         file << "\n";
 
-        file << "°â»úhitbox2=";
+        file << "æ‰³æœºhitbox2=";
         for (int i = 0; i < 19; i++) {
-            file << config.°â»úhitbox2[i];
-            if (i < 18) { // ×îºóÒ»¸öÔªËØºóÃæ²»ĞèÒª¶ººÅ
+            file << config.æ‰³æœºhitbox2[i];
+            if (i < 18) { // æœ€åä¸€ä¸ªå…ƒç´ åé¢ä¸éœ€è¦é€—å·
                 file << ",";
             }
         }
         file << "\n";
 
-        file << "°â»úÃüÖĞ¿òÂß¼­=" << config.°â»úÃüÖĞ¿òÂß¼­ << "\n";
+        file << "æ‰³æœºå‘½ä¸­æ¡†é€»è¾‘=" << config.æ‰³æœºå‘½ä¸­æ¡†é€»è¾‘ << "\n";
 
 
-        file << "°â»ú¿ªÆôÓÅÏÈ²¿Î»=" << config.°â»ú¿ªÆôÓÅÏÈ²¿Î» << "\n";
-        file << "°â»ú²¿Î»=" << config.°â»ú²¿Î» << "\n";
+        file << "æ‰³æœºå¼€å¯ä¼˜å…ˆéƒ¨ä½=" << config.æ‰³æœºå¼€å¯ä¼˜å…ˆéƒ¨ä½ << "\n";
+        file << "æ‰³æœºéƒ¨ä½=" << config.æ‰³æœºéƒ¨ä½ << "\n";
 
-        file << "\n"; // Ìí¼Ó¿ÕĞĞ·Ö¸ô²»Í¬µÄÎäÆ÷ÅäÖÃ
+        file << "\n"; // æ·»åŠ ç©ºè¡Œåˆ†éš”ä¸åŒçš„æ­¦å™¨é…ç½®
     }
     return pending.Commit();
 }
 
-bool SaveConfig(const ²Ëµ¥¿ª¹Ø& config, const std::string& filename) {
+bool SaveConfig(const èœå•å¼€å…³& config, const std::string& filename) {
     config_file::PendingFile pending(filename);
     auto& file = pending.Stream();
     if (file.is_open()) {
 
-        file << "ÏÔÊ¾·½¿ò=" << config.Íæ¼Ò·½¿ò << "\n";
-        file << "ÏÔÊ¾ÉäÏß=" << config.Íæ¼ÒÉäÏß << "\n";
-        file << "ÏÔÊ¾¹Ç÷À=" << config.Íæ¼Ò¹Ç÷À << "\n";
-        file << "ÏÔÊ¾Í·²¿=" << config.Íæ¼ÒÍ·²¿ << "\n";
-        file << "ÏÔÊ¾ÊÓÏß=" << config.Íæ¼ÒÊÓÏß << "\n";
-        file << "ÏÔÊ¾¾àÀë=" << config.Íæ¼Ò¾àÀë << "\n";
-        file << "ÏÔÊ¾Ãû³Æ=" << config.Íæ¼ÒÃû³Æ << "\n";
-        file << "ÏÔÊ¾ÍÅ¶Ó=" << config.Íæ¼ÒÍÅ¶Ó << "\n";
-        file << "ÏÔÊ¾Ó¢ĞÛ=" << config.Íæ¼ÒÓ¢ĞÛ << "\n";
-        file << "ÏÔÊ¾Í·¼×=" << config.Íæ¼ÒÍ·¼× << "\n";
-        file << "Í·¼×ÄÍ¾Ã=" << config.Íæ¼ÒÍ·¼×ÄÍ¾Ã << "\n";
-        file << "ÏÔÊ¾ÊÖ³Ö=" << config.Íæ¼ÒÊÖ³Ö << "\n";
-        file << "ÏÔÊ¾½¡¿µ=" << config.Íæ¼Ò½¡¿µ << "\n";
-        file << "±»ÃéÉäÏß=" << config.±»ÃéÉäÏß << "\n";
+        file << "æ˜¾ç¤ºæ–¹æ¡†=" << config.ç©å®¶æ–¹æ¡† << "\n";
+        file << "æ˜¾ç¤ºå°„çº¿=" << config.ç©å®¶å°„çº¿ << "\n";
+        file << "æ˜¾ç¤ºéª¨éª¼=" << config.ç©å®¶éª¨éª¼ << "\n";
+        file << "æ˜¾ç¤ºå¤´éƒ¨=" << config.ç©å®¶å¤´éƒ¨ << "\n";
+        file << "æ˜¾ç¤ºè§†çº¿=" << config.ç©å®¶è§†çº¿ << "\n";
+        file << "æ˜¾ç¤ºè·ç¦»=" << config.ç©å®¶è·ç¦» << "\n";
+        file << "æ˜¾ç¤ºåç§°=" << config.ç©å®¶åç§° << "\n";
+        file << "æ˜¾ç¤ºå›¢é˜Ÿ=" << config.ç©å®¶å›¢é˜Ÿ << "\n";
+        file << "æ˜¾ç¤ºè‹±é›„=" << config.ç©å®¶è‹±é›„ << "\n";
+        file << "æ˜¾ç¤ºå¤´ç”²=" << config.ç©å®¶å¤´ç”² << "\n";
+        file << "å¤´ç”²è€ä¹…=" << config.ç©å®¶å¤´ç”²è€ä¹… << "\n";
+        file << "æ˜¾ç¤ºæ‰‹æŒ=" << config.ç©å®¶æ‰‹æŒ << "\n";
+        file << "æ˜¾ç¤ºå¥åº·=" << config.ç©å®¶å¥åº· << "\n";
+        file << "è¢«ç„å°„çº¿=" << config.è¢«ç„å°„çº¿ << "\n";
 
-        file << "ÏÔÊ¾Ô¤¾¯=" << config.Íæ¼ÒÔ¤¾¯ << "\n";
-        file << "»æÖÆÔ¤¾¯¾àÀë=" << config.»æÖÆÔ¤¾¯¾àÀë << "\n";
-        file << "Ô¤¾¯´óĞ¡=" << config.Íæ¼ÒÔ¤¾¯´óĞ¡ << "\n";
-        file << "ÏÔÊ¾Ô¤¾¯¾àÀë=" << config.Íæ¼ÒÔ¤¾¯¾àÀë << "\n";
+        file << "æ˜¾ç¤ºé¢„è­¦=" << config.ç©å®¶é¢„è­¦ << "\n";
+        file << "ç»˜åˆ¶é¢„è­¦è·ç¦»=" << config.ç»˜åˆ¶é¢„è­¦è·ç¦» << "\n";
+        file << "é¢„è­¦å¤§å°=" << config.ç©å®¶é¢„è­¦å¤§å° << "\n";
+        file << "æ˜¾ç¤ºé¢„è­¦è·ç¦»=" << config.ç©å®¶é¢„è­¦è·ç¦» << "\n";
 
-        file << "Í¸ÊÓ¾àÀë=" << config.Íæ¼ÒÏÔÊ¾¾àÀë << "\n";
-        file << "Íæ¼ÒÎÄ±¾´óĞ¡=" << config.Íæ¼ÒÎÄ±¾´óĞ¡ << "\n";
-        file << "Íæ¼Ò·½¿ò´ÖÏ¸=" << config.Íæ¼Ò·½¿ò´ÖÏ¸ << "\n";
-        file << "Íæ¼Ò¹Ç÷À´ÖÏ¸=" << config.Íæ¼Ò¹Ç÷À´ÖÏ¸ << "\n";
+        file << "é€è§†è·ç¦»=" << config.ç©å®¶æ˜¾ç¤ºè·ç¦» << "\n";
+        file << "ç©å®¶æ–‡æœ¬å¤§å°=" << config.ç©å®¶æ–‡æœ¬å¤§å° << "\n";
+        file << "ç©å®¶æ–¹æ¡†ç²—ç»†=" << config.ç©å®¶æ–¹æ¡†ç²—ç»† << "\n";
+        file << "ç©å®¶éª¨éª¼ç²—ç»†=" << config.ç©å®¶éª¨éª¼ç²—ç»† << "\n";
 
-        file << "¿ÉÊÓÑÕÉ«=" << config.Íæ¼Ò¿ÉÊÓÑÕÉ«[0] << "," << config.Íæ¼Ò¿ÉÊÓÑÕÉ«[1] << "," << config.Íæ¼Ò¿ÉÊÓÑÕÉ«[2] << "," << config.Íæ¼Ò¿ÉÊÓÑÕÉ«[3] << "\n";
-        file << "·½¿òÑÕÉ«=" << config.Íæ¼Ò·½¿òÑÕÉ«[0] << "," << config.Íæ¼Ò·½¿òÑÕÉ«[1] << "," << config.Íæ¼Ò·½¿òÑÕÉ«[2] << "," << config.Íæ¼Ò·½¿òÑÕÉ«[3] << "\n";
-        file << "ÉäÏßÑÕÉ«=" << config.Íæ¼ÒÉäÏßÑÕÉ«[0] << "," << config.Íæ¼ÒÉäÏßÑÕÉ«[1] << "," << config.Íæ¼ÒÉäÏßÑÕÉ«[2] << "," << config.Íæ¼ÒÉäÏßÑÕÉ«[3] << "\n";
-        file << "¹Ç÷ÀÑÕÉ«=" << config.Íæ¼Ò¹Ç÷ÀÑÕÉ«[0] << "," << config.Íæ¼Ò¹Ç÷ÀÑÕÉ«[1] << "," << config.Íæ¼Ò¹Ç÷ÀÑÕÉ«[2] << "," << config.Íæ¼Ò¹Ç÷ÀÑÕÉ«[3] << "\n";
-        file << "Í·²¿ÑÕÉ«=" << config.Íæ¼ÒÍ·²¿ÑÕÉ«[0] << "," << config.Íæ¼ÒÍ·²¿ÑÕÉ«[1] << "," << config.Íæ¼ÒÍ·²¿ÑÕÉ«[2] << "," << config.Íæ¼ÒÍ·²¿ÑÕÉ«[3] << "\n";
-        file << "ÊÓÏßÑÕÉ«=" << config.Íæ¼ÒÊÓÏßÑÕÉ«[0] << "," << config.Íæ¼ÒÊÓÏßÑÕÉ«[1] << "," << config.Íæ¼ÒÊÓÏßÑÕÉ«[2] << "," << config.Íæ¼ÒÊÓÏßÑÕÉ«[3] << "\n";
-        file << "¾àÀëÑÕÉ«=" << config.Íæ¼Ò¾àÀëÑÕÉ«[0] << "," << config.Íæ¼Ò¾àÀëÑÕÉ«[1] << "," << config.Íæ¼Ò¾àÀëÑÕÉ«[2] << "," << config.Íæ¼Ò¾àÀëÑÕÉ«[3] << "\n";
-        file << "Ãû³ÆÑÕÉ«=" << config.Íæ¼ÒÃû³ÆÑÕÉ«[0] << "," << config.Íæ¼ÒÃû³ÆÑÕÉ«[1] << "," << config.Íæ¼ÒÃû³ÆÑÕÉ«[2] << "," << config.Íæ¼ÒÃû³ÆÑÕÉ«[3] << "\n";
-        file << "ÊÖ³ÖÑÕÉ«=" << config.Íæ¼ÒÊÖ³ÖÑÕÉ«[0] << "," << config.Íæ¼ÒÊÖ³ÖÑÕÉ«[1] << "," << config.Íæ¼ÒÊÖ³ÖÑÕÉ«[2] << "," << config.Íæ¼ÒÊÖ³ÖÑÕÉ«[3] << "\n";
-        file << "½¡¿µÑÕÉ«=" << config.Íæ¼Ò½¡¿µÑÕÉ«[0] << "," << config.Íæ¼Ò½¡¿µÑÕÉ«[1] << "," << config.Íæ¼Ò½¡¿µÑÕÉ«[2] << "," << config.Íæ¼Ò½¡¿µÑÕÉ«[3] << "\n";
-        file << "±»ÃéÑÕÉ«=" << config.±»ÃéÉäÏßÑÕÉ«[0] << "," << config.±»ÃéÉäÏßÑÕÉ«[1] << "," << config.±»ÃéÉäÏßÑÕÉ«[2] << "," << config.±»ÃéÉäÏßÑÕÉ«[3] << "\n";
-        file << "Ô¤¾¯ÑÕÉ«=" << config.Íæ¼ÒÔ¤¾¯ÑÕÉ«[0] << "," << config.Íæ¼ÒÔ¤¾¯ÑÕÉ«[1] << "," << config.Íæ¼ÒÔ¤¾¯ÑÕÉ«[2] << "," << config.Íæ¼ÒÔ¤¾¯ÑÕÉ«[3] << "\n";
+        file << "å¯è§†é¢œè‰²=" << config.ç©å®¶å¯è§†é¢œè‰²[0] << "," << config.ç©å®¶å¯è§†é¢œè‰²[1] << "," << config.ç©å®¶å¯è§†é¢œè‰²[2] << "," << config.ç©å®¶å¯è§†é¢œè‰²[3] << "\n";
+        file << "æ–¹æ¡†é¢œè‰²=" << config.ç©å®¶æ–¹æ¡†é¢œè‰²[0] << "," << config.ç©å®¶æ–¹æ¡†é¢œè‰²[1] << "," << config.ç©å®¶æ–¹æ¡†é¢œè‰²[2] << "," << config.ç©å®¶æ–¹æ¡†é¢œè‰²[3] << "\n";
+        file << "å°„çº¿é¢œè‰²=" << config.ç©å®¶å°„çº¿é¢œè‰²[0] << "," << config.ç©å®¶å°„çº¿é¢œè‰²[1] << "," << config.ç©å®¶å°„çº¿é¢œè‰²[2] << "," << config.ç©å®¶å°„çº¿é¢œè‰²[3] << "\n";
+        file << "éª¨éª¼é¢œè‰²=" << config.ç©å®¶éª¨éª¼é¢œè‰²[0] << "," << config.ç©å®¶éª¨éª¼é¢œè‰²[1] << "," << config.ç©å®¶éª¨éª¼é¢œè‰²[2] << "," << config.ç©å®¶éª¨éª¼é¢œè‰²[3] << "\n";
+        file << "å¤´éƒ¨é¢œè‰²=" << config.ç©å®¶å¤´éƒ¨é¢œè‰²[0] << "," << config.ç©å®¶å¤´éƒ¨é¢œè‰²[1] << "," << config.ç©å®¶å¤´éƒ¨é¢œè‰²[2] << "," << config.ç©å®¶å¤´éƒ¨é¢œè‰²[3] << "\n";
+        file << "è§†çº¿é¢œè‰²=" << config.ç©å®¶è§†çº¿é¢œè‰²[0] << "," << config.ç©å®¶è§†çº¿é¢œè‰²[1] << "," << config.ç©å®¶è§†çº¿é¢œè‰²[2] << "," << config.ç©å®¶è§†çº¿é¢œè‰²[3] << "\n";
+        file << "è·ç¦»é¢œè‰²=" << config.ç©å®¶è·ç¦»é¢œè‰²[0] << "," << config.ç©å®¶è·ç¦»é¢œè‰²[1] << "," << config.ç©å®¶è·ç¦»é¢œè‰²[2] << "," << config.ç©å®¶è·ç¦»é¢œè‰²[3] << "\n";
+        file << "åç§°é¢œè‰²=" << config.ç©å®¶åç§°é¢œè‰²[0] << "," << config.ç©å®¶åç§°é¢œè‰²[1] << "," << config.ç©å®¶åç§°é¢œè‰²[2] << "," << config.ç©å®¶åç§°é¢œè‰²[3] << "\n";
+        file << "æ‰‹æŒé¢œè‰²=" << config.ç©å®¶æ‰‹æŒé¢œè‰²[0] << "," << config.ç©å®¶æ‰‹æŒé¢œè‰²[1] << "," << config.ç©å®¶æ‰‹æŒé¢œè‰²[2] << "," << config.ç©å®¶æ‰‹æŒé¢œè‰²[3] << "\n";
+        file << "å¥åº·é¢œè‰²=" << config.ç©å®¶å¥åº·é¢œè‰²[0] << "," << config.ç©å®¶å¥åº·é¢œè‰²[1] << "," << config.ç©å®¶å¥åº·é¢œè‰²[2] << "," << config.ç©å®¶å¥åº·é¢œè‰²[3] << "\n";
+        file << "è¢«ç„é¢œè‰²=" << config.è¢«ç„å°„çº¿é¢œè‰²[0] << "," << config.è¢«ç„å°„çº¿é¢œè‰²[1] << "," << config.è¢«ç„å°„çº¿é¢œè‰²[2] << "," << config.è¢«ç„å°„çº¿é¢œè‰²[3] << "\n";
+        file << "é¢„è­¦é¢œè‰²=" << config.ç©å®¶é¢„è­¦é¢œè‰²[0] << "," << config.ç©å®¶é¢„è­¦é¢œè‰²[1] << "," << config.ç©å®¶é¢„è­¦é¢œè‰²[2] << "," << config.ç©å®¶é¢„è­¦é¢œè‰²[3] << "\n";
 
-        file << "·½¿òÀàĞÍ=" << config.Íæ¼Ò·½¿òÀàĞÍ << "\n";
-        file << "½¡¿µÀàĞÍ=" << config.Íæ¼Ò½¡¿µÀàĞÍ << "\n";
-        file << "ÑªÌõÎ»ÖÃ=" << config.ÑªÌõÎ»ÖÃ << "\n";
-        file << "×Ô¶¨ÒåÑùÊ½=" << config.×Ô¶¨ÒåÑùÊ½ << "\n";
-        file << "¶¥²¿ÆôÓÃºÏ²¢=" << config.¶¥²¿ÆôÓÃºÏ²¢ << "\n";
-        file << "µ×²¿ÆôÓÃºÏ²¢=" << config.µ×²¿ÆôÓÃºÏ²¢ << "\n";
-        file << "¶¥²¿ºÏ²¢ÊıÁ¿=" << config.¶¥²¿ºÏ²¢ÊıÁ¿ << "\n";
-        file << "µ×²¿ºÏ²¢ÊıÁ¿=" << config.µ×²¿ºÏ²¢ÊıÁ¿ << "\n";
+        file << "æ–¹æ¡†ç±»å‹=" << config.ç©å®¶æ–¹æ¡†ç±»å‹ << "\n";
+        file << "å¥åº·ç±»å‹=" << config.ç©å®¶å¥åº·ç±»å‹ << "\n";
+        file << "è¡€æ¡ä½ç½®=" << config.è¡€æ¡ä½ç½® << "\n";
+        file << "è‡ªå®šä¹‰æ ·å¼=" << config.è‡ªå®šä¹‰æ ·å¼ << "\n";
+        file << "é¡¶éƒ¨å¯ç”¨åˆå¹¶=" << config.é¡¶éƒ¨å¯ç”¨åˆå¹¶ << "\n";
+        file << "åº•éƒ¨å¯ç”¨åˆå¹¶=" << config.åº•éƒ¨å¯ç”¨åˆå¹¶ << "\n";
+        file << "é¡¶éƒ¨åˆå¹¶æ•°é‡=" << config.é¡¶éƒ¨åˆå¹¶æ•°é‡ << "\n";
+        file << "åº•éƒ¨åˆå¹¶æ•°é‡=" << config.åº•éƒ¨åˆå¹¶æ•°é‡ << "\n";
 
-        //boss»æÖÆ
-        file << "BossÏÔÊ¾·½¿ò=" << config.ÀÏ´ó·½¿ò << "\n";
-        file << "BossÏÔÊ¾ÉäÏß=" << config.ÀÏ´óÉäÏß << "\n";
-        file << "BossÏÔÊ¾¹Ç÷À=" << config.ÀÏ´ó¹Ç÷À << "\n";
-        file << "BossÏÔÊ¾Í·²¿=" << config.ÀÏ´óÍ·²¿ << "\n";
-        file << "BossÏÔÊ¾¾àÀë=" << config.ÀÏ´ó¾àÀë << "\n";
-        file << "BossÏÔÊ¾Ãû³Æ=" << config.ÀÏ´óÃû³Æ << "\n";
-        file << "BossÏÔÊ¾½¡¿µ=" << config.ÀÏ´ó½¡¿µ << "\n";
-        file << "BossÏÔÊ¾Í·¼×=" << config.ÀÏ´óÍ·¼× << "\n";
+        //bossç»˜åˆ¶
+        file << "Bossæ˜¾ç¤ºæ–¹æ¡†=" << config.è€å¤§æ–¹æ¡† << "\n";
+        file << "Bossæ˜¾ç¤ºå°„çº¿=" << config.è€å¤§å°„çº¿ << "\n";
+        file << "Bossæ˜¾ç¤ºéª¨éª¼=" << config.è€å¤§éª¨éª¼ << "\n";
+        file << "Bossæ˜¾ç¤ºå¤´éƒ¨=" << config.è€å¤§å¤´éƒ¨ << "\n";
+        file << "Bossæ˜¾ç¤ºè·ç¦»=" << config.è€å¤§è·ç¦» << "\n";
+        file << "Bossæ˜¾ç¤ºåç§°=" << config.è€å¤§åç§° << "\n";
+        file << "Bossæ˜¾ç¤ºå¥åº·=" << config.è€å¤§å¥åº· << "\n";
+        file << "Bossæ˜¾ç¤ºå¤´ç”²=" << config.è€å¤§å¤´ç”² << "\n";
 
-        file << "Boss·½¿òÑÕÉ«=" << config.ÀÏ´ó·½¿òÑÕÉ«[0] << "," << config.ÀÏ´ó·½¿òÑÕÉ«[1] << "," << config.ÀÏ´ó·½¿òÑÕÉ«[2] << "," << config.ÀÏ´ó·½¿òÑÕÉ«[3] << "\n";
-        file << "BossÉäÏßÑÕÉ«=" << config.ÀÏ´óÉäÏßÑÕÉ«[0] << "," << config.ÀÏ´óÉäÏßÑÕÉ«[1] << "," << config.ÀÏ´óÉäÏßÑÕÉ«[2] << "," << config.ÀÏ´óÉäÏßÑÕÉ«[3] << "\n";
-        file << "Boss¹Ç÷ÀÑÕÉ«=" << config.ÀÏ´ó¹Ç÷ÀÑÕÉ«[0] << "," << config.ÀÏ´ó¹Ç÷ÀÑÕÉ«[1] << "," << config.ÀÏ´ó¹Ç÷ÀÑÕÉ«[2] << "," << config.ÀÏ´ó¹Ç÷ÀÑÕÉ«[3] << "\n";
-        file << "BossÍ·²¿ÑÕÉ«=" << config.ÀÏ´óÍ·²¿ÑÕÉ«[0] << "," << config.ÀÏ´óÍ·²¿ÑÕÉ«[1] << "," << config.ÀÏ´óÍ·²¿ÑÕÉ«[2] << "," << config.ÀÏ´óÍ·²¿ÑÕÉ«[3] << "\n";
-        file << "Boss¾àÀëÑÕÉ«=" << config.ÀÏ´ó¾àÀëÑÕÉ«[0] << "," << config.ÀÏ´ó¾àÀëÑÕÉ«[1] << "," << config.ÀÏ´ó¾àÀëÑÕÉ«[2] << "," << config.ÀÏ´ó¾àÀëÑÕÉ«[3] << "\n";
-        file << "BossÃû³ÆÑÕÉ«=" << config.ÀÏ´óÃû³ÆÑÕÉ«[0] << "," << config.ÀÏ´óÃû³ÆÑÕÉ«[1] << "," << config.ÀÏ´óÃû³ÆÑÕÉ«[2] << "," << config.ÀÏ´óÃû³ÆÑÕÉ«[3] << "\n";
-        file << "Boss½¡¿µÑÕÉ«=" << config.ÀÏ´ó½¡¿µÑÕÉ«[0] << "," << config.ÀÏ´ó½¡¿µÑÕÉ«[1] << "," << config.ÀÏ´ó½¡¿µÑÕÉ«[2] << "," << config.ÀÏ´ó½¡¿µÑÕÉ«[3] << "\n";
-
-
-        file << "BossÍ¸ÊÓ¾àÀë=" << config.ÀÏ´óÏÔÊ¾¾àÀë << "\n";
-        file << "BossÎÄ±¾´óĞ¡=" << config.ÀÏ´óÎÄ±¾´óĞ¡ << "\n";
-
-        //ÈË»ú»æÖÆ
-        file << "AIÏÔÊ¾·½¿ò=" << config.ÈË»ú·½¿ò << "\n";
-        file << "AIÏÔÊ¾ÉäÏß=" << config.ÈË»úÉäÏß << "\n";
-        file << "AIÏÔÊ¾¹Ç÷À=" << config.ÈË»ú¹Ç÷À << "\n";
-        file << "AIÏÔÊ¾Í·²¿=" << config.ÈË»úÍ·²¿ << "\n";
-        file << "AIÏÔÊ¾¾àÀë=" << config.ÈË»ú¾àÀë << "\n";
-        file << "AIÏÔÊ¾Ãû³Æ=" << config.ÈË»úÃû³Æ << "\n";
-        file << "AIÏÔÊ¾½¡¿µ=" << config.ÈË»ú½¡¿µ << "\n";
-        file << "AIÏÔÊ¾Í·¼×=" << config.ÈË»úÍ·¼× << "\n";
-
-        file << "AI·½¿òÑÕÉ«=" << config.ÈË»ú·½¿òÑÕÉ«[0] << "," << config.ÈË»ú·½¿òÑÕÉ«[1] << "," << config.ÈË»ú·½¿òÑÕÉ«[2] << "," << config.ÈË»ú·½¿òÑÕÉ«[3] << "\n";
-        file << "AIÉäÏßÑÕÉ«=" << config.ÈË»úÉäÏßÑÕÉ«[0] << "," << config.ÈË»úÉäÏßÑÕÉ«[1] << "," << config.ÈË»úÉäÏßÑÕÉ«[2] << "," << config.ÈË»úÉäÏßÑÕÉ«[3] << "\n";
-        file << "AI¹Ç÷ÀÑÕÉ«=" << config.ÈË»ú¹Ç÷ÀÑÕÉ«[0] << "," << config.ÈË»ú¹Ç÷ÀÑÕÉ«[1] << "," << config.ÈË»ú¹Ç÷ÀÑÕÉ«[2] << "," << config.ÈË»ú¹Ç÷ÀÑÕÉ«[3] << "\n";
-        file << "AIÍ·²¿ÑÕÉ«=" << config.ÈË»úÍ·²¿ÑÕÉ«[0] << "," << config.ÈË»úÍ·²¿ÑÕÉ«[1] << "," << config.ÈË»úÍ·²¿ÑÕÉ«[2] << "," << config.ÈË»úÍ·²¿ÑÕÉ«[3] << "\n";
-        file << "AI¾àÀëÑÕÉ«=" << config.ÈË»ú¾àÀëÑÕÉ«[0] << "," << config.ÈË»ú¾àÀëÑÕÉ«[1] << "," << config.ÈË»ú¾àÀëÑÕÉ«[2] << "," << config.ÈË»ú¾àÀëÑÕÉ«[3] << "\n";
-        file << "AIÃû³ÆÑÕÉ«=" << config.ÈË»úÃû³ÆÑÕÉ«[0] << "," << config.ÈË»úÃû³ÆÑÕÉ«[1] << "," << config.ÈË»úÃû³ÆÑÕÉ«[2] << "," << config.ÈË»úÃû³ÆÑÕÉ«[3] << "\n";
-        file << "AI½¡¿µÑÕÉ«=" << config.ÈË»ú½¡¿µÑÕÉ«[0] << "," << config.ÈË»ú½¡¿µÑÕÉ«[1] << "," << config.ÈË»ú½¡¿µÑÕÉ«[2] << "," << config.ÈË»ú½¡¿µÑÕÉ«[3] << "\n";
-
-        file << "AIÍ¸ÊÓ¾àÀë=" << config.ÈË»úÏÔÊ¾¾àÀë << "\n";
-        file << "AIÎÄ±¾´óĞ¡=" << config.ÈË»úÎÄ±¾´óĞ¡ << "\n";
-        file << "AIÖÇÄÜ¹ıÂË=" << config.ÈË»úÖÇÄÜ¹ıÂË << "\n";
+        file << "Bossæ–¹æ¡†é¢œè‰²=" << config.è€å¤§æ–¹æ¡†é¢œè‰²[0] << "," << config.è€å¤§æ–¹æ¡†é¢œè‰²[1] << "," << config.è€å¤§æ–¹æ¡†é¢œè‰²[2] << "," << config.è€å¤§æ–¹æ¡†é¢œè‰²[3] << "\n";
+        file << "Bosså°„çº¿é¢œè‰²=" << config.è€å¤§å°„çº¿é¢œè‰²[0] << "," << config.è€å¤§å°„çº¿é¢œè‰²[1] << "," << config.è€å¤§å°„çº¿é¢œè‰²[2] << "," << config.è€å¤§å°„çº¿é¢œè‰²[3] << "\n";
+        file << "Bosséª¨éª¼é¢œè‰²=" << config.è€å¤§éª¨éª¼é¢œè‰²[0] << "," << config.è€å¤§éª¨éª¼é¢œè‰²[1] << "," << config.è€å¤§éª¨éª¼é¢œè‰²[2] << "," << config.è€å¤§éª¨éª¼é¢œè‰²[3] << "\n";
+        file << "Bosså¤´éƒ¨é¢œè‰²=" << config.è€å¤§å¤´éƒ¨é¢œè‰²[0] << "," << config.è€å¤§å¤´éƒ¨é¢œè‰²[1] << "," << config.è€å¤§å¤´éƒ¨é¢œè‰²[2] << "," << config.è€å¤§å¤´éƒ¨é¢œè‰²[3] << "\n";
+        file << "Bossè·ç¦»é¢œè‰²=" << config.è€å¤§è·ç¦»é¢œè‰²[0] << "," << config.è€å¤§è·ç¦»é¢œè‰²[1] << "," << config.è€å¤§è·ç¦»é¢œè‰²[2] << "," << config.è€å¤§è·ç¦»é¢œè‰²[3] << "\n";
+        file << "Bossåç§°é¢œè‰²=" << config.è€å¤§åç§°é¢œè‰²[0] << "," << config.è€å¤§åç§°é¢œè‰²[1] << "," << config.è€å¤§åç§°é¢œè‰²[2] << "," << config.è€å¤§åç§°é¢œè‰²[3] << "\n";
+        file << "Bosså¥åº·é¢œè‰²=" << config.è€å¤§å¥åº·é¢œè‰²[0] << "," << config.è€å¤§å¥åº·é¢œè‰²[1] << "," << config.è€å¤§å¥åº·é¢œè‰²[2] << "," << config.è€å¤§å¥åº·é¢œè‰²[3] << "\n";
 
 
+        file << "Bossé€è§†è·ç¦»=" << config.è€å¤§æ˜¾ç¤ºè·ç¦» << "\n";
+        file << "Bossæ–‡æœ¬å¤§å°=" << config.è€å¤§æ–‡æœ¬å¤§å° << "\n";
 
-        file << "ÎïÆ·Ãû³Æ=" << config.ÎïÆ·Ãû³Æ << "\n";
-        file << "ÎïÆ·Í¼Æ¬=" << config.ÎïÆ·Í¼Æ¬ << "\n";
-        file << "ÎïÆ·¾àÀë=" << config.ÎïÆ·¾àÀë << "\n";
-        file << "ÎïÆ·¼ÛÖµ=" << config.ÎïÆ·¼ÛÖµ << "\n";
-        file << "Ò»¼¶ÎïÆ·=" << config.Ò»¼¶ÎïÆ· << "\n";
-        file << "¶ş¼¶ÎïÆ·=" << config.¶ş¼¶ÎïÆ· << "\n";
-        file << "Èı¼¶ÎïÆ·=" << config.Èı¼¶ÎïÆ· << "\n";
-        file << "ËÄ¼¶ÎïÆ·=" << config.ËÄ¼¶ÎïÆ· << "\n";
-        file << "Îå¼¶ÎïÆ·=" << config.Îå¼¶ÎïÆ· << "\n";
-        file << "Áù¼¶ÎïÆ·=" << config.Áù¼¶ÎïÆ· << "\n";
-        file << "ÎïÆ·¼Û¸ñ¹ıÂË=" << config.ÎïÆ·¼Û¸ñ¹ıÂË << "\n";
-        file << "ÎïÆ·Í¸ÊÓ¾àÀë=" << config.ÎïÆ·ÏÔÊ¾¾àÀë << "\n";
-        file << "ÎïÆ·ÎÄ±¾´óĞ¡=" << config.ÎïÆ·ÎÄ±¾´óĞ¡ << "\n";
-        file << "Í¼Æ¬´óĞ¡=" << config.Í¼Æ¬´óĞ¡±ÈÀı << "\n";
+        //äººæœºç»˜åˆ¶
+        file << "AIæ˜¾ç¤ºæ–¹æ¡†=" << config.äººæœºæ–¹æ¡† << "\n";
+        file << "AIæ˜¾ç¤ºå°„çº¿=" << config.äººæœºå°„çº¿ << "\n";
+        file << "AIæ˜¾ç¤ºéª¨éª¼=" << config.äººæœºéª¨éª¼ << "\n";
+        file << "AIæ˜¾ç¤ºå¤´éƒ¨=" << config.äººæœºå¤´éƒ¨ << "\n";
+        file << "AIæ˜¾ç¤ºè·ç¦»=" << config.äººæœºè·ç¦» << "\n";
+        file << "AIæ˜¾ç¤ºåç§°=" << config.äººæœºåç§° << "\n";
+        file << "AIæ˜¾ç¤ºå¥åº·=" << config.äººæœºå¥åº· << "\n";
+        file << "AIæ˜¾ç¤ºå¤´ç”²=" << config.äººæœºå¤´ç”² << "\n";
 
-        file << "Ò»¼¶ÎïÆ·ÑÕÉ«=" << config.Ò»¼¶ÎïÆ·ÑÕÉ«[0] << "," << config.Ò»¼¶ÎïÆ·ÑÕÉ«[1] << "," << config.Ò»¼¶ÎïÆ·ÑÕÉ«[2] << "," << config.Ò»¼¶ÎïÆ·ÑÕÉ«[3] << "\n";
-        file << "¶ş¼¶ÎïÆ·ÑÕÉ«=" << config.¶ş¼¶ÎïÆ·ÑÕÉ«[0] << "," << config.¶ş¼¶ÎïÆ·ÑÕÉ«[1] << "," << config.¶ş¼¶ÎïÆ·ÑÕÉ«[2] << "," << config.¶ş¼¶ÎïÆ·ÑÕÉ«[3] << "\n";
-        file << "Èı¼¶ÎïÆ·ÑÕÉ«=" << config.Èı¼¶ÎïÆ·ÑÕÉ«[0] << "," << config.Èı¼¶ÎïÆ·ÑÕÉ«[1] << "," << config.Èı¼¶ÎïÆ·ÑÕÉ«[2] << "," << config.Èı¼¶ÎïÆ·ÑÕÉ«[3] << "\n";
-        file << "ËÄ¼¶ÎïÆ·ÑÕÉ«=" << config.ËÄ¼¶ÎïÆ·ÑÕÉ«[0] << "," << config.ËÄ¼¶ÎïÆ·ÑÕÉ«[1] << "," << config.ËÄ¼¶ÎïÆ·ÑÕÉ«[2] << "," << config.ËÄ¼¶ÎïÆ·ÑÕÉ«[3] << "\n";
-        file << "Îå¼¶ÎïÆ·ÑÕÉ«=" << config.Îå¼¶ÎïÆ·ÑÕÉ«[0] << "," << config.Îå¼¶ÎïÆ·ÑÕÉ«[1] << "," << config.Îå¼¶ÎïÆ·ÑÕÉ«[2] << "," << config.Îå¼¶ÎïÆ·ÑÕÉ«[3] << "\n";
-        file << "Áù¼¶ÎïÆ·ÑÕÉ«=" << config.Áù¼¶ÎïÆ·ÑÕÉ«[0] << "," << config.Áù¼¶ÎïÆ·ÑÕÉ«[1] << "," << config.Áù¼¶ÎïÆ·ÑÕÉ«[2] << "," << config.Áù¼¶ÎïÆ·ÑÕÉ«[3] << "\n";
+        file << "AIæ–¹æ¡†é¢œè‰²=" << config.äººæœºæ–¹æ¡†é¢œè‰²[0] << "," << config.äººæœºæ–¹æ¡†é¢œè‰²[1] << "," << config.äººæœºæ–¹æ¡†é¢œè‰²[2] << "," << config.äººæœºæ–¹æ¡†é¢œè‰²[3] << "\n";
+        file << "AIå°„çº¿é¢œè‰²=" << config.äººæœºå°„çº¿é¢œè‰²[0] << "," << config.äººæœºå°„çº¿é¢œè‰²[1] << "," << config.äººæœºå°„çº¿é¢œè‰²[2] << "," << config.äººæœºå°„çº¿é¢œè‰²[3] << "\n";
+        file << "AIéª¨éª¼é¢œè‰²=" << config.äººæœºéª¨éª¼é¢œè‰²[0] << "," << config.äººæœºéª¨éª¼é¢œè‰²[1] << "," << config.äººæœºéª¨éª¼é¢œè‰²[2] << "," << config.äººæœºéª¨éª¼é¢œè‰²[3] << "\n";
+        file << "AIå¤´éƒ¨é¢œè‰²=" << config.äººæœºå¤´éƒ¨é¢œè‰²[0] << "," << config.äººæœºå¤´éƒ¨é¢œè‰²[1] << "," << config.äººæœºå¤´éƒ¨é¢œè‰²[2] << "," << config.äººæœºå¤´éƒ¨é¢œè‰²[3] << "\n";
+        file << "AIè·ç¦»é¢œè‰²=" << config.äººæœºè·ç¦»é¢œè‰²[0] << "," << config.äººæœºè·ç¦»é¢œè‰²[1] << "," << config.äººæœºè·ç¦»é¢œè‰²[2] << "," << config.äººæœºè·ç¦»é¢œè‰²[3] << "\n";
+        file << "AIåç§°é¢œè‰²=" << config.äººæœºåç§°é¢œè‰²[0] << "," << config.äººæœºåç§°é¢œè‰²[1] << "," << config.äººæœºåç§°é¢œè‰²[2] << "," << config.äººæœºåç§°é¢œè‰²[3] << "\n";
+        file << "AIå¥åº·é¢œè‰²=" << config.äººæœºå¥åº·é¢œè‰²[0] << "," << config.äººæœºå¥åº·é¢œè‰²[1] << "," << config.äººæœºå¥åº·é¢œè‰²[2] << "," << config.äººæœºå¥åº·é¢œè‰²[3] << "\n";
 
-        file << "¸ß¼ÛÖµÎï×Ê±í=" << config.¸ß¼ÛÖµÎï×Ê±í << "\n";
-        file << "¸ß¼ÛÖµ´óĞ¡±ÈÀı=" << config.´óĞ¡±ÈÀı << "\n";
-        file << "ÁĞ±í×ó±ß=" << config.ÁĞ±í×ó±ß << "\n";
-        file << "ÁĞ±í¶¥±ß=" << config.ÁĞ±í¶¥±ß << "\n";
-        file << "¸ß¼ÛÖµÎï×Ê±í¼Û¸ñ¹ıÂË=" << config.¸ß¼ÛÖµÎï×Ê±í¼Û¸ñ¹ıÂË << "\n";
-        file << "¸ß¼ÛÖµÎï×Ê±íÊıÁ¿¹ıÂË=" << config.¸ß¼ÛÖµÎï×Ê±íÊıÁ¿¹ıÂË << "\n";
-
-        //Ê¬Ìå
-        file << "Íæ¼ÒÊ¬Ìå=" << config.Íæ¼ÒÊ¬Ìå << "\n";
-        file << "AIÊ¬Ìå=" << config.ÈË»úÊ¬Ìå << "\n";
-        file << "ÀÏ´óÊ¬Ìå=" << config.ÀÏ´óÊ¬Ìå << "\n";
-        file << "Ê¬ÌåÃû³Æ=" << config.Ê¬ÌåÃû³Æ << "\n";
-        file << "Ê¬Ìå¾àÀë=" << config.Ê¬Ìå¾àÀë << "\n";
-        file << "Ê¬ÌåÏÔÊ¾¾àÀë=" << config.Ê¬ÌåÏÔÊ¾¾àÀë << "\n";
-        file << "Ê¬ÌåÎÄ±¾´óĞ¡=" << config.Ê¬ÌåÎÄ±¾´óĞ¡ << "\n";
-
-        file << "ºĞÄÚÎïÆ·=" << config.ºĞÄÚÎïÆ· << "\n";
-        file << "ºĞÄÚÁĞ±íÊ½³ÊÏÖ=" << config.ºĞÄÚÁĞ±íÊ½³ÊÏÖ << "\n";
-        file << "ºĞÄÚ»æÖÆÊ½³ÊÏÖ=" << config.ºĞÄÚ»æÖÆÊ½³ÊÏÖ << "\n";
-        file << "ºĞÄÚ¹ıÂË¼Û¸ñ=" << config.ºĞÄÚ¹ıÂË¼Û¸ñ << "\n";
-        file << "ºĞÄÚÏÔÊ¾¾àÀë=" << config.ºĞÄÚÏÔÊ¾¾àÀë << "\n";
-        file << "ºĞÄÚÁĞ±í´óĞ¡±ÈÀı=" << config.ºĞÄÚÁĞ±í´óĞ¡±ÈÀı << "\n";
-        file << "ºĞÄÚÁĞ±í×ó±ß=" << config.ºĞÄÚÁĞ±í×ó±ß << "\n";
-        file << "ºĞÄÚÁĞ±í¶¥±ß=" << config.ºĞÄÚÁĞ±í¶¥±ß << "\n";
-
-        file << "Íæ¼ÒÊ¬ÌåÑÕÉ«=" << config.Íæ¼ÒÊ¬ÌåÑÕÉ«[0] << "," << config.Íæ¼ÒÊ¬ÌåÑÕÉ«[1] << "," << config.Íæ¼ÒÊ¬ÌåÑÕÉ«[2] << "," << config.Íæ¼ÒÊ¬ÌåÑÕÉ«[3] << "\n";
-        file << "AIÊ¬ÌåÑÕÉ«=" << config.ÈË»úÊ¬ÌåÑÕÉ«[0] << "," << config.ÈË»úÊ¬ÌåÑÕÉ«[1] << "," << config.ÈË»úÊ¬ÌåÑÕÉ«[2] << "," << config.ÈË»úÊ¬ÌåÑÕÉ«[3] << "\n";
-        file << "BossÊ¬ÌåÑÕÉ«=" << config.ÀÏ´óÊ¬ÌåÑÕÉ«[0] << "," << config.ÀÏ´óÊ¬ÌåÑÕÉ«[1] << "," << config.ÀÏ´óÊ¬ÌåÑÕÉ«[2] << "," << config.ÀÏ´óÊ¬ÌåÑÕÉ«[3] << "\n";
-
-
-        file << "¿ìµİÏä=" << config.¿ìµİÏä << "\n";
-        file << "Ò½ÁÆ°ü=" << config.Ò½ÁÆ°ü << "\n";
-        file << "ÊÕÄÉºĞ=" << config.ÊÕÄÉºĞ << "\n";
-        file << "µçÄÔ»úÏä=" << config.µçÄÔ»úÏä << "\n";
-        file << "À¬»øÏä=" << config.À¬»øÏä << "\n";
-        file << "³éÌë¹ñ=" << config.³éÌë¹ñ << "\n";
-        file << "Ò»¼şÒÂ·ş=" << config.Ò»¼şÒÂ·ş << "\n";
-        file << "±£ÏÕÏä=" << config.±£ÏÕÏä << "\n";
-        file << "´óÎäÆ÷Ïä=" << config.´óÎäÆ÷Ïä << "\n";
-        file << "ÂÃĞĞ°ü=" << config.ÂÃĞĞ°ü << "\n";
-        file << "ÄñÎÑ=" << config.ÄñÎÑ << "\n";
-        file << "µ¯Ò©Ïä=" << config.µ¯Ò©Ïä << "\n";
-        file << "¸ß¼¶ÂÃĞĞÏä=" << config.¸ß¼¶ÂÃĞĞÏä << "\n";
-        file << "¹¤¾ß¹ñ=" << config.¹¤¾ß¹ñ << "\n";
-        file << "·şÎñÆ÷=" << config.·şÎñÆ÷ << "\n";
-        file << "ÊÖÌáÏä=" << config.ÊÖÌáÏä << "\n";
-        file << "Ò½ÁÆÎï×Ê¶Ñ=" << config.Ò½ÁÆÎï×Ê¶Ñ << "\n";
-        file << "º½¿Õ´¢ÎïÏä=" << config.º½¿Õ´¢ÎïÏä << "\n";
-        file << "²ØÄäÎï=" << config.²ØÄäÎï << "\n";
-        file << "Ò°ÍâÎï×ÊÏä=" << config.Ò°ÍâÎï×ÊÏä << "\n";
-        file << "Ğ¡±£ÏÕÏä=" << config.Ğ¡±£ÏÕÏä << "\n";
-        file << "µÇÉ½°ü=" << config.µÇÉ½°ü << "\n";
-        file << "¸ß¼¶´¢ÎïÏä=" << config.¸ß¼¶´¢ÎïÏä << "\n";
-
-        file << "¿ìµİÏäÑÕÉ«=" << config.¿ìµİÏäÑÕÉ«[0] << "," << config.¿ìµİÏäÑÕÉ«[1] << "," << config.¿ìµİÏäÑÕÉ«[2] << "," << config.¿ìµİÏäÑÕÉ«[3] << "\n";
-        file << "Ò½ÁÆ°üÑÕÉ«=" << config.Ò½ÁÆ°üÑÕÉ«[0] << "," << config.Ò½ÁÆ°üÑÕÉ«[1] << "," << config.Ò½ÁÆ°üÑÕÉ«[2] << "," << config.Ò½ÁÆ°üÑÕÉ«[3] << "\n";
-        file << "ÊÕÄÉºĞÑÕÉ«=" << config.ÊÕÄÉºĞÑÕÉ«[0] << "," << config.ÊÕÄÉºĞÑÕÉ«[1] << "," << config.ÊÕÄÉºĞÑÕÉ«[2] << "," << config.ÊÕÄÉºĞÑÕÉ«[3] << "\n";
-        file << "µçÄÔ»úÏäÑÕÉ«=" << config.µçÄÔ»úÏäÑÕÉ«[0] << "," << config.µçÄÔ»úÏäÑÕÉ«[1] << "," << config.µçÄÔ»úÏäÑÕÉ«[2] << "," << config.µçÄÔ»úÏäÑÕÉ«[3] << "\n";
-        file << "À¬»øÏäÑÕÉ«=" << config.À¬»øÏäÑÕÉ«[0] << "," << config.À¬»øÏäÑÕÉ«[1] << "," << config.À¬»øÏäÑÕÉ«[2] << "," << config.À¬»øÏäÑÕÉ«[3] << "\n";
-        file << "³éÌë¹ñÑÕÉ«=" << config.³éÌë¹ñÑÕÉ«[0] << "," << config.³éÌë¹ñÑÕÉ«[1] << "," << config.³éÌë¹ñÑÕÉ«[2] << "," << config.³éÌë¹ñÑÕÉ«[3] << "\n";
-        file << "Ò»¼şÒÂ·şÑÕÉ«=" << config.Ò»¼şÒÂ·şÑÕÉ«[0] << "," << config.Ò»¼şÒÂ·şÑÕÉ«[1] << "," << config.Ò»¼şÒÂ·şÑÕÉ«[2] << "," << config.Ò»¼şÒÂ·şÑÕÉ«[3] << "\n";
-        file << "±£ÏÕÏäÑÕÉ«=" << config.±£ÏÕÏäÑÕÉ«[0] << "," << config.±£ÏÕÏäÑÕÉ«[1] << "," << config.±£ÏÕÏäÑÕÉ«[2] << "," << config.±£ÏÕÏäÑÕÉ«[3] << "\n";
-        file << "´óÎäÆ÷ÏäÑÕÉ«=" << config.´óÎäÆ÷ÏäÑÕÉ«[0] << "," << config.´óÎäÆ÷ÏäÑÕÉ«[1] << "," << config.´óÎäÆ÷ÏäÑÕÉ«[2] << "," << config.´óÎäÆ÷ÏäÑÕÉ«[3] << "\n";
-        file << "ÂÃĞĞ°üÑÕÉ«=" << config.ÂÃĞĞ°üÑÕÉ«[0] << "," << config.ÂÃĞĞ°üÑÕÉ«[1] << "," << config.ÂÃĞĞ°üÑÕÉ«[2] << "," << config.ÂÃĞĞ°üÑÕÉ«[3] << "\n";
-        file << "ÄñÎÑÑÕÉ«=" << config.ÄñÎÑÑÕÉ«[0] << "," << config.ÄñÎÑÑÕÉ«[1] << "," << config.ÄñÎÑÑÕÉ«[2] << "," << config.ÄñÎÑÑÕÉ«[3] << "\n";
-        file << "µ¯Ò©ÏäÑÕÉ«=" << config.µ¯Ò©ÏäÑÕÉ«[0] << "," << config.µ¯Ò©ÏäÑÕÉ«[1] << ", " << config.µ¯Ò©ÏäÑÕÉ«[2] << ", " << config.µ¯Ò©ÏäÑÕÉ«[3] << "\n";
-        file << "¸ß¼¶ÂÃĞĞÏäÑÕÉ«=" << config.¸ß¼¶ÂÃĞĞÏäÑÕÉ«[0] << "," << config.¸ß¼¶ÂÃĞĞÏäÑÕÉ«[1] << "," << config.¸ß¼¶ÂÃĞĞÏäÑÕÉ«[2] << "," << config.¸ß¼¶ÂÃĞĞÏäÑÕÉ«[3] << "\n";
-        file << "¹¤¾ß¹ñÑÕÉ«=" << config.¹¤¾ß¹ñÑÕÉ«[0] << "," << config.¹¤¾ß¹ñÑÕÉ«[1] << "," << config.¹¤¾ß¹ñÑÕÉ«[2] << "," << config.¹¤¾ß¹ñÑÕÉ«[3] << "\n";
-        file << "·şÎñÆ÷ÑÕÉ«=" << config.·şÎñÆ÷ÑÕÉ«[0] << "," << config.·şÎñÆ÷ÑÕÉ«[1] << "," << config.·şÎñÆ÷ÑÕÉ«[2] << "," << config.·şÎñÆ÷ÑÕÉ«[3] << "\n";
-        file << "ÊÖÌáÏäÑÕÉ«=" << config.ÊÖÌáÏäÑÕÉ«[0] << "," << config.ÊÖÌáÏäÑÕÉ«[1] << "," << config.ÊÖÌáÏäÑÕÉ«[2] << "," << config.ÊÖÌáÏäÑÕÉ«[3] << "\n";
-        file << "Ò½ÁÆÎï×Ê¶ÑÑÕÉ«=" << config.Ò½ÁÆÎï×Ê¶ÑÑÕÉ«[0] << "," << config.Ò½ÁÆÎï×Ê¶ÑÑÕÉ«[1] << "," << config.Ò½ÁÆÎï×Ê¶ÑÑÕÉ«[2] << "," << config.Ò½ÁÆÎï×Ê¶ÑÑÕÉ«[3] << "\n";
-        file << "º½¿Õ´¢ÎïÏäÑÕÉ«=" << config.º½¿Õ´¢ÎïÏäÑÕÉ«[0] << "," << config.º½¿Õ´¢ÎïÏäÑÕÉ«[1] << "," << config.º½¿Õ´¢ÎïÏäÑÕÉ«[2] << "," << config.º½¿Õ´¢ÎïÏäÑÕÉ«[3] << "\n";
-        file << "²ØÄäÎïÑÕÉ«=" << config.²ØÄäÎïÑÕÉ«[0] << "," << config.²ØÄäÎïÑÕÉ«[1] << "," << config.²ØÄäÎïÑÕÉ«[2] << "," << config.²ØÄäÎïÑÕÉ«[3] << "\n";
-        file << "Ò°ÍâÎï×ÊÏäÑÕÉ«=" << config.Ò°ÍâÎï×ÊÏäÑÕÉ«[0] << "," << config.Ò°ÍâÎï×ÊÏäÑÕÉ«[1] << "," << config.Ò°ÍâÎï×ÊÏäÑÕÉ«[2] << "," << config.Ò°ÍâÎï×ÊÏäÑÕÉ«[3] << "\n";
-        file << "Ğ¡±£ÏÕÏäÑÕÉ«=" << config.Ğ¡±£ÏÕÏäÑÕÉ«[0] << "," << config.Ğ¡±£ÏÕÏäÑÕÉ«[1] << "," << config.Ğ¡±£ÏÕÏäÑÕÉ«[2] << "," << config.Ğ¡±£ÏÕÏäÑÕÉ«[3] << "\n";
-        file << "µÇÉ½°üÑÕÉ«=" << config.µÇÉ½°üÑÕÉ«[0] << "," << config.µÇÉ½°üÑÕÉ«[1] << "," << config.µÇÉ½°üÑÕÉ«[2] << "," << config.µÇÉ½°üÑÕÉ«[3] << "\n";
-        file << "¸ß¼¶´¢ÎïÏäÑÕÉ«=" << config.¸ß¼¶´¢ÎïÏäÑÕÉ«[0] << "," << config.¸ß¼¶´¢ÎïÏäÑÕÉ«[1] << "," << config.¸ß¼¶´¢ÎïÏäÑÕÉ«[2] << "," << config.¸ß¼¶´¢ÎïÏäÑÕÉ«[3] << "\n";
-
-
-        file << "ÈİÆ÷È«Ñ¡=" << config.ÈİÆ÷È«Ñ¡ << "\n";
-
-        file << "ÈİÆ÷Í¼Æ¬=" << config.ÈİÆ÷Í¼Æ¬ << "\n";
-        file << "ÈİÆ÷Ãû³Æ=" << config.ÈİÆ÷Ãû³Æ << "\n";
-        file << "ÈİÆ÷¾àÀë=" << config.ÈİÆ÷¾àÀë << "\n";
-        file << "ÈİÆ÷ºöÂÔ¿ªÆô=" << config.ÈİÆ÷ºöÂÔ¿ªÆô << "\n";
-        file << "ÈİÆ÷ÄÚÎïÆ·=" << config.ÈİÆ÷ÄÚÎïÆ· << "\n";
-        file << "ÈİÆ÷ÄÚÁĞ±íÊ½³ÊÏÖ=" << config.ÈİÆ÷ÄÚÁĞ±íÊ½³ÊÏÖ << "\n";
-        file << "ÈİÆ÷ÄÚ»æÖÆÊ½³ÊÏÖ=" << config.ÈİÆ÷ÄÚ»æÖÆÊ½³ÊÏÖ << "\n";
-        file << "ÈİÆ÷ÄÚ¼Û¸ñ¹ıÂË=" << config.ÈİÆ÷ÄÚ¼Û¸ñ¹ıÂË << "\n";
-        file << "ÈİÆ÷ÄÚÏÔÊ¾¾àÀë=" << config.ÈİÆ÷ÄÚÏÔÊ¾¾àÀë << "\n";
-        file << "ÈİÆ÷ÏÔÊ¾¾àÀë=" << config.ÈİÆ÷ÏÔÊ¾¾àÀë << "\n";
-        file << "ÈİÆ÷ÎÄ±¾´óĞ¡=" << config.ÈİÆ÷ÎÄ±¾´óĞ¡ << "\n";
-        file << "ÈİÆ÷ÄÚÁĞ±í´óĞ¡±ÈÀı=" << config.ÈİÆ÷ÄÚÁĞ±í´óĞ¡±ÈÀı << "\n";
-        file << "ÈİÆ÷ÄÚÁĞ±í×ó±ß=" << config.ÈİÆ÷ÄÚÁĞ±í×ó±ß << "\n";
-        file << "ÈİÆ÷ÄÚÁĞ±í¶¥±ß=" << config.ÈİÆ÷ÄÚÁĞ±í¶¥±ß << "\n";
-
-        file << "ÒÑ¿ªÈİÆ÷ÑÕÉ«=" << config.ÒÑ¿ªÈİÆ÷ÑÕÉ«[0] << "," << config.ÒÑ¿ªÈİÆ÷ÑÕÉ«[1] << "," << config.ÒÑ¿ªÈİÆ÷ÑÕÉ«[2] << "," << config.ÒÑ¿ªÈİÆ÷ÑÕÉ«[3] << "\n";
-
-        file << "À×´ïÏÔÊ¾=" << config.»æÖÆÀ×´ï << "\n";
-        file << "»æÖÆÈË»úÀ×´ï=" << config.»æÖÆÈË»úÀ×´ï << "\n";
-        file << "À×´ï×ó±ß=" << config.À×´ï×ó±ß << "\n";
-        file << "À×´ï¶¥±ß=" << config.À×´ï¶¥±ß << "\n";
-
-        file << "»æÖÆ´óµØÍ¼À×´ï=" << config.»æÖÆ´óµØÍ¼À×´ï << "\n";
-        file << "»æÖÆ´óµØÍ¼AIÀ×´ï=" << config.»æÖÆ´óµØÍ¼ÈË»úÀ×´ï << "\n";
-        file << "»æÖÆ´óµØÍ¼BossÀ×´ï=" << config.»æÖÆ´óµØÍ¼ÀÏ´óÀ×´ï << "\n";
-        file << "´óµØÍ¼À×´ïÆÁ±Î»æÖÆ=" << config.´óµØÍ¼À×´ïÆÁ±Î»æÖÆ << "\n";
-        file << "ÏÔÊ¾×Ô¼º=" << config.ÏÔÊ¾×Ô¼º << "\n";
-        file << "´óµØÍ¼ÏÔÊ¾ÃÔÎíÍæ¼Ò=" << config.´óµØÍ¼ÏÔÊ¾ÃÔÎíÍæ¼Ò << "\n";
-        file << "´óµØÍ¼À×´ï×ÖÌå´óĞ¡=" << config.´óµØÍ¼À×´ï×ÖÌå´óĞ¡ << "\n";
-        file << "´óµØÍ¼À×´ïÔ²µã´óĞ¡=" << config.´óµØÍ¼À×´ïÔ²µã´óĞ¡ << "\n";
-
-
-        file << "ÃÜÂëÏÔÊ¾=" << config.ÃÜÂëÏÔÊ¾ << "\n";
-        file << "³·ÀëµãÏÔÊ¾=" << config.³·ÀëµãÏÔÊ¾ << "\n";
-        file << "À­Õ¢µãÏÔÊ¾=" << config.À­Õ¢µãÏÔÊ¾ << "\n";
-        file << "ÏÔÊ¾×¼ĞÇ=" << config.ÏÔÊ¾×¼ĞÇ << "\n";
+        file << "AIé€è§†è·ç¦»=" << config.äººæœºæ˜¾ç¤ºè·ç¦» << "\n";
+        file << "AIæ–‡æœ¬å¤§å°=" << config.äººæœºæ–‡æœ¬å¤§å° << "\n";
+        file << "AIæ™ºèƒ½è¿‡æ»¤=" << config.äººæœºæ™ºèƒ½è¿‡æ»¤ << "\n";
 
 
 
-        file << "ÃÜÂëËøÑÕÉ«=" << config.ÃÜÂëËøÑÕÉ«[0] << "," << config.ÃÜÂëËøÑÕÉ«[1] << "," << config.ÃÜÂëËøÑÕÉ«[2] << "," << config.ÃÜÂëËøÑÕÉ«[3] << "\n";
-        file << "³·ÀëµãÑÕÉ«=" << config.³·ÀëµãÑÕÉ«[0] << "," << config.³·ÀëµãÑÕÉ«[1] << "," << config.³·ÀëµãÑÕÉ«[2] << "," << config.³·ÀëµãÑÕÉ«[3] << "\n";
-        file << "À­Õ¢µãÑÕÉ«=" << config.À­Õ¢µãÑÕÉ«[0] << "," << config.À­Õ¢µãÑÕÉ«[1] << "," << config.À­Õ¢µãÑÕÉ«[2] << "," << config.À­Õ¢µãÑÕÉ«[3] << "\n";
+        file << "ç‰©å“åç§°=" << config.ç‰©å“åç§° << "\n";
+        file << "ç‰©å“å›¾ç‰‡=" << config.ç‰©å“å›¾ç‰‡ << "\n";
+        file << "ç‰©å“è·ç¦»=" << config.ç‰©å“è·ç¦» << "\n";
+        file << "ç‰©å“ä»·å€¼=" << config.ç‰©å“ä»·å€¼ << "\n";
+        file << "ä¸€çº§ç‰©å“=" << config.ä¸€çº§ç‰©å“ << "\n";
+        file << "äºŒçº§ç‰©å“=" << config.äºŒçº§ç‰©å“ << "\n";
+        file << "ä¸‰çº§ç‰©å“=" << config.ä¸‰çº§ç‰©å“ << "\n";
+        file << "å››çº§ç‰©å“=" << config.å››çº§ç‰©å“ << "\n";
+        file << "äº”çº§ç‰©å“=" << config.äº”çº§ç‰©å“ << "\n";
+        file << "å…­çº§ç‰©å“=" << config.å…­çº§ç‰©å“ << "\n";
+        file << "ç‰©å“ä»·æ ¼è¿‡æ»¤=" << config.ç‰©å“ä»·æ ¼è¿‡æ»¤ << "\n";
+        file << "ç‰©å“é€è§†è·ç¦»=" << config.ç‰©å“æ˜¾ç¤ºè·ç¦» << "\n";
+        file << "ç‰©å“æ–‡æœ¬å¤§å°=" << config.ç‰©å“æ–‡æœ¬å¤§å° << "\n";
+        file << "å›¾ç‰‡å¤§å°=" << config.å›¾ç‰‡å¤§å°æ¯”ä¾‹ << "\n";
 
-        file << "ÆÁ±Î¾àÀë=" << config.ÆÁ±Î¾àÀë << "\n";
-        file << "ÆÁ±Î¶ÓÎé=" << config.ÆÁ±Î¶ÓÎé << "\n";
-        file << "ÆÁ±ÎÓ¢ĞÛ=" << config.ÆÁ±ÎÓ¢ĞÛ << "\n";
-        file << "ÆÁ±ÎÃû³Æ=" << config.ÆÁ±ÎÃû³Æ << "\n";
-        file << "ÆÁ±ÎÍ·¼×=" << config.ÆÁ±ÎÍ·¼× << "\n";
-        file << "ÆÁ±ÎÊÖ³Ö=" << config.ÆÁ±ÎÊÖ³Ö << "\n";
-        file << "ÆÁ±ÎÈË»ú=" << config.ÆÁ±ÎÈË»ú << "\n";
-        file << "ÆÁ±ÎBOSS=" << config.ÆÁ±ÎÀÏ´ó << "\n";
-        file << "ÆÁ±Î¸ß¼ÛÖµÎï×Ê±í=" << config.ÆÁ±Î¸ß¼ÛÖµÎï×Ê±í << "\n";
+        file << "ä¸€çº§ç‰©å“é¢œè‰²=" << config.ä¸€çº§ç‰©å“é¢œè‰²[0] << "," << config.ä¸€çº§ç‰©å“é¢œè‰²[1] << "," << config.ä¸€çº§ç‰©å“é¢œè‰²[2] << "," << config.ä¸€çº§ç‰©å“é¢œè‰²[3] << "\n";
+        file << "äºŒçº§ç‰©å“é¢œè‰²=" << config.äºŒçº§ç‰©å“é¢œè‰²[0] << "," << config.äºŒçº§ç‰©å“é¢œè‰²[1] << "," << config.äºŒçº§ç‰©å“é¢œè‰²[2] << "," << config.äºŒçº§ç‰©å“é¢œè‰²[3] << "\n";
+        file << "ä¸‰çº§ç‰©å“é¢œè‰²=" << config.ä¸‰çº§ç‰©å“é¢œè‰²[0] << "," << config.ä¸‰çº§ç‰©å“é¢œè‰²[1] << "," << config.ä¸‰çº§ç‰©å“é¢œè‰²[2] << "," << config.ä¸‰çº§ç‰©å“é¢œè‰²[3] << "\n";
+        file << "å››çº§ç‰©å“é¢œè‰²=" << config.å››çº§ç‰©å“é¢œè‰²[0] << "," << config.å››çº§ç‰©å“é¢œè‰²[1] << "," << config.å››çº§ç‰©å“é¢œè‰²[2] << "," << config.å››çº§ç‰©å“é¢œè‰²[3] << "\n";
+        file << "äº”çº§ç‰©å“é¢œè‰²=" << config.äº”çº§ç‰©å“é¢œè‰²[0] << "," << config.äº”çº§ç‰©å“é¢œè‰²[1] << "," << config.äº”çº§ç‰©å“é¢œè‰²[2] << "," << config.äº”çº§ç‰©å“é¢œè‰²[3] << "\n";
+        file << "å…­çº§ç‰©å“é¢œè‰²=" << config.å…­çº§ç‰©å“é¢œè‰²[0] << "," << config.å…­çº§ç‰©å“é¢œè‰²[1] << "," << config.å…­çº§ç‰©å“é¢œè‰²[2] << "," << config.å…­çº§ç‰©å“é¢œè‰²[3] << "\n";
 
-        file << "ÍêÕûĞÅÏ¢¾àÀë=" << config.ÍêÕûĞÅÏ¢¾àÀë << "\n";
+        file << "é«˜ä»·å€¼ç‰©èµ„è¡¨=" << config.é«˜ä»·å€¼ç‰©èµ„è¡¨ << "\n";
+        file << "é«˜ä»·å€¼å¤§å°æ¯”ä¾‹=" << config.å¤§å°æ¯”ä¾‹ << "\n";
+        file << "åˆ—è¡¨å·¦è¾¹=" << config.åˆ—è¡¨å·¦è¾¹ << "\n";
+        file << "åˆ—è¡¨é¡¶è¾¹=" << config.åˆ—è¡¨é¡¶è¾¹ << "\n";
+        file << "é«˜ä»·å€¼ç‰©èµ„è¡¨ä»·æ ¼è¿‡æ»¤=" << config.é«˜ä»·å€¼ç‰©èµ„è¡¨ä»·æ ¼è¿‡æ»¤ << "\n";
+        file << "é«˜ä»·å€¼ç‰©èµ„è¡¨æ•°é‡è¿‡æ»¤=" << config.é«˜ä»·å€¼ç‰©èµ„è¡¨æ•°é‡è¿‡æ»¤ << "\n";
+
+        //å°¸ä½“
+        file << "ç©å®¶å°¸ä½“=" << config.ç©å®¶å°¸ä½“ << "\n";
+        file << "AIå°¸ä½“=" << config.äººæœºå°¸ä½“ << "\n";
+        file << "è€å¤§å°¸ä½“=" << config.è€å¤§å°¸ä½“ << "\n";
+        file << "å°¸ä½“åç§°=" << config.å°¸ä½“åç§° << "\n";
+        file << "å°¸ä½“è·ç¦»=" << config.å°¸ä½“è·ç¦» << "\n";
+        file << "å°¸ä½“æ˜¾ç¤ºè·ç¦»=" << config.å°¸ä½“æ˜¾ç¤ºè·ç¦» << "\n";
+        file << "å°¸ä½“æ–‡æœ¬å¤§å°=" << config.å°¸ä½“æ–‡æœ¬å¤§å° << "\n";
+
+        file << "ç›’å†…ç‰©å“=" << config.ç›’å†…ç‰©å“ << "\n";
+        file << "ç›’å†…åˆ—è¡¨å¼å‘ˆç°=" << config.ç›’å†…åˆ—è¡¨å¼å‘ˆç° << "\n";
+        file << "ç›’å†…ç»˜åˆ¶å¼å‘ˆç°=" << config.ç›’å†…ç»˜åˆ¶å¼å‘ˆç° << "\n";
+        file << "ç›’å†…è¿‡æ»¤ä»·æ ¼=" << config.ç›’å†…è¿‡æ»¤ä»·æ ¼ << "\n";
+        file << "ç›’å†…æ˜¾ç¤ºè·ç¦»=" << config.ç›’å†…æ˜¾ç¤ºè·ç¦» << "\n";
+        file << "ç›’å†…åˆ—è¡¨å¤§å°æ¯”ä¾‹=" << config.ç›’å†…åˆ—è¡¨å¤§å°æ¯”ä¾‹ << "\n";
+        file << "ç›’å†…åˆ—è¡¨å·¦è¾¹=" << config.ç›’å†…åˆ—è¡¨å·¦è¾¹ << "\n";
+        file << "ç›’å†…åˆ—è¡¨é¡¶è¾¹=" << config.ç›’å†…åˆ—è¡¨é¡¶è¾¹ << "\n";
+
+        file << "ç©å®¶å°¸ä½“é¢œè‰²=" << config.ç©å®¶å°¸ä½“é¢œè‰²[0] << "," << config.ç©å®¶å°¸ä½“é¢œè‰²[1] << "," << config.ç©å®¶å°¸ä½“é¢œè‰²[2] << "," << config.ç©å®¶å°¸ä½“é¢œè‰²[3] << "\n";
+        file << "AIå°¸ä½“é¢œè‰²=" << config.äººæœºå°¸ä½“é¢œè‰²[0] << "," << config.äººæœºå°¸ä½“é¢œè‰²[1] << "," << config.äººæœºå°¸ä½“é¢œè‰²[2] << "," << config.äººæœºå°¸ä½“é¢œè‰²[3] << "\n";
+        file << "Bosså°¸ä½“é¢œè‰²=" << config.è€å¤§å°¸ä½“é¢œè‰²[0] << "," << config.è€å¤§å°¸ä½“é¢œè‰²[1] << "," << config.è€å¤§å°¸ä½“é¢œè‰²[2] << "," << config.è€å¤§å°¸ä½“é¢œè‰²[3] << "\n";
+
+
+        file << "å¿«é€’ç®±=" << config.å¿«é€’ç®± << "\n";
+        file << "åŒ»ç–—åŒ…=" << config.åŒ»ç–—åŒ… << "\n";
+        file << "æ”¶çº³ç›’=" << config.æ”¶çº³ç›’ << "\n";
+        file << "ç”µè„‘æœºç®±=" << config.ç”µè„‘æœºç®± << "\n";
+        file << "åƒåœ¾ç®±=" << config.åƒåœ¾ç®± << "\n";
+        file << "æŠ½å±‰æŸœ=" << config.æŠ½å±‰æŸœ << "\n";
+        file << "ä¸€ä»¶è¡£æœ=" << config.ä¸€ä»¶è¡£æœ << "\n";
+        file << "ä¿é™©ç®±=" << config.ä¿é™©ç®± << "\n";
+        file << "å¤§æ­¦å™¨ç®±=" << config.å¤§æ­¦å™¨ç®± << "\n";
+        file << "æ—…è¡ŒåŒ…=" << config.æ—…è¡ŒåŒ… << "\n";
+        file << "é¸Ÿçª=" << config.é¸Ÿçª << "\n";
+        file << "å¼¹è¯ç®±=" << config.å¼¹è¯ç®± << "\n";
+        file << "é«˜çº§æ—…è¡Œç®±=" << config.é«˜çº§æ—…è¡Œç®± << "\n";
+        file << "å·¥å…·æŸœ=" << config.å·¥å…·æŸœ << "\n";
+        file << "æœåŠ¡å™¨=" << config.æœåŠ¡å™¨ << "\n";
+        file << "æ‰‹æç®±=" << config.æ‰‹æç®± << "\n";
+        file << "åŒ»ç–—ç‰©èµ„å †=" << config.åŒ»ç–—ç‰©èµ„å † << "\n";
+        file << "èˆªç©ºå‚¨ç‰©ç®±=" << config.èˆªç©ºå‚¨ç‰©ç®± << "\n";
+        file << "è—åŒ¿ç‰©=" << config.è—åŒ¿ç‰© << "\n";
+        file << "é‡å¤–ç‰©èµ„ç®±=" << config.é‡å¤–ç‰©èµ„ç®± << "\n";
+        file << "å°ä¿é™©ç®±=" << config.å°ä¿é™©ç®± << "\n";
+        file << "ç™»å±±åŒ…=" << config.ç™»å±±åŒ… << "\n";
+        file << "é«˜çº§å‚¨ç‰©ç®±=" << config.é«˜çº§å‚¨ç‰©ç®± << "\n";
+
+        file << "å¿«é€’ç®±é¢œè‰²=" << config.å¿«é€’ç®±é¢œè‰²[0] << "," << config.å¿«é€’ç®±é¢œè‰²[1] << "," << config.å¿«é€’ç®±é¢œè‰²[2] << "," << config.å¿«é€’ç®±é¢œè‰²[3] << "\n";
+        file << "åŒ»ç–—åŒ…é¢œè‰²=" << config.åŒ»ç–—åŒ…é¢œè‰²[0] << "," << config.åŒ»ç–—åŒ…é¢œè‰²[1] << "," << config.åŒ»ç–—åŒ…é¢œè‰²[2] << "," << config.åŒ»ç–—åŒ…é¢œè‰²[3] << "\n";
+        file << "æ”¶çº³ç›’é¢œè‰²=" << config.æ”¶çº³ç›’é¢œè‰²[0] << "," << config.æ”¶çº³ç›’é¢œè‰²[1] << "," << config.æ”¶çº³ç›’é¢œè‰²[2] << "," << config.æ”¶çº³ç›’é¢œè‰²[3] << "\n";
+        file << "ç”µè„‘æœºç®±é¢œè‰²=" << config.ç”µè„‘æœºç®±é¢œè‰²[0] << "," << config.ç”µè„‘æœºç®±é¢œè‰²[1] << "," << config.ç”µè„‘æœºç®±é¢œè‰²[2] << "," << config.ç”µè„‘æœºç®±é¢œè‰²[3] << "\n";
+        file << "åƒåœ¾ç®±é¢œè‰²=" << config.åƒåœ¾ç®±é¢œè‰²[0] << "," << config.åƒåœ¾ç®±é¢œè‰²[1] << "," << config.åƒåœ¾ç®±é¢œè‰²[2] << "," << config.åƒåœ¾ç®±é¢œè‰²[3] << "\n";
+        file << "æŠ½å±‰æŸœé¢œè‰²=" << config.æŠ½å±‰æŸœé¢œè‰²[0] << "," << config.æŠ½å±‰æŸœé¢œè‰²[1] << "," << config.æŠ½å±‰æŸœé¢œè‰²[2] << "," << config.æŠ½å±‰æŸœé¢œè‰²[3] << "\n";
+        file << "ä¸€ä»¶è¡£æœé¢œè‰²=" << config.ä¸€ä»¶è¡£æœé¢œè‰²[0] << "," << config.ä¸€ä»¶è¡£æœé¢œè‰²[1] << "," << config.ä¸€ä»¶è¡£æœé¢œè‰²[2] << "," << config.ä¸€ä»¶è¡£æœé¢œè‰²[3] << "\n";
+        file << "ä¿é™©ç®±é¢œè‰²=" << config.ä¿é™©ç®±é¢œè‰²[0] << "," << config.ä¿é™©ç®±é¢œè‰²[1] << "," << config.ä¿é™©ç®±é¢œè‰²[2] << "," << config.ä¿é™©ç®±é¢œè‰²[3] << "\n";
+        file << "å¤§æ­¦å™¨ç®±é¢œè‰²=" << config.å¤§æ­¦å™¨ç®±é¢œè‰²[0] << "," << config.å¤§æ­¦å™¨ç®±é¢œè‰²[1] << "," << config.å¤§æ­¦å™¨ç®±é¢œè‰²[2] << "," << config.å¤§æ­¦å™¨ç®±é¢œè‰²[3] << "\n";
+        file << "æ—…è¡ŒåŒ…é¢œè‰²=" << config.æ—…è¡ŒåŒ…é¢œè‰²[0] << "," << config.æ—…è¡ŒåŒ…é¢œè‰²[1] << "," << config.æ—…è¡ŒåŒ…é¢œè‰²[2] << "," << config.æ—…è¡ŒåŒ…é¢œè‰²[3] << "\n";
+        file << "é¸Ÿçªé¢œè‰²=" << config.é¸Ÿçªé¢œè‰²[0] << "," << config.é¸Ÿçªé¢œè‰²[1] << "," << config.é¸Ÿçªé¢œè‰²[2] << "," << config.é¸Ÿçªé¢œè‰²[3] << "\n";
+        file << "å¼¹è¯ç®±é¢œè‰²=" << config.å¼¹è¯ç®±é¢œè‰²[0] << "," << config.å¼¹è¯ç®±é¢œè‰²[1] << ", " << config.å¼¹è¯ç®±é¢œè‰²[2] << ", " << config.å¼¹è¯ç®±é¢œè‰²[3] << "\n";
+        file << "é«˜çº§æ—…è¡Œç®±é¢œè‰²=" << config.é«˜çº§æ—…è¡Œç®±é¢œè‰²[0] << "," << config.é«˜çº§æ—…è¡Œç®±é¢œè‰²[1] << "," << config.é«˜çº§æ—…è¡Œç®±é¢œè‰²[2] << "," << config.é«˜çº§æ—…è¡Œç®±é¢œè‰²[3] << "\n";
+        file << "å·¥å…·æŸœé¢œè‰²=" << config.å·¥å…·æŸœé¢œè‰²[0] << "," << config.å·¥å…·æŸœé¢œè‰²[1] << "," << config.å·¥å…·æŸœé¢œè‰²[2] << "," << config.å·¥å…·æŸœé¢œè‰²[3] << "\n";
+        file << "æœåŠ¡å™¨é¢œè‰²=" << config.æœåŠ¡å™¨é¢œè‰²[0] << "," << config.æœåŠ¡å™¨é¢œè‰²[1] << "," << config.æœåŠ¡å™¨é¢œè‰²[2] << "," << config.æœåŠ¡å™¨é¢œè‰²[3] << "\n";
+        file << "æ‰‹æç®±é¢œè‰²=" << config.æ‰‹æç®±é¢œè‰²[0] << "," << config.æ‰‹æç®±é¢œè‰²[1] << "," << config.æ‰‹æç®±é¢œè‰²[2] << "," << config.æ‰‹æç®±é¢œè‰²[3] << "\n";
+        file << "åŒ»ç–—ç‰©èµ„å †é¢œè‰²=" << config.åŒ»ç–—ç‰©èµ„å †é¢œè‰²[0] << "," << config.åŒ»ç–—ç‰©èµ„å †é¢œè‰²[1] << "," << config.åŒ»ç–—ç‰©èµ„å †é¢œè‰²[2] << "," << config.åŒ»ç–—ç‰©èµ„å †é¢œè‰²[3] << "\n";
+        file << "èˆªç©ºå‚¨ç‰©ç®±é¢œè‰²=" << config.èˆªç©ºå‚¨ç‰©ç®±é¢œè‰²[0] << "," << config.èˆªç©ºå‚¨ç‰©ç®±é¢œè‰²[1] << "," << config.èˆªç©ºå‚¨ç‰©ç®±é¢œè‰²[2] << "," << config.èˆªç©ºå‚¨ç‰©ç®±é¢œè‰²[3] << "\n";
+        file << "è—åŒ¿ç‰©é¢œè‰²=" << config.è—åŒ¿ç‰©é¢œè‰²[0] << "," << config.è—åŒ¿ç‰©é¢œè‰²[1] << "," << config.è—åŒ¿ç‰©é¢œè‰²[2] << "," << config.è—åŒ¿ç‰©é¢œè‰²[3] << "\n";
+        file << "é‡å¤–ç‰©èµ„ç®±é¢œè‰²=" << config.é‡å¤–ç‰©èµ„ç®±é¢œè‰²[0] << "," << config.é‡å¤–ç‰©èµ„ç®±é¢œè‰²[1] << "," << config.é‡å¤–ç‰©èµ„ç®±é¢œè‰²[2] << "," << config.é‡å¤–ç‰©èµ„ç®±é¢œè‰²[3] << "\n";
+        file << "å°ä¿é™©ç®±é¢œè‰²=" << config.å°ä¿é™©ç®±é¢œè‰²[0] << "," << config.å°ä¿é™©ç®±é¢œè‰²[1] << "," << config.å°ä¿é™©ç®±é¢œè‰²[2] << "," << config.å°ä¿é™©ç®±é¢œè‰²[3] << "\n";
+        file << "ç™»å±±åŒ…é¢œè‰²=" << config.ç™»å±±åŒ…é¢œè‰²[0] << "," << config.ç™»å±±åŒ…é¢œè‰²[1] << "," << config.ç™»å±±åŒ…é¢œè‰²[2] << "," << config.ç™»å±±åŒ…é¢œè‰²[3] << "\n";
+        file << "é«˜çº§å‚¨ç‰©ç®±é¢œè‰²=" << config.é«˜çº§å‚¨ç‰©ç®±é¢œè‰²[0] << "," << config.é«˜çº§å‚¨ç‰©ç®±é¢œè‰²[1] << "," << config.é«˜çº§å‚¨ç‰©ç®±é¢œè‰²[2] << "," << config.é«˜çº§å‚¨ç‰©ç®±é¢œè‰²[3] << "\n";
+
+
+        file << "å®¹å™¨å…¨é€‰=" << config.å®¹å™¨å…¨é€‰ << "\n";
+
+        file << "å®¹å™¨å›¾ç‰‡=" << config.å®¹å™¨å›¾ç‰‡ << "\n";
+        file << "å®¹å™¨åç§°=" << config.å®¹å™¨åç§° << "\n";
+        file << "å®¹å™¨è·ç¦»=" << config.å®¹å™¨è·ç¦» << "\n";
+        file << "å®¹å™¨å¿½ç•¥å¼€å¯=" << config.å®¹å™¨å¿½ç•¥å¼€å¯ << "\n";
+        file << "å®¹å™¨å†…ç‰©å“=" << config.å®¹å™¨å†…ç‰©å“ << "\n";
+        file << "å®¹å™¨å†…åˆ—è¡¨å¼å‘ˆç°=" << config.å®¹å™¨å†…åˆ—è¡¨å¼å‘ˆç° << "\n";
+        file << "å®¹å™¨å†…ç»˜åˆ¶å¼å‘ˆç°=" << config.å®¹å™¨å†…ç»˜åˆ¶å¼å‘ˆç° << "\n";
+        file << "å®¹å™¨å†…ä»·æ ¼è¿‡æ»¤=" << config.å®¹å™¨å†…ä»·æ ¼è¿‡æ»¤ << "\n";
+        file << "å®¹å™¨å†…æ˜¾ç¤ºè·ç¦»=" << config.å®¹å™¨å†…æ˜¾ç¤ºè·ç¦» << "\n";
+        file << "å®¹å™¨æ˜¾ç¤ºè·ç¦»=" << config.å®¹å™¨æ˜¾ç¤ºè·ç¦» << "\n";
+        file << "å®¹å™¨æ–‡æœ¬å¤§å°=" << config.å®¹å™¨æ–‡æœ¬å¤§å° << "\n";
+        file << "å®¹å™¨å†…åˆ—è¡¨å¤§å°æ¯”ä¾‹=" << config.å®¹å™¨å†…åˆ—è¡¨å¤§å°æ¯”ä¾‹ << "\n";
+        file << "å®¹å™¨å†…åˆ—è¡¨å·¦è¾¹=" << config.å®¹å™¨å†…åˆ—è¡¨å·¦è¾¹ << "\n";
+        file << "å®¹å™¨å†…åˆ—è¡¨é¡¶è¾¹=" << config.å®¹å™¨å†…åˆ—è¡¨é¡¶è¾¹ << "\n";
+
+        file << "å·²å¼€å®¹å™¨é¢œè‰²=" << config.å·²å¼€å®¹å™¨é¢œè‰²[0] << "," << config.å·²å¼€å®¹å™¨é¢œè‰²[1] << "," << config.å·²å¼€å®¹å™¨é¢œè‰²[2] << "," << config.å·²å¼€å®¹å™¨é¢œè‰²[3] << "\n";
+
+        file << "é›·è¾¾æ˜¾ç¤º=" << config.ç»˜åˆ¶é›·è¾¾ << "\n";
+        file << "ç»˜åˆ¶äººæœºé›·è¾¾=" << config.ç»˜åˆ¶äººæœºé›·è¾¾ << "\n";
+        file << "é›·è¾¾å·¦è¾¹=" << config.é›·è¾¾å·¦è¾¹ << "\n";
+        file << "é›·è¾¾é¡¶è¾¹=" << config.é›·è¾¾é¡¶è¾¹ << "\n";
+
+        file << "ç»˜åˆ¶å¤§åœ°å›¾é›·è¾¾=" << config.ç»˜åˆ¶å¤§åœ°å›¾é›·è¾¾ << "\n";
+        file << "ç»˜åˆ¶å¤§åœ°å›¾AIé›·è¾¾=" << config.ç»˜åˆ¶å¤§åœ°å›¾äººæœºé›·è¾¾ << "\n";
+        file << "ç»˜åˆ¶å¤§åœ°å›¾Bossé›·è¾¾=" << config.ç»˜åˆ¶å¤§åœ°å›¾è€å¤§é›·è¾¾ << "\n";
+        file << "å¤§åœ°å›¾é›·è¾¾å±è”½ç»˜åˆ¶=" << config.å¤§åœ°å›¾é›·è¾¾å±è”½ç»˜åˆ¶ << "\n";
+        file << "æ˜¾ç¤ºè‡ªå·±=" << config.æ˜¾ç¤ºè‡ªå·± << "\n";
+        file << "å¤§åœ°å›¾æ˜¾ç¤ºè¿·é›¾ç©å®¶=" << config.å¤§åœ°å›¾æ˜¾ç¤ºè¿·é›¾ç©å®¶ << "\n";
+        file << "å¤§åœ°å›¾é›·è¾¾å­—ä½“å¤§å°=" << config.å¤§åœ°å›¾é›·è¾¾å­—ä½“å¤§å° << "\n";
+        file << "å¤§åœ°å›¾é›·è¾¾åœ†ç‚¹å¤§å°=" << config.å¤§åœ°å›¾é›·è¾¾åœ†ç‚¹å¤§å° << "\n";
+
+
+        file << "å¯†ç æ˜¾ç¤º=" << config.å¯†ç æ˜¾ç¤º << "\n";
+        file << "æ’¤ç¦»ç‚¹æ˜¾ç¤º=" << config.æ’¤ç¦»ç‚¹æ˜¾ç¤º << "\n";
+        file << "æ‹‰é—¸ç‚¹æ˜¾ç¤º=" << config.æ‹‰é—¸ç‚¹æ˜¾ç¤º << "\n";
+        file << "æ˜¾ç¤ºå‡†æ˜Ÿ=" << config.æ˜¾ç¤ºå‡†æ˜Ÿ << "\n";
+
+
+
+        file << "å¯†ç é”é¢œè‰²=" << config.å¯†ç é”é¢œè‰²[0] << "," << config.å¯†ç é”é¢œè‰²[1] << "," << config.å¯†ç é”é¢œè‰²[2] << "," << config.å¯†ç é”é¢œè‰²[3] << "\n";
+        file << "æ’¤ç¦»ç‚¹é¢œè‰²=" << config.æ’¤ç¦»ç‚¹é¢œè‰²[0] << "," << config.æ’¤ç¦»ç‚¹é¢œè‰²[1] << "," << config.æ’¤ç¦»ç‚¹é¢œè‰²[2] << "," << config.æ’¤ç¦»ç‚¹é¢œè‰²[3] << "\n";
+        file << "æ‹‰é—¸ç‚¹é¢œè‰²=" << config.æ‹‰é—¸ç‚¹é¢œè‰²[0] << "," << config.æ‹‰é—¸ç‚¹é¢œè‰²[1] << "," << config.æ‹‰é—¸ç‚¹é¢œè‰²[2] << "," << config.æ‹‰é—¸ç‚¹é¢œè‰²[3] << "\n";
+
+        file << "å±è”½è·ç¦»=" << config.å±è”½è·ç¦» << "\n";
+        file << "å±è”½é˜Ÿä¼=" << config.å±è”½é˜Ÿä¼ << "\n";
+        file << "å±è”½è‹±é›„=" << config.å±è”½è‹±é›„ << "\n";
+        file << "å±è”½åç§°=" << config.å±è”½åç§° << "\n";
+        file << "å±è”½å¤´ç”²=" << config.å±è”½å¤´ç”² << "\n";
+        file << "å±è”½æ‰‹æŒ=" << config.å±è”½æ‰‹æŒ << "\n";
+        file << "å±è”½äººæœº=" << config.å±è”½äººæœº << "\n";
+        file << "å±è”½BOSS=" << config.å±è”½è€å¤§ << "\n";
+        file << "å±è”½é«˜ä»·å€¼ç‰©èµ„è¡¨=" << config.å±è”½é«˜ä»·å€¼ç‰©èµ„è¡¨ << "\n";
+
+        file << "å®Œæ•´ä¿¡æ¯è·ç¦»=" << config.å®Œæ•´ä¿¡æ¯è·ç¦» << "\n";
 
 
         file << "IP=" << config.IP << "\n";
         file << "Port=" << config.Port << "\n";
         file << "UUID=" << config.UUID << "\n";
-        file << "²¨ÌØÂÊ=" << config.²¨ÌØÂÊ << "\n";
-        file << "×Ô¶¯Á¬½ÓNet=" << config.×Ô¶¯Á¬½ÓNet << "\n";
-        file << "×Ô¶¯Á¬½Óbpro=" << config.×Ô¶¯Á¬½Óbpro << "\n";
-        file << "BproÑÓ³Ù=" << config.BproÑÓ³Ù << "\n";
+        file << "æ³¢ç‰¹ç‡=" << config.æ³¢ç‰¹ç‡ << "\n";
+        file << "è‡ªåŠ¨è¿æ¥Net=" << config.è‡ªåŠ¨è¿æ¥Net << "\n";
+        file << "è‡ªåŠ¨è¿æ¥bpro=" << config.è‡ªåŠ¨è¿æ¥bpro << "\n";
+        file << "Bproå»¶è¿Ÿ=" << config.Bproå»¶è¿Ÿ << "\n";
 
 
 
-        file << "ÔÚÏßÄ£ĞÍ=" << config.ÔÚÏßÄ£ĞÍ << "\n";
-        file << "ÀëÏßÄ£ĞÍ=" << config.ÀëÏßÄ£ĞÍ << "\n";
-        file << "ÀëÏßÄ£ĞÍ×Ô¶¯¼ÓÔØ=" << config.ÀëÏßÄ£ĞÍ×Ô¶¯¼ÓÔØ << "\n";
-        file << "ÀëÏßÄ£ĞÍÊÖ¶¯¼ÓÔØ=" << config.ÀëÏßÄ£ĞÍÊÖ¶¯¼ÓÔØ << "\n";
+        file << "åœ¨çº¿æ¨¡å‹=" << config.åœ¨çº¿æ¨¡å‹ << "\n";
+        file << "ç¦»çº¿æ¨¡å‹=" << config.ç¦»çº¿æ¨¡å‹ << "\n";
+        file << "ç¦»çº¿æ¨¡å‹è‡ªåŠ¨åŠ è½½=" << config.ç¦»çº¿æ¨¡å‹è‡ªåŠ¨åŠ è½½ << "\n";
+        file << "ç¦»çº¿æ¨¡å‹æ‰‹åŠ¨åŠ è½½=" << config.ç¦»çº¿æ¨¡å‹æ‰‹åŠ¨åŠ è½½ << "\n";
 
 
-        file << "Ä£ÄâÑ¹Ç¹=" << config.Ä£ÄâÑ¹Ç¹ << "\n";
-        file << "µ÷ÊÔ¼ÆÊ±=" << config.µ÷ÊÔ¼ÆÊ± << "\n";
+        file << "æ¨¡æ‹Ÿå‹æª=" << config.æ¨¡æ‹Ÿå‹æª << "\n";
+        file << "è°ƒè¯•è®¡æ—¶=" << config.è°ƒè¯•è®¡æ—¶ << "\n";
 
 
-        file << "²Ëµ¥°´¼ü=" << config.²Ëµ¥°´¼ü << "\n";
-        file << "ÍË³ö°´¼ü=" << config.ÍË³ö°´¼ü << "\n";
-        file << "Õ½¶·°´¼ü=" << config.Õ½¶·°´¼ü << "\n";
+        file << "èœå•æŒ‰é”®=" << config.èœå•æŒ‰é”® << "\n";
+        file << "é€€å‡ºæŒ‰é”®=" << config.é€€å‡ºæŒ‰é”® << "\n";
+        file << "æˆ˜æ–—æŒ‰é”®=" << config.æˆ˜æ–—æŒ‰é”® << "\n";
 
-        file << "¹ú¼Ê·ş=" << config.¹ú¼Ê·ş << "\n";
-        file << "Ì¨·ş=" << config.Ì¨·ş << "\n";
-
-
-        file << "ÈÚºÏÆ÷=" << config.ÈÚºÏÆ÷Ä£Ê½ << "\n";
-        file << "´¹Ö±Í¬²½=" << config.´¹Ö±Í¬²½ << "\n";
-        file << "ĞÅÏ¢ÏÔÊ¾×ó±ß=" << config.ĞÅÏ¢ÏÔÊ¾×ó±ß << "\n";
-        file << "ĞÅÏ¢ÏÔÊ¾¶¥±ß=" << config.ĞÅÏ¢ÏÔÊ¾¶¥±ß << "\n";
-        file << "ĞÅÏ¢×ÖÌå´óĞ¡=" << config.ĞÅÏ¢×ÖÌå´óĞ¡ << "\n";
-
-        file << "×ÖÌåÃè±ß´ÖÏ¸=" << config.×ÖÌåÃè±ß´ÖÏ¸ << "\n";
-        file << "×ÖÌåÃè±ßÑÕÉ«=" << config.×ÖÌåÃè±ßÑÕÉ«[0] << "," << config.×ÖÌåÃè±ßÑÕÉ«[1] << "," << config.×ÖÌåÃè±ßÑÕÉ«[2] << "," << config.×ÖÌåÃè±ßÑÕÉ«[3] << "\n";
-        file << "×Ô¶¨Òå×ÖÌå=" << config.×Ô¶¨Òå×ÖÌå << "\n";
-        file << "×ÖÌåĞòºÅ=" << config.×ÖÌåĞòºÅ << "\n";
+        file << "å›½é™…æœ=" << config.å›½é™…æœ << "\n";
+        file << "å°æœ=" << config.å°æœ << "\n";
 
 
-        file << "À×´ï´«ÊäÑÓ³Ù=" << config.À×´ï´«ÊäÑÓ³Ù << "\n";
-        file << "ÍøÒ³À×´ïIP=" << config.ÍøÒ³À×´ïIP << "\n";
-        file << "ÍøÒ³À×´ï¶Ë¿Ú=" << config.ÍøÒ³À×´ï¶Ë¿Ú << "\n";
+        file << "èåˆå™¨=" << config.èåˆå™¨æ¨¡å¼ << "\n";
+        file << "å‚ç›´åŒæ­¥=" << config.å‚ç›´åŒæ­¥ << "\n";
+        file << "ä¿¡æ¯æ˜¾ç¤ºå·¦è¾¹=" << config.ä¿¡æ¯æ˜¾ç¤ºå·¦è¾¹ << "\n";
+        file << "ä¿¡æ¯æ˜¾ç¤ºé¡¶è¾¹=" << config.ä¿¡æ¯æ˜¾ç¤ºé¡¶è¾¹ << "\n";
+        file << "ä¿¡æ¯å­—ä½“å¤§å°=" << config.ä¿¡æ¯å­—ä½“å¤§å° << "\n";
 
-        file << "°×É«Ö÷Ìâ=" << config.°×É«Ö÷Ìâ << "\n";
+        file << "å­—ä½“æè¾¹ç²—ç»†=" << config.å­—ä½“æè¾¹ç²—ç»† << "\n";
+        file << "å­—ä½“æè¾¹é¢œè‰²=" << config.å­—ä½“æè¾¹é¢œè‰²[0] << "," << config.å­—ä½“æè¾¹é¢œè‰²[1] << "," << config.å­—ä½“æè¾¹é¢œè‰²[2] << "," << config.å­—ä½“æè¾¹é¢œè‰²[3] << "\n";
+        file << "è‡ªå®šä¹‰å­—ä½“=" << config.è‡ªå®šä¹‰å­—ä½“ << "\n";
+        file << "å­—ä½“åºå·=" << config.å­—ä½“åºå· << "\n";
+
+
+        file << "é›·è¾¾ä¼ è¾“å»¶è¿Ÿ=" << config.é›·è¾¾ä¼ è¾“å»¶è¿Ÿ << "\n";
+        file << "ç½‘é¡µé›·è¾¾IP=" << config.ç½‘é¡µé›·è¾¾IP << "\n";
+        file << "ç½‘é¡µé›·è¾¾ç«¯å£=" << config.ç½‘é¡µé›·è¾¾ç«¯å£ << "\n";
+
+        file << "ç™½è‰²ä¸»é¢˜=" << config.ç™½è‰²ä¸»é¢˜ << "\n";
 
 
 
@@ -2294,7 +2294,7 @@ void parseColor(const std::string& text, float (&values)[4]) {
 
 
 
-bool LoadSelectedConfig(²Ëµ¥¿ª¹Ø& config, const std::string& selectedFile) {
+bool LoadSelectedConfig(èœå•å¼€å…³& config, const std::string& selectedFile) {
     std::ifstream file(selectedFile);
     if (!file) return false;
     const bool complete = config_file::ReadLines(file, [&](const std::string& line) {
@@ -2314,396 +2314,396 @@ bool LoadSelectedConfig(²Ëµ¥¿ª¹Ø& config, const std::string& selectedFile) {
             config.WebRadarToken[sizeof(config.WebRadarToken) - 1] = '\0';
             return;
         }
-        // ¸ù¾İ¼üÉèÖÃÏàÓ¦µÄÖµ
+        // æ ¹æ®é”®è®¾ç½®ç›¸åº”çš„å€¼
 
 
-        if (key == "ÏÔÊ¾·½¿ò") config.Íæ¼Ò·½¿ò = std::stoi(valueStr);
-        if (key == "ÏÔÊ¾ÉäÏß") config.Íæ¼ÒÉäÏß = std::stoi(valueStr);
-        if (key == "ÏÔÊ¾¹Ç÷À") config.Íæ¼Ò¹Ç÷À = std::stoi(valueStr);
-        if (key == "ÏÔÊ¾Í·²¿") config.Íæ¼ÒÍ·²¿ = std::stoi(valueStr);
-        if (key == "ÏÔÊ¾ÊÓÏß") config.Íæ¼ÒÊÓÏß = std::stoi(valueStr);
-        if (key == "ÏÔÊ¾¾àÀë") config.Íæ¼Ò¾àÀë = std::stoi(valueStr);
-        if (key == "ÏÔÊ¾Ãû³Æ") config.Íæ¼ÒÃû³Æ = std::stoi(valueStr);
-        if (key == "ÏÔÊ¾ÍÅ¶Ó") config.Íæ¼ÒÍÅ¶Ó = std::stoi(valueStr);
-        if (key == "ÏÔÊ¾Ó¢ĞÛ") config.Íæ¼ÒÓ¢ĞÛ = std::stoi(valueStr);
-        if (key == "ÏÔÊ¾Í·¼×") config.Íæ¼ÒÍ·¼× = std::stoi(valueStr);
-        if (key == "Í·¼×ÄÍ¾Ã") config.Íæ¼ÒÍ·¼×ÄÍ¾Ã = std::stoi(valueStr);
-        if (key == "ÏÔÊ¾ÊÖ³Ö") config.Íæ¼ÒÊÖ³Ö = std::stoi(valueStr);
-        if (key == "ÏÔÊ¾½¡¿µ") config.Íæ¼Ò½¡¿µ = std::stoi(valueStr);
-        if (key == "±»ÃéÉäÏß") config.±»ÃéÉäÏß = std::stoi(valueStr);
+        if (key == "æ˜¾ç¤ºæ–¹æ¡†") config.ç©å®¶æ–¹æ¡† = std::stoi(valueStr);
+        if (key == "æ˜¾ç¤ºå°„çº¿") config.ç©å®¶å°„çº¿ = std::stoi(valueStr);
+        if (key == "æ˜¾ç¤ºéª¨éª¼") config.ç©å®¶éª¨éª¼ = std::stoi(valueStr);
+        if (key == "æ˜¾ç¤ºå¤´éƒ¨") config.ç©å®¶å¤´éƒ¨ = std::stoi(valueStr);
+        if (key == "æ˜¾ç¤ºè§†çº¿") config.ç©å®¶è§†çº¿ = std::stoi(valueStr);
+        if (key == "æ˜¾ç¤ºè·ç¦»") config.ç©å®¶è·ç¦» = std::stoi(valueStr);
+        if (key == "æ˜¾ç¤ºåç§°") config.ç©å®¶åç§° = std::stoi(valueStr);
+        if (key == "æ˜¾ç¤ºå›¢é˜Ÿ") config.ç©å®¶å›¢é˜Ÿ = std::stoi(valueStr);
+        if (key == "æ˜¾ç¤ºè‹±é›„") config.ç©å®¶è‹±é›„ = std::stoi(valueStr);
+        if (key == "æ˜¾ç¤ºå¤´ç”²") config.ç©å®¶å¤´ç”² = std::stoi(valueStr);
+        if (key == "å¤´ç”²è€ä¹…") config.ç©å®¶å¤´ç”²è€ä¹… = std::stoi(valueStr);
+        if (key == "æ˜¾ç¤ºæ‰‹æŒ") config.ç©å®¶æ‰‹æŒ = std::stoi(valueStr);
+        if (key == "æ˜¾ç¤ºå¥åº·") config.ç©å®¶å¥åº· = std::stoi(valueStr);
+        if (key == "è¢«ç„å°„çº¿") config.è¢«ç„å°„çº¿ = std::stoi(valueStr);
 
-        if (key == "ÏÔÊ¾Ô¤¾¯") config.Íæ¼ÒÔ¤¾¯ = std::stoi(valueStr);
-        if (key == "»æÖÆÔ¤¾¯¾àÀë") config.»æÖÆÔ¤¾¯¾àÀë = std::stoi(valueStr);
-        if (key == "Ô¤¾¯´óĞ¡") config.Íæ¼ÒÔ¤¾¯´óĞ¡ = config_file::ParseFloat(valueStr);
-        if (key == "ÏÔÊ¾Ô¤¾¯¾àÀë") config.Íæ¼ÒÔ¤¾¯¾àÀë = config_file::ParseFloat(valueStr);
+        if (key == "æ˜¾ç¤ºé¢„è­¦") config.ç©å®¶é¢„è­¦ = std::stoi(valueStr);
+        if (key == "ç»˜åˆ¶é¢„è­¦è·ç¦»") config.ç»˜åˆ¶é¢„è­¦è·ç¦» = std::stoi(valueStr);
+        if (key == "é¢„è­¦å¤§å°") config.ç©å®¶é¢„è­¦å¤§å° = config_file::ParseFloat(valueStr);
+        if (key == "æ˜¾ç¤ºé¢„è­¦è·ç¦»") config.ç©å®¶é¢„è­¦è·ç¦» = config_file::ParseFloat(valueStr);
 
-        if (key == "Í¸ÊÓ¾àÀë") config.Íæ¼ÒÏÔÊ¾¾àÀë = config_file::ParseFloat(valueStr);
-        if (key == "Íæ¼ÒÎÄ±¾´óĞ¡") config.Íæ¼ÒÎÄ±¾´óĞ¡ = config_file::ParseFloat(valueStr);
-        if (key == "Íæ¼Ò·½¿ò´ÖÏ¸") config.Íæ¼Ò·½¿ò´ÖÏ¸ = config_file::ParseFloat(valueStr);
-        if (key == "Íæ¼Ò¹Ç÷À´ÖÏ¸") config.Íæ¼Ò¹Ç÷À´ÖÏ¸ = config_file::ParseFloat(valueStr);
+        if (key == "é€è§†è·ç¦»") config.ç©å®¶æ˜¾ç¤ºè·ç¦» = config_file::ParseFloat(valueStr);
+        if (key == "ç©å®¶æ–‡æœ¬å¤§å°") config.ç©å®¶æ–‡æœ¬å¤§å° = config_file::ParseFloat(valueStr);
+        if (key == "ç©å®¶æ–¹æ¡†ç²—ç»†") config.ç©å®¶æ–¹æ¡†ç²—ç»† = config_file::ParseFloat(valueStr);
+        if (key == "ç©å®¶éª¨éª¼ç²—ç»†") config.ç©å®¶éª¨éª¼ç²—ç»† = config_file::ParseFloat(valueStr);
 
-        if (key == "¿ÉÊÓÑÕÉ«") parseColor(valueStr, config.Íæ¼Ò¿ÉÊÓÑÕÉ«);
-        if (key == "·½¿òÑÕÉ«") parseColor(valueStr, config.Íæ¼Ò·½¿òÑÕÉ«);
-        if (key == "ÉäÏßÑÕÉ«") parseColor(valueStr, config.Íæ¼ÒÉäÏßÑÕÉ«);
-        if (key == "¹Ç÷ÀÑÕÉ«") parseColor(valueStr, config.Íæ¼Ò¹Ç÷ÀÑÕÉ«);
-        if (key == "Í·²¿ÑÕÉ«") parseColor(valueStr, config.Íæ¼ÒÍ·²¿ÑÕÉ«);
-        if (key == "ÊÓÏßÑÕÉ«") parseColor(valueStr, config.Íæ¼ÒÊÓÏßÑÕÉ«);
-        if (key == "¾àÀëÑÕÉ«") parseColor(valueStr, config.Íæ¼Ò¾àÀëÑÕÉ«);
-        if (key == "Ãû³ÆÑÕÉ«") parseColor(valueStr, config.Íæ¼ÒÃû³ÆÑÕÉ«);
-        if (key == "ÊÖ³ÖÑÕÉ«") parseColor(valueStr, config.Íæ¼ÒÊÖ³ÖÑÕÉ«);
-        if (key == "½¡¿µÑÕÉ«") parseColor(valueStr, config.Íæ¼Ò½¡¿µÑÕÉ«);
-        if (key == "±»ÃéÑÕÉ«") parseColor(valueStr, config.±»ÃéÉäÏßÑÕÉ«);
-        if (key == "Ô¤¾¯ÑÕÉ«") parseColor(valueStr, config.Íæ¼ÒÔ¤¾¯ÑÕÉ«);
+        if (key == "å¯è§†é¢œè‰²") parseColor(valueStr, config.ç©å®¶å¯è§†é¢œè‰²);
+        if (key == "æ–¹æ¡†é¢œè‰²") parseColor(valueStr, config.ç©å®¶æ–¹æ¡†é¢œè‰²);
+        if (key == "å°„çº¿é¢œè‰²") parseColor(valueStr, config.ç©å®¶å°„çº¿é¢œè‰²);
+        if (key == "éª¨éª¼é¢œè‰²") parseColor(valueStr, config.ç©å®¶éª¨éª¼é¢œè‰²);
+        if (key == "å¤´éƒ¨é¢œè‰²") parseColor(valueStr, config.ç©å®¶å¤´éƒ¨é¢œè‰²);
+        if (key == "è§†çº¿é¢œè‰²") parseColor(valueStr, config.ç©å®¶è§†çº¿é¢œè‰²);
+        if (key == "è·ç¦»é¢œè‰²") parseColor(valueStr, config.ç©å®¶è·ç¦»é¢œè‰²);
+        if (key == "åç§°é¢œè‰²") parseColor(valueStr, config.ç©å®¶åç§°é¢œè‰²);
+        if (key == "æ‰‹æŒé¢œè‰²") parseColor(valueStr, config.ç©å®¶æ‰‹æŒé¢œè‰²);
+        if (key == "å¥åº·é¢œè‰²") parseColor(valueStr, config.ç©å®¶å¥åº·é¢œè‰²);
+        if (key == "è¢«ç„é¢œè‰²") parseColor(valueStr, config.è¢«ç„å°„çº¿é¢œè‰²);
+        if (key == "é¢„è­¦é¢œè‰²") parseColor(valueStr, config.ç©å®¶é¢„è­¦é¢œè‰²);
 
-        if (key == "·½¿òÀàĞÍ") config.Íæ¼Ò·½¿òÀàĞÍ = std::stoi(valueStr);
-        if (key == "½¡¿µÀàĞÍ") config.Íæ¼Ò½¡¿µÀàĞÍ = std::stoi(valueStr);
-        if (key == "ÑªÌõÎ»ÖÃ") config.ÑªÌõÎ»ÖÃ = std::stoi(valueStr);
+        if (key == "æ–¹æ¡†ç±»å‹") config.ç©å®¶æ–¹æ¡†ç±»å‹ = std::stoi(valueStr);
+        if (key == "å¥åº·ç±»å‹") config.ç©å®¶å¥åº·ç±»å‹ = std::stoi(valueStr);
+        if (key == "è¡€æ¡ä½ç½®") config.è¡€æ¡ä½ç½® = std::stoi(valueStr);
 
-        if (key == "×Ô¶¨ÒåÑùÊ½") config.×Ô¶¨ÒåÑùÊ½ = std::stoi(valueStr);
-        if (key == "¶¥²¿ÆôÓÃºÏ²¢") config.¶¥²¿ÆôÓÃºÏ²¢ = std::stoi(valueStr);
-        if (key == "µ×²¿ÆôÓÃºÏ²¢") config.µ×²¿ÆôÓÃºÏ²¢ = std::stoi(valueStr);
-        if (key == "¶¥²¿ºÏ²¢ÊıÁ¿") config.¶¥²¿ºÏ²¢ÊıÁ¿ = std::stoi(valueStr);
-        if (key == "µ×²¿ºÏ²¢ÊıÁ¿") config.µ×²¿ºÏ²¢ÊıÁ¿ = std::stoi(valueStr);
-
-
-
-        //boss»æÖÆ
-        if (key == "BossÏÔÊ¾·½¿ò") config.ÀÏ´ó·½¿ò = std::stoi(valueStr);
-        if (key == "BossÏÔÊ¾ÉäÏß") config.ÀÏ´óÉäÏß = std::stoi(valueStr);
-        if (key == "BossÏÔÊ¾¹Ç÷À") config.ÀÏ´ó¹Ç÷À = std::stoi(valueStr);
-        if (key == "BossÏÔÊ¾Í·²¿") config.ÀÏ´óÍ·²¿ = std::stoi(valueStr);
-        if (key == "BossÏÔÊ¾¾àÀë") config.ÀÏ´ó¾àÀë = std::stoi(valueStr);
-        if (key == "BossÏÔÊ¾Ãû³Æ") config.ÀÏ´óÃû³Æ = std::stoi(valueStr);
-        if (key == "BossÏÔÊ¾½¡¿µ") config.ÀÏ´ó½¡¿µ = std::stoi(valueStr);
-        if (key == "BossÏÔÊ¾Í·¼×") config.ÀÏ´óÍ·¼× = std::stoi(valueStr);
-
-        if (key == "Boss·½¿òÑÕÉ«") parseColor(valueStr, config.ÀÏ´ó·½¿òÑÕÉ«);
-        if (key == "BossÉäÏßÑÕÉ«") parseColor(valueStr, config.ÀÏ´óÉäÏßÑÕÉ«);
-        if (key == "Boss¹Ç÷ÀÑÕÉ«") parseColor(valueStr, config.ÀÏ´ó¹Ç÷ÀÑÕÉ«);
-        if (key == "BossÍ·²¿ÑÕÉ«") parseColor(valueStr, config.ÀÏ´óÍ·²¿ÑÕÉ«);
-        if (key == "Boss¾àÀëÑÕÉ«") parseColor(valueStr, config.ÀÏ´ó¾àÀëÑÕÉ«);
-        if (key == "BossÃû³ÆÑÕÉ«") parseColor(valueStr, config.ÀÏ´óÃû³ÆÑÕÉ«);
-        if (key == "Boss½¡¿µÑÕÉ«") parseColor(valueStr, config.ÀÏ´ó½¡¿µÑÕÉ«);
-
-
-        if (key == "BossÍ¸ÊÓ¾àÀë") config.ÀÏ´óÏÔÊ¾¾àÀë = config_file::ParseFloat(valueStr);
-        if (key == "BossÎÄ±¾´óĞ¡") config.ÀÏ´óÎÄ±¾´óĞ¡ = config_file::ParseFloat(valueStr);
-
-        //ÈË»ú»æÖÆ
-        if (key == "AIÏÔÊ¾·½¿ò") config.ÈË»ú·½¿ò = std::stoi(valueStr);
-        if (key == "AIÏÔÊ¾ÉäÏß") config.ÈË»úÉäÏß = std::stoi(valueStr);
-        if (key == "AIÏÔÊ¾¹Ç÷À") config.ÈË»ú¹Ç÷À = std::stoi(valueStr);
-        if (key == "AIÏÔÊ¾Í·²¿") config.ÈË»úÍ·²¿ = std::stoi(valueStr);
-        if (key == "AIÏÔÊ¾¾àÀë") config.ÈË»ú¾àÀë = std::stoi(valueStr);
-        if (key == "AIÏÔÊ¾Ãû³Æ") config.ÈË»úÃû³Æ = std::stoi(valueStr);
-        if (key == "AIÏÔÊ¾½¡¿µ") config.ÈË»ú½¡¿µ = std::stoi(valueStr);
-        if (key == "AIÏÔÊ¾Í·¼×") config.ÈË»úÍ·¼× = std::stoi(valueStr);
-
-        if (key == "AI·½¿òÑÕÉ«") parseColor(valueStr, config.ÈË»ú·½¿òÑÕÉ«);
-        if (key == "AIÉäÏßÑÕÉ«") parseColor(valueStr, config.ÈË»úÉäÏßÑÕÉ«);
-        if (key == "AI¹Ç÷ÀÑÕÉ«") parseColor(valueStr, config.ÈË»ú¹Ç÷ÀÑÕÉ«);
-        if (key == "AIÍ·²¿ÑÕÉ«") parseColor(valueStr, config.ÈË»úÍ·²¿ÑÕÉ«);
-        if (key == "AI¾àÀëÑÕÉ«") parseColor(valueStr, config.ÈË»ú¾àÀëÑÕÉ«);
-        if (key == "AIÃû³ÆÑÕÉ«") parseColor(valueStr, config.ÈË»úÃû³ÆÑÕÉ«);
-        if (key == "AI½¡¿µÑÕÉ«") parseColor(valueStr, config.ÈË»ú½¡¿µÑÕÉ«);
-
-        if (key == "AIÍ¸ÊÓ¾àÀë") config.ÈË»úÏÔÊ¾¾àÀë = config_file::ParseFloat(valueStr);
-        if (key == "AIÎÄ±¾´óĞ¡") config.ÈË»úÎÄ±¾´óĞ¡ = config_file::ParseFloat(valueStr);
-        if (key == "AIÖÇÄÜ¹ıÂË") config.ÈË»úÖÇÄÜ¹ıÂË = std::stoi(valueStr);
-
-
-        if (key == "ÎïÆ·Ãû³Æ") config.ÎïÆ·Ãû³Æ = std::stoi(valueStr);
-        if (key == "ÎïÆ·Í¼Æ¬") config.ÎïÆ·Í¼Æ¬ = std::stoi(valueStr);
-        if (key == "ÎïÆ·¾àÀë") config.ÎïÆ·¾àÀë = std::stoi(valueStr);
-        if (key == "ÎïÆ·¼ÛÖµ") config.ÎïÆ·¼ÛÖµ = std::stoi(valueStr);
-        if (key == "Ò»¼¶ÎïÆ·") config.Ò»¼¶ÎïÆ· = std::stoi(valueStr);
-        if (key == "¶ş¼¶ÎïÆ·") config.¶ş¼¶ÎïÆ· = std::stoi(valueStr);
-        if (key == "Èı¼¶ÎïÆ·") config.Èı¼¶ÎïÆ· = std::stoi(valueStr);
-        if (key == "ËÄ¼¶ÎïÆ·") config.ËÄ¼¶ÎïÆ· = std::stoi(valueStr);
-        if (key == "Îå¼¶ÎïÆ·") config.Îå¼¶ÎïÆ· = std::stoi(valueStr);
-        if (key == "Áù¼¶ÎïÆ·") config.Áù¼¶ÎïÆ· = std::stoi(valueStr);
-        if (key == "ÎïÆ·¼Û¸ñ¹ıÂË") config.ÎïÆ·¼Û¸ñ¹ıÂË = config_file::ParseFloat(valueStr);
-        if (key == "ÎïÆ·Í¸ÊÓ¾àÀë") config.ÎïÆ·ÏÔÊ¾¾àÀë = config_file::ParseFloat(valueStr);
-        if (key == "ÎïÆ·ÎÄ±¾´óĞ¡") config.ÎïÆ·ÎÄ±¾´óĞ¡ = config_file::ParseFloat(valueStr);
-        if (key == "Í¼Æ¬´óĞ¡") config.Í¼Æ¬´óĞ¡±ÈÀı = config_file::ParseFloat(valueStr);
-
-        if (key == "Ò»¼¶ÎïÆ·ÑÕÉ«") parseColor(valueStr, config.Ò»¼¶ÎïÆ·ÑÕÉ«);
-        if (key == "¶ş¼¶ÎïÆ·ÑÕÉ«") parseColor(valueStr, config.¶ş¼¶ÎïÆ·ÑÕÉ«);
-        if (key == "Èı¼¶ÎïÆ·ÑÕÉ«") parseColor(valueStr, config.Èı¼¶ÎïÆ·ÑÕÉ«);
-        if (key == "ËÄ¼¶ÎïÆ·ÑÕÉ«") parseColor(valueStr, config.ËÄ¼¶ÎïÆ·ÑÕÉ«);
-        if (key == "Îå¼¶ÎïÆ·ÑÕÉ«") parseColor(valueStr, config.Îå¼¶ÎïÆ·ÑÕÉ«);
-        if (key == "Áù¼¶ÎïÆ·ÑÕÉ«") parseColor(valueStr, config.Áù¼¶ÎïÆ·ÑÕÉ«);
-
-        if (key == "¸ß¼ÛÖµÎï×Ê±í") config.¸ß¼ÛÖµÎï×Ê±í = std::stoi(valueStr);
-
-        if (key == "¸ß¼ÛÖµ´óĞ¡±ÈÀı") config.´óĞ¡±ÈÀı = config_file::ParseFloat(valueStr);
-        if (key == "ÁĞ±í×ó±ß") config.ÁĞ±í×ó±ß = config_file::ParseFloat(valueStr);
-        if (key == "ÁĞ±í¶¥±ß") config.ÁĞ±í¶¥±ß = config_file::ParseFloat(valueStr);
-        if (key == "¸ß¼ÛÖµÎï×Ê±í¼Û¸ñ¹ıÂË") config.¸ß¼ÛÖµÎï×Ê±í¼Û¸ñ¹ıÂË = config_file::ParseFloat(valueStr);
-        if (key == "¸ß¼ÛÖµÎï×Ê±íÊıÁ¿¹ıÂË") config.¸ß¼ÛÖµÎï×Ê±íÊıÁ¿¹ıÂË = std::stoi(valueStr);
+        if (key == "è‡ªå®šä¹‰æ ·å¼") config.è‡ªå®šä¹‰æ ·å¼ = std::stoi(valueStr);
+        if (key == "é¡¶éƒ¨å¯ç”¨åˆå¹¶") config.é¡¶éƒ¨å¯ç”¨åˆå¹¶ = std::stoi(valueStr);
+        if (key == "åº•éƒ¨å¯ç”¨åˆå¹¶") config.åº•éƒ¨å¯ç”¨åˆå¹¶ = std::stoi(valueStr);
+        if (key == "é¡¶éƒ¨åˆå¹¶æ•°é‡") config.é¡¶éƒ¨åˆå¹¶æ•°é‡ = std::stoi(valueStr);
+        if (key == "åº•éƒ¨åˆå¹¶æ•°é‡") config.åº•éƒ¨åˆå¹¶æ•°é‡ = std::stoi(valueStr);
 
 
 
-        //Ê¬Ìå
-        if (key == "Íæ¼ÒÊ¬Ìå")  config.Íæ¼ÒÊ¬Ìå = std::stoi(valueStr);
-        if (key == "AIÊ¬Ìå")  config.ÈË»úÊ¬Ìå = std::stoi(valueStr);
-        if (key == "ÀÏ´óÊ¬Ìå")  config.ÀÏ´óÊ¬Ìå = std::stoi(valueStr);
-        if (key == "Ê¬ÌåÃû³Æ")  config.Ê¬ÌåÃû³Æ = std::stoi(valueStr);
-        if (key == "Ê¬Ìå¾àÀë")  config.Ê¬Ìå¾àÀë = std::stoi(valueStr);
-        if (key == "Ê¬ÌåÏÔÊ¾¾àÀë")  config.Ê¬ÌåÏÔÊ¾¾àÀë = config_file::ParseFloat(valueStr);
-        if (key == "Ê¬ÌåÎÄ±¾´óĞ¡")  config.Ê¬ÌåÎÄ±¾´óĞ¡ = config_file::ParseFloat(valueStr);
+        //bossç»˜åˆ¶
+        if (key == "Bossæ˜¾ç¤ºæ–¹æ¡†") config.è€å¤§æ–¹æ¡† = std::stoi(valueStr);
+        if (key == "Bossæ˜¾ç¤ºå°„çº¿") config.è€å¤§å°„çº¿ = std::stoi(valueStr);
+        if (key == "Bossæ˜¾ç¤ºéª¨éª¼") config.è€å¤§éª¨éª¼ = std::stoi(valueStr);
+        if (key == "Bossæ˜¾ç¤ºå¤´éƒ¨") config.è€å¤§å¤´éƒ¨ = std::stoi(valueStr);
+        if (key == "Bossæ˜¾ç¤ºè·ç¦»") config.è€å¤§è·ç¦» = std::stoi(valueStr);
+        if (key == "Bossæ˜¾ç¤ºåç§°") config.è€å¤§åç§° = std::stoi(valueStr);
+        if (key == "Bossæ˜¾ç¤ºå¥åº·") config.è€å¤§å¥åº· = std::stoi(valueStr);
+        if (key == "Bossæ˜¾ç¤ºå¤´ç”²") config.è€å¤§å¤´ç”² = std::stoi(valueStr);
 
-        if (key == "ºĞÄÚÎïÆ·")  config.ºĞÄÚÎïÆ· = std::stoi(valueStr);
-        if (key == "ºĞÄÚÁĞ±íÊ½³ÊÏÖ")  config.ºĞÄÚÁĞ±íÊ½³ÊÏÖ = std::stoi(valueStr);
-        if (key == "ºĞÄÚ»æÖÆÊ½³ÊÏÖ")  config.ºĞÄÚ»æÖÆÊ½³ÊÏÖ = std::stoi(valueStr);
-        if (key == "ºĞÄÚ¹ıÂË¼Û¸ñ")  config.ºĞÄÚ¹ıÂË¼Û¸ñ = config_file::ParseFloat(valueStr);
-        if (key == "ºĞÄÚÏÔÊ¾¾àÀë")  config.ºĞÄÚÏÔÊ¾¾àÀë = config_file::ParseFloat(valueStr);
-        if (key == "ºĞÄÚÁĞ±í´óĞ¡±ÈÀı") config.ºĞÄÚÁĞ±í´óĞ¡±ÈÀı = config_file::ParseFloat(valueStr);
-        if (key == "ºĞÄÚÁĞ±í×ó±ß")  config.ºĞÄÚÁĞ±í×ó±ß = config_file::ParseFloat(valueStr);
-        if (key == "ºĞÄÚÁĞ±í¶¥±ß")  config.ºĞÄÚÁĞ±í¶¥±ß = config_file::ParseFloat(valueStr);
-
-
-        if (key == "Íæ¼ÒÊ¬ÌåÑÕÉ«") parseColor(valueStr, config.Íæ¼ÒÊ¬ÌåÑÕÉ«);
-        if (key == "AIÊ¬ÌåÑÕÉ«") parseColor(valueStr, config.ÈË»úÊ¬ÌåÑÕÉ«);
-        if (key == "BossÊ¬ÌåÑÕÉ«") parseColor(valueStr, config.ÀÏ´óÊ¬ÌåÑÕÉ«);
+        if (key == "Bossæ–¹æ¡†é¢œè‰²") parseColor(valueStr, config.è€å¤§æ–¹æ¡†é¢œè‰²);
+        if (key == "Bosså°„çº¿é¢œè‰²") parseColor(valueStr, config.è€å¤§å°„çº¿é¢œè‰²);
+        if (key == "Bosséª¨éª¼é¢œè‰²") parseColor(valueStr, config.è€å¤§éª¨éª¼é¢œè‰²);
+        if (key == "Bosså¤´éƒ¨é¢œè‰²") parseColor(valueStr, config.è€å¤§å¤´éƒ¨é¢œè‰²);
+        if (key == "Bossè·ç¦»é¢œè‰²") parseColor(valueStr, config.è€å¤§è·ç¦»é¢œè‰²);
+        if (key == "Bossåç§°é¢œè‰²") parseColor(valueStr, config.è€å¤§åç§°é¢œè‰²);
+        if (key == "Bosså¥åº·é¢œè‰²") parseColor(valueStr, config.è€å¤§å¥åº·é¢œè‰²);
 
 
-        if (key == "¿ìµİÏä") config.¿ìµİÏä = std::stoi(valueStr);
-        if (key == "Ò½ÁÆ°ü") config.Ò½ÁÆ°ü = std::stoi(valueStr);
-        if (key == "ÊÕÄÉºĞ") config.ÊÕÄÉºĞ = std::stoi(valueStr);
-        if (key == "µçÄÔ»úÏä") config.µçÄÔ»úÏä = std::stoi(valueStr);
-        if (key == "À¬»øÏä") config.À¬»øÏä = std::stoi(valueStr);
-        if (key == "³éÌë¹ñ") config.³éÌë¹ñ = std::stoi(valueStr);
-        if (key == "Ò»¼şÒÂ·ş") config.Ò»¼şÒÂ·ş = std::stoi(valueStr);
-        if (key == "±£ÏÕÏä") config.±£ÏÕÏä = std::stoi(valueStr);
-        if (key == "´óÎäÆ÷Ïä") config.´óÎäÆ÷Ïä = std::stoi(valueStr);
-        if (key == "ÂÃĞĞ°ü") config.ÂÃĞĞ°ü = std::stoi(valueStr);
-        if (key == "ÄñÎÑ") config.ÄñÎÑ = std::stoi(valueStr);
-        if (key == "µ¯Ò©Ïä") config.µ¯Ò©Ïä = std::stoi(valueStr);
-        if (key == "¸ß¼¶ÂÃĞĞÏä") config.¸ß¼¶ÂÃĞĞÏä = std::stoi(valueStr);
-        if (key == "¹¤¾ß¹ñ") config.¹¤¾ß¹ñ = std::stoi(valueStr);
-        if (key == "·şÎñÆ÷") config.·şÎñÆ÷ = std::stoi(valueStr);
-        if (key == "ÊÖÌáÏä") config.ÊÖÌáÏä = std::stoi(valueStr);
-        if (key == "Ò½ÁÆÎï×Ê¶Ñ") config.Ò½ÁÆÎï×Ê¶Ñ = std::stoi(valueStr);
-        if (key == "º½¿Õ´¢ÎïÏä") config.º½¿Õ´¢ÎïÏä = std::stoi(valueStr);
-        if (key == "²ØÄäÎï") config.²ØÄäÎï = std::stoi(valueStr);
-        if (key == "Ò°ÍâÎï×ÊÏä") config.Ò°ÍâÎï×ÊÏä = std::stoi(valueStr);
-        if (key == "Ğ¡±£ÏÕÏä") config.Ğ¡±£ÏÕÏä = std::stoi(valueStr);
-        if (key == "µÇÉ½°ü") config.µÇÉ½°ü = std::stoi(valueStr);
-        if (key == "¸ß¼¶´¢ÎïÏä") config.¸ß¼¶´¢ÎïÏä = std::stoi(valueStr);
+        if (key == "Bossé€è§†è·ç¦»") config.è€å¤§æ˜¾ç¤ºè·ç¦» = config_file::ParseFloat(valueStr);
+        if (key == "Bossæ–‡æœ¬å¤§å°") config.è€å¤§æ–‡æœ¬å¤§å° = config_file::ParseFloat(valueStr);
 
-        if (key == "¿ìµİÏäÑÕÉ«") parseColor(valueStr, config.¿ìµİÏäÑÕÉ«);
-        if (key == "Ò½ÁÆ°üÑÕÉ«") parseColor(valueStr, config.Ò½ÁÆ°üÑÕÉ«);
-        if (key == "ÊÕÄÉºĞÑÕÉ«") parseColor(valueStr, config.ÊÕÄÉºĞÑÕÉ«);
-        if (key == "µçÄÔ»úÏäÑÕÉ«") parseColor(valueStr, config.µçÄÔ»úÏäÑÕÉ«);
-        if (key == "À¬»øÏäÑÕÉ«") parseColor(valueStr, config.À¬»øÏäÑÕÉ«);
-        if (key == "³éÌë¹ñÑÕÉ«") parseColor(valueStr, config.³éÌë¹ñÑÕÉ«);
-        if (key == "Ò»¼şÒÂ·şÑÕÉ«") parseColor(valueStr, config.Ò»¼şÒÂ·şÑÕÉ«);
-        if (key == "±£ÏÕÏäÑÕÉ«") parseColor(valueStr, config.±£ÏÕÏäÑÕÉ«);
-        if (key == "´óÎäÆ÷ÏäÑÕÉ«") parseColor(valueStr, config.´óÎäÆ÷ÏäÑÕÉ«);
-        if (key == "ÂÃĞĞ°üÑÕÉ«") parseColor(valueStr, config.ÂÃĞĞ°üÑÕÉ«);
-        if (key == "ÄñÎÑÑÕÉ«") parseColor(valueStr, config.ÄñÎÑÑÕÉ«);
-        if (key == "µ¯Ò©ÏäÑÕÉ«") parseColor(valueStr, config.µ¯Ò©ÏäÑÕÉ«);
-        if (key == "¸ß¼¶ÂÃĞĞÏäÑÕÉ«") parseColor(valueStr, config.¸ß¼¶ÂÃĞĞÏäÑÕÉ«);
-        if (key == "¹¤¾ß¹ñÑÕÉ«") parseColor(valueStr, config.¹¤¾ß¹ñÑÕÉ«);
-        if (key == "·şÎñÆ÷ÑÕÉ«") parseColor(valueStr, config.·şÎñÆ÷ÑÕÉ«);
-        if (key == "ÊÖÌáÏäÑÕÉ«") parseColor(valueStr, config.ÊÖÌáÏäÑÕÉ«);
-        if (key == "Ò½ÁÆÎï×Ê¶ÑÑÕÉ«") parseColor(valueStr, config.Ò½ÁÆÎï×Ê¶ÑÑÕÉ«);
-        if (key == "º½¿Õ´¢ÎïÏäÑÕÉ«") parseColor(valueStr, config.º½¿Õ´¢ÎïÏäÑÕÉ«);
-        if (key == "²ØÄäÎïÑÕÉ«") parseColor(valueStr, config.²ØÄäÎïÑÕÉ«);
-        if (key == "Ò°ÍâÎï×ÊÏäÑÕÉ«") parseColor(valueStr, config.Ò°ÍâÎï×ÊÏäÑÕÉ«);
-        if (key == "Ğ¡±£ÏÕÏäÑÕÉ«") parseColor(valueStr, config.Ğ¡±£ÏÕÏäÑÕÉ«);
-        if (key == "µÇÉ½°üÑÕÉ«") parseColor(valueStr, config.µÇÉ½°üÑÕÉ«);
-        if (key == "¸ß¼¶´¢ÎïÏäÑÕÉ«") parseColor(valueStr, config.¸ß¼¶´¢ÎïÏäÑÕÉ«);
+        //äººæœºç»˜åˆ¶
+        if (key == "AIæ˜¾ç¤ºæ–¹æ¡†") config.äººæœºæ–¹æ¡† = std::stoi(valueStr);
+        if (key == "AIæ˜¾ç¤ºå°„çº¿") config.äººæœºå°„çº¿ = std::stoi(valueStr);
+        if (key == "AIæ˜¾ç¤ºéª¨éª¼") config.äººæœºéª¨éª¼ = std::stoi(valueStr);
+        if (key == "AIæ˜¾ç¤ºå¤´éƒ¨") config.äººæœºå¤´éƒ¨ = std::stoi(valueStr);
+        if (key == "AIæ˜¾ç¤ºè·ç¦»") config.äººæœºè·ç¦» = std::stoi(valueStr);
+        if (key == "AIæ˜¾ç¤ºåç§°") config.äººæœºåç§° = std::stoi(valueStr);
+        if (key == "AIæ˜¾ç¤ºå¥åº·") config.äººæœºå¥åº· = std::stoi(valueStr);
+        if (key == "AIæ˜¾ç¤ºå¤´ç”²") config.äººæœºå¤´ç”² = std::stoi(valueStr);
 
-        if (key == "ÈİÆ÷È«Ñ¡") config.ÈİÆ÷È«Ñ¡ = std::stoi(valueStr);
+        if (key == "AIæ–¹æ¡†é¢œè‰²") parseColor(valueStr, config.äººæœºæ–¹æ¡†é¢œè‰²);
+        if (key == "AIå°„çº¿é¢œè‰²") parseColor(valueStr, config.äººæœºå°„çº¿é¢œè‰²);
+        if (key == "AIéª¨éª¼é¢œè‰²") parseColor(valueStr, config.äººæœºéª¨éª¼é¢œè‰²);
+        if (key == "AIå¤´éƒ¨é¢œè‰²") parseColor(valueStr, config.äººæœºå¤´éƒ¨é¢œè‰²);
+        if (key == "AIè·ç¦»é¢œè‰²") parseColor(valueStr, config.äººæœºè·ç¦»é¢œè‰²);
+        if (key == "AIåç§°é¢œè‰²") parseColor(valueStr, config.äººæœºåç§°é¢œè‰²);
+        if (key == "AIå¥åº·é¢œè‰²") parseColor(valueStr, config.äººæœºå¥åº·é¢œè‰²);
 
-        if (key == "ÈİÆ÷Í¼Æ¬") config.ÈİÆ÷Í¼Æ¬ = std::stoi(valueStr);
-        if (key == "ÈİÆ÷Ãû³Æ") config.ÈİÆ÷Ãû³Æ = std::stoi(valueStr);
-        if (key == "ÈİÆ÷¾àÀë") config.ÈİÆ÷¾àÀë = std::stoi(valueStr);
-        if (key == "ÈİÆ÷ºöÂÔ¿ªÆô") config.ÈİÆ÷ºöÂÔ¿ªÆô = std::stoi(valueStr);
-        if (key == "ÈİÆ÷ÄÚÎïÆ·") config.ÈİÆ÷ÄÚÎïÆ· = std::stoi(valueStr);
-
-        if (key == "ÈİÆ÷ÄÚÁĞ±íÊ½³ÊÏÖ") config.ÈİÆ÷ÄÚÁĞ±íÊ½³ÊÏÖ = std::stoi(valueStr);
-        if (key == "ÈİÆ÷ÄÚ»æÖÆÊ½³ÊÏÖ") config.ÈİÆ÷ÄÚ»æÖÆÊ½³ÊÏÖ = std::stoi(valueStr);
-        if (key == "ÈİÆ÷ÄÚ¼Û¸ñ¹ıÂË") config.ÈİÆ÷ÄÚ¼Û¸ñ¹ıÂË = config_file::ParseFloat(valueStr);
-        if (key == "ÈİÆ÷ÄÚÏÔÊ¾¾àÀë")  config.ÈİÆ÷ÄÚÏÔÊ¾¾àÀë = config_file::ParseFloat(valueStr);
-        if (key == "ÈİÆ÷ÏÔÊ¾¾àÀë")  config.ÈİÆ÷ÏÔÊ¾¾àÀë = config_file::ParseFloat(valueStr);
-        if (key == "ÈİÆ÷ÎÄ±¾´óĞ¡")  config.ÈİÆ÷ÎÄ±¾´óĞ¡ = config_file::ParseFloat(valueStr);
-        if (key == "ÈİÆ÷ÄÚÁĞ±í´óĞ¡±ÈÀı") config.ÈİÆ÷ÄÚÁĞ±í´óĞ¡±ÈÀı = config_file::ParseFloat(valueStr);
-        if (key == "ÈİÆ÷ÄÚÁĞ±í×ó±ß")  config.ÈİÆ÷ÄÚÁĞ±í×ó±ß = config_file::ParseFloat(valueStr);
-        if (key == "ÈİÆ÷ÄÚÁĞ±í¶¥±ß")  config.ÈİÆ÷ÄÚÁĞ±í¶¥±ß = config_file::ParseFloat(valueStr);
-
-        if (key == "ÒÑ¿ªÈİÆ÷ÑÕÉ«") parseColor(valueStr, config.ÒÑ¿ªÈİÆ÷ÑÕÉ«);
+        if (key == "AIé€è§†è·ç¦»") config.äººæœºæ˜¾ç¤ºè·ç¦» = config_file::ParseFloat(valueStr);
+        if (key == "AIæ–‡æœ¬å¤§å°") config.äººæœºæ–‡æœ¬å¤§å° = config_file::ParseFloat(valueStr);
+        if (key == "AIæ™ºèƒ½è¿‡æ»¤") config.äººæœºæ™ºèƒ½è¿‡æ»¤ = std::stoi(valueStr);
 
 
-        if (key == "À×´ïÏÔÊ¾") config.»æÖÆÀ×´ï = std::stoi(valueStr);
-        if (key == "»æÖÆÈË»úÀ×´ï") config.»æÖÆÈË»úÀ×´ï = std::stoi(valueStr);
-        if (key == "À×´ï×ó±ß") config.À×´ï×ó±ß = config_file::ParseFloat(valueStr);
-        if (key == "À×´ï¶¥±ß") config.À×´ï¶¥±ß = config_file::ParseFloat(valueStr);
+        if (key == "ç‰©å“åç§°") config.ç‰©å“åç§° = std::stoi(valueStr);
+        if (key == "ç‰©å“å›¾ç‰‡") config.ç‰©å“å›¾ç‰‡ = std::stoi(valueStr);
+        if (key == "ç‰©å“è·ç¦»") config.ç‰©å“è·ç¦» = std::stoi(valueStr);
+        if (key == "ç‰©å“ä»·å€¼") config.ç‰©å“ä»·å€¼ = std::stoi(valueStr);
+        if (key == "ä¸€çº§ç‰©å“") config.ä¸€çº§ç‰©å“ = std::stoi(valueStr);
+        if (key == "äºŒçº§ç‰©å“") config.äºŒçº§ç‰©å“ = std::stoi(valueStr);
+        if (key == "ä¸‰çº§ç‰©å“") config.ä¸‰çº§ç‰©å“ = std::stoi(valueStr);
+        if (key == "å››çº§ç‰©å“") config.å››çº§ç‰©å“ = std::stoi(valueStr);
+        if (key == "äº”çº§ç‰©å“") config.äº”çº§ç‰©å“ = std::stoi(valueStr);
+        if (key == "å…­çº§ç‰©å“") config.å…­çº§ç‰©å“ = std::stoi(valueStr);
+        if (key == "ç‰©å“ä»·æ ¼è¿‡æ»¤") config.ç‰©å“ä»·æ ¼è¿‡æ»¤ = config_file::ParseFloat(valueStr);
+        if (key == "ç‰©å“é€è§†è·ç¦»") config.ç‰©å“æ˜¾ç¤ºè·ç¦» = config_file::ParseFloat(valueStr);
+        if (key == "ç‰©å“æ–‡æœ¬å¤§å°") config.ç‰©å“æ–‡æœ¬å¤§å° = config_file::ParseFloat(valueStr);
+        if (key == "å›¾ç‰‡å¤§å°") config.å›¾ç‰‡å¤§å°æ¯”ä¾‹ = config_file::ParseFloat(valueStr);
 
-        if (key == "»æÖÆ´óµØÍ¼À×´ï") config.»æÖÆ´óµØÍ¼À×´ï = std::stoi(valueStr);
-        if (key == "»æÖÆ´óµØÍ¼AIÀ×´ï") config.»æÖÆ´óµØÍ¼ÈË»úÀ×´ï = std::stoi(valueStr);
-        if (key == "»æÖÆ´óµØÍ¼BossÀ×´ï") config.»æÖÆ´óµØÍ¼ÀÏ´óÀ×´ï = std::stoi(valueStr);
-        if (key == "´óµØÍ¼À×´ïÆÁ±Î»æÖÆ") config.´óµØÍ¼À×´ïÆÁ±Î»æÖÆ = std::stoi(valueStr);
-        if (key == "ÏÔÊ¾×Ô¼º") config.ÏÔÊ¾×Ô¼º = std::stoi(valueStr);
-        if (key == "´óµØÍ¼ÏÔÊ¾ÃÔÎíÍæ¼Ò") config.´óµØÍ¼ÏÔÊ¾ÃÔÎíÍæ¼Ò = std::stoi(valueStr);
-        if (key == "´óµØÍ¼À×´ï×ÖÌå´óĞ¡") config.´óµØÍ¼À×´ï×ÖÌå´óĞ¡ = config_file::ParseFloat(valueStr);
-        if (key == "´óµØÍ¼À×´ïÔ²µã´óĞ¡") config.´óµØÍ¼À×´ïÔ²µã´óĞ¡ = config_file::ParseFloat(valueStr);
+        if (key == "ä¸€çº§ç‰©å“é¢œè‰²") parseColor(valueStr, config.ä¸€çº§ç‰©å“é¢œè‰²);
+        if (key == "äºŒçº§ç‰©å“é¢œè‰²") parseColor(valueStr, config.äºŒçº§ç‰©å“é¢œè‰²);
+        if (key == "ä¸‰çº§ç‰©å“é¢œè‰²") parseColor(valueStr, config.ä¸‰çº§ç‰©å“é¢œè‰²);
+        if (key == "å››çº§ç‰©å“é¢œè‰²") parseColor(valueStr, config.å››çº§ç‰©å“é¢œè‰²);
+        if (key == "äº”çº§ç‰©å“é¢œè‰²") parseColor(valueStr, config.äº”çº§ç‰©å“é¢œè‰²);
+        if (key == "å…­çº§ç‰©å“é¢œè‰²") parseColor(valueStr, config.å…­çº§ç‰©å“é¢œè‰²);
 
+        if (key == "é«˜ä»·å€¼ç‰©èµ„è¡¨") config.é«˜ä»·å€¼ç‰©èµ„è¡¨ = std::stoi(valueStr);
 
-        if (key == "ÃÜÂëÏÔÊ¾") config.ÃÜÂëÏÔÊ¾ = std::stoi(valueStr);
-        if (key == "³·ÀëµãÏÔÊ¾") config.³·ÀëµãÏÔÊ¾ = std::stoi(valueStr);
-        if (key == "À­Õ¢µãÏÔÊ¾") config.À­Õ¢µãÏÔÊ¾ = std::stoi(valueStr);
-        if (key == "ÏÔÊ¾×¼ĞÇ") config.ÏÔÊ¾×¼ĞÇ = std::stoi(valueStr);
-
-        if (key == "ÃÜÂëËøÑÕÉ«") parseColor(valueStr, config.ÃÜÂëËøÑÕÉ«);
-        if (key == "³·ÀëµãÑÕÉ«") parseColor(valueStr, config.³·ÀëµãÑÕÉ«);
-        if (key == "À­Õ¢µãÑÕÉ«") parseColor(valueStr, config.À­Õ¢µãÑÕÉ«);
-
-        if (key == "ÆÁ±Î¾àÀë") config.ÆÁ±Î¾àÀë = std::stoi(valueStr);
-        if (key == "ÆÁ±Î¶ÓÎé") config.ÆÁ±Î¶ÓÎé = std::stoi(valueStr);
-        if (key == "ÆÁ±ÎÓ¢ĞÛ") config.ÆÁ±ÎÓ¢ĞÛ = std::stoi(valueStr);
-        if (key == "ÆÁ±ÎÃû³Æ") config.ÆÁ±ÎÃû³Æ = std::stoi(valueStr);
-        if (key == "ÆÁ±ÎÍ·¼×") config.ÆÁ±ÎÍ·¼× = std::stoi(valueStr);
-        if (key == "ÆÁ±ÎÊÖ³Ö") config.ÆÁ±ÎÊÖ³Ö = std::stoi(valueStr);
-        if (key == "ÆÁ±ÎÈË»ú") config.ÆÁ±ÎÈË»ú = std::stoi(valueStr);
-        if (key == "ÆÁ±ÎBOSS") config.ÆÁ±ÎÀÏ´ó = std::stoi(valueStr);
-        if (key == "ÆÁ±Î¸ß¼ÛÖµÎï×Ê±í") config.ÆÁ±Î¸ß¼ÛÖµÎï×Ê±í = std::stoi(valueStr);
+        if (key == "é«˜ä»·å€¼å¤§å°æ¯”ä¾‹") config.å¤§å°æ¯”ä¾‹ = config_file::ParseFloat(valueStr);
+        if (key == "åˆ—è¡¨å·¦è¾¹") config.åˆ—è¡¨å·¦è¾¹ = config_file::ParseFloat(valueStr);
+        if (key == "åˆ—è¡¨é¡¶è¾¹") config.åˆ—è¡¨é¡¶è¾¹ = config_file::ParseFloat(valueStr);
+        if (key == "é«˜ä»·å€¼ç‰©èµ„è¡¨ä»·æ ¼è¿‡æ»¤") config.é«˜ä»·å€¼ç‰©èµ„è¡¨ä»·æ ¼è¿‡æ»¤ = config_file::ParseFloat(valueStr);
+        if (key == "é«˜ä»·å€¼ç‰©èµ„è¡¨æ•°é‡è¿‡æ»¤") config.é«˜ä»·å€¼ç‰©èµ„è¡¨æ•°é‡è¿‡æ»¤ = std::stoi(valueStr);
 
 
-        if (key == "ÍêÕûĞÅÏ¢¾àÀë") config.ÍêÕûĞÅÏ¢¾àÀë = config_file::ParseFloat(valueStr);
+
+        //å°¸ä½“
+        if (key == "ç©å®¶å°¸ä½“")  config.ç©å®¶å°¸ä½“ = std::stoi(valueStr);
+        if (key == "AIå°¸ä½“")  config.äººæœºå°¸ä½“ = std::stoi(valueStr);
+        if (key == "è€å¤§å°¸ä½“")  config.è€å¤§å°¸ä½“ = std::stoi(valueStr);
+        if (key == "å°¸ä½“åç§°")  config.å°¸ä½“åç§° = std::stoi(valueStr);
+        if (key == "å°¸ä½“è·ç¦»")  config.å°¸ä½“è·ç¦» = std::stoi(valueStr);
+        if (key == "å°¸ä½“æ˜¾ç¤ºè·ç¦»")  config.å°¸ä½“æ˜¾ç¤ºè·ç¦» = config_file::ParseFloat(valueStr);
+        if (key == "å°¸ä½“æ–‡æœ¬å¤§å°")  config.å°¸ä½“æ–‡æœ¬å¤§å° = config_file::ParseFloat(valueStr);
+
+        if (key == "ç›’å†…ç‰©å“")  config.ç›’å†…ç‰©å“ = std::stoi(valueStr);
+        if (key == "ç›’å†…åˆ—è¡¨å¼å‘ˆç°")  config.ç›’å†…åˆ—è¡¨å¼å‘ˆç° = std::stoi(valueStr);
+        if (key == "ç›’å†…ç»˜åˆ¶å¼å‘ˆç°")  config.ç›’å†…ç»˜åˆ¶å¼å‘ˆç° = std::stoi(valueStr);
+        if (key == "ç›’å†…è¿‡æ»¤ä»·æ ¼")  config.ç›’å†…è¿‡æ»¤ä»·æ ¼ = config_file::ParseFloat(valueStr);
+        if (key == "ç›’å†…æ˜¾ç¤ºè·ç¦»")  config.ç›’å†…æ˜¾ç¤ºè·ç¦» = config_file::ParseFloat(valueStr);
+        if (key == "ç›’å†…åˆ—è¡¨å¤§å°æ¯”ä¾‹") config.ç›’å†…åˆ—è¡¨å¤§å°æ¯”ä¾‹ = config_file::ParseFloat(valueStr);
+        if (key == "ç›’å†…åˆ—è¡¨å·¦è¾¹")  config.ç›’å†…åˆ—è¡¨å·¦è¾¹ = config_file::ParseFloat(valueStr);
+        if (key == "ç›’å†…åˆ—è¡¨é¡¶è¾¹")  config.ç›’å†…åˆ—è¡¨é¡¶è¾¹ = config_file::ParseFloat(valueStr);
+
+
+        if (key == "ç©å®¶å°¸ä½“é¢œè‰²") parseColor(valueStr, config.ç©å®¶å°¸ä½“é¢œè‰²);
+        if (key == "AIå°¸ä½“é¢œè‰²") parseColor(valueStr, config.äººæœºå°¸ä½“é¢œè‰²);
+        if (key == "Bosså°¸ä½“é¢œè‰²") parseColor(valueStr, config.è€å¤§å°¸ä½“é¢œè‰²);
+
+
+        if (key == "å¿«é€’ç®±") config.å¿«é€’ç®± = std::stoi(valueStr);
+        if (key == "åŒ»ç–—åŒ…") config.åŒ»ç–—åŒ… = std::stoi(valueStr);
+        if (key == "æ”¶çº³ç›’") config.æ”¶çº³ç›’ = std::stoi(valueStr);
+        if (key == "ç”µè„‘æœºç®±") config.ç”µè„‘æœºç®± = std::stoi(valueStr);
+        if (key == "åƒåœ¾ç®±") config.åƒåœ¾ç®± = std::stoi(valueStr);
+        if (key == "æŠ½å±‰æŸœ") config.æŠ½å±‰æŸœ = std::stoi(valueStr);
+        if (key == "ä¸€ä»¶è¡£æœ") config.ä¸€ä»¶è¡£æœ = std::stoi(valueStr);
+        if (key == "ä¿é™©ç®±") config.ä¿é™©ç®± = std::stoi(valueStr);
+        if (key == "å¤§æ­¦å™¨ç®±") config.å¤§æ­¦å™¨ç®± = std::stoi(valueStr);
+        if (key == "æ—…è¡ŒåŒ…") config.æ—…è¡ŒåŒ… = std::stoi(valueStr);
+        if (key == "é¸Ÿçª") config.é¸Ÿçª = std::stoi(valueStr);
+        if (key == "å¼¹è¯ç®±") config.å¼¹è¯ç®± = std::stoi(valueStr);
+        if (key == "é«˜çº§æ—…è¡Œç®±") config.é«˜çº§æ—…è¡Œç®± = std::stoi(valueStr);
+        if (key == "å·¥å…·æŸœ") config.å·¥å…·æŸœ = std::stoi(valueStr);
+        if (key == "æœåŠ¡å™¨") config.æœåŠ¡å™¨ = std::stoi(valueStr);
+        if (key == "æ‰‹æç®±") config.æ‰‹æç®± = std::stoi(valueStr);
+        if (key == "åŒ»ç–—ç‰©èµ„å †") config.åŒ»ç–—ç‰©èµ„å † = std::stoi(valueStr);
+        if (key == "èˆªç©ºå‚¨ç‰©ç®±") config.èˆªç©ºå‚¨ç‰©ç®± = std::stoi(valueStr);
+        if (key == "è—åŒ¿ç‰©") config.è—åŒ¿ç‰© = std::stoi(valueStr);
+        if (key == "é‡å¤–ç‰©èµ„ç®±") config.é‡å¤–ç‰©èµ„ç®± = std::stoi(valueStr);
+        if (key == "å°ä¿é™©ç®±") config.å°ä¿é™©ç®± = std::stoi(valueStr);
+        if (key == "ç™»å±±åŒ…") config.ç™»å±±åŒ… = std::stoi(valueStr);
+        if (key == "é«˜çº§å‚¨ç‰©ç®±") config.é«˜çº§å‚¨ç‰©ç®± = std::stoi(valueStr);
+
+        if (key == "å¿«é€’ç®±é¢œè‰²") parseColor(valueStr, config.å¿«é€’ç®±é¢œè‰²);
+        if (key == "åŒ»ç–—åŒ…é¢œè‰²") parseColor(valueStr, config.åŒ»ç–—åŒ…é¢œè‰²);
+        if (key == "æ”¶çº³ç›’é¢œè‰²") parseColor(valueStr, config.æ”¶çº³ç›’é¢œè‰²);
+        if (key == "ç”µè„‘æœºç®±é¢œè‰²") parseColor(valueStr, config.ç”µè„‘æœºç®±é¢œè‰²);
+        if (key == "åƒåœ¾ç®±é¢œè‰²") parseColor(valueStr, config.åƒåœ¾ç®±é¢œè‰²);
+        if (key == "æŠ½å±‰æŸœé¢œè‰²") parseColor(valueStr, config.æŠ½å±‰æŸœé¢œè‰²);
+        if (key == "ä¸€ä»¶è¡£æœé¢œè‰²") parseColor(valueStr, config.ä¸€ä»¶è¡£æœé¢œè‰²);
+        if (key == "ä¿é™©ç®±é¢œè‰²") parseColor(valueStr, config.ä¿é™©ç®±é¢œè‰²);
+        if (key == "å¤§æ­¦å™¨ç®±é¢œè‰²") parseColor(valueStr, config.å¤§æ­¦å™¨ç®±é¢œè‰²);
+        if (key == "æ—…è¡ŒåŒ…é¢œè‰²") parseColor(valueStr, config.æ—…è¡ŒåŒ…é¢œè‰²);
+        if (key == "é¸Ÿçªé¢œè‰²") parseColor(valueStr, config.é¸Ÿçªé¢œè‰²);
+        if (key == "å¼¹è¯ç®±é¢œè‰²") parseColor(valueStr, config.å¼¹è¯ç®±é¢œè‰²);
+        if (key == "é«˜çº§æ—…è¡Œç®±é¢œè‰²") parseColor(valueStr, config.é«˜çº§æ—…è¡Œç®±é¢œè‰²);
+        if (key == "å·¥å…·æŸœé¢œè‰²") parseColor(valueStr, config.å·¥å…·æŸœé¢œè‰²);
+        if (key == "æœåŠ¡å™¨é¢œè‰²") parseColor(valueStr, config.æœåŠ¡å™¨é¢œè‰²);
+        if (key == "æ‰‹æç®±é¢œè‰²") parseColor(valueStr, config.æ‰‹æç®±é¢œè‰²);
+        if (key == "åŒ»ç–—ç‰©èµ„å †é¢œè‰²") parseColor(valueStr, config.åŒ»ç–—ç‰©èµ„å †é¢œè‰²);
+        if (key == "èˆªç©ºå‚¨ç‰©ç®±é¢œè‰²") parseColor(valueStr, config.èˆªç©ºå‚¨ç‰©ç®±é¢œè‰²);
+        if (key == "è—åŒ¿ç‰©é¢œè‰²") parseColor(valueStr, config.è—åŒ¿ç‰©é¢œè‰²);
+        if (key == "é‡å¤–ç‰©èµ„ç®±é¢œè‰²") parseColor(valueStr, config.é‡å¤–ç‰©èµ„ç®±é¢œè‰²);
+        if (key == "å°ä¿é™©ç®±é¢œè‰²") parseColor(valueStr, config.å°ä¿é™©ç®±é¢œè‰²);
+        if (key == "ç™»å±±åŒ…é¢œè‰²") parseColor(valueStr, config.ç™»å±±åŒ…é¢œè‰²);
+        if (key == "é«˜çº§å‚¨ç‰©ç®±é¢œè‰²") parseColor(valueStr, config.é«˜çº§å‚¨ç‰©ç®±é¢œè‰²);
+
+        if (key == "å®¹å™¨å…¨é€‰") config.å®¹å™¨å…¨é€‰ = std::stoi(valueStr);
+
+        if (key == "å®¹å™¨å›¾ç‰‡") config.å®¹å™¨å›¾ç‰‡ = std::stoi(valueStr);
+        if (key == "å®¹å™¨åç§°") config.å®¹å™¨åç§° = std::stoi(valueStr);
+        if (key == "å®¹å™¨è·ç¦»") config.å®¹å™¨è·ç¦» = std::stoi(valueStr);
+        if (key == "å®¹å™¨å¿½ç•¥å¼€å¯") config.å®¹å™¨å¿½ç•¥å¼€å¯ = std::stoi(valueStr);
+        if (key == "å®¹å™¨å†…ç‰©å“") config.å®¹å™¨å†…ç‰©å“ = std::stoi(valueStr);
+
+        if (key == "å®¹å™¨å†…åˆ—è¡¨å¼å‘ˆç°") config.å®¹å™¨å†…åˆ—è¡¨å¼å‘ˆç° = std::stoi(valueStr);
+        if (key == "å®¹å™¨å†…ç»˜åˆ¶å¼å‘ˆç°") config.å®¹å™¨å†…ç»˜åˆ¶å¼å‘ˆç° = std::stoi(valueStr);
+        if (key == "å®¹å™¨å†…ä»·æ ¼è¿‡æ»¤") config.å®¹å™¨å†…ä»·æ ¼è¿‡æ»¤ = config_file::ParseFloat(valueStr);
+        if (key == "å®¹å™¨å†…æ˜¾ç¤ºè·ç¦»")  config.å®¹å™¨å†…æ˜¾ç¤ºè·ç¦» = config_file::ParseFloat(valueStr);
+        if (key == "å®¹å™¨æ˜¾ç¤ºè·ç¦»")  config.å®¹å™¨æ˜¾ç¤ºè·ç¦» = config_file::ParseFloat(valueStr);
+        if (key == "å®¹å™¨æ–‡æœ¬å¤§å°")  config.å®¹å™¨æ–‡æœ¬å¤§å° = config_file::ParseFloat(valueStr);
+        if (key == "å®¹å™¨å†…åˆ—è¡¨å¤§å°æ¯”ä¾‹") config.å®¹å™¨å†…åˆ—è¡¨å¤§å°æ¯”ä¾‹ = config_file::ParseFloat(valueStr);
+        if (key == "å®¹å™¨å†…åˆ—è¡¨å·¦è¾¹")  config.å®¹å™¨å†…åˆ—è¡¨å·¦è¾¹ = config_file::ParseFloat(valueStr);
+        if (key == "å®¹å™¨å†…åˆ—è¡¨é¡¶è¾¹")  config.å®¹å™¨å†…åˆ—è¡¨é¡¶è¾¹ = config_file::ParseFloat(valueStr);
+
+        if (key == "å·²å¼€å®¹å™¨é¢œè‰²") parseColor(valueStr, config.å·²å¼€å®¹å™¨é¢œè‰²);
+
+
+        if (key == "é›·è¾¾æ˜¾ç¤º") config.ç»˜åˆ¶é›·è¾¾ = std::stoi(valueStr);
+        if (key == "ç»˜åˆ¶äººæœºé›·è¾¾") config.ç»˜åˆ¶äººæœºé›·è¾¾ = std::stoi(valueStr);
+        if (key == "é›·è¾¾å·¦è¾¹") config.é›·è¾¾å·¦è¾¹ = config_file::ParseFloat(valueStr);
+        if (key == "é›·è¾¾é¡¶è¾¹") config.é›·è¾¾é¡¶è¾¹ = config_file::ParseFloat(valueStr);
+
+        if (key == "ç»˜åˆ¶å¤§åœ°å›¾é›·è¾¾") config.ç»˜åˆ¶å¤§åœ°å›¾é›·è¾¾ = std::stoi(valueStr);
+        if (key == "ç»˜åˆ¶å¤§åœ°å›¾AIé›·è¾¾") config.ç»˜åˆ¶å¤§åœ°å›¾äººæœºé›·è¾¾ = std::stoi(valueStr);
+        if (key == "ç»˜åˆ¶å¤§åœ°å›¾Bossé›·è¾¾") config.ç»˜åˆ¶å¤§åœ°å›¾è€å¤§é›·è¾¾ = std::stoi(valueStr);
+        if (key == "å¤§åœ°å›¾é›·è¾¾å±è”½ç»˜åˆ¶") config.å¤§åœ°å›¾é›·è¾¾å±è”½ç»˜åˆ¶ = std::stoi(valueStr);
+        if (key == "æ˜¾ç¤ºè‡ªå·±") config.æ˜¾ç¤ºè‡ªå·± = std::stoi(valueStr);
+        if (key == "å¤§åœ°å›¾æ˜¾ç¤ºè¿·é›¾ç©å®¶") config.å¤§åœ°å›¾æ˜¾ç¤ºè¿·é›¾ç©å®¶ = std::stoi(valueStr);
+        if (key == "å¤§åœ°å›¾é›·è¾¾å­—ä½“å¤§å°") config.å¤§åœ°å›¾é›·è¾¾å­—ä½“å¤§å° = config_file::ParseFloat(valueStr);
+        if (key == "å¤§åœ°å›¾é›·è¾¾åœ†ç‚¹å¤§å°") config.å¤§åœ°å›¾é›·è¾¾åœ†ç‚¹å¤§å° = config_file::ParseFloat(valueStr);
+
+
+        if (key == "å¯†ç æ˜¾ç¤º") config.å¯†ç æ˜¾ç¤º = std::stoi(valueStr);
+        if (key == "æ’¤ç¦»ç‚¹æ˜¾ç¤º") config.æ’¤ç¦»ç‚¹æ˜¾ç¤º = std::stoi(valueStr);
+        if (key == "æ‹‰é—¸ç‚¹æ˜¾ç¤º") config.æ‹‰é—¸ç‚¹æ˜¾ç¤º = std::stoi(valueStr);
+        if (key == "æ˜¾ç¤ºå‡†æ˜Ÿ") config.æ˜¾ç¤ºå‡†æ˜Ÿ = std::stoi(valueStr);
+
+        if (key == "å¯†ç é”é¢œè‰²") parseColor(valueStr, config.å¯†ç é”é¢œè‰²);
+        if (key == "æ’¤ç¦»ç‚¹é¢œè‰²") parseColor(valueStr, config.æ’¤ç¦»ç‚¹é¢œè‰²);
+        if (key == "æ‹‰é—¸ç‚¹é¢œè‰²") parseColor(valueStr, config.æ‹‰é—¸ç‚¹é¢œè‰²);
+
+        if (key == "å±è”½è·ç¦»") config.å±è”½è·ç¦» = std::stoi(valueStr);
+        if (key == "å±è”½é˜Ÿä¼") config.å±è”½é˜Ÿä¼ = std::stoi(valueStr);
+        if (key == "å±è”½è‹±é›„") config.å±è”½è‹±é›„ = std::stoi(valueStr);
+        if (key == "å±è”½åç§°") config.å±è”½åç§° = std::stoi(valueStr);
+        if (key == "å±è”½å¤´ç”²") config.å±è”½å¤´ç”² = std::stoi(valueStr);
+        if (key == "å±è”½æ‰‹æŒ") config.å±è”½æ‰‹æŒ = std::stoi(valueStr);
+        if (key == "å±è”½äººæœº") config.å±è”½äººæœº = std::stoi(valueStr);
+        if (key == "å±è”½BOSS") config.å±è”½è€å¤§ = std::stoi(valueStr);
+        if (key == "å±è”½é«˜ä»·å€¼ç‰©èµ„è¡¨") config.å±è”½é«˜ä»·å€¼ç‰©èµ„è¡¨ = std::stoi(valueStr);
+
+
+        if (key == "å®Œæ•´ä¿¡æ¯è·ç¦»") config.å®Œæ•´ä¿¡æ¯è·ç¦» = config_file::ParseFloat(valueStr);
 
 
 
         if (key == "IP") strncpy_s(config.IP, valueStr.c_str(), _TRUNCATE);
         if (key == "Port") strncpy_s(config.Port, valueStr.c_str(), _TRUNCATE);
         if (key == "UUID") strncpy_s(config.UUID, valueStr.c_str(), _TRUNCATE);
-        if (key == "²¨ÌØÂÊ") strncpy_s(config.²¨ÌØÂÊ, valueStr.c_str(), _TRUNCATE);
+        if (key == "æ³¢ç‰¹ç‡") strncpy_s(config.æ³¢ç‰¹ç‡, valueStr.c_str(), _TRUNCATE);
 
 
-        if (key == "×Ô¶¯Á¬½ÓNet") config.×Ô¶¯Á¬½ÓNet = std::stoi(valueStr);
-        if (key == "×Ô¶¯Á¬½Óbpro") config.×Ô¶¯Á¬½Óbpro = std::stoi(valueStr);
-        if (key == "BproÑÓ³Ù") config.BproÑÓ³Ù = config_file::ParseFloat(valueStr);
+        if (key == "è‡ªåŠ¨è¿æ¥Net") config.è‡ªåŠ¨è¿æ¥Net = std::stoi(valueStr);
+        if (key == "è‡ªåŠ¨è¿æ¥bpro") config.è‡ªåŠ¨è¿æ¥bpro = std::stoi(valueStr);
+        if (key == "Bproå»¶è¿Ÿ") config.Bproå»¶è¿Ÿ = config_file::ParseFloat(valueStr);
 
 
-        if (key == "ÔÚÏßÄ£ĞÍ") config.ÔÚÏßÄ£ĞÍ = std::stoi(valueStr);
-        if (key == "ÀëÏßÄ£ĞÍ") config.ÀëÏßÄ£ĞÍ = std::stoi(valueStr);
-        if (key == "ÀëÏßÄ£ĞÍ×Ô¶¯¼ÓÔØ") config.ÀëÏßÄ£ĞÍ×Ô¶¯¼ÓÔØ = std::stoi(valueStr);
-        if (key == "ÀëÏßÄ£ĞÍÊÖ¶¯¼ÓÔØ") config.ÀëÏßÄ£ĞÍÊÖ¶¯¼ÓÔØ = std::stoi(valueStr);
+        if (key == "åœ¨çº¿æ¨¡å‹") config.åœ¨çº¿æ¨¡å‹ = std::stoi(valueStr);
+        if (key == "ç¦»çº¿æ¨¡å‹") config.ç¦»çº¿æ¨¡å‹ = std::stoi(valueStr);
+        if (key == "ç¦»çº¿æ¨¡å‹è‡ªåŠ¨åŠ è½½") config.ç¦»çº¿æ¨¡å‹è‡ªåŠ¨åŠ è½½ = std::stoi(valueStr);
+        if (key == "ç¦»çº¿æ¨¡å‹æ‰‹åŠ¨åŠ è½½") config.ç¦»çº¿æ¨¡å‹æ‰‹åŠ¨åŠ è½½ = std::stoi(valueStr);
 
 
-        if (key == "Ä£ÄâÑ¹Ç¹") config.Ä£ÄâÑ¹Ç¹ = std::stoi(valueStr);
-        if (key == "µ÷ÊÔ¼ÆÊ±") config.µ÷ÊÔ¼ÆÊ± = std::stoi(valueStr);
+        if (key == "æ¨¡æ‹Ÿå‹æª") config.æ¨¡æ‹Ÿå‹æª = std::stoi(valueStr);
+        if (key == "è°ƒè¯•è®¡æ—¶") config.è°ƒè¯•è®¡æ—¶ = std::stoi(valueStr);
 
 
-        if (key == "²Ëµ¥°´¼ü") config.²Ëµ¥°´¼ü = std::stoi(valueStr);
-        if (key == "ÍË³ö°´¼ü") config.ÍË³ö°´¼ü = std::stoi(valueStr);
-        if (key == "Õ½¶·°´¼ü") config.Õ½¶·°´¼ü = std::stoi(valueStr);
+        if (key == "èœå•æŒ‰é”®") config.èœå•æŒ‰é”® = std::stoi(valueStr);
+        if (key == "é€€å‡ºæŒ‰é”®") config.é€€å‡ºæŒ‰é”® = std::stoi(valueStr);
+        if (key == "æˆ˜æ–—æŒ‰é”®") config.æˆ˜æ–—æŒ‰é”® = std::stoi(valueStr);
 
-        if (key == "¹ú¼Ê·ş") config.¹ú¼Ê·ş = std::stoi(valueStr);
-        if (key == "Ì¨·ş") config.Ì¨·ş = std::stoi(valueStr);
+        if (key == "å›½é™…æœ") config.å›½é™…æœ = std::stoi(valueStr);
+        if (key == "å°æœ") config.å°æœ = std::stoi(valueStr);
 
-        if (key == "ÈÚºÏÆ÷") config.ÈÚºÏÆ÷Ä£Ê½ = std::stoi(valueStr);
-        if (key == "´¹Ö±Í¬²½") config.´¹Ö±Í¬²½ = std::stoi(valueStr);
+        if (key == "èåˆå™¨") config.èåˆå™¨æ¨¡å¼ = std::stoi(valueStr);
+        if (key == "å‚ç›´åŒæ­¥") config.å‚ç›´åŒæ­¥ = std::stoi(valueStr);
 
-        if (key == "ĞÅÏ¢ÏÔÊ¾×ó±ß") config.ĞÅÏ¢ÏÔÊ¾×ó±ß = config_file::ParseFloat(valueStr);
-        if (key == "ĞÅÏ¢ÏÔÊ¾¶¥±ß") config.ĞÅÏ¢ÏÔÊ¾¶¥±ß = config_file::ParseFloat(valueStr);
-        if (key == "ĞÅÏ¢×ÖÌå´óĞ¡") config.ĞÅÏ¢×ÖÌå´óĞ¡ = config_file::ParseFloat(valueStr);
+        if (key == "ä¿¡æ¯æ˜¾ç¤ºå·¦è¾¹") config.ä¿¡æ¯æ˜¾ç¤ºå·¦è¾¹ = config_file::ParseFloat(valueStr);
+        if (key == "ä¿¡æ¯æ˜¾ç¤ºé¡¶è¾¹") config.ä¿¡æ¯æ˜¾ç¤ºé¡¶è¾¹ = config_file::ParseFloat(valueStr);
+        if (key == "ä¿¡æ¯å­—ä½“å¤§å°") config.ä¿¡æ¯å­—ä½“å¤§å° = config_file::ParseFloat(valueStr);
 
-        if (key == "×ÖÌåÃè±ß´ÖÏ¸") config.×ÖÌåÃè±ß´ÖÏ¸ = config_file::ParseFloat(valueStr);
-        if (key == "×ÖÌåÃè±ßÑÕÉ«") parseColor(valueStr, config.×ÖÌåÃè±ßÑÕÉ«);
-        if (key == "×Ô¶¨Òå×ÖÌå") config.×Ô¶¨Òå×ÖÌå = std::stoi(valueStr);
-        if (key == "×ÖÌåĞòºÅ") config.×ÖÌåĞòºÅ = std::stoi(valueStr);
+        if (key == "å­—ä½“æè¾¹ç²—ç»†") config.å­—ä½“æè¾¹ç²—ç»† = config_file::ParseFloat(valueStr);
+        if (key == "å­—ä½“æè¾¹é¢œè‰²") parseColor(valueStr, config.å­—ä½“æè¾¹é¢œè‰²);
+        if (key == "è‡ªå®šä¹‰å­—ä½“") config.è‡ªå®šä¹‰å­—ä½“ = std::stoi(valueStr);
+        if (key == "å­—ä½“åºå·") config.å­—ä½“åºå· = std::stoi(valueStr);
 
-        if (key == "À×´ï´«ÊäÑÓ³Ù") config.À×´ï´«ÊäÑÓ³Ù = config_file::ParseFloat(valueStr);
-        if (key == "ÍøÒ³À×´ïIP") strncpy_s(config.ÍøÒ³À×´ïIP, valueStr.c_str(), _TRUNCATE);
-        if (key == "ÍøÒ³À×´ï¶Ë¿Ú") strncpy_s(config.ÍøÒ³À×´ï¶Ë¿Ú, valueStr.c_str(), _TRUNCATE);
+        if (key == "é›·è¾¾ä¼ è¾“å»¶è¿Ÿ") config.é›·è¾¾ä¼ è¾“å»¶è¿Ÿ = config_file::ParseFloat(valueStr);
+        if (key == "ç½‘é¡µé›·è¾¾IP") strncpy_s(config.ç½‘é¡µé›·è¾¾IP, valueStr.c_str(), _TRUNCATE);
+        if (key == "ç½‘é¡µé›·è¾¾ç«¯å£") strncpy_s(config.ç½‘é¡µé›·è¾¾ç«¯å£, valueStr.c_str(), _TRUNCATE);
 
-        if (key == "°×É«Ö÷Ìâ") config.°×É«Ö÷Ìâ = std::stoi(valueStr);
+        if (key == "ç™½è‰²ä¸»é¢˜") config.ç™½è‰²ä¸»é¢˜ = std::stoi(valueStr);
     });
 
-    Radar::SetConnectionConfig(config.ÍøÒ³À×´ïIP, std::atoi(config.ÍøÒ³À×´ï¶Ë¿Ú),
+    Radar::SetConnectionConfig(config.ç½‘é¡µé›·è¾¾IP, std::atoi(config.ç½‘é¡µé›·è¾¾ç«¯å£),
                                config.WebRadarToken, config.WebRadarRoomId);
-    Radar::SetEnabled(config.ÍøÒ³À×´ï);
+    Radar::SetEnabled(config.ç½‘é¡µé›·è¾¾);
     return complete;
 }
 
-void ¼à¿ØÈÈ¼ü(²Ëµ¥¿ª¹Ø& ¿ª¹Ø) {
-    static bool isKeyPressed = false;  // ¼ÇÂ¼°´¼üÊÇ·ñÒÑ¾­±»°´ÏÂ
-    static bool isKeyMode = false;  // ¼ÇÂ¼°´¼üÊÇ·ñÒÑ¾­±»°´ÏÂ
+void ç›‘æ§çƒ­é”®(èœå•å¼€å…³& å¼€å…³) {
+    static bool isKeyPressed = false;  // è®°å½•æŒ‰é”®æ˜¯å¦å·²ç»è¢«æŒ‰ä¸‹
+    static bool isKeyMode = false;  // è®°å½•æŒ‰é”®æ˜¯å¦å·²ç»è¢«æŒ‰ä¸‹
 
-    static bool isTildeKeyPressed = false;  // ¼ÇÂ¼ Tilde (`~) ¼üÊÇ·ñÒÑ¾­±»°´ÏÂ
-    static bool ÇĞ»» = false;
-    static bool °â»úÇĞ»» = false;
+    static bool isTildeKeyPressed = false;  // è®°å½• Tilde (`~) é”®æ˜¯å¦å·²ç»è¢«æŒ‰ä¸‹
+    static bool åˆ‡æ¢ = false;
+    static bool æ‰³æœºåˆ‡æ¢ = false;
 
-    // ¼ì²éHOME¼üµ±Ç°ÊÇ·ñ±»°´ÏÂ
-    if (key.IsKeyDown(¿ª¹Ø.²Ëµ¥°´¼ü)) {
-        if (!isKeyPressed) {  // Èç¹ûÖ®Ç°Î´±»°´ÏÂ
-            isKeyPressed = true;  // ±ê¼ÇÎªÒÑ°´ÏÂ
-            ¿ª¹Ø.ÏÔÊ¾²Ëµ¥ = !¿ª¹Ø.ÏÔÊ¾²Ëµ¥;  // ÇĞ»»²Ëµ¥ÏÔÊ¾×´Ì¬
+    // æ£€æŸ¥HOMEé”®å½“å‰æ˜¯å¦è¢«æŒ‰ä¸‹
+    if (key.IsKeyDown(å¼€å…³.èœå•æŒ‰é”®)) {
+        if (!isKeyPressed) {  // å¦‚æœä¹‹å‰æœªè¢«æŒ‰ä¸‹
+            isKeyPressed = true;  // æ ‡è®°ä¸ºå·²æŒ‰ä¸‹
+            å¼€å…³.æ˜¾ç¤ºèœå• = !å¼€å…³.æ˜¾ç¤ºèœå•;  // åˆ‡æ¢èœå•æ˜¾ç¤ºçŠ¶æ€
         }
     }
     else {
-        if (isKeyPressed) {  // Èç¹ûÖ®Ç°ÒÑ¾­±»°´ÏÂ
-            isKeyPressed = false;  // ±ê¼ÇÎªÎ´°´ÏÂ
+        if (isKeyPressed) {  // å¦‚æœä¹‹å‰å·²ç»è¢«æŒ‰ä¸‹
+            isKeyPressed = false;  // æ ‡è®°ä¸ºæœªæŒ‰ä¸‹
         }
     }
 
-    if (key.IsKeyDown(¿ª¹Ø.ÍË³ö°´¼ü)) {
+    if (key.IsKeyDown(å¼€å…³.é€€å‡ºæŒ‰é”®)) {
         // Called on the window thread. Let the message loop run normal cleanup.
         ::PostQuitMessage(0);
         return;
     }
 
-    if (key.IsKeyDown(¿ª¹Ø.Õ½¶·°´¼ü)) {
-        if (!isTildeKeyPressed) {  // Èç¹ûÖ®Ç°Î´±»°´ÏÂ
-            isTildeKeyPressed = true;  // ±ê¼ÇÎªÒÑ°´ÏÂ
-            ¿ª¹Ø.Õ½¶·Ä£Ê½ = !¿ª¹Ø.Õ½¶·Ä£Ê½;  // ÇĞ»»²Ëµ¥ÏÔÊ¾×´Ì¬
+    if (key.IsKeyDown(å¼€å…³.æˆ˜æ–—æŒ‰é”®)) {
+        if (!isTildeKeyPressed) {  // å¦‚æœä¹‹å‰æœªè¢«æŒ‰ä¸‹
+            isTildeKeyPressed = true;  // æ ‡è®°ä¸ºå·²æŒ‰ä¸‹
+            å¼€å…³.æˆ˜æ–—æ¨¡å¼ = !å¼€å…³.æˆ˜æ–—æ¨¡å¼;  // åˆ‡æ¢èœå•æ˜¾ç¤ºçŠ¶æ€
         }
     }
     else {
-        if (isTildeKeyPressed) {  // Èç¹ûÖ®Ç°ÒÑ¾­±»°´ÏÂ
-            isTildeKeyPressed = false;  // ±ê¼ÇÎªÎ´°´ÏÂ
+        if (isTildeKeyPressed) {  // å¦‚æœä¹‹å‰å·²ç»è¢«æŒ‰ä¸‹
+            isTildeKeyPressed = false;  // æ ‡è®°ä¸ºæœªæŒ‰ä¸‹
         }
     }
 
     int hotkeyWeaponType = 0;
     { std::shared_lock<std::shared_mutex> _pl(PlayerLock); hotkeyWeaponType = GData::LPlayere.WeaponType; }
-    if (ÎäÆ÷[hotkeyWeaponType].ÃüÖĞ¿òÂß¼­ == 2 && hotkeyWeaponType != 8)
+    if (æ­¦å™¨[hotkeyWeaponType].å‘½ä¸­æ¡†é€»è¾‘ == 2 && hotkeyWeaponType != 8)
     {
-        if (key.IsKeyDown(ÎäÆ÷[hotkeyWeaponType].ÇĞ»»²¿Î»°´¼ü)) {
-            if (!ÇĞ»») {  // Èç¹ûÖ®Ç°Î´±»°´ÏÂ
-                ÇĞ»» = true;  // ±ê¼ÇÎªÒÑ°´ÏÂ
-                ÎäÆ÷[hotkeyWeaponType].×ÔÃé²¿Î» += 1;  // ÇĞ»»²Ëµ¥ÏÔÊ¾×´Ì¬
-                if (ÎäÆ÷[hotkeyWeaponType].×ÔÃé²¿Î» > 3)
+        if (key.IsKeyDown(æ­¦å™¨[hotkeyWeaponType].åˆ‡æ¢éƒ¨ä½æŒ‰é”®)) {
+            if (!åˆ‡æ¢) {  // å¦‚æœä¹‹å‰æœªè¢«æŒ‰ä¸‹
+                åˆ‡æ¢ = true;  // æ ‡è®°ä¸ºå·²æŒ‰ä¸‹
+                æ­¦å™¨[hotkeyWeaponType].è‡ªç„éƒ¨ä½ += 1;  // åˆ‡æ¢èœå•æ˜¾ç¤ºçŠ¶æ€
+                if (æ­¦å™¨[hotkeyWeaponType].è‡ªç„éƒ¨ä½ > 3)
                 {
-                    ÎäÆ÷[hotkeyWeaponType].×ÔÃé²¿Î» = 0;
+                    æ­¦å™¨[hotkeyWeaponType].è‡ªç„éƒ¨ä½ = 0;
                 }
             }
         }
         else {
-            if (ÇĞ»») {  // Èç¹ûÖ®Ç°ÒÑ¾­±»°´ÏÂ
-                ÇĞ»» = false;  // ±ê¼ÇÎªÎ´°´ÏÂ
+            if (åˆ‡æ¢) {  // å¦‚æœä¹‹å‰å·²ç»è¢«æŒ‰ä¸‹
+                åˆ‡æ¢ = false;  // æ ‡è®°ä¸ºæœªæŒ‰ä¸‹
             }
         }
     }
 
-    if (ÎäÆ÷[hotkeyWeaponType].°â»úÃüÖĞ¿òÂß¼­ == 2 && hotkeyWeaponType != 8)
+    if (æ­¦å™¨[hotkeyWeaponType].æ‰³æœºå‘½ä¸­æ¡†é€»è¾‘ == 2 && hotkeyWeaponType != 8)
     {
-        if (key.IsKeyDown(ÎäÆ÷[hotkeyWeaponType].°â»úÇĞ»»²¿Î»°´¼ü)) {
-            if (!°â»úÇĞ»») {  // Èç¹ûÖ®Ç°Î´±»°´ÏÂ
-                °â»úÇĞ»» = true;  // ±ê¼ÇÎªÒÑ°´ÏÂ
-                ÎäÆ÷[hotkeyWeaponType].°â»ú²¿Î» += 1;  // ÇĞ»»²Ëµ¥ÏÔÊ¾×´Ì¬
-                if (ÎäÆ÷[hotkeyWeaponType].°â»ú²¿Î» > 3)
+        if (key.IsKeyDown(æ­¦å™¨[hotkeyWeaponType].æ‰³æœºåˆ‡æ¢éƒ¨ä½æŒ‰é”®)) {
+            if (!æ‰³æœºåˆ‡æ¢) {  // å¦‚æœä¹‹å‰æœªè¢«æŒ‰ä¸‹
+                æ‰³æœºåˆ‡æ¢ = true;  // æ ‡è®°ä¸ºå·²æŒ‰ä¸‹
+                æ­¦å™¨[hotkeyWeaponType].æ‰³æœºéƒ¨ä½ += 1;  // åˆ‡æ¢èœå•æ˜¾ç¤ºçŠ¶æ€
+                if (æ­¦å™¨[hotkeyWeaponType].æ‰³æœºéƒ¨ä½ > 3)
                 {
-                    ÎäÆ÷[hotkeyWeaponType].°â»ú²¿Î» = 0;
+                    æ­¦å™¨[hotkeyWeaponType].æ‰³æœºéƒ¨ä½ = 0;
                 }
             }
         }
         else {
-            if (°â»úÇĞ»») {  // Èç¹ûÖ®Ç°ÒÑ¾­±»°´ÏÂ
-                °â»úÇĞ»» = false;  // ±ê¼ÇÎªÎ´°´ÏÂ
+            if (æ‰³æœºåˆ‡æ¢) {  // å¦‚æœä¹‹å‰å·²ç»è¢«æŒ‰ä¸‹
+                æ‰³æœºåˆ‡æ¢ = false;  // æ ‡è®°ä¸ºæœªæŒ‰ä¸‹
             }
         }
     }
@@ -2712,17 +2712,17 @@ void ¼à¿ØÈÈ¼ü(²Ëµ¥¿ª¹Ø& ¿ª¹Ø) {
 std::vector<std::string> listFontFiles(const std::filesystem::path& directory) {
     std::vector<std::string> fontFiles;
 
-    // ±éÀúÖ¸¶¨Ä¿Â¼
+    // éå†æŒ‡å®šç›®å½•
     for (const auto& entry : std::filesystem::directory_iterator(directory)) {
-        // Ö»´¦ÀíÎÄ¼ş
+        // åªå¤„ç†æ–‡ä»¶
         if (std::filesystem::is_regular_file(entry.status())) {
             const auto& filePath = entry.path();
-            // »ñÈ¡ÎÄ¼şµÄÀ©Õ¹Ãû
+            // è·å–æ–‡ä»¶çš„æ‰©å±•å
             std::string extension = filePath.extension().string();
 
-            // Èç¹ûÊÇ×ÖÌåÎÄ¼ş£¨.ttf »ò .otf£©
+            // å¦‚æœæ˜¯å­—ä½“æ–‡ä»¶ï¼ˆ.ttf æˆ– .otfï¼‰
             if (extension == ".ttf" || extension == ".otf") {
-                // Ö»±£´æÎÄ¼şÃû£¨²»´øÂ·¾¶£©
+                // åªä¿å­˜æ–‡ä»¶åï¼ˆä¸å¸¦è·¯å¾„ï¼‰
                 fontFiles.push_back(filePath.filename().string());
             }
         }
@@ -2732,7 +2732,7 @@ std::vector<std::string> listFontFiles(const std::filesystem::path& directory) {
     return fontFiles;
 }
 
-void ³õÊ¼»¯Í¼Æ¬() {
+void åˆå§‹åŒ–å›¾ç‰‡() {
     D3DX11_IMAGE_LOAD_INFO info;
     ID3DX11ThreadPump* pump{ nullptr };
 
@@ -3876,38 +3876,38 @@ void ³õÊ¼»¯Í¼Æ¬() {
     D3DX11CreateShaderResourceViewFromMemory(g_pd3dDevice, A9x19mm, sizeof(A9x19mm), &info, pump, &DA9x19mm, 0);
     D3DX11CreateShaderResourceViewFromMemory(g_pd3dDevice, A9x39mm, sizeof(A9x39mm), &info, pump, &DA9x39mm, 0);
 
-    D3DX11CreateShaderResourceViewFromMemory(g_pd3dDevice, A°Í¿ËÊ²°×¿¨, sizeof(A°Í¿ËÊ²°×¿¨), &info, pump, &DA°Í¿ËÊ²°×¿¨, 0);
-    D3DX11CreateShaderResourceViewFromMemory(g_pd3dDevice, A°Í¿ËÊ²½ğ¿¨, sizeof(A°Í¿ËÊ²½ğ¿¨), &info, pump, &DA°Í¿ËÊ²½ğ¿¨, 0);
-    D3DX11CreateShaderResourceViewFromMemory(g_pd3dDevice, Aº½Ìì»ùµØ°×¿¨, sizeof(Aº½Ìì»ùµØ°×¿¨), &info, pump, &DAº½Ìì»ùµØ°×¿¨, 0);
-    D3DX11CreateShaderResourceViewFromMemory(g_pd3dDevice, Aº½Ìì»ùµØ½ğ¿¨, sizeof(Aº½Ìì»ùµØ½ğ¿¨), &info, pump, &DAº½Ìì»ùµØ½ğ¿¨, 0);
-    D3DX11CreateShaderResourceViewFromMemory(g_pd3dDevice, A³¤¹­Ïª¹È°×¿¨, sizeof(A³¤¹­Ïª¹È°×¿¨), &info, pump, &DA³¤¹­Ïª¹È°×¿¨, 0);
-    D3DX11CreateShaderResourceViewFromMemory(g_pd3dDevice, A³¤¹­Ïª¹È½ğ¿¨, sizeof(A³¤¹­Ïª¹È½ğ¿¨), &info, pump, &DA³¤¹­Ïª¹È½ğ¿¨, 0);
-    D3DX11CreateShaderResourceViewFromMemory(g_pd3dDevice, AÁãºÅ´ó°Ó°×¿¨, sizeof(AÁãºÅ´ó°Ó°×¿¨), &info, pump, &DAÁãºÅ´ó°Ó°×¿¨, 0);
-    D3DX11CreateShaderResourceViewFromMemory(g_pd3dDevice, AÁãºÅ´ó°Ó½ğ¿¨, sizeof(AÁãºÅ´ó°Ó½ğ¿¨), &info, pump, &DAÁãºÅ´ó°Ó½ğ¿¨, 0);
+    D3DX11CreateShaderResourceViewFromMemory(g_pd3dDevice, Aå·´å…‹ä»€ç™½å¡, sizeof(Aå·´å…‹ä»€ç™½å¡), &info, pump, &DAå·´å…‹ä»€ç™½å¡, 0);
+    D3DX11CreateShaderResourceViewFromMemory(g_pd3dDevice, Aå·´å…‹ä»€é‡‘å¡, sizeof(Aå·´å…‹ä»€é‡‘å¡), &info, pump, &DAå·´å…‹ä»€é‡‘å¡, 0);
+    D3DX11CreateShaderResourceViewFromMemory(g_pd3dDevice, Aèˆªå¤©åŸºåœ°ç™½å¡, sizeof(Aèˆªå¤©åŸºåœ°ç™½å¡), &info, pump, &DAèˆªå¤©åŸºåœ°ç™½å¡, 0);
+    D3DX11CreateShaderResourceViewFromMemory(g_pd3dDevice, Aèˆªå¤©åŸºåœ°é‡‘å¡, sizeof(Aèˆªå¤©åŸºåœ°é‡‘å¡), &info, pump, &DAèˆªå¤©åŸºåœ°é‡‘å¡, 0);
+    D3DX11CreateShaderResourceViewFromMemory(g_pd3dDevice, Aé•¿å¼“æºªè°·ç™½å¡, sizeof(Aé•¿å¼“æºªè°·ç™½å¡), &info, pump, &DAé•¿å¼“æºªè°·ç™½å¡, 0);
+    D3DX11CreateShaderResourceViewFromMemory(g_pd3dDevice, Aé•¿å¼“æºªè°·é‡‘å¡, sizeof(Aé•¿å¼“æºªè°·é‡‘å¡), &info, pump, &DAé•¿å¼“æºªè°·é‡‘å¡, 0);
+    D3DX11CreateShaderResourceViewFromMemory(g_pd3dDevice, Aé›¶å·å¤§åç™½å¡, sizeof(Aé›¶å·å¤§åç™½å¡), &info, pump, &DAé›¶å·å¤§åç™½å¡, 0);
+    D3DX11CreateShaderResourceViewFromMemory(g_pd3dDevice, Aé›¶å·å¤§åé‡‘å¡, sizeof(Aé›¶å·å¤§åé‡‘å¡), &info, pump, &DAé›¶å·å¤§åé‡‘å¡, 0);
 
-    D3DX11CreateShaderResourceViewFromMemory(g_pd3dDevice, ¿ìµİÏä, sizeof(¿ìµİÏä), &info, pump, &D¿ìµİÏä, 0);
-    D3DX11CreateShaderResourceViewFromMemory(g_pd3dDevice, Ò½ÁÆ°ü, sizeof(Ò½ÁÆ°ü), &info, pump, &DÒ½ÁÆ°ü, 0);
-    D3DX11CreateShaderResourceViewFromMemory(g_pd3dDevice, ÊÕÄÉºĞ, sizeof(ÊÕÄÉºĞ), &info, pump, &DÊÕÄÉºĞ, 0);
-    D3DX11CreateShaderResourceViewFromMemory(g_pd3dDevice, µçÄÔ»úÏä, sizeof(µçÄÔ»úÏä), &info, pump, &DµçÄÔ»úÏä, 0);
-    D3DX11CreateShaderResourceViewFromMemory(g_pd3dDevice, À¬»øÏä, sizeof(À¬»øÏä), &info, pump, &DÀ¬»øÏä, 0);
-    D3DX11CreateShaderResourceViewFromMemory(g_pd3dDevice, ³éÌë¹ñ, sizeof(³éÌë¹ñ), &info, pump, &D³éÌë¹ñ, 0);
-    D3DX11CreateShaderResourceViewFromMemory(g_pd3dDevice, Ò»¼şÒÂ·ş, sizeof(Ò»¼şÒÂ·ş), &info, pump, &DÒ»¼şÒÂ·ş, 0);
-    D3DX11CreateShaderResourceViewFromMemory(g_pd3dDevice, ±£ÏÕÏä, sizeof(±£ÏÕÏä), &info, pump, &D±£ÏÕÏä, 0);
-    D3DX11CreateShaderResourceViewFromMemory(g_pd3dDevice, ´óÎäÆ÷Ïä, sizeof(´óÎäÆ÷Ïä), &info, pump, &D´óÎäÆ÷Ïä, 0);
-    D3DX11CreateShaderResourceViewFromMemory(g_pd3dDevice, ÂÃĞĞ°ü, sizeof(ÂÃĞĞ°ü), &info, pump, &DÂÃĞĞ°ü, 0);
-    D3DX11CreateShaderResourceViewFromMemory(g_pd3dDevice, ÄñÎÑ, sizeof(ÄñÎÑ), &info, pump, &DÄñÎÑ, 0);
-    D3DX11CreateShaderResourceViewFromMemory(g_pd3dDevice, µ¯Ò©Ïä, sizeof(µ¯Ò©Ïä), &info, pump, &Dµ¯Ò©Ïä, 0);
-    D3DX11CreateShaderResourceViewFromMemory(g_pd3dDevice, ¸ß¼¶ÂÃĞĞÏä, sizeof(¸ß¼¶ÂÃĞĞÏä), &info, pump, &D¸ß¼¶ÂÃĞĞÏä, 0);
-    D3DX11CreateShaderResourceViewFromMemory(g_pd3dDevice, ¹¤¾ß¹ñ, sizeof(¹¤¾ß¹ñ), &info, pump, &D¹¤¾ß¹ñ, 0);
-    D3DX11CreateShaderResourceViewFromMemory(g_pd3dDevice, ·şÎñÆ÷, sizeof(·şÎñÆ÷), &info, pump, &D·şÎñÆ÷, 0);
-    D3DX11CreateShaderResourceViewFromMemory(g_pd3dDevice, ÊÖÌáÏä, sizeof(ÊÖÌáÏä), &info, pump, &DÊÖÌáÏä, 0);
-    D3DX11CreateShaderResourceViewFromMemory(g_pd3dDevice, Ò½ÁÆÎï×Ê¶Ñ, sizeof(Ò½ÁÆÎï×Ê¶Ñ), &info, pump, &DÒ½ÁÆÎï×Ê¶Ñ, 0);
-    D3DX11CreateShaderResourceViewFromMemory(g_pd3dDevice, º½¿Õ´¢ÎïÏä, sizeof(º½¿Õ´¢ÎïÏä), &info, pump, &Dº½¿Õ´¢ÎïÏä, 0);
-    D3DX11CreateShaderResourceViewFromMemory(g_pd3dDevice, ²ØÄäÎï, sizeof(²ØÄäÎï), &info, pump, &D²ØÄäÎï, 0);
-    D3DX11CreateShaderResourceViewFromMemory(g_pd3dDevice, Ò°ÍâÎï×ÊÏä, sizeof(Ò°ÍâÎï×ÊÏä), &info, pump, &DÒ°ÍâÎï×ÊÏä, 0);
-    D3DX11CreateShaderResourceViewFromMemory(g_pd3dDevice, Ğ¡±£ÏÕÏä, sizeof(Ğ¡±£ÏÕÏä), &info, pump, &DĞ¡±£ÏÕÏä, 0);
-    D3DX11CreateShaderResourceViewFromMemory(g_pd3dDevice, µÇÉ½°ü, sizeof(µÇÉ½°ü), &info, pump, &DµÇÉ½°ü, 0);
-    D3DX11CreateShaderResourceViewFromMemory(g_pd3dDevice, ¸ß¼¶´¢ÎïÏä, sizeof(¸ß¼¶´¢ÎïÏä), &info, pump, &D¸ß¼¶´¢ÎïÏä, 0);
+    D3DX11CreateShaderResourceViewFromMemory(g_pd3dDevice, å¿«é€’ç®±, sizeof(å¿«é€’ç®±), &info, pump, &Då¿«é€’ç®±, 0);
+    D3DX11CreateShaderResourceViewFromMemory(g_pd3dDevice, åŒ»ç–—åŒ…, sizeof(åŒ»ç–—åŒ…), &info, pump, &DåŒ»ç–—åŒ…, 0);
+    D3DX11CreateShaderResourceViewFromMemory(g_pd3dDevice, æ”¶çº³ç›’, sizeof(æ”¶çº³ç›’), &info, pump, &Dæ”¶çº³ç›’, 0);
+    D3DX11CreateShaderResourceViewFromMemory(g_pd3dDevice, ç”µè„‘æœºç®±, sizeof(ç”µè„‘æœºç®±), &info, pump, &Dç”µè„‘æœºç®±, 0);
+    D3DX11CreateShaderResourceViewFromMemory(g_pd3dDevice, åƒåœ¾ç®±, sizeof(åƒåœ¾ç®±), &info, pump, &Dåƒåœ¾ç®±, 0);
+    D3DX11CreateShaderResourceViewFromMemory(g_pd3dDevice, æŠ½å±‰æŸœ, sizeof(æŠ½å±‰æŸœ), &info, pump, &DæŠ½å±‰æŸœ, 0);
+    D3DX11CreateShaderResourceViewFromMemory(g_pd3dDevice, ä¸€ä»¶è¡£æœ, sizeof(ä¸€ä»¶è¡£æœ), &info, pump, &Dä¸€ä»¶è¡£æœ, 0);
+    D3DX11CreateShaderResourceViewFromMemory(g_pd3dDevice, ä¿é™©ç®±, sizeof(ä¿é™©ç®±), &info, pump, &Dä¿é™©ç®±, 0);
+    D3DX11CreateShaderResourceViewFromMemory(g_pd3dDevice, å¤§æ­¦å™¨ç®±, sizeof(å¤§æ­¦å™¨ç®±), &info, pump, &Då¤§æ­¦å™¨ç®±, 0);
+    D3DX11CreateShaderResourceViewFromMemory(g_pd3dDevice, æ—…è¡ŒåŒ…, sizeof(æ—…è¡ŒåŒ…), &info, pump, &Dæ—…è¡ŒåŒ…, 0);
+    D3DX11CreateShaderResourceViewFromMemory(g_pd3dDevice, é¸Ÿçª, sizeof(é¸Ÿçª), &info, pump, &Dé¸Ÿçª, 0);
+    D3DX11CreateShaderResourceViewFromMemory(g_pd3dDevice, å¼¹è¯ç®±, sizeof(å¼¹è¯ç®±), &info, pump, &Då¼¹è¯ç®±, 0);
+    D3DX11CreateShaderResourceViewFromMemory(g_pd3dDevice, é«˜çº§æ—…è¡Œç®±, sizeof(é«˜çº§æ—…è¡Œç®±), &info, pump, &Dé«˜çº§æ—…è¡Œç®±, 0);
+    D3DX11CreateShaderResourceViewFromMemory(g_pd3dDevice, å·¥å…·æŸœ, sizeof(å·¥å…·æŸœ), &info, pump, &Då·¥å…·æŸœ, 0);
+    D3DX11CreateShaderResourceViewFromMemory(g_pd3dDevice, æœåŠ¡å™¨, sizeof(æœåŠ¡å™¨), &info, pump, &DæœåŠ¡å™¨, 0);
+    D3DX11CreateShaderResourceViewFromMemory(g_pd3dDevice, æ‰‹æç®±, sizeof(æ‰‹æç®±), &info, pump, &Dæ‰‹æç®±, 0);
+    D3DX11CreateShaderResourceViewFromMemory(g_pd3dDevice, åŒ»ç–—ç‰©èµ„å †, sizeof(åŒ»ç–—ç‰©èµ„å †), &info, pump, &DåŒ»ç–—ç‰©èµ„å †, 0);
+    D3DX11CreateShaderResourceViewFromMemory(g_pd3dDevice, èˆªç©ºå‚¨ç‰©ç®±, sizeof(èˆªç©ºå‚¨ç‰©ç®±), &info, pump, &Dèˆªç©ºå‚¨ç‰©ç®±, 0);
+    D3DX11CreateShaderResourceViewFromMemory(g_pd3dDevice, è—åŒ¿ç‰©, sizeof(è—åŒ¿ç‰©), &info, pump, &Dè—åŒ¿ç‰©, 0);
+    D3DX11CreateShaderResourceViewFromMemory(g_pd3dDevice, é‡å¤–ç‰©èµ„ç®±, sizeof(é‡å¤–ç‰©èµ„ç®±), &info, pump, &Dé‡å¤–ç‰©èµ„ç®±, 0);
+    D3DX11CreateShaderResourceViewFromMemory(g_pd3dDevice, å°ä¿é™©ç®±, sizeof(å°ä¿é™©ç®±), &info, pump, &Då°ä¿é™©ç®±, 0);
+    D3DX11CreateShaderResourceViewFromMemory(g_pd3dDevice, ç™»å±±åŒ…, sizeof(ç™»å±±åŒ…), &info, pump, &Dç™»å±±åŒ…, 0);
+    D3DX11CreateShaderResourceViewFromMemory(g_pd3dDevice, é«˜çº§å‚¨ç‰©ç®±, sizeof(é«˜çº§å‚¨ç‰©ç®±), &info, pump, &Dé«˜çº§å‚¨ç‰©ç®±, 0);
     D3DX11CreateShaderResourceViewFromMemory(g_pd3dDevice, A11010001006, sizeof(A11010001006), &info, pump, &DA11010001006, 0);
     D3DX11CreateShaderResourceViewFromMemory(g_pd3dDevice, A11010002005, sizeof(A11010002005), &info, pump, &DA11010002005, 0);
     D3DX11CreateShaderResourceViewFromMemory(g_pd3dDevice, A11010003006, sizeof(A11010003006), &info, pump, &DA11010003006, 0);
@@ -6398,2762 +6398,2762 @@ void ³õÊ¼»¯Í¼Æ¬() {
 std::map<std::string, Item> initializeItem() {
     return {
 
-        // ×°±¸
-        {"11010001001", {u8"ÀÏÊ½¸Ö¿ø", DA11010001001, 1, 1481}},
-        {"11010001002", {u8"°²±£Í·¿ø", DA11010001002, 1, 1768}},
-        {"11010001003", {u8"±¼ÄáÃ±", DA11010001003, 1, 2062}},
-        {"11010001004", {u8"»§Íâ°ôÇòÃ±", DA11010001004, 1, 9190}},
-        {"11010001006", {u8"ÌÆ¼ªµÄĞÒÔËÃ±", DA11010001006, 1, 1481}},
-        {"11010002001", {u8"¸´¹ÅÄ¦ÍĞÍ·¿ø", DA11010002001, 2, 8349}},
-        {"11010002002", {u8"H01 Õ½ÊõÍ·¿ø", DA11010002002, 2, 6627}},
-        {"11010002003", {u8"DRO Õ½ÊõÍ·¿ø", DA11010002003, 2, 7592}},
-        {"11010002004", {u8"MC ·Àµ¯Í·¿ø", DA11010002004, 2, 9998}},
-        {"11010002005", {u8"MC Ò¹ÊÓ·Àµ¯Í·¿ø", DA11010002005, 2, 0}},
-        {"11010003001", {u8"·À±©Í·¿ø", DA11010003001, 3, 17377}},
-        {"11010003002", {u8"H07 Õ½ÊõÍ·¿ø", DA11010003002, 3, 17892}},
-        {"11010003003", {u8"DAS ·Àµ¯Í·¿ø", DA11010003003, 3, 28221}},
-        {"11010003004", {u8"MC201 ·Àµ¯Í·¿ø", DA11010003004, 3, 29741}},
-        {"11010003005", {u8"¹ş·ò¿Ë¸´ºÏÍ·¿ø", NULL, 3, 33314}},
-        {"11010003006", {u8"MC201 Ò¹ÊÓ·Àµ¯Í·¿ø", DA11010003006, 3, 0}},
-        {"11010004001", {u8"D6 Õ½ÊõÍ·¿ø", DA11010004001, 4, 37273}},
-        {"11010004002", {u8"MHS Õ½ÊõÍ·¿ø", DA11010004002, 4, 50323}},
-        {"11010004003", {u8"DICH ÑµÁ·Í·¿ø", DA11010004003, 4, 63744}},
-        {"11010004004", {u8"GT1 Õ½ÊõÍ·¿ø", DA11010004004, 4, 62451}},
-        {"11010004005", {u8"òÔÁúĞĞ¶¯-Õ½ÊõÍ·¿ø", DA11010004005, 4, 62451}},
-        {"11010004006", {u8"¹ş·ò¿ËÌØÖÖÍ·¿ø", NULL, 4, 126162}},
-        {"11010004007", {u8"DICH Ò¹ÊÓÑµÁ·Í·¿ø", DA11010004007, 4, 0}},
-        {"11010004008", {u8"GT10„2·é»ğÕ½ÊõÍ·¿ø", DA11010004008, 4, 63744}},
-        {"11010005001", {u8"Mask-1Ìú±ÚÍ·¿ø", DA11010005001, 5, 94389}},
-        {"11010005002", {u8"H09 ·À±©Í·¿ø", DA11010005002, 5, 118801}},
-        {"11010005003", {u8"DICH-1Õ½ÊõÍ·¿ø", DA11010005003, 5, 140031}},
-        {"11010005004", {u8"GN ÖØĞÍÍ·¿ø", DA11010005004, 5, 130660}},
-        {"11010005005", {u8"È«ÇòÁ¦Á¿×°¼×Í·¿ø", NULL, 5, 206759}},
-        {"11010005006", {u8"¹ş·ò¿Ë×°¼×Í·¿ø", NULL, 5, 205597}},
-        {"11010005009", {u8"GN ÖØĞÍÒ¹ÊÓÍ·¿ø", DA11010005009, 5, 261320}},
-        {"11010005010", {u8"GN ¾ÃÕ½ÖØĞÍÒ¹ÊÓÍ·¿ø", DA11010005010, 5, 104528}},
-        {"11010005011", {u8"³àèÉ×°¼×·Àµ¯Ãæ¾ß", DA11010005011, 5, 162384}},
-        {"11010005012", {u8"DICH-10„2·é»ğÕ½ÊõÍ·¿ø", DA11010005012, 5, 140031}},
-        {"11010005013", {u8"GT Õ½ÊõÍ·¿ø", DA11010005013, 4, 140031}},
-        {"11010006001", {u8"²»ÉÏ", DA11010006001, 6, 223011}},
-        {"11010006002", {u8"H70 ¾«Ó¢Í·¿ø", DA11010006002, 6, 265981}},
-        {"11010006003", {u8"DICH-9ÖØĞÍÍ·¿ø", DA11010006003, 6, 340706}},
-        {"11010006004", {u8"GT5 Ö¸»Ó¹ÙÍ·¿ø", DA11010006004, 6, 327935}},
-        {"11010006005", {u8"ĞÒÔËÍ·¿ø", DA11010006005, 6, 1}},
-        {"11010006007", {u8"H70 Ò¹ÊÓ¾«Ó¢Í·¿ø", DA11010006007, 6, 531962}},
-        {"11050001001", {u8"Ä¦ÍĞÂí¼×", DA11050001001, 1, 1830}},
-        {"11050001002", {u8"°²±£·Àµ¯ÒÂ", DA11050001002, 1, 2170}},
-        {"11050001003", {u8"ÄáÁú·Àµ¯ÒÂ", DA11050001003, 1, 2805}},
-        {"11050001004", {u8"ÇáĞÍ·Àµ¯ÒÂ", DA11050001004, 1, 3520}},
-        {"11050002001", {u8"¼òÒ×·À´Ì·ş", DA11050002001, 2, 5766}},
-        {"11050002002", {u8"HTÕ½Êõ±³ĞÄ", DA11050002002, 2, 7296}},
-        {"11050002003", {u8"TGÕ½Êõ·Àµ¯ÒÂ", DA11050002003, 2, 9509}},
-        {"11050002004", {u8"Í¨ÓÃÕ½Êõ±³ĞÄ", DA11050002004, 2, 12686}},
-        {"11050003001", {u8"ÖÆÊ½·Àµ¯±³ĞÄ", DA11050003001, 3, 22379}},
-        {"11050003002", {u8"Hvk¿ì²ğ·Àµ¯ÒÂ", DA11050003002, 3, 25115}},
-        {"11050003003", {u8"TG-H·Àµ¯ÒÂ", DA11050003003, 3, 33359}},
-        {"11050003004", {u8"ÉäÊÖÕ½Êõ±³ĞÄ", DA11050003004, 3, 38267}},
-        {"11050004001", {u8"ÎäÊ¿·Àµ¯±³ĞÄ", DA11050004001, 4, 54492}},
-        {"11050004002", {u8"Í»»÷ÊÖ·Àµ¯±³ĞÄ", DA11050004002, 4, 70920}},
-        {"11050004003", {u8"DT-AVS·Àµ¯ÒÂ", DA11050004003, 4, 78391}},
-        {"11050004004", {u8"MK-2Õ½Êõ±³ĞÄ", DA11050004004, 4, 84491}},
-        {"11050004005", {u8"È«ÇòÁ¦Á¿ÌØÖÖ·Àµ¯ÒÂ", NULL, 4, 96552}},
-        {"11050004007", {u8"HMPÌØÇÚ·Àµ¯ÒÂ", DA11050004007, 4, 52176}},
-        {"11050004008", {u8"òÔÁúĞĞ¶¯-Õ½Êõ±³ĞÄ", DA11050004008, 4, 84491}},
-        {"11050004009", {u8"DT-AVS0„2·é»ğ·Àµ¯ÒÂ", DA11050004009, 4, 78391}},
-        {"11050005001", {u8"¾«Ó¢·Àµ¯±³ĞÄ", DA11050005001, 5, 143170}},
-        {"11050005002", {u8"Hvk-2·Àµ¯ÒÂ", DA11050005002, 5, 185249}},
-        {"11050005003", {u8"FS¸´ºÏ·Àµ¯ÒÂ", DA11050005003, 5, 186313}},
-        {"11050005004", {u8"ÖØĞÍÍ»»÷±³ĞÄ", DA11050005004, 5, 210606}},
-        {"11050005007", {u8"³àèÉÖØ×°Í»»÷±³ĞÄ", DA11050005007, 5, 179343}},
-        {"11050005008", {u8"FS0„2·é»ğ¸´ºÏ·Àµ¯ÒÂ", DA11050005008, 5, 186313}},
-        {"11050005009", {u8"MK-1 ·Àµ¯±³ĞÄ", DA11050005009, 4, 186313}},
-        {"11050006001", {u8"½ğ¸Õ·Àµ¯ÒÂ", DA11050006001, 6, 382878}},
-        {"11050006002", {u8"HA-2ÖØĞÍ·Àµ¯ÒÂ", DA11050006002, 6, 337936}},
-        {"11050006003", {u8"ÌØÀï¿ËMAS2.0×°¼×", DA11050006003, 6, 381582}},
-        {"11050006004", {u8"Ì©Ì¹·Àµ¯×°¼×", DA11050006004, 6, 426002}},
-        {"11070001001", {u8"±ãĞ¯ĞØ°ü", DA11070001001, 1, 1750}},
-        {"11070001002", {u8"¿ìËÙÕì²ìĞØ¹Ò", DA11070001002, 1, 1750}},
-        {"11070001003", {u8"ÇáĞÍÕ½ÊõĞØ¹Ò", DA11070001003, 1, 1875}},
-        {"11070001004", {u8"¼òÒ×¹ÒÔØ°ü", DA11070001004, 1, 1875}},
-        {"11070002001", {u8"ÄáÁú¿æ°ü", DA11070002001, 2, 2875}},
-        {"11070002002", {u8"HK3±ãĞ¯ĞØ¹Ò", DA11070002002, 2, 3000}},
-        {"11070002003", {u8"D01ÇáĞÍĞØ¹Ò", DA11070002003, 2, 3125}},
-        {"11070002004", {u8"Í¨ÓÃÕ½ÊõĞØ¹Ò", DA11070002004, 2, 3750}},
-        {"11070003001", {u8"¼òÒ×Ğ¯ĞĞµ¯¹Ò", DA11070003001, 3, 4125}},
-        {"11070003002", {u8"HD3Õ½ÊõĞØ¹Ò", DA11070003002, 3, 4629}},
-        {"11070003003", {u8"DSAÕ½ÊõĞØ¹Ò", DA11070003003, 3, 5257}},
-        {"11070003004", {u8"G01Õ½Êõµ¯¹Ò", DA11070003004, 3, 6757}},
-        {"11070004001", {u8"Ç¿Ï®Õ½Êõ±³ĞÄ", DA11070004001, 4, 8600}},
-        {"11070004002", {u8"Í»»÷ÕßÕ½Êõ±³ĞÄ", DA11070004002, 4, 20436}},
-        {"11070004003", {u8"DRCÏÈ½øÕì²ìĞØ¹Ò", DA11070004003, 4, 32300}},
-        {"11070004004", {u8"GIRÒ°Õ½ĞØ¹Ò", DA11070004004, 4, 51733}},
-        {"11070004005", {u8"òÔÁúĞĞ¶¯-Õ½ÊõĞØ¹Ò", DA11070004005, 4, 51733}},
-        {"11070005001", {u8"ì«·çÕ½ÊõĞØ¹Ò", DA11070005001, 5, 60667}},
-        {"11070005002", {u8"Ö¸»Ó¹ÙÕ½Êõ±³ĞÄ", DA11070005002, 5, 24520}},
-        {"11070005003", {u8"ºÚÓ¥Ò°Õ½ĞØ¹Ò", DA11070005003, 5, 77228}},
-        {"11070005004", {u8"DARÍ»»÷ÊÖĞØ¹Ò", DA11070005004, 5, 118318}},
-        {"11080001001", {u8"Ğ±¿æ°ü", DA11080001001, 1, 2500}},
-        {"11080001002", {u8"ÔË¶¯±³°ü", DA11080001002, 1, 3611}},
-        {"11080001003", {u8"ÂÃĞĞ±³°ü", DA11080001003, 1, 4722}},
-        {"11080001004", {u8"DGÔË¶¯±³°ü", DA11080001004, 1, 5833}},
-        {"11080001005", {u8"·«²¼±³ÄÒ", DA11080001005, 1, 4722}},
-        {"11080002001", {u8"ÇáĞÍ»§Íâ±³°ü", DA11080002001, 2, 5833}},
-        {"11080002002", {u8"Õ½Êõ¿ì²ğ±³°ü", DA11080002002, 2, 7500}},
-        {"11080002003", {u8"Í»Ï®Õ½Êõ±³°ü", DA11080002003, 2, 7500}},
-        {"11080002004", {u8"Â¶Óª±³°ü", DA11080002004, 2, 7500}},
-        {"11080003001", {u8"´óĞÍµÇÉ½°ü", DA11080003001, 3, 7720}},
-        {"11080003002", {u8"3HÕ½Êõ±³°ü", DA11080003002, 3, 11400}},
-        {"11080003003", {u8"DASHÕ½Êõ±³°ü", DA11080003003, 3, 13176}},
-        {"11080003004", {u8"GAÒ°Õ½±³°ü", DA11080003004, 3, 15000}},
-        {"11080003005", {u8"ÓêÁÖÁÔÊÖ±³°ü", DA11080003005, 3, 17100}},
-        {"11080004001", {u8"MAPÕì²ì±³°ü", DA11080004001, 4, 22008}},
-        {"11080004002", {u8"Ò°Õ½Í½²½±³°ü", DA11080004002, 4, 22440}},
-        {"11080004003", {u8"D2Õ½ÊõµÇÉ½°ü", DA11080004003, 4, 24600}},
-        {"11080004004", {u8"GT1»§ÍâµÇÉ½°ü", DA11080004004, 4, 27500}},
-        {"11080004005", {u8"Éú´æÕ½Êõ±³°ü", DA11080004005, 4, 30680}},
-        {"11080004006", {u8"òÔÁúĞĞ¶¯-Õ½Êõ±³°ü", DA11080004006, 4, 30680}},
-        {"11080005001", {u8"ALS±³¸ºÏµÍ³", DA11080005001, 5, 31800}},
-        {"11080005002", {u8"HLS-2ÖØĞÍ±³°ü", DA11080005002, 5, 32150}},
-        {"11080005003", {u8"D3Õ½ÊõµÇÉ½°ü", DA11080005003, 5, 37400}},
-        {"11080005004", {u8"GT5Ò°Õ½±³°ü", DA11080005004, 5, 45000}},
-        {"11080005005", {u8"GT5Ò°Õ½±³°ü", DA11080005005, 5, 45000}},
-        {"11080006002", {u8"ÖØĞÍµÇÉ½°ü", DA11080006002, 6, 85817}},
-        {"11080006003", {u8"D7Õ½Êõ±³°ü", DA11080006003, 6, 63429}},
-        {"11080006004", {u8"GTOÖØĞÍÕ½Êõ°ü", DA11080006004, 6, 145286}},
-        {"11090000001", {u8"»ù´¡°²È«Ïä", DA11090000001, 2, 0}},
-        {"11090000002", {u8"½ø½×°²È«Ïä", DA11090000002, 3, 0}},
-        {"11090000003", {u8"¸ß¼¶°²È«Ïä", DA11090000003, 4, 0}},
-        {"11090000004", {u8"¶¥¼¶°²È«Ïä", DA11090000004, 5, 0}},
-        {"11090000012", {u8"½ø½×°²È«Ïä", DA11090000012, 3, 0}},
-        {"11090000013", {u8"¸ß¼¶°²È«Ïä", DA11090000013, 4, 0}},
-        {"11090000014", {u8"¶¥¼¶°²È«Ïä", DA11090000014, 5, 0}},
-        {"11090000022", {u8"½ø½×°²È«Ïä", DA11090000022, 3, 0}},
-        {"11090000023", {u8"¸ß¼¶°²È«Ïä", DA11090000023, 4, 0}},
-        {"11090000024", {u8"¶¥¼¶°²È«Ïä", DA11090000024, 5, 0}},
-        {"11090000032", {u8"½ø½×°²È«Ïä", DA11090000032, 3, 0}},
-        {"11090000033", {u8"¸ß¼¶°²È«Ïä", DA11090000033, 4, 0}},
-        {"11090000034", {u8"¶¥¼¶°²È«Ïä", DA11090000034, 5, 0}},
-        {"11090000042", {u8"½ø½×°²È«Ïä", DA11090000042, 3, 0}},
-        {"11090000043", {u8"¸ß¼¶°²È«Ïä", DA11090000043, 4, 0}},
-        {"11090000044", {u8"¶¥¼¶°²È«Ïä", DA11090000044, 5, 0}},
-        {"11090000052", {u8"½ø½×°²È«Ïä", DA11090000052, 3, 0}},
-        {"11090000053", {u8"¸ß¼¶°²È«Ïä", DA11090000053, 4, 0}},
-        {"11090000054", {u8"¶¥¼¶°²È«Ïä", DA11090000054, 5, 0}},
-        {"11090000062", {u8"½ø½×°²È«Ïä", DA11090000062, 3, 0}},
-        {"11090000063", {u8"¸ß¼¶°²È«Ïä", DA11090000063, 4, 0}},
-        {"11090000064", {u8"¶¥¼¶°²È«Ïä", DA11090000064, 5, 0}},
-        {"11090000072", {u8"½ø½×°²È«Ïä", DA11090000072, 3, 0}},
-        {"11090000073", {u8"¸ß¼¶°²È«Ïä", DA11090000073, 4, 0}},
-        {"11090000074", {u8"¶¥¼¶°²È«Ïä", DA11090000074, 5, 0}},
-        {"11090000082", {u8"½ø½×°²È«Ïä", DA11090000082, 3, 0}},
-        {"11090000083", {u8"¸ß¼¶°²È«Ïä", DA11090000083, 4, 0}},
-        {"11090000084", {u8"¶¥¼¶°²È«Ïä", DA11090000084, 5, 0}},
-        {"11090000092", {u8"½ø½×°²È«Ïä", DA11090000092, 3, 0}},
-        {"11090000093", {u8"¸ß¼¶°²È«Ïä", DA11090000093, 4, 0}},
-        {"11090000094", {u8"¶¥¼¶°²È«Ïä", DA11090000094, 5, 0}},
-        {"11090000102", {u8"½ø½×°²È«Ïä", DA11090000102, 3, 0}},
-        {"11090000103", {u8"¸ß¼¶°²È«Ïä", DA11090000103, 4, 0}},
-        {"11090000104", {u8"¶¥¼¶°²È«Ïä", DA11090000104, 5, 0}},
-        {"11090000112", {u8"½ø½×°²È«Ïä", DA11090000112, 3, 0}},
-        {"11090000113", {u8"¸ß¼¶°²È«Ïä", DA11090000113, 4, 0}},
-        {"11090000114", {u8"¶¥¼¶°²È«Ïä", DA11090000114, 5, 0}},
-        {"11090000122", {u8"½ø½×°²È«Ïä", DA11090000122, 3, 0}},
-        {"11090000123", {u8"¸ß¼¶°²È«Ïä", DA11090000123, 4, 0}},
-        {"11090000124", {u8"¶¥¼¶°²È«Ïä", DA11090000124, 5, 0}},
-        {"11090000993", {u8"ºÚÓ¥ÌØÈ¨°²È«Ïä", DA11090000993, 4, 0}},
-        {"11100001001", {u8"Í·¿øºÍ»¤¼×", DA11100001001, 1, 2500}},
-        {"11100001002", {u8"ÖĞĞÍÍ·¼××éºÏ", NULL, 1, 2500}},
-        {"11100001003", {u8"ÖØĞÍÍ·¼××éºÏ", NULL, 1, 2500}},
-        {"11100200001", {u8"98Ê½¾üÓÃÍûÔ¶¾µ", DA11100200001, 4, 1}},
-        {"11120000001", {u8"»ù´¡ÃÅ½û¿¨°ü", DA11120000001, 2, 0}},
-        {"11120000002", {u8"½ø½×ÃÅ½û¿¨°ü", DA11120000002, 3, 0}},
-        {"11120000003", {u8"¸ß¼¶ÃÅ½û¿¨°ü", DA11120000003, 4, 0}},
-        {"11120000004", {u8"¶¥¼¶ÃÅ½û¿¨°ü", DA11120000004, 5, 0}},
-        {"11120000005", {u8"ÌØÖÖÃÅ½û¿¨°ü", DA11120000005, 5, 0}},
-        {"11120000006", {u8"¹ş·ò¿ËÖĞ¼¶ÃÅ¿¨°ü", DA11120000006, 4, 0}},
-        {"11120000007", {u8"¹ş·ò¿Ë¸ß¼¶ÃÅ¿¨°ü", DA11120000007, 4, 0}},
-        {"11120000008", {u8"Èı½ÇÖŞ³õ¼¶ÃÅ¿¨°ü", DA11120000008, 5, 0}},
-        {"11120000009", {u8"ÄÚ²â×¨ÊôÏŞÊ±ÃÅ¿¨°ü", DA11120000009, 5, 0}},
-        {"11120000010", {u8"Èı½ÇÖŞ¸ß¼¶ÃÅ¿¨°ü", NULL, 5, 0}},
-        {"11120000012", {u8"½ø½×ÃÅ½û¿¨°ü", DA11120000012, 3, 0}},
-        {"11120000013", {u8"¸ß¼¶ÃÅ½û¿¨°ü", DA11120000013, 4, 0}},
-        {"11120000014", {u8"¶¥¼¶ÃÅ½û¿¨°ü", DA11120000014, 5, 0}},
-        {"11120000015", {u8"ÌØÖÖÃÅ½û¿¨°ü", DA11120000015, 5, 0}},
-        {"11120000022", {u8"½ø½×ÃÅ½û¿¨°ü", DA11120000022, 3, 0}},
-        {"11120000023", {u8"¸ß¼¶ÃÅ½û¿¨°ü", DA11120000023, 4, 0}},
-        {"11120000024", {u8"¶¥¼¶ÃÅ½û¿¨°ü", DA11120000024, 5, 0}},
-        {"11120000025", {u8"ÌØÖÖÃÅ½û¿¨°ü", DA11120000025, 5, 0}},
-        {"11120000032", {u8"½ø½×ÃÅ½û¿¨°ü", DA11120000032, 3, 0}},
-        {"11120000033", {u8"¸ß¼¶ÃÅ½û¿¨°ü", DA11120000033, 4, 0}},
-        {"11120000034", {u8"¶¥¼¶ÃÅ½û¿¨°ü", DA11120000034, 5, 0}},
-        {"11120000035", {u8"ÌØÖÖÃÅ½û¿¨°ü", DA11120000035, 5, 0}},
-        {"11120000042", {u8"½ø½×ÃÅ½û¿¨°ü", DA11120000042, 3, 0}},
-        {"11120000043", {u8"¸ß¼¶ÃÅ½û¿¨°ü", DA11120000043, 4, 0}},
-        {"11120000044", {u8"¶¥¼¶ÃÅ½û¿¨°ü", DA11120000044, 5, 0}},
-        {"11120000045", {u8"ÌØÖÖÃÅ½û¿¨°ü", DA11120000045, 5, 0}},
+        // è£…å¤‡
+        {"11010001001", {u8"è€å¼é’¢ç›”", DA11010001001, 1, 1481}},
+        {"11010001002", {u8"å®‰ä¿å¤´ç›”", DA11010001002, 1, 1768}},
+        {"11010001003", {u8"å¥”å°¼å¸½", DA11010001003, 1, 2062}},
+        {"11010001004", {u8"æˆ·å¤–æ£’çƒå¸½", DA11010001004, 1, 9190}},
+        {"11010001006", {u8"å”å‰çš„å¹¸è¿å¸½", DA11010001006, 1, 1481}},
+        {"11010002001", {u8"å¤å¤æ‘©æ‰˜å¤´ç›”", DA11010002001, 2, 8349}},
+        {"11010002002", {u8"H01 æˆ˜æœ¯å¤´ç›”", DA11010002002, 2, 6627}},
+        {"11010002003", {u8"DRO æˆ˜æœ¯å¤´ç›”", DA11010002003, 2, 7592}},
+        {"11010002004", {u8"MC é˜²å¼¹å¤´ç›”", DA11010002004, 2, 9998}},
+        {"11010002005", {u8"MC å¤œè§†é˜²å¼¹å¤´ç›”", DA11010002005, 2, 0}},
+        {"11010003001", {u8"é˜²æš´å¤´ç›”", DA11010003001, 3, 17377}},
+        {"11010003002", {u8"H07 æˆ˜æœ¯å¤´ç›”", DA11010003002, 3, 17892}},
+        {"11010003003", {u8"DAS é˜²å¼¹å¤´ç›”", DA11010003003, 3, 28221}},
+        {"11010003004", {u8"MC201 é˜²å¼¹å¤´ç›”", DA11010003004, 3, 29741}},
+        {"11010003005", {u8"å“ˆå¤«å…‹å¤åˆå¤´ç›”", NULL, 3, 33314}},
+        {"11010003006", {u8"MC201 å¤œè§†é˜²å¼¹å¤´ç›”", DA11010003006, 3, 0}},
+        {"11010004001", {u8"D6 æˆ˜æœ¯å¤´ç›”", DA11010004001, 4, 37273}},
+        {"11010004002", {u8"MHS æˆ˜æœ¯å¤´ç›”", DA11010004002, 4, 50323}},
+        {"11010004003", {u8"DICH è®­ç»ƒå¤´ç›”", DA11010004003, 4, 63744}},
+        {"11010004004", {u8"GT1 æˆ˜æœ¯å¤´ç›”", DA11010004004, 4, 62451}},
+        {"11010004005", {u8"è›Ÿé¾™è¡ŒåŠ¨-æˆ˜æœ¯å¤´ç›”", DA11010004005, 4, 62451}},
+        {"11010004006", {u8"å“ˆå¤«å…‹ç‰¹ç§å¤´ç›”", NULL, 4, 126162}},
+        {"11010004007", {u8"DICH å¤œè§†è®­ç»ƒå¤´ç›”", DA11010004007, 4, 0}},
+        {"11010004008", {u8"GT1Â çƒ½ç«æˆ˜æœ¯å¤´ç›”", DA11010004008, 4, 63744}},
+        {"11010005001", {u8"Mask-1é“å£å¤´ç›”", DA11010005001, 5, 94389}},
+        {"11010005002", {u8"H09 é˜²æš´å¤´ç›”", DA11010005002, 5, 118801}},
+        {"11010005003", {u8"DICH-1æˆ˜æœ¯å¤´ç›”", DA11010005003, 5, 140031}},
+        {"11010005004", {u8"GN é‡å‹å¤´ç›”", DA11010005004, 5, 130660}},
+        {"11010005005", {u8"å…¨çƒåŠ›é‡è£…ç”²å¤´ç›”", NULL, 5, 206759}},
+        {"11010005006", {u8"å“ˆå¤«å…‹è£…ç”²å¤´ç›”", NULL, 5, 205597}},
+        {"11010005009", {u8"GN é‡å‹å¤œè§†å¤´ç›”", DA11010005009, 5, 261320}},
+        {"11010005010", {u8"GN ä¹…æˆ˜é‡å‹å¤œè§†å¤´ç›”", DA11010005010, 5, 104528}},
+        {"11010005011", {u8"èµ¤æ­è£…ç”²é˜²å¼¹é¢å…·", DA11010005011, 5, 162384}},
+        {"11010005012", {u8"DICH-1Â çƒ½ç«æˆ˜æœ¯å¤´ç›”", DA11010005012, 5, 140031}},
+        {"11010005013", {u8"GT æˆ˜æœ¯å¤´ç›”", DA11010005013, 4, 140031}},
+        {"11010006001", {u8"ä¸ä¸Š", DA11010006001, 6, 223011}},
+        {"11010006002", {u8"H70 ç²¾è‹±å¤´ç›”", DA11010006002, 6, 265981}},
+        {"11010006003", {u8"DICH-9é‡å‹å¤´ç›”", DA11010006003, 6, 340706}},
+        {"11010006004", {u8"GT5 æŒ‡æŒ¥å®˜å¤´ç›”", DA11010006004, 6, 327935}},
+        {"11010006005", {u8"å¹¸è¿å¤´ç›”", DA11010006005, 6, 1}},
+        {"11010006007", {u8"H70 å¤œè§†ç²¾è‹±å¤´ç›”", DA11010006007, 6, 531962}},
+        {"11050001001", {u8"æ‘©æ‰˜é©¬ç”²", DA11050001001, 1, 1830}},
+        {"11050001002", {u8"å®‰ä¿é˜²å¼¹è¡£", DA11050001002, 1, 2170}},
+        {"11050001003", {u8"å°¼é¾™é˜²å¼¹è¡£", DA11050001003, 1, 2805}},
+        {"11050001004", {u8"è½»å‹é˜²å¼¹è¡£", DA11050001004, 1, 3520}},
+        {"11050002001", {u8"ç®€æ˜“é˜²åˆºæœ", DA11050002001, 2, 5766}},
+        {"11050002002", {u8"HTæˆ˜æœ¯èƒŒå¿ƒ", DA11050002002, 2, 7296}},
+        {"11050002003", {u8"TGæˆ˜æœ¯é˜²å¼¹è¡£", DA11050002003, 2, 9509}},
+        {"11050002004", {u8"é€šç”¨æˆ˜æœ¯èƒŒå¿ƒ", DA11050002004, 2, 12686}},
+        {"11050003001", {u8"åˆ¶å¼é˜²å¼¹èƒŒå¿ƒ", DA11050003001, 3, 22379}},
+        {"11050003002", {u8"Hvkå¿«æ‹†é˜²å¼¹è¡£", DA11050003002, 3, 25115}},
+        {"11050003003", {u8"TG-Hé˜²å¼¹è¡£", DA11050003003, 3, 33359}},
+        {"11050003004", {u8"å°„æ‰‹æˆ˜æœ¯èƒŒå¿ƒ", DA11050003004, 3, 38267}},
+        {"11050004001", {u8"æ­¦å£«é˜²å¼¹èƒŒå¿ƒ", DA11050004001, 4, 54492}},
+        {"11050004002", {u8"çªå‡»æ‰‹é˜²å¼¹èƒŒå¿ƒ", DA11050004002, 4, 70920}},
+        {"11050004003", {u8"DT-AVSé˜²å¼¹è¡£", DA11050004003, 4, 78391}},
+        {"11050004004", {u8"MK-2æˆ˜æœ¯èƒŒå¿ƒ", DA11050004004, 4, 84491}},
+        {"11050004005", {u8"å…¨çƒåŠ›é‡ç‰¹ç§é˜²å¼¹è¡£", NULL, 4, 96552}},
+        {"11050004007", {u8"HMPç‰¹å‹¤é˜²å¼¹è¡£", DA11050004007, 4, 52176}},
+        {"11050004008", {u8"è›Ÿé¾™è¡ŒåŠ¨-æˆ˜æœ¯èƒŒå¿ƒ", DA11050004008, 4, 84491}},
+        {"11050004009", {u8"DT-AVSÂ çƒ½ç«é˜²å¼¹è¡£", DA11050004009, 4, 78391}},
+        {"11050005001", {u8"ç²¾è‹±é˜²å¼¹èƒŒå¿ƒ", DA11050005001, 5, 143170}},
+        {"11050005002", {u8"Hvk-2é˜²å¼¹è¡£", DA11050005002, 5, 185249}},
+        {"11050005003", {u8"FSå¤åˆé˜²å¼¹è¡£", DA11050005003, 5, 186313}},
+        {"11050005004", {u8"é‡å‹çªå‡»èƒŒå¿ƒ", DA11050005004, 5, 210606}},
+        {"11050005007", {u8"èµ¤æ­é‡è£…çªå‡»èƒŒå¿ƒ", DA11050005007, 5, 179343}},
+        {"11050005008", {u8"FSÂ çƒ½ç«å¤åˆé˜²å¼¹è¡£", DA11050005008, 5, 186313}},
+        {"11050005009", {u8"MK-1 é˜²å¼¹èƒŒå¿ƒ", DA11050005009, 4, 186313}},
+        {"11050006001", {u8"é‡‘åˆšé˜²å¼¹è¡£", DA11050006001, 6, 382878}},
+        {"11050006002", {u8"HA-2é‡å‹é˜²å¼¹è¡£", DA11050006002, 6, 337936}},
+        {"11050006003", {u8"ç‰¹é‡Œå…‹MAS2.0è£…ç”²", DA11050006003, 6, 381582}},
+        {"11050006004", {u8"æ³°å¦é˜²å¼¹è£…ç”²", DA11050006004, 6, 426002}},
+        {"11070001001", {u8"ä¾¿æºèƒ¸åŒ…", DA11070001001, 1, 1750}},
+        {"11070001002", {u8"å¿«é€Ÿä¾¦å¯Ÿèƒ¸æŒ‚", DA11070001002, 1, 1750}},
+        {"11070001003", {u8"è½»å‹æˆ˜æœ¯èƒ¸æŒ‚", DA11070001003, 1, 1875}},
+        {"11070001004", {u8"ç®€æ˜“æŒ‚è½½åŒ…", DA11070001004, 1, 1875}},
+        {"11070002001", {u8"å°¼é¾™æŒåŒ…", DA11070002001, 2, 2875}},
+        {"11070002002", {u8"HK3ä¾¿æºèƒ¸æŒ‚", DA11070002002, 2, 3000}},
+        {"11070002003", {u8"D01è½»å‹èƒ¸æŒ‚", DA11070002003, 2, 3125}},
+        {"11070002004", {u8"é€šç”¨æˆ˜æœ¯èƒ¸æŒ‚", DA11070002004, 2, 3750}},
+        {"11070003001", {u8"ç®€æ˜“æºè¡Œå¼¹æŒ‚", DA11070003001, 3, 4125}},
+        {"11070003002", {u8"HD3æˆ˜æœ¯èƒ¸æŒ‚", DA11070003002, 3, 4629}},
+        {"11070003003", {u8"DSAæˆ˜æœ¯èƒ¸æŒ‚", DA11070003003, 3, 5257}},
+        {"11070003004", {u8"G01æˆ˜æœ¯å¼¹æŒ‚", DA11070003004, 3, 6757}},
+        {"11070004001", {u8"å¼ºè¢­æˆ˜æœ¯èƒŒå¿ƒ", DA11070004001, 4, 8600}},
+        {"11070004002", {u8"çªå‡»è€…æˆ˜æœ¯èƒŒå¿ƒ", DA11070004002, 4, 20436}},
+        {"11070004003", {u8"DRCå…ˆè¿›ä¾¦å¯Ÿèƒ¸æŒ‚", DA11070004003, 4, 32300}},
+        {"11070004004", {u8"GIRé‡æˆ˜èƒ¸æŒ‚", DA11070004004, 4, 51733}},
+        {"11070004005", {u8"è›Ÿé¾™è¡ŒåŠ¨-æˆ˜æœ¯èƒ¸æŒ‚", DA11070004005, 4, 51733}},
+        {"11070005001", {u8"é£“é£æˆ˜æœ¯èƒ¸æŒ‚", DA11070005001, 5, 60667}},
+        {"11070005002", {u8"æŒ‡æŒ¥å®˜æˆ˜æœ¯èƒŒå¿ƒ", DA11070005002, 5, 24520}},
+        {"11070005003", {u8"é»‘é¹°é‡æˆ˜èƒ¸æŒ‚", DA11070005003, 5, 77228}},
+        {"11070005004", {u8"DARçªå‡»æ‰‹èƒ¸æŒ‚", DA11070005004, 5, 118318}},
+        {"11080001001", {u8"æ–œæŒåŒ…", DA11080001001, 1, 2500}},
+        {"11080001002", {u8"è¿åŠ¨èƒŒåŒ…", DA11080001002, 1, 3611}},
+        {"11080001003", {u8"æ—…è¡ŒèƒŒåŒ…", DA11080001003, 1, 4722}},
+        {"11080001004", {u8"DGè¿åŠ¨èƒŒåŒ…", DA11080001004, 1, 5833}},
+        {"11080001005", {u8"å¸†å¸ƒèƒŒå›Š", DA11080001005, 1, 4722}},
+        {"11080002001", {u8"è½»å‹æˆ·å¤–èƒŒåŒ…", DA11080002001, 2, 5833}},
+        {"11080002002", {u8"æˆ˜æœ¯å¿«æ‹†èƒŒåŒ…", DA11080002002, 2, 7500}},
+        {"11080002003", {u8"çªè¢­æˆ˜æœ¯èƒŒåŒ…", DA11080002003, 2, 7500}},
+        {"11080002004", {u8"éœ²è¥èƒŒåŒ…", DA11080002004, 2, 7500}},
+        {"11080003001", {u8"å¤§å‹ç™»å±±åŒ…", DA11080003001, 3, 7720}},
+        {"11080003002", {u8"3Hæˆ˜æœ¯èƒŒåŒ…", DA11080003002, 3, 11400}},
+        {"11080003003", {u8"DASHæˆ˜æœ¯èƒŒåŒ…", DA11080003003, 3, 13176}},
+        {"11080003004", {u8"GAé‡æˆ˜èƒŒåŒ…", DA11080003004, 3, 15000}},
+        {"11080003005", {u8"é›¨æ—çŒæ‰‹èƒŒåŒ…", DA11080003005, 3, 17100}},
+        {"11080004001", {u8"MAPä¾¦å¯ŸèƒŒåŒ…", DA11080004001, 4, 22008}},
+        {"11080004002", {u8"é‡æˆ˜å¾’æ­¥èƒŒåŒ…", DA11080004002, 4, 22440}},
+        {"11080004003", {u8"D2æˆ˜æœ¯ç™»å±±åŒ…", DA11080004003, 4, 24600}},
+        {"11080004004", {u8"GT1æˆ·å¤–ç™»å±±åŒ…", DA11080004004, 4, 27500}},
+        {"11080004005", {u8"ç”Ÿå­˜æˆ˜æœ¯èƒŒåŒ…", DA11080004005, 4, 30680}},
+        {"11080004006", {u8"è›Ÿé¾™è¡ŒåŠ¨-æˆ˜æœ¯èƒŒåŒ…", DA11080004006, 4, 30680}},
+        {"11080005001", {u8"ALSèƒŒè´Ÿç³»ç»Ÿ", DA11080005001, 5, 31800}},
+        {"11080005002", {u8"HLS-2é‡å‹èƒŒåŒ…", DA11080005002, 5, 32150}},
+        {"11080005003", {u8"D3æˆ˜æœ¯ç™»å±±åŒ…", DA11080005003, 5, 37400}},
+        {"11080005004", {u8"GT5é‡æˆ˜èƒŒåŒ…", DA11080005004, 5, 45000}},
+        {"11080005005", {u8"GT5é‡æˆ˜èƒŒåŒ…", DA11080005005, 5, 45000}},
+        {"11080006002", {u8"é‡å‹ç™»å±±åŒ…", DA11080006002, 6, 85817}},
+        {"11080006003", {u8"D7æˆ˜æœ¯èƒŒåŒ…", DA11080006003, 6, 63429}},
+        {"11080006004", {u8"GTOé‡å‹æˆ˜æœ¯åŒ…", DA11080006004, 6, 145286}},
+        {"11090000001", {u8"åŸºç¡€å®‰å…¨ç®±", DA11090000001, 2, 0}},
+        {"11090000002", {u8"è¿›é˜¶å®‰å…¨ç®±", DA11090000002, 3, 0}},
+        {"11090000003", {u8"é«˜çº§å®‰å…¨ç®±", DA11090000003, 4, 0}},
+        {"11090000004", {u8"é¡¶çº§å®‰å…¨ç®±", DA11090000004, 5, 0}},
+        {"11090000012", {u8"è¿›é˜¶å®‰å…¨ç®±", DA11090000012, 3, 0}},
+        {"11090000013", {u8"é«˜çº§å®‰å…¨ç®±", DA11090000013, 4, 0}},
+        {"11090000014", {u8"é¡¶çº§å®‰å…¨ç®±", DA11090000014, 5, 0}},
+        {"11090000022", {u8"è¿›é˜¶å®‰å…¨ç®±", DA11090000022, 3, 0}},
+        {"11090000023", {u8"é«˜çº§å®‰å…¨ç®±", DA11090000023, 4, 0}},
+        {"11090000024", {u8"é¡¶çº§å®‰å…¨ç®±", DA11090000024, 5, 0}},
+        {"11090000032", {u8"è¿›é˜¶å®‰å…¨ç®±", DA11090000032, 3, 0}},
+        {"11090000033", {u8"é«˜çº§å®‰å…¨ç®±", DA11090000033, 4, 0}},
+        {"11090000034", {u8"é¡¶çº§å®‰å…¨ç®±", DA11090000034, 5, 0}},
+        {"11090000042", {u8"è¿›é˜¶å®‰å…¨ç®±", DA11090000042, 3, 0}},
+        {"11090000043", {u8"é«˜çº§å®‰å…¨ç®±", DA11090000043, 4, 0}},
+        {"11090000044", {u8"é¡¶çº§å®‰å…¨ç®±", DA11090000044, 5, 0}},
+        {"11090000052", {u8"è¿›é˜¶å®‰å…¨ç®±", DA11090000052, 3, 0}},
+        {"11090000053", {u8"é«˜çº§å®‰å…¨ç®±", DA11090000053, 4, 0}},
+        {"11090000054", {u8"é¡¶çº§å®‰å…¨ç®±", DA11090000054, 5, 0}},
+        {"11090000062", {u8"è¿›é˜¶å®‰å…¨ç®±", DA11090000062, 3, 0}},
+        {"11090000063", {u8"é«˜çº§å®‰å…¨ç®±", DA11090000063, 4, 0}},
+        {"11090000064", {u8"é¡¶çº§å®‰å…¨ç®±", DA11090000064, 5, 0}},
+        {"11090000072", {u8"è¿›é˜¶å®‰å…¨ç®±", DA11090000072, 3, 0}},
+        {"11090000073", {u8"é«˜çº§å®‰å…¨ç®±", DA11090000073, 4, 0}},
+        {"11090000074", {u8"é¡¶çº§å®‰å…¨ç®±", DA11090000074, 5, 0}},
+        {"11090000082", {u8"è¿›é˜¶å®‰å…¨ç®±", DA11090000082, 3, 0}},
+        {"11090000083", {u8"é«˜çº§å®‰å…¨ç®±", DA11090000083, 4, 0}},
+        {"11090000084", {u8"é¡¶çº§å®‰å…¨ç®±", DA11090000084, 5, 0}},
+        {"11090000092", {u8"è¿›é˜¶å®‰å…¨ç®±", DA11090000092, 3, 0}},
+        {"11090000093", {u8"é«˜çº§å®‰å…¨ç®±", DA11090000093, 4, 0}},
+        {"11090000094", {u8"é¡¶çº§å®‰å…¨ç®±", DA11090000094, 5, 0}},
+        {"11090000102", {u8"è¿›é˜¶å®‰å…¨ç®±", DA11090000102, 3, 0}},
+        {"11090000103", {u8"é«˜çº§å®‰å…¨ç®±", DA11090000103, 4, 0}},
+        {"11090000104", {u8"é¡¶çº§å®‰å…¨ç®±", DA11090000104, 5, 0}},
+        {"11090000112", {u8"è¿›é˜¶å®‰å…¨ç®±", DA11090000112, 3, 0}},
+        {"11090000113", {u8"é«˜çº§å®‰å…¨ç®±", DA11090000113, 4, 0}},
+        {"11090000114", {u8"é¡¶çº§å®‰å…¨ç®±", DA11090000114, 5, 0}},
+        {"11090000122", {u8"è¿›é˜¶å®‰å…¨ç®±", DA11090000122, 3, 0}},
+        {"11090000123", {u8"é«˜çº§å®‰å…¨ç®±", DA11090000123, 4, 0}},
+        {"11090000124", {u8"é¡¶çº§å®‰å…¨ç®±", DA11090000124, 5, 0}},
+        {"11090000993", {u8"é»‘é¹°ç‰¹æƒå®‰å…¨ç®±", DA11090000993, 4, 0}},
+        {"11100001001", {u8"å¤´ç›”å’ŒæŠ¤ç”²", DA11100001001, 1, 2500}},
+        {"11100001002", {u8"ä¸­å‹å¤´ç”²ç»„åˆ", NULL, 1, 2500}},
+        {"11100001003", {u8"é‡å‹å¤´ç”²ç»„åˆ", NULL, 1, 2500}},
+        {"11100200001", {u8"98å¼å†›ç”¨æœ›è¿œé•œ", DA11100200001, 4, 1}},
+        {"11120000001", {u8"åŸºç¡€é—¨ç¦å¡åŒ…", DA11120000001, 2, 0}},
+        {"11120000002", {u8"è¿›é˜¶é—¨ç¦å¡åŒ…", DA11120000002, 3, 0}},
+        {"11120000003", {u8"é«˜çº§é—¨ç¦å¡åŒ…", DA11120000003, 4, 0}},
+        {"11120000004", {u8"é¡¶çº§é—¨ç¦å¡åŒ…", DA11120000004, 5, 0}},
+        {"11120000005", {u8"ç‰¹ç§é—¨ç¦å¡åŒ…", DA11120000005, 5, 0}},
+        {"11120000006", {u8"å“ˆå¤«å…‹ä¸­çº§é—¨å¡åŒ…", DA11120000006, 4, 0}},
+        {"11120000007", {u8"å“ˆå¤«å…‹é«˜çº§é—¨å¡åŒ…", DA11120000007, 4, 0}},
+        {"11120000008", {u8"ä¸‰è§’æ´²åˆçº§é—¨å¡åŒ…", DA11120000008, 5, 0}},
+        {"11120000009", {u8"å†…æµ‹ä¸“å±é™æ—¶é—¨å¡åŒ…", DA11120000009, 5, 0}},
+        {"11120000010", {u8"ä¸‰è§’æ´²é«˜çº§é—¨å¡åŒ…", NULL, 5, 0}},
+        {"11120000012", {u8"è¿›é˜¶é—¨ç¦å¡åŒ…", DA11120000012, 3, 0}},
+        {"11120000013", {u8"é«˜çº§é—¨ç¦å¡åŒ…", DA11120000013, 4, 0}},
+        {"11120000014", {u8"é¡¶çº§é—¨ç¦å¡åŒ…", DA11120000014, 5, 0}},
+        {"11120000015", {u8"ç‰¹ç§é—¨ç¦å¡åŒ…", DA11120000015, 5, 0}},
+        {"11120000022", {u8"è¿›é˜¶é—¨ç¦å¡åŒ…", DA11120000022, 3, 0}},
+        {"11120000023", {u8"é«˜çº§é—¨ç¦å¡åŒ…", DA11120000023, 4, 0}},
+        {"11120000024", {u8"é¡¶çº§é—¨ç¦å¡åŒ…", DA11120000024, 5, 0}},
+        {"11120000025", {u8"ç‰¹ç§é—¨ç¦å¡åŒ…", DA11120000025, 5, 0}},
+        {"11120000032", {u8"è¿›é˜¶é—¨ç¦å¡åŒ…", DA11120000032, 3, 0}},
+        {"11120000033", {u8"é«˜çº§é—¨ç¦å¡åŒ…", DA11120000033, 4, 0}},
+        {"11120000034", {u8"é¡¶çº§é—¨ç¦å¡åŒ…", DA11120000034, 5, 0}},
+        {"11120000035", {u8"ç‰¹ç§é—¨ç¦å¡åŒ…", DA11120000035, 5, 0}},
+        {"11120000042", {u8"è¿›é˜¶é—¨ç¦å¡åŒ…", DA11120000042, 3, 0}},
+        {"11120000043", {u8"é«˜çº§é—¨ç¦å¡åŒ…", DA11120000043, 4, 0}},
+        {"11120000044", {u8"é¡¶çº§é—¨ç¦å¡åŒ…", DA11120000044, 5, 0}},
+        {"11120000045", {u8"ç‰¹ç§é—¨ç¦å¡åŒ…", DA11120000045, 5, 0}},
 
-        // Åä¼ş
-        {"13020000105", {u8"M16A4 A2³¤Ç¹¹Ü2", NULL, 3, 5607}},
-        {"13020000106", {u8"M4A1³¤Ç¹¹Ü", NULL, 3, 5607}},
-        {"13020000107", {u8"M4A1ÖØÇ¹¹Ü", NULL, 3, 5607}},
-        {"13020000108", {u8"M4A1ÇáÇ¹¹Ü", NULL, 3, 5607}},
-        {"13020000117", {u8"QBZ-17³¤Ç¹¹Ü", NULL, 2, 3790}},
-        {"13020000119", {u8"QBZ-17ÖØÇ¹¹Ü", NULL, 3, 10202}},
-        {"13020000122", {u8"QBZ-17ÇáÇ¹¹Ü", NULL, 3, 8289}},
-        {"13020000124", {u8"QBZ-17¶ÌÇ¹¹Ü", NULL, 3, 13602}},
-        {"13020000125", {u8"ASh-12³¤Ç¹¹Ü", NULL, 3, 11310}},
-        {"13020000127", {u8"ASh-12ÖØÇ¹¹Ü", NULL, 2, 5113}},
-        {"13020000129", {u8"ASh-12¶ÌÇ¹¹Ü", NULL, 3, 13158}},
-        {"13020000130", {u8"ASh-12ÇáÇ¹¹Ü", NULL, 3, 6854}},
-        {"13020000137", {u8".45acp SMG³¬³¤Ç¹¹Ü", NULL, 3, 12365}},
-        {"13020000138", {u8".45acp SMG³¤Ç¹¹Ü", NULL, 3, 12365}},
-        {"13020000139", {u8".45acp SMGÖØÇ¹¹Ü", NULL, 3, 12365}},
-        {"13020000140", {u8".45acp SMGÇáÇ¹¹Ü", NULL, 3, 12365}},
-        {"13020000141", {u8".45acp SMG¶ÌÇ¹¹Ü", NULL, 3, 12365}},
-        {"13020000143", {u8"M1014³¤Ç¹¹Ü", NULL, 3, 5568}},
-        {"13020000145", {u8"M1014ÖØÇ¹¹Ü", NULL, 3, 5568}},
-        {"13020000147", {u8"M1014ÇáÇ¹¹Ü", NULL, 3, 5568}},
-        {"13020000148", {u8"M1014¶ÌÇ¹¹Ü", NULL, 3, 5568}},
-        {"13020000149", {u8"S12K³¤Ç¹¹Ü", NULL, 3, 12020}},
-        {"13020000152", {u8"S12KÖØÇ¹¹Ü", NULL, 3, 12020}},
-        {"13020000153", {u8"S12K¶ÌÇ¹¹Ü", NULL, 3, 12020}},
-        {"13020000154", {u8"S12KÇáÇ¹¹Ü", NULL, 3, 12020}},
-        {"13020000157", {u8"PKMÇáÇ¹¹Ü", NULL, 3, 16180}},
-        {"13020000158", {u8"PKM¶ÌÇ¹¹Ü", NULL, 3, 16180}},
-        {"13020000159", {u8"PKM³¤Ç¹¹Ü", NULL, 3, 16180}},
-        {"13020000160", {u8"PKMÖØÇ¹¹Ü", NULL, 3, 16180}},
-        {"13020000161", {u8"É³Ä®Ö®Ó¥³¤Ç¹¹Ü", NULL, 2, 5220}},
-        {"13020000163", {u8"É³Ä®Ö®Ó¥ÖØÇ¹¹Ü", NULL, 2, 5220}},
-        {"13020000165", {u8"É³Ä®Ö®Ó¥ÇáÇ¹¹Ü", NULL, 2, 5220}},
-        {"13020000166", {u8"É³Ä®Ö®Ó¥¶ÌÇ¹¹Ü", NULL, 2, 5220}},
-        {"13020000167", {u8".357¿Ú¾¶×óÂÖ³¤Ç¹¹Ü", DA13020000167, 2, 3027}},
-        {"13020000168", {u8".357¿Ú¾¶×óÂÖÖØÇ¹¹Ü", NULL, 3, 6960}},
-        {"13020000169", {u8".357¿Ú¾¶×óÂÖ³¤Ç¹¹Ü2-Tactical", NULL, 3, 5627}},
-        {"13020000170", {u8".357¿Ú¾¶×óÂÖ¶ÌÇ¹¹Ü", NULL, 3, 6960}},
-        {"13020000171", {u8".357¿Ú¾¶×óÂÖÇáÇ¹¹Ü", NULL, 3, 7440}},
-        {"13020000172", {u8".357¿Ú¾¶×óÂÖ³¤Ç¹¹Ü2-Carbine", NULL, 3, 6134}},
-        {"13020000173", {u8"ARÌØÇÚÒ»ÌåÏûÒô×éºÏ", DA13020000173, 4, 51019}},
-        {"13020000174", {u8"R93³¤Ç¹¹Ü", NULL, 3, 8525}},
-        {"13020000175", {u8"R93ÖØÇ¹¹Ü", NULL, 2, 7934}},
-        {"13020000176", {u8"R93ÇáÇ¹¹Ü", NULL, 3, 8462}},
-        {"13020000177", {u8"R93¶ÌÇ¹¹Ü", NULL, 3, 6854}},
-        {"13020000178", {u8"M1014³¤Ç¹¹Ü2-XRail", NULL, 3, 8352}},
-        {"13020000184", {u8"M7³¤Ç¹¹Ü", NULL, 3, 16487}},
-        {"13020000185", {u8"M7ÖØÇ¹¹Ü", NULL, 3, 16487}},
-        {"13020000196", {u8"M4A1¶ÌÇ¹¹Ü", NULL, 3, 5607}},
-        {"13020000197", {u8"M4A1ÄÚÖÃÏûÒôÇ¹¹Ü", NULL, 3, 12020}},
-        {"13020000198", {u8"M7ÇáÇ¹¹Ü", NULL, 3, 16487}},
-        {"13020000199", {u8"M7ÄÚÖÃÏûÒôÇ¹¹Ü", NULL, 4, 27520}},
-        {"13020000204", {u8"AK-74X³¬³¤Ç¹¹Ü", NULL, 3, 8583}},
-        {"13020000205", {u8"AK-74X³¤Ç¹¹Ü", NULL, 3, 8583}},
-        {"13020000206", {u8"AK-74XÖØÇ¹¹Ü", NULL, 3, 8583}},
-        {"13020000207", {u8"AK-74XÇáÇ¹¹Ü", NULL, 3, 8583}},
-        {"13020000208", {u8"AK-74X¶ÌÇ¹¹Ü", NULL, 3, 8583}},
-        {"13020000209", {u8"QBZ95-1³¤Ç¹¹Ü", NULL, 2, 4176}},
-        {"13020000210", {u8"QBZ95-1ÖØÇ¹¹Ü", NULL, 2, 4176}},
-        {"13020000211", {u8"QBZ95-1ÇáÇ¹¹Ü", NULL, 2, 4176}},
-        {"13020000212", {u8"QBZ95-1¶ÌÇ¹¹Ü", NULL, 2, 4176}},
-        {"13020000213", {u8"P90³¤Ç¹¹Ü", NULL, 3, 15168}},
-        {"13020000214", {u8"P90ÖØÇ¹¹Ü", NULL, 3, 15168}},
-        {"13020000215", {u8"P90¶ÌÇ¹¹Ü", NULL, 3, 15168}},
-        {"13020000216", {u8"SVD³¬³¤Ç¹¹Ü", NULL, 3, 18202}},
-        {"13020000217", {u8"SVD³¤Ç¹¹Ü", NULL, 3, 18202}},
-        {"13020000218", {u8"SVDÖØÇ¹¹Ü", NULL, 3, 18202}},
-        {"13020000219", {u8"M14³¬³¤Ç¹¹Ü", NULL, 3, 12701}},
-        {"13020000220", {u8"M14ÖØÇ¹¹Ü", NULL, 3, 12701}},
-        {"13020000221", {u8"M14ÇáÇ¹¹Ü", NULL, 3, 12701}},
-        {"13020000222", {u8"Mini-14³¬³¤Ç¹¹Ü", NULL, 2, 5177}},
-        {"13020000223", {u8"Mini-14ÇáÇ¹¹Ü", NULL, 3, 11913}},
-        {"13020000224", {u8"Mini-14¶ÌÇ¹¹Ü¸Ä¿î", NULL, 3, 22800}},
-        {"13020000225", {u8"SKS³¬³¤Ç¹¹Ü", NULL, 2, 6308}},
-        {"13020000226", {u8"SKSÇáÇ¹¹Ü", NULL, 2, 6308}},
-        {"13020000227", {u8"VSSÖØÇ¹¹Ü", NULL, 4, 28300}},
-        {"13020000228", {u8"VSSÇáÇ¹¹Ü", NULL, 3, 15422}},
-        {"13020000229", {u8"VSS¶ÌÇ¹¹Ü", NULL, 4, 30500}},
-        {"13020000230", {u8"SV98Éı»ª³¬³¤Ç¹¹Ü", DA13020000230, 3, 19522}},
-        {"13020000231", {u8"SV98ÁúÓ©ÇáÇ¹¹Ü", DA13020000231, 3, 19483}},
-        {"13020000232", {u8"M700³¬³¤Ç¹¹Ü", NULL, 3, 14112}},
-        {"13020000233", {u8"M700³¤Ç¹¹Ü", NULL, 3, 14112}},
-        {"13020000234", {u8"M700ÇáÇ¹¹Ü", NULL, 3, 14112}},
-        {"13020000235", {u8"M700¶ÌÇ¹¹Ü", NULL, 3, 14112}},
-        {"13020000236", {u8"CSLR5³¬³¤Ç¹¹Ü", NULL, 3, 13491}},
-        {"13020000237", {u8"CSLR5ÇáÇ¹¹Ü", NULL, 3, 22665}},
-        {"13020000238", {u8"M249ÖØÇ¹¹Ü", NULL, 4, 22720}},
-        {"13020000239", {u8"M249Ï¬Å£³¤Ç¹¹Ü", DA13020000239, 3, 25752}},
-        {"13020000240", {u8"M870³¬³¤Ç¹¹Ü", NULL, 2, 4427}},
-        {"13020000241", {u8"M870³¤Ç¹¹Ü", NULL, 2, 4427}},
-        {"13020000242", {u8"M870ÇáÇ¹¹Ü", NULL, 3, 11913}},
-        {"13020000243", {u8"QSZ92G³¤Ç¹¹Ü", NULL, 2, 1351}},
-        {"13020000244", {u8"QSZ92GÇáÇ¹¹Ü", NULL, 3, 2702}},
-        {"13020000245", {u8"QSZ92G¶ÌÇ¹¹Ü", NULL, 3, 3897}},
-        {"13020000246", {u8"G18³¤Ç¹¹Ü", NULL, 3, 4176}},
-        {"13020000247", {u8"G18ÖØÇ¹¹Ü", NULL, 3, 4176}},
-        {"13020000248", {u8"G18¶ÌÇ¹¹Ü", NULL, 3, 4176}},
-        {"13020000249", {u8"G18ÇáÇ¹¹Ü", NULL, 3, 4176}},
-        {"13020000250", {u8"K416³¤Ç¹¹Ü", NULL, 4, 24768}},
-        {"13020000251", {u8"K416ÖØÇ¹¹Ü", NULL, 4, 24768}},
-        {"13020000252", {u8"K416ÇáÇ¹¹Ü", NULL, 4, 24768}},
-        {"13020000253", {u8"AUG³¤Ç¹¹Ü", NULL, 2, 4176}},
-        {"13020000254", {u8"AUGÖØÇ¹¹Ü", NULL, 3, 7144}},
-        {"13020000255", {u8"AUGÇáÇ¹¹Ü", NULL, 3, 6960}},
-        {"13020000256", {u8"9x19 SMG³¬³¤Ç¹¹Ü", NULL, 3, 6960}},
-        {"13020000257", {u8"9x19 SMG³¤Ç¹¹Ü", NULL, 3, 6960}},
-        {"13020000258", {u8"9x19 SMGÖØÇ¹¹Ü", NULL, 3, 6960}},
-        {"13020000259", {u8"9x19 SMGÇáÇ¹¹Ü", NULL, 3, 6960}},
-        {"13020000260", {u8"9x19 SMG¶ÌÇ¹¹Ü", NULL, 3, 6960}},
-        {"13020000276", {u8"AKM³¤Ç¹¹Ü", NULL, 3, 6308}},
-        {"13020000277", {u8"AKMÖØÇ¹¹Ü", NULL, 3, 6308}},
-        {"13020000278", {u8"AKM¶ÌÇ¹¹Ü", NULL, 3, 6308}},
-        {"13020000279", {u8"AKMÇáÇ¹¹Ü", NULL, 3, 6308}},
-        {"13020000283", {u8"SVDÇáÇ¹¹Ü", NULL, 3, 18202}},
-        {"13020000284", {u8"SKSÖØÇ¹¹Ü", NULL, 2, 6308}},
-        {"13020000285", {u8"SKS¶ÌÇ¹¹Ü", NULL, 2, 6308}},
-        {"13020000286", {u8"M14¶ÌÇ¹¹Ü", NULL, 3, 12701}},
-        {"13020000287", {u8"Mini-14¶ÌÇ¹¹Ü", NULL, 2, 5555}},
-        {"13020000288", {u8"CSLR5ÖØÇ¹¹Ü", NULL, 2, 5555}},
-        {"13020000289", {u8"CSLR5¶ÌÇ¹¹Ü", NULL, 2, 5555}},
-        {"13020000290", {u8"SV98ÖØÇ¹¹Ü", NULL, 2, 5555}},
-        {"13020000291", {u8"SV98ÁéÇÉ¶ÌÇ¹¹Ü", DA13020000291, 3, 19622}},
-        {"13020000292", {u8"K416¶ÌÇ¹¹Ü", NULL, 4, 24768}},
-        {"13020000293", {u8"M7¶ÌÇ¹¹Ü", NULL, 3, 12365}},
-        {"13020000294", {u8"M7³¤Ç¹¹Ü2", NULL, 3, 5555}},
-        {"13020000295", {u8"P90ÇáÇ¹¹Ü", NULL, 3, 15168}},
-        {"13020000296", {u8"K416ÇáÇ¹¹Ü¸Ä¿î", NULL, 3, 5555}},
-        {"13020000297", {u8"K416ÇáÇ¹¹Ü2", NULL, 3, 5555}},
-        {"13020000298", {u8"MP-45³¤Ç¹¹Ü2", NULL, 3, 5555}},
-        {"13020000299", {u8"UZIÖØÇ¹¹Ü2", NULL, 3, 5555}},
-        {"13020000300", {u8"P90¶ÌÇ¹¹Ü2", NULL, 3, 5555}},
-        {"13020000301", {u8"M870¶ÌÇ¹¹Ü", NULL, 3, 5555}},
-        {"13020000302", {u8"QSZ92GÖØÇ¹¹Ü", NULL, 3, 5555}},
-        {"13020000303", {u8"G18×Ô¶¯Ç¹¹Ü", NULL, 3, 8352}},
-        {"13020000304", {u8"G18×Ô¶¯³¤Ç¹¹Ü", NULL, 3, 8352}},
-        {"13020000305", {u8"93R³¤Ç¹¹Ü", NULL, 2, 2580}},
-        {"13020000306", {u8"93RÖØÇ¹¹Ü", NULL, 2, 2580}},
-        {"13020000307", {u8"93RÇáÇ¹¹Ü", NULL, 2, 2580}},
-        {"13020000308", {u8"93R¶ÌÇ¹¹Ü", NULL, 2, 2580}},
-        {"13020000309", {u8"93RÈıµã·¢Ç¹¹Ü", NULL, 3, 6720}},
-        {"13020000310", {u8"M249³¤Ç¹¹Ü", NULL, 3, 5555}},
-        {"13020000311", {u8"M249º£Íå¶ÌÇ¹¹Ü", DA13020000311, 3, 25630}},
-        {"13020000312", {u8"AUG¶ÌÇ¹¹Ü", NULL, 3, 5555}},
-        {"13020000313", {u8"AUGÖØÇ¹¹Ü2", NULL, 3, 5555}},
-        {"13020000314", {u8"AUG³¤Ç¹¹Ü2", NULL, 3, 5555}},
-        {"13020000315", {u8"AUGÏûÒôÇ¹¹Ü", NULL, 3, 5555}},
-        {"13020000316", {u8"QBZ95-1ÖØÇ¹¹Ü2", NULL, 3, 5555}},
-        {"13020000317", {u8"AKMÖØÇ¹¹Ü2-LMG", NULL, 3, 5555}},
-        {"13020000318", {u8"AKS-74UX¶ÌÇ¹¹Ü", NULL, 3, 5555}},
-        {"13020000319", {u8"SG552³¤Ç¹¹Ü", NULL, 3, 5555}},
-        {"13020000320", {u8"SG552ÆïÊ¿ÖØÇ¹¹Ü", DA13020000320, 3, 16544}},
-        {"13020000321", {u8"SG552ÇáÇ¹¹Ü", NULL, 3, 5555}},
-        {"13020000322", {u8"SG552¶ÌÇ¹¹Ü", NULL, 3, 5555}},
-        {"13020000323", {u8"SG552ÇáÇ¹¹Ü2", NULL, 3, 5555}},
-        {"13020000324", {u8"CZ805³¤Ç¹¹Ü", NULL, 3, 5555}},
-        {"13020000325", {u8"CZ805ÖØÇ¹¹Ü", NULL, 3, 5555}},
-        {"13020000326", {u8"CZ805ÇáÇ¹¹Ü", NULL, 3, 5555}},
-        {"13020000327", {u8"CZ805¶ÌÇ¹¹Ü", NULL, 3, 5555}},
-        {"13020000328", {u8"SCAR-H³¤Ç¹¹Ü", NULL, 3, 15168}},
-        {"13020000329", {u8"SCAR-HÖØÇ¹¹Ü", NULL, 3, 15168}},
-        {"13020000330", {u8"SCAR-HÇáÇ¹¹Ü", NULL, 3, 15168}},
-        {"13020000331", {u8"SCAR-H¶ÌÇ¹¹Ü", NULL, 3, 15168}},
-        {"13020000333", {u8"AWM³¤Ç¹¹Ü", NULL, 4, 37840}},
-        {"13020000334", {u8"AWM¶ÌÇ¹¹Ü", NULL, 4, 37840}},
-        {"13020000335", {u8"AWMÇáÇ¹¹Ü", NULL, 4, 37840}},
-        {"13020000336", {u8"AWMÖØÇ¹¹Ü", NULL, 4, 37840}},
-        {"13020000337", {u8"´ó¾ÑÇ¹¿Ú", NULL, 1, 1}},
-        {"13020000338", {u8"G3Ç¹¹Ü", NULL, 2, 4322}},
-        {"13020000339", {u8"SR25Ç¹¹Ü", NULL, 2, 4322}},
-        {"13020000340", {u8"SR25CQBÇ¹¹Ü", NULL, 6, 960000}},
-        {"13020000341", {u8"SR25410mmÇ¹¹Ü", NULL, 6, 960000}},
-        {"13020000342", {u8"SR25369mmÇ¹¹Ü", NULL, 6, 960000}},
-        {"13020000343", {u8"SR25610mmÇ¹¹Ü", NULL, 6, 960000}},
-        {"13020000346", {u8"M4ÊµÓÃ¶ÌÇ¹¹Ü", NULL, 3, 15481}},
-        {"13020000347", {u8"ARÌ¼ÏËÎ¬Ç¹¹Ü×éºÏ", DA13020000347, 2, 11259}},
-        {"13020000348", {u8"AR±ê×¼Ç¹¹Ü×éºÏ", DA13020000348, 2, 4599}},
-        {"13020000349", {u8"AR¼Ó°ÙÁĞ³¤Ç¹¹Ü×éºÏ", DA13020000349, 3, 25753}},
-        {"13020000350", {u8"ARÕ½º¾±ê×¼Ç¹¹Ü×éºÏ", DA13020000350, 3, 25623}},
-        {"13020000351", {u8"ARÌØ¹¥¶ÌÇ¹¹Ü×éºÏ", DA13020000351, 3, 25543}},
-        {"13020000352", {u8"M4¾«Ó¢Õ½¶·Ç¹¹Ü×éºÏ", NULL, 4, 40345}},
-        {"13020000354", {u8"AKM±ê×¼Ç¹¹Ü×éºÏ", DA13020000354, 3, 17807}},
-        {"13020000355", {u8"AKMĞÔÄÜÇ¹¹Ü×éºÏ", DA13020000355, 4, 29285}},
-        {"13020000356", {u8"AKMÊµÓÃ±ê×¼Ç¹¹Ü×éºÏ", DA13020000356, 3, 14582}},
-        {"13020000357", {u8"AKMÊµÓÃ³¤Ç¹¹Ü×éºÏ", DA13020000357, 3, 14576}},
-        {"13020000358", {u8"AKM³¬È»³¤Ç¹¹Ü×éºÏ", DA13020000358, 3, 25501}},
-        {"13020000360", {u8"K416¾«Ó¢ÖØÇ¹¹Ü×éºÏ", DA13020000360, 3, 20360}},
-        {"13020000361", {u8"K416¾«Ó¢ÖØÇ¹¹Ü×éºÏ", NULL, 4, 45736}},
-        {"13020000362", {u8"K416ÌØÇÚ¶ÌÇ¹¹Ü×éºÏ", DA13020000362, 4, 35648}},
-        {"13020000364", {u8"AUGÊµÓÃ¼¯³ÉÈı±¶¾µÇ¹¹Ü", DA13020000364, 3, 21912}},
-        {"13020000365", {u8"AUG¼â±ø±ê×¼Ç¹¹Ü", DA13020000365, 3, 25649}},
-        {"13020000366", {u8"AUG³¿ÁãÒ»ÌåÏûÒô¹Ü", DA13020000366, 4, 51299}},
-        {"13020000367", {u8"AUG¾«Ó¢½Å¼Ü³¤Ç¹¹Ü", DA13020000367, 3, 25691}},
-        {"13020000369", {u8"AK12Ç°Ïß³¤Ç¹¹Ü", DA13020000369, 3, 25574}},
-        {"13020000370", {u8"AK12¾«Ó¢½Å¼Ü³¤Ç¹¹Ü", DA13020000370, 3, 25583}},
-        {"13020000372", {u8"QBZ95-1ÊµÓÃ¶ÌÇ¹¹Ü", DA13020000372, 2, 9479}},
-        {"13020000373", {u8"QBZ95-1³¤¹­Ç¹¹Ü×éºÏ", DA13020000373, 3, 16509}},
-        {"13020000374", {u8"QBZ95-1¾«Ó¢½Å¼Ü³¤Ç¹¹Ü", NULL, 5, 59063}},
-        {"13020000377", {u8"ASh-12³¤Ç¹¹Ü", DA13020000377, 4, 29260}},
-        {"13020000378", {u8"ASh-12 ¼ßÃğ¸ß¾«³¤Ç¹¹Ü", DA13020000378, 4, 35642}},
-        {"13020000379", {u8"ASh-12 CQB¶ÌÇ¹¹Ü", DA13020000379, 4, 35591}},
-        {"13020000381", {u8"M7ÊµÓÃ³¤Ç¹¹Ü×éºÏ", DA13020000381, 3, 35464}},
-        {"13020000382", {u8"M7¾«Ó¢ÄÚÖÃÏûÒôÇ¹¹Ü×éºÏ", NULL, 4, 47026}},
-        {"13020000383", {u8"M7µÌ·ç³¬³¤Ç¹¹Ü×éºÏ", DA13020000383, 4, 74922}},
-        {"13020000385", {u8"M14±ê×¼Ç¹¹Ü", NULL, 4, 27949}},
-        {"13020000386", {u8"M14ÂşÓÎ±ê×¼Ç¹¹Ü", DA13020000386, 3, 35720}},
-        {"13020000387", {u8"M14ÇáÓï¶ÌÇ¹¹Ü", DA13020000387, 3, 35511}},
-        {"13020000388", {u8"M14¶´²ì³¬³¤Ç¹¹Ü", DA13020000388, 3, 35770}},
-        {"13020000390", {u8"SCARHº£Àê³¤Ç¹¹Ü", DA13020000390, 3, 25579}},
-        {"13020000391", {u8"SCARHÊµÓÃ±ê×¼Ç¹¹Ü", DA13020000391, 3, 14616}},
-        {"13020000392", {u8"SCARHÁãÊ½¶ÌÇ¹¹Ü", DA13020000392, 3, 25579}},
-        {"13020000394", {u8"G3ÊØÎÀ±ê×¼Ç¹¹Ü×éºÏ", DA13020000394, 3, 16431}},
-        {"13020000396", {u8"SR25ĞÂĞÇ³¬³¤Ç¹¹Ü", DA13020000396, 4, 35691}},
-        {"13020000397", {u8"SR25×··ç³¤Ç¹¹Ü", DA13020000397, 4, 35784}},
-        {"13020000398", {u8"SR25Ë²Ï¢¶ÌÇ¹¹Ü", DA13020000398, 4, 35616}},
-        {"13020000399", {u8"sr25ÊµÓÃÄÚÖÃÏûÒôÇ¹¹Ü", NULL, 5, 64313}},
-        {"13020000401", {u8"svd±ê×¼Ç¹¹Ü", NULL, 3, 9872}},
-        {"13020000402", {u8"svdÊµÓÃ³¤Ç¹¹Ü", DA13020000402, 3, 13228}},
-        {"13020000403", {u8"SVDºÚ´Ì³¬³¤Ç¹¹Ü", DA13020000403, 3, 23050}},
-        {"13020000405", {u8"sksÊµÓÃ±ê×¼Ç¹¹Ü", NULL, 3, 14025}},
-        {"13020000406", {u8"SKS½Ø¶Ï±ê×¼Ç¹¹Ü", DA13020000406, 4, 37434}},
-        {"13020000407", {u8"SKSË²Ï¢³¬³¤Ç¹¹Ü", DA13020000407, 4, 37514}},
-        {"13020000410", {u8"VSSº£Ğ¥³¤Ç¹¹Ü×éºÏ", DA13020000410, 4, 71562}},
-        {"13020000414", {u8"PKMº¾Õ½¶ÌÇ¹¹Ü", DA13020000414, 3, 25630}},
-        {"13020000415", {u8"PKMÊµÓÃ³¤Ç¹¹Ü", DA13020000415, 4, 25512}},
-        {"13020000416", {u8"PKMµØÆ½ÏßÖØÇ¹¹Ü", DA13020000416, 3, 25692}},
-        {"13020000417", {u8"PKM¾«Ó¢³¤Ç¹¹Ü", DA13020000417, 4, 30426}},
-        {"13020000419", {u8"Vectorµ¼¹ìÇ¹¹Ü×éºÏ", DA13020000419, 3, 20263}},
-        {"13020000420", {u8"Vector±¤ÀİÖØÇ¹¹Ü×éºÏ", DA13020000420, 4, 71515}},
-        {"13020000421", {u8"Vector³¤½£³¬³¤Ç¹¹Ü×éºÏ", DA13020000421, 4, 35525}},
-        {"13020000423", {u8"SMG45ÊµÓÃÖØÇ¹¹Ü", DA13020000423, 2, 11114}},
-        {"13020000424", {u8"SMG³¤åó³¬³¤Ç¹¹Ü", DA13020000424, 3, 19468}},
-        {"13020000425", {u8"SMG45ÖñÊó¶ÌÇ¹¹Ü", DA13020000425, 3, 19476}},
-        {"13020000427", {u8"MP5ĞÔÄÜÇ¹¹Ü×éºÏ", DA13020000427, 3, 18899}},
-        {"13020000428", {u8"MP5Õ½ÊõÇ¹¹Ü×éºÏ", DA13020000428, 3, 18913}},
-        {"13020000429", {u8"MP5Òş±Î¶ÌÇ¹¹Ü×éºÏ", DA13020000429, 3, 16501}},
-        {"13020000430", {u8"MP5³âºò³¤Ç¹¹Ü×éºÏ", DA13020000430, 3, 16575}},
-        {"13020000432", {u8"UZI¾ºÈüĞÔÄÜ³¤Ç¹¹Ü", DA13020000432, 2, 8007}},
-        {"13020000433", {u8"UZIÍ»»÷±ê×¼Ç¹¹Ü", DA13020000433, 2, 8074}},
-        {"13020000434", {u8"UZI¾üĞè³¤Ç¹¹Ü", DA13020000434, 2, 8058}},
-        {"13020000435", {u8"UZIÊµÓÃ³¬³¤Ç¹¹Ü", NULL, 3, 10589}},
-        {"13020000437", {u8"Ò°Å£É¡±ø¶ÌÇ¹¹Ü", DA13020000437, 3, 12232}},
-        {"13020000438", {u8"Ò°Å£´ò»÷Õß±ê×¼Ç¹¹Ü", DA13020000438, 3, 12267}},
-        {"13020000439", {u8"Ò°Å£µ¶·æ³¬³¤Ç¹¹Ü", DA13020000439, 3, 12223}},
-        {"13020000441", {u8"AWMÌì¼ÊÏß³¤Ç¹¹Ü", DA13020000441, 4, 35567}},
-        {"13020000443", {u8"M700Ò»ÌåÏûÒô¹Ü", DA13020000443, 4, 51019}},
-        {"13020000444", {u8"M700Æ½Á÷²ã³¤Ç¹¹Ü", DA13020000444, 3, 25623}},
-        {"13020000446", {u8"CSLR5¾«Ó¢³¬³¤Ç¹¹Ü", NULL, 5, 63113}},
-        {"13020000448", {u8"S12KÊµÓÃ¶ÌÇ¹¹Ü×éºÏ", DA13020000448, 2, 11082}},
-        {"13020000449", {u8"S12K·ÀÓùÕß¶ÌÇ¹¹Ü×éºÏ", DA13020000449, 4, 27776}},
-        {"13020000450", {u8"S12KÊµÓÃ³¤Ç¹¹Ü×éºÏ", DA13020000450, 2, 11091}},
-        {"13020000451", {u8"S12KÆÆÕó³¤Ç¹¹Ü×éºÏ", DA13020000451, 4, 27702}},
-        {"13020000453", {u8"M1014¶ÏµãÇ¹¹Ü", DA13020000453, 3, 22999}},
-        {"13020000456", {u8"G18³å»÷³¤Ç¹¹Ü", DA13020000456, 2, 7248}},
-        {"13020000458", {u8"×óÂÖÊµÓÃ¶Ì¹Ü", DA13020000458, 2, 3025}},
-        {"13020000459", {u8"×óÂÖÊµÓÃ³¤¹Ü", DA13020000459, 2, 3013}},
-        {"13020000461", {u8"É³Ó¥ÌÅÏß³¤Ç¹¹Ü", DA13020000461, 2, 6593}},
-        {"13020000462", {u8"É³Ó¥¾º¼¼Ç¹¹Ü", DA13020000462, 2, 6574}},
-        {"13020000464", {u8"93RÊµÓÃ³¤Ç¹¹Ü", DA13020000464, 2, 3383}},
-        {"13020000465", {u8"93RÊµÓÃÖØÇ¹¹Ü", DA13020000465, 2, 3397}},
-        {"13020000466", {u8"93RÊµÓÃÇáÇ¹¹Ü", DA13020000466, 2, 3381}},
-        {"13020000467", {u8"93RÔ¶Éä³¬³¤Ç¹¹Ü", DA13020000467, 2, 5968}},
-        {"13020000468", {u8"AKS-74UÊµÓÃ¶ÌÇ¹¹Ü×éºÏ", DA13020000468, 2, 8052}},
-        {"13020000469", {u8"AKS-74UÊµÓÃ±ê×¼Ç¹¹Ü×éºÏ", NULL, 2, 8824}},
-        {"13020000470", {u8"AKS-74UÊµÓÃ³¤Ç¹¹Ü×éºÏ", NULL, 2, 8866}},
-        {"13020000472", {u8"P90ÖØ¹¥³¤Ç¹¹Ü", DA13020000472, 3, 25733}},
-        {"13020000473", {u8"P90ÁÔ±ªÖØÇ¹¹Ü", DA13020000473, 3, 25614}},
-        {"13020000474", {u8"MP5SDÌØÇÚÒ»ÌåÏûÒôÇ¹¹Ü", DA13020000474, 4, 32984}},
-        {"13020000476", {u8"G17ÇáÁ¿»¯Ç¹¹Ü", DA13020000476, 2, 3202}},
-        {"13020000477", {u8"G17Õ½ÊõÖØÇ¹¹Ü", DA13020000477, 2, 3211}},
-        {"13020000483", {u8"G3ì«·ç¶ÌÇ¹¹Ü×éºÏ", DA13020000483, 3, 16431}},
-        {"13020000484", {u8".357×óÂÖÖğ·çÕßÇ¹¹Ü", DA13020000484, 2, 5294}},
-        {"13020000485", {u8".357×óÂÖÖğ·çÕß³¤Ç¹¹Ü", DA13020000485, 2, 5276}},
-        {"13020000486", {u8"G3¼ÓÇ¿³¤Ç¹¹Ü×éºÏ", DA13020000486, 3, 16431}},
-        {"13020000487", {u8"R93ÇáÓ¯¶ÌÇ¹¹Ü", DA13020000487, 3, 25510}},
-        {"13020000488", {u8"R93ÁÑ±ä³¤Ç¹¹Ü", DA13020000488, 3, 25510}},
-        {"13020000489", {u8"Mini-14ÔöÇ¿Ç¹¹Ü", DA13020000489, 3, 14788}},
-        {"13020000490", {u8"AKMº£ÀêÇ¹¹Ü×éºÏ", DA13020000490, 3, 25507}},
-        {"13020000491", {u8"AKMº£Àê³¤Ç¹¹Ü×éºÏ", DA13020000491, 3, 25507}},
-        {"13020000492", {u8"K416A8Ç¹¹Ü×éºÏ", DA13020000492, 4, 35648}},
-        {"13020000493", {u8"K416A8³¤Ç¹¹Ü×éºÏ", DA13020000493, 4, 35648}},
-        {"13020000494", {u8"M870À©ÈİÇ¹¹Ü", DA13020000494, 2, 3201}},
-        {"13020000496", {u8"G3µ¼¹ìÇ¹¹Ü", NULL, 1, 0}},
-        {"13020000498", {u8"MP7·ä´Ì³¤Ç¹¹Ü×éºÏ", DA13020000498, 4, 35711}},
-        {"13020000499", {u8"MP7ÔöÇ¿Ç¹¹Ü×éºÏ", DA13020000499, 3, 20266}},
-        {"13020000500", {u8"MP7ÀÇÑÀÇáÇ¹¹Ü", DA13020000500, 4, 35500}},
-        {"13020000503", {u8"SCAR-HÉäÊÖÇ¹¹Ü", NULL, 1, 0}},
-        {"13020000504", {u8"R93Ì¼ÏËÎ¬Ç¹¹Ü", NULL, 1, 0}},
-        {"13020000505", {u8"QBZ95Õ½ÊõÇ¹¹Ü", DA13020000505, 2, 9397}},
-        {"13020000506", {u8"ÓÂÊ¿Õ½ÊõÇ¹¹Ü", DA13020000506, 3, 16460}},
-        {"13020000507", {u8"ÓÂÊ¿º£ÀêÇ¹¹Ü", DA13020000507, 3, 16473}},
-        {"13020000508", {u8"93RÕ½ÊõÇ¹¹Ü", DA13020000508, 2, 5918}},
-        {"13020000509", {u8"SG552Õ½Êõ³¤Ç¹¹Ü", DA13020000509, 4, 0}},
-        {"13020000510", {u8"R93³¤Ç¹¹Ü", NULL, 4, 0}},
-        {"13020000511", {u8"SCAR-H¶ÌÇ¹¹Ü", NULL, 4, 0}},
-        {"13020000512", {u8"G3Æ½Ì¨ÉñÉäÇ¹¹Ü×éºÏ", DA13020000512, 4, 35567}},
-        {"13020000513", {u8"ĞÂÊ½Ñ©±ª¶ÌÇ¹¹Ü", DA13020000513, 3, 19184}},
-        {"13020000514", {u8"ĞÂÊ½òÔÁúÕ½Êõ³¤Ç¹¹Ü", DA13020000514, 3, 19184}},
-        {"13020000515", {u8"M700ÁÔÊ³¾ü¹æÇ¹¹Ü", DA13020000515, 3, 25510}},
-        {"13020000518", {u8"M7Áéòá¶ÌÇ¹¹Ü", DA13020000518, 4, 35648}},
-        {"13020000519", {u8"M1911Ò¹Ó¥Õ½ÊõÇ¹¹Ü", DA13020000519, 2, 6593}},
-        {"13020000520", {u8"M250ÊÌÎÀ¶ÌÇ¹¹Ü", DA13020000520, 4, 35618}},
-        {"13020000521", {u8"M249×·»÷Õß¶ÌÇ¹¹Ü", NULL, 4, 35457}},
-        {"13020000522", {u8"SR-3MÖı¸ÖÕ½ÊõÇ¹¹Ü", DA13020000522, 3, 25523}},
-        {"13020000523", {u8"SMG45ÁÑ±ä³¤Ç¹¹Ü", DA13020000523, 3, 20550}},
-        {"13020000524", {u8"M250îÑ½ğ³¤Ç¹¹Ü", DA13020000524, 4, 35642}},
-        {"13020000527", {u8"SR25¶ÌÇ¹¹Ü", DA13020000527, 0, 2}},
-        {"13020000528", {u8"QSZ92GÏìÎ²ÉßÕ½ÊõÇ¹¹Ü", DA13020000528, 2, 3211}},
-        {"13020000529", {u8"QJB201ĞÂÊ½â²ÑÀ¶ÌÇ¹¹Ü", DA13020000529, 4, 25630}},
-        {"13020000530", {u8"QJB201ĞÂÊ½ÖØ´¸Õ½ÊõÇ¹¹Ü", DA13020000530, 4, 25647}},
-        {"13020000531", {u8"QCQ171ĞÂÊ½½ÆÍÃ¶ÌÇ¹¹Ü×éºÏ", DA13020000531, 4, 25630}},
-        {"13020000532", {u8"QCQ171ĞÂÊ½ºìÓ§Õ½Êõ³¤Ç¹¹Ü", DA13020000532, 4, 25647}},
-        {"13020000533", {u8"QCQ171ĞÂÊ½ÉøÍ¸Ò»ÌåÏûÒôÇ¹¹Ü", DA13020000533, 4, 51019}},
-        {"13020000539", {u8"725Ë«¹Üö±µ¯Ç¹À¹½ØÕß½Ø¶ÌÇ¹¹Ü", DA13020000539, 3, 20801}},
-        {"13020000541", {u8"K437¶ÏÈĞ¶ÌÇ¹¹Ü×éºÏ", DA13020000541, 4, 35618}},
-        {"13020000543", {u8"K437³¤Ã¬ÊÖ³¤Ç¹¹Ü×éºÏ", DA13020000543, 4, 74848}},
-        {"13020000546", {u8"K437ÌØ¹¥Ò»ÌåÏûÒôÇ¹¹Ü", DA13020000546, 4, 70902}},
-        {"13020000550", {u8"725Ë«¹Üö±µ¯Ç¹Ó¥öÀ³¤Ç¹¹Ü", DA13020000550, 4, 27753}},
-        {"13020000552", {u8"KC17³¤½£Ç¹¹Ü", DA13020000552, 4, 25510}},
-        {"13020000553", {u8"KC17¶ÌÈĞÇ¹¹Ü", DA13020000553, 4, 25647}},
-        {"13020000554", {u8"KC17Ó°ÎèÕßÏûÒô", DA13020000554, 4, 51260}},
-        {"13020000556", {u8"¸Ü¸ËÊ½²½Ç¹ÁÔÂ¹ÈËÇ¹¹Ü", DA13020000556, 4, 16431}},
-        {"13020000557", {u8"¸Ü¸ËÊ½²½Ç¹ÍØ»ÄÕßÇ¹¹Ü", DA13020000557, 4, 16520}},
-        {"13020000559", {u8"MK47Óà½ıÇ¹¹Ü", DA13020000559, 4, 71236}},
-        {"13020000560", {u8"MK47÷éÕ½Ç¹¹Ü", DA13020000560, 4, 71236}},
-        {"13020000561", {u8"AS Val´Ì¿Í¸ß¼¶Ç¹¹Ü", DA13020000561, 4, 71236}},
-        {"13020000563", {u8"MK4»÷½£ÊÖÇ¹¹Ü", DA13020000563, 4, 25630}},
-        {"13020000564", {u8"MK4Éî¿Õ¶Æ¸õÇ¹¹Ü", DA13020000564, 4, 25630}},
-        {"13020000568", {u8"MP7ÔÂÓ°¶Æ¸õÇ¹¹Ü", DA13020000568, 4, 35618}},
-        {"13020000569", {u8"ASh-12Õ½¸«ÖØĞÍÇ¹¹Ü", DA13020000569, 4, 35618}},
-        {"13020000570", {u8"SG552ÁÔÈ®ÇáĞÍÇ¹¹Ü", DA13020000570, 4, 16509}},
-        {"13020000572", {u8"MCX LTÁÔÊÖÇ¹¹Ü", DA13020000572, 3, 19223}},
-        {"13020000573", {u8"MCX LTÑæ»êÇ¹¹Ü", DA13020000573, 4, 25630}},
-        {"13020000578", {u8"FS-12½£Ú£³¤Ç¹¹Ü", DA13020000578, 3, 16158}},
-        {"13020000579", {u8"P90³¤¹­¾«¸ÖÇ¹¹Ü", DA13020000579, 3, 51260}},
-        {"13020000581", {u8"ARÕ½º¾±ê×¼Ç¹¹Ü×éºÏ", NULL, 0, 0}},
-        {"13020000582", {u8"AR¼Ó°ÙÁĞ³¤Ç¹¹Ü×éºÏ", NULL, 0, 0}},
-        {"13020000584", {u8"ARÌ¼ÏËÎ¬Ç¹¹Ü×éºÏ", NULL, 0, 0}},
-        {"13020000586", {u8"SCARHº£Àê³¤Ç¹¹Ü", NULL, 0, 0}},
-        {"13020000590", {u8"HVKÁ´¾âÌ×¼ş", DA13020000590, 4, 76941}},
-        {"13020000591", {u8"¶ÌÎÇöùÇ¹¹Ü×éºÏ", DA13020000591, 4, 32056}},
-        {"13020000592", {u8"AR57¼¤Á÷³¬³¤Ç¹¹Ü", DA13020000592, 3, 35642}},
-        {"13020000593", {u8"Ò¹İºÒ»ÌåÏûÒô×éºÏ", DA13020000593, 4, 35618}},
-        {"13020000594", {u8"É³Ä®Ö®Ó¥ïÎ¿Õ¾ºÈüÌ×¼ş", DA13020000594, 4, 6604}},
-        {"13020000595", {u8"HVK¸ñ¶·Ì×¼ş", DA13020000595, 4, 106855}},
-        {"13020000599", {u8"SVCHÌ¼ÏË³¤Ç¹¹Ü", DA13020000599, 4, 35642}},
-        {"13020000600", {u8"SVCH¾«¹¤¶ÌÇ¹¹Ü", DA13020000600, 3, 35618}},
-        {"13020000601", {u8"RM277ÖØĞÍÒ»ÌåÇ¹¹Ü", DA13020000601, 4, 51260}},
-        {"13020000602", {u8"RM277¾¨öèÇ¹¹Ü×éºÏ", DA13020000602, 4, 32038}},
-        {"13020000603", {u8"HVKË«·¢Ì×¼ş", DA13020000603, 4, 71236}},
-        {"13020000607", {u8"ÌÀÄ·Ñ·¾«¹¤³¤Ç¹¹Ü", DA13020000607, 4, 50464}},
-        {"13020000608", {u8"ÌÀÄ·Ñ·Ò»Ìå³å·æÇ¹¹Ü", DA13020000608, 4, 32780}},
-        {"13020000615", {u8"MDR.308ÉøÍ¸Õß¶ÌÇ¹¹Ü", DA13020000615, 3, 35618}},
-        {"13020000616", {u8"MDR.308¶ÔÖÅÕß³¤Ç¹¹Ü", DA13020000616, 4, 35642}},
-        {"13020000625", {u8"HVK¶·Å£ÎŞÍĞÌ×¼ş", NULL, 4, 51019}},
-        {"13020000627", {u8"HVK±äÌÅÑ¹Ç¹¹ÜÌ×¼ş", DA13020000627, 4, 0}},
-        {"13020000628", {u8"AN94Í»»÷²½Ç¹ÖØÔØ»º³å³¤Ç¹¹Ü", NULL, 4, 25510}},
-        {"13020000629", {u8"AN94Í»»÷²½Ç¹ËÙÊÍ¶ÌÇ¹¹Ü", NULL, 4, 25647}},
-        {"13020000630", {u8"M3Í¨ÓÃ»úÇ¹ÒìĞÎÖØĞÍÇ¹¹Ü", DA13020000630, 4, 0}},
-        {"13020000631", {u8"M3Í¨ÓÃ»úÇ¹ïÎ¿ÕÇáĞÍÇ¹¹Ü", DA13020000631, 4, 0}},
-        {"13030000029", {u8"AR15¹Ç¼ÜºóÎÕ°Ñ1¼¶", NULL, 3, 3661}},
-        {"13030000030", {u8"AR15¹Ç¼ÜºóÎÕ°Ñ2¼¶", NULL, 4, 13440}},
-        {"13030000031", {u8"AR15Æ½Ö±ºóÎÕ°Ñ1¼¶", NULL, 3, 3661}},
-        {"13030000032", {u8"AR15Æ½Ö±ºóÎÕ°Ñ2¼¶", NULL, 4, 13440}},
-        {"13030000033", {u8"AR15ÈËÌå¹¤³ÌºóÎÕ°Ñ1¼¶", NULL, 3, 3661}},
-        {"13030000034", {u8"AR15ÈËÌå¹¤³ÌºóÎÕ°Ñ2¼¶", NULL, 4, 13440}},
-        {"13030000035", {u8"AR15¾Ñ»÷ºóÎÕ°Ñ1¼¶", NULL, 3, 3661}},
-        {"13030000036", {u8"AR15¾Ñ»÷ºóÎÕ°Ñ2¼¶", NULL, 4, 13440}},
-        {"13030000037", {u8"AK¹Ç¼ÜºóÎÕ°Ñ1¼¶", NULL, 3, 2803}},
-        {"13030000038", {u8"AK¹Ç¼ÜºóÎÕ°Ñ2¼¶", NULL, 3, 7812}},
-        {"13030000039", {u8"AKÆ½Ö±ºóÎÕ°Ñ1¼¶", NULL, 3, 2803}},
-        {"13030000040", {u8"AKÆ½Ö±ºóÎÕ°Ñ2¼¶", NULL, 3, 7812}},
-        {"13030000041", {u8"AKÈËÌå¹¤³ÌºóÎÕ°Ñ1¼¶", NULL, 3, 2803}},
-        {"13030000042", {u8"AKÈËÌå¹¤³ÌºóÎÕ°Ñ2¼¶", NULL, 3, 7812}},
-        {"13030000043", {u8"AK¾Ñ»÷ºóÎÕ°Ñ1¼¶", NULL, 3, 2803}},
-        {"13030000044", {u8"AK¾Ñ»÷ºóÎÕ°Ñ2¼¶", NULL, 3, 7812}},
-        {"13030000045", {u8"QSZ92GÆ½Ö±ºóÎÕ°Ñ1¼¶", NULL, 2, 901}},
-        {"13030000046", {u8"QSZ92GÆ½Ö±ºóÎÕ°Ñ2¼¶", NULL, 3, 2765}},
-        {"13030000047", {u8"QSZ92GÈËÌå¹¤³ÌºóÎÕ°Ñ1¼¶", NULL, 2, 901}},
-        {"13030000048", {u8"QSZ92GÈËÌå¹¤³ÌºóÎÕ°Ñ2¼¶", NULL, 3, 2765}},
-        {"13030000049", {u8"G18Æ½Ö±ºóÎÕ°ÑMk1", NULL, 2, 2016}},
-        {"13030000050", {u8"G18Æ½Ö±ºóÎÕ°ÑMk2", NULL, 3, 6696}},
-        {"13030000051", {u8"G18ÈËÌå¹¤³ÌºóÎÕ°ÑMk1", NULL, 2, 2016}},
-        {"13030000052", {u8"G18ÈËÌå¹¤³ÌºóÎÕ°ÑMk2", NULL, 3, 6696}},
-        {"13030000053", {u8"É³Ä®Ö®Ó¥Æ½Ö±ºóÎÕ°ÑRate-1", NULL, 2, 2002}},
-        {"13030000054", {u8"É³Ä®Ö®Ó¥Æ½Ö±ºóÎÕ°ÑRate-2", NULL, 3, 6437}},
-        {"13030000055", {u8"É³Ä®Ö®Ó¥ÈËÌå¹¤³ÌºóÎÕ°ÑRate-1", NULL, 2, 2002}},
-        {"13030000056", {u8"É³Ä®Ö®Ó¥ÈËÌå¹¤³ÌºóÎÕ°ÑRate-2", NULL, 3, 6437}},
-        {"13030000057", {u8"×óÂÖÈËÌå¹¤³ÌºóÎÕ°Ñ1¼¶", NULL, 2, 968}},
-        {"13030000058", {u8"×óÂÖÈËÌå¹¤³ÌºóÎÕ°Ñ2¼¶", NULL, 3, 3132}},
-        {"13030000059", {u8"×óÂÖ¾Ñ»÷ºóÎÕ°Ñ1¼¶", NULL, 2, 968}},
-        {"13030000060", {u8"×óÂÖ¾Ñ»÷ºóÎÕ", DA13030000060, 2, 3011}},
-        {"13030000065", {u8"UZIÆ½Ö±ºóÎÕ°ÑMk1", NULL, 1, 856}},
-        {"13030000066", {u8"UZIÆ½Ö±ºóÎÕ°ÑMk2", NULL, 3, 2784}},
-        {"13030000067", {u8"UZIÈËÌå¹¤³ÌºóÎÕ°ÑMk1", NULL, 1, 856}},
-        {"13030000068", {u8"UZIÈËÌå¹¤³ÌºóÎÕ°ÑMk2", NULL, 3, 2784}},
-        {"13030000070", {u8"²®ÄÎÀûM4Ò»ÌåÊ½ºóÎÕ°Ñ", NULL, 2, 3080}},
-        {"13030000071", {u8"²®ÄÎÀûM4ÎŞÍĞºóÎÕ°Ñ", NULL, 3, 4060}},
-        {"13030000077", {u8"SVDÒ»ÌåºóÎÕ°Ñ", NULL, 3, 16896}},
-        {"13030000085", {u8"AUG¹Ç¼ÜºóÎÕ°Ñ", NULL, 3, 5555}},
-        {"13030000086", {u8"AUGÆ½Ö±ºóÎÕ°Ñ", NULL, 3, 5555}},
-        {"13030000087", {u8"AUGÈËÌå¹¤³ÌºóÎÕ°Ñ", NULL, 3, 5555}},
-        {"13030000088", {u8"AUG¾Ñ»÷ºóÎÕ°Ñ", NULL, 3, 5555}},
-        {"13030000089", {u8"CZ805¹Ç¼ÜºóÎÕ°Ñ", NULL, 3, 5555}},
-        {"13030000090", {u8"CZ805Æ½Ö±ºóÎÕ°Ñ", NULL, 3, 5555}},
-        {"13030000091", {u8"CZ805ÈËÌå¹¤³ÌºóÎÕ°Ñ", NULL, 3, 5555}},
-        {"13030000092", {u8"CZ805¾Ñ»÷ºóÎÕ°Ñ", NULL, 3, 5555}},
-        {"13030000093", {u8"P90¹Ç¼ÜºóÎÕ°Ñ", NULL, 3, 3764}},
-        {"13030000094", {u8"P90Æ½Ö±ºóÎÕ°Ñ", NULL, 3, 3764}},
-        {"13030000095", {u8"P90ÈËÌå¹¤³ÌºóÎÕ°Ñ", NULL, 3, 3764}},
-        {"13030000096", {u8"P90¾Ñ»÷ºóÎÕ°Ñ", NULL, 3, 3764}},
-        {"13030000097", {u8"Vector¹Ç¼ÜºóÎÕ°Ñ", NULL, 3, 7213}},
-        {"13030000098", {u8"VectorÆ½Ö±ºóÎÕ°Ñ", NULL, 3, 7213}},
-        {"13030000099", {u8"VectorÈËÌå¹¤³ÌºóÎÕ°Ñ", NULL, 3, 7213}},
-        {"13030000100", {u8"Vector¾Ñ»÷ºóÎÕ°Ñ", NULL, 3, 7213}},
-        {"13030000101", {u8"93R¹Ç¼ÜºóÎÕ°Ñ", NULL, 2, 1613}},
-        {"13030000102", {u8"93RÆ½Ö±ºóÎÕ°Ñ", NULL, 2, 1613}},
-        {"13030000103", {u8"93RÈËÌå¹¤³ÌºóÎÕ°Ñ", NULL, 2, 1613}},
-        {"13030000104", {u8"93R¾Ñ»÷ºóÎÕ°Ñ", NULL, 2, 1613}},
-        {"13030000105", {u8"´ó¾ÑºóÎÕ°Ñ", NULL, 1, 1}},
-        {"13030000106", {u8"G3ºóÎÕ°Ñ", DA13030000106, 4, 17300}},
-        {"13030000107", {u8"SR25ºóÎÕ°Ñ", NULL, 2, 4322}},
-        {"13030000108", {u8"CQRÒ»ÌåºóÎÕÇ¹ÍĞ", NULL, 6, 960000}},
-        {"13030000109", {u8"416ÊµÓÃºóÎÕ°Ñ", DA13030000109, 2, 3210}},
-        {"13030000110", {u8"M7ÎÈ¶¨ºóÎÕ°Ñ", DA13030000110, 2, 3219}},
-        {"13030000111", {u8"»ÃÓ°ºóÎÕ°Ñ", DA13030000111, 4, 35535}},
-        {"13030000112", {u8"ÇÖÏ®ºóÎÕ°Ñ", DA13030000112, 4, 19288}},
-        {"13030000113", {u8"ì«·çD-1ºóÎÕ°Ñ", DA13030000113, 3, 9459}},
-        {"13030000114", {u8"ÉäÊÖD-2ºóÎÕ°Ñ", DA13030000114, 3, 9465}},
-        {"13030000115", {u8"½ûÇøÒ»ÌåÇ¹ÍĞ", DA13030000115, 4, 51456}},
-        {"13030000116", {u8"ÎÈ¶¨AKºóÎÕ°Ñ", NULL, 4, 14238}},
-        {"13030000117", {u8"ÊµÓÃAKºóÎÕ°Ñ", DA13030000117, 3, 9417}},
-        {"13030000118", {u8"¾«Ó¢AKºóÎÕ°Ñ", NULL, 4, 11797}},
-        {"13030000119", {u8"Õ½ÊõAKºóÎÕ°Ñ", NULL, 4, 22980}},
-        {"13030000120", {u8"ÓÂÊ¿AKºóÎÕ°Ñ", NULL, 4, 24800}},
-        {"13030000121", {u8"ÉäÊÖAKºóÎÕ°Ñ", DA13030000121, 3, 9463}},
-        {"13030000122", {u8"ÎÈ¶¨AKºóÎÕ°Ñ", DA13030000122, 3, 9410}},
-        {"13030000123", {u8"svdÄ¾ÖÊÒ»Ìå", NULL, 3, 13000}},
-        {"13030000124", {u8"svd¾ÛºÏÎïÒ»ÌåÇ¹ÍĞ", DA13030000124, 4, 26297}},
-        {"13030000125", {u8"VSS¾«Ó¢Ò»ÌåÇ¹ÍĞ", DA13030000125, 4, 71070}},
-        {"13030000126", {u8"SR3ÏÂ³ÁÇÅ½ÓºóÎÕÇ¹ÍĞ", NULL, 5, 64248}},
-        {"13030000127", {u8"XK·À»¬ÎÆºóÎÕ", DA13030000127, 2, 5447}},
-        {"13030000128", {u8"XKÏğ½ºÌ×ºóÎÕ", DA13030000128, 2, 5453}},
-        {"13030000129", {u8"XK¾º¼¼ºóÎÕ", DA13030000129, 3, 7246}},
-        {"13030000130", {u8"É³Ó¥¾º¼¼ºóÎÕ", DA13030000130, 2, 4941}},
-        {"13030000131", {u8"M9ºÚÉ«¾ùºâºóÎÕ", DA13030000131, 2, 4464}},
-        {"13030000132", {u8"M9Ä¾É«ÎÈ¶¨ºóÎÕ", DA13030000132, 2, 4458}},
-        {"13030000133", {u8"M9ÈâÉ«²Ù¿ØºóÎÕ", DA13030000133, 2, 4444}},
-        {"13030000157", {u8"AKÒ»ÌåºóÎÕ", NULL, 5, 67982}},
-        {"13030000164", {u8"MP7Æ½ºâºóÎÕ°Ñ", DA13030000164, 4, 35531}},
-        {"13030000165", {u8"MP7ÎÈ¹ÌºóÎÕ°Ñ", DA13030000165, 4, 35538}},
-        {"13030000166", {u8"ARÖØËşÎÕ°Ñ", DA13030000166, 4, 17798}},
-        {"13030000167", {u8"AKÖØËşÎÕ°Ñ", DA13030000167, 4, 17765}},
-        {"13030000168", {u8"AKïÎ¿ÕÎÕ°Ñ", DA13030000168, 4, 35659}},
-        {"13030000169", {u8"RK3ºóÎÕ°Ñ", DA13030000169, 4, 19178}},
-        {"13030000170", {u8"ÌìĞ«×ùºóÎÕ°Ñ", DA13030000170, 4, 35618}},
-        {"13030000171", {u8"PSG-1ºóÎÕ°Ñ", DA13030000171, 3, 12431}},
-        {"13030000172", {u8"G3ïÎ¿ÕÎÕ°Ñ", DA13030000172, 4, 16469}},
-        {"13030000174", {u8".357×óÂÖÖğ·çÕßºóÎÕ°Ñ", DA13030000174, 2, 5270}},
-        {"13030000178", {u8"¹²Õñ¶ş´úÒ»ÌåÇ¹ÍĞ", DA13030000178, 4, 51141}},
-        {"13030000180", {u8"ĞÂÊ½¼â±øÇáĞÍÎÕ°Ñ", DA13030000180, 4, 19176}},
-        {"13030000181", {u8"ĞÂÊ½ÊÌ½£ÖØĞÍÎÕ°Ñ", DA13030000181, 4, 19222}},
-        {"13030000184", {u8"SVDÎÕ°Ñ×ª½Ó", DA13030000184, 2, 3295}},
-        {"13030000185", {u8"M1911Ò¹Ó¥Õ½ÊõºóÎÕ°Ñ", DA13030000185, 2, 4952}},
-        {"13030000187", {u8"AR MOEºóÎÕ°Ñ", DA13030000187, 3, 19222}},
-        {"13030000189", {u8"±ø·æĞÂÊ½ÎÕ°Ñ", DA13030000189, 4, 19222}},
-        {"13030000191", {u8"Ä£¿é»¯ARºóÎÕ°Ñ", DA13030000191, 4, 22261}},
-        {"13030000194", {u8"ÊÌÎÀÎÈ¹ÌºóÎÕ°Ñ", DA13030000194, 4, 16509}},
-        {"13030000198", {u8"M249Ğ«Î²ÎÕ°Ñ", DA13030000198, 4, 25572}},
-        {"13030000205", {u8"SVCH·çÓ°ÇáÖÊÎÕ°Ñ", DA13030000205, 4, 35531}},
-        {"13030000207", {u8"SVCHĞÇÏóÎÈ¹ÌÎÕ°Ñ", DA13030000207, 4, 35508}},
-        {"13030000210", {u8"ÌÀÄ·Ñ·Ä¾ÖÆ·À»¬ÎÆºóÎÕ", DA13030000210, 2, 9525}},
-        {"13030000212", {u8"ÌÀÄ·Ñ·¾ÛºÏÎïºóÎÕ°Ñ", DA13030000212, 3, 40391}},
-        {"13030000213", {u8"ÌÀÄ·Ñ·ÈËÌå¹¤Ñ§ºóÎÕ°Ñ", DA13030000213, 4, 40344}},
-        {"13040000003", {u8"¾Ñ»÷Ç¹ÍĞ2¼¶", NULL, 3, 13522}},
-        {"13040000006", {u8"ÉÁµçµ¼¹ìÇ¹ÍĞ", DA13040000006, 3, 19210}},
-        {"13040000007", {u8"Ó°Ï®µ¼¹ìÇ¹ÍĞ", DA13040000007, 4, 35713}},
-        {"13040000009", {u8"ºËĞÄµ¼¹ìÇ¹ÍĞ", DA13040000009, 2, 9431}},
-        {"13040000021", {u8"PKM¹Ç¼ÜÇ¹ÍĞ2¼¶", NULL, 3, 13522}},
-        {"13040000022", {u8"¹Ç¼ÜÇ¹ÍĞ2¼¶¸Ä¿î", NULL, 3, 12615}},
-        {"13040000023", {u8"ÎÈ¹ÌÇ¹ÍĞ3¼¶", NULL, 4, 41040}},
-        {"13040000025", {u8"Æ½ºâÇ¹ÍĞ2¼¶", NULL, 3, 13522}},
-        {"13040000038", {u8"M1014ÎÈ¹ÌÇ¹ÍĞ2¼¶", DA13040000038, 3, 13522}},
-        {"13040000040", {u8"PKMÆ½ºâÇ¹ÍĞ3¼¶", NULL, 4, 41040}},
-        {"13040000041", {u8"¾Ñ»÷Ç¹ÍĞ3¼¶", NULL, 4, 41040}},
-        {"13040000042", {u8"ÎÈ¹ÌÇ¹ÍĞ2¼¶·ç¸ñ¿î", NULL, 3, 12615}},
-        {"13040000043", {u8"¾Ñ»÷Ç¹ÍĞ2¼¶¸Ä¿î", NULL, 3, 13522}},
-        {"13040000044", {u8"ÎÈ¹ÌÇ¹ÍĞ1¼¶", NULL, 2, 4805}},
-        {"13040000045", {u8"¾Ñ»÷Ç¹ÍĞ1¼¶", NULL, 2, 4578}},
-        {"13040000046", {u8"¹Ç¼ÜÇ¹ÍĞ1¼¶", NULL, 2, 4578}},
-        {"13040000047", {u8"Æ½ºâÇ¹ÍĞ2¼¶·ç¸ñ¿î", NULL, 3, 12615}},
-        {"13040000048", {u8"QBZ-17Æ½ºâÇ¹ÍĞ3¼¶", NULL, 4, 41040}},
-        {"13040000049", {u8"QBZ-17ÎÈ¹ÌÇ¹ÍĞ3¼¶", NULL, 5, 60480}},
-        {"13040000050", {u8"Æ½ºâÇ¹ÍĞ2¼¶¸Ä¿î", NULL, 3, 13522}},
-        {"13040000051", {u8"ÎÈ¹ÌÇ¹ÍĞ2¼¶¸Ä¿î", NULL, 3, 12615}},
-        {"13040000055", {u8"Æ½ºâÇ¹ÍĞ3¼¶", NULL, 4, 41040}},
-        {"13040000056", {u8"¹Ç¼ÜÇ¹ÍĞ3¼¶", NULL, 5, 60480}},
-        {"13040000063", {u8"QBZ95-1Ò»ÌåÊ½Ç¹ÍĞ", NULL, 3, 13392}},
-        {"13040000064", {u8"MP5KÕÛµşÇ¹ÍĞ", NULL, 3, 8352}},
-        {"13040000065", {u8"MP5ÉìËõÇ¹ÍĞ", NULL, 3, 8352}},
-        {"13040000066", {u8"AK TabukÇ¹ÍĞ", NULL, 3, 13522}},
-        {"13040000067", {u8"AK¹Ç¼ÜÇ¹ÍĞ", NULL, 3, 13522}},
-        {"13040000069", {u8"VSSÇ¹ÍĞ", NULL, 3, 11000}},
-        {"13040000072", {u8"ASh-12¹Ç¼ÜÇ¹ÍĞ", NULL, 4, 26725}},
-        {"13040000073", {u8"ASh-12¾Ñ»÷Ç¹ÍĞ", NULL, 3, 10010}},
-        {"13040000074", {u8"S12K×²»ğÇ¹ÍĞ", NULL, 3, 8237}},
-        {"13040000075", {u8"UZIÄ¾ÖÊÇ¹ÍĞ", NULL, 3, 5492}},
-        {"13040000087", {u8"QBZ95-1¹Ç¼ÜÇ¹ÍĞ", NULL, 3, 3480}},
-        {"13040000088", {u8"QBZ95-1ÎÈ¹ÌÇ¹ÍĞ", NULL, 3, 3480}},
-        {"13040000089", {u8"QBZ95-1Æ½ºâÇ¹ÍĞ", NULL, 3, 3480}},
-        {"13040000090", {u8"QBZ95-1¾Ñ»÷Ç¹ÍĞ", NULL, 3, 3480}},
-        {"13040000091", {u8"SG552Ç¹ÍĞÎ²¸Ç", DA13040000091, 2, 3310}},
-        {"13040000092", {u8"SMG45Ç¹ÍĞÎ²¸Ç", DA13040000092, 2, 3298}},
-        {"13040000093", {u8"AUGÆ½ºâÇ¹ÍĞ", NULL, 3, 5555}},
-        {"13040000094", {u8"AUG¾Ñ»÷Ç¹ÍĞ", NULL, 3, 5555}},
-        {"13040000095", {u8"P90¹Ç¼ÜÇ¹ÍĞ", NULL, 3, 8090}},
-        {"13040000096", {u8"P90ÎÈ¹ÌÇ¹ÍĞ", NULL, 3, 8090}},
-        {"13040000097", {u8"P90Æ½ºâÇ¹ÍĞ", NULL, 3, 8090}},
-        {"13040000098", {u8"P90¾Ñ»÷Ç¹ÍĞ", NULL, 3, 8090}},
-        {"13040000099", {u8"´ó¾ÑÇ¹ÍĞ", NULL, 1, 1}},
-        {"13040000100", {u8"G3Ç¹ÍĞ", DA13040000100, 3, 13180}},
-        {"13040000101", {u8"SR25Ç¹ÍĞ", NULL, 2, 4322}},
-        {"13040000102", {u8"M1014ÊÕËõÍĞ", NULL, 6, 960000}},
-        {"13040000103", {u8"VectorSTRIKERÒ»ÌåÇ¹ÍĞ", NULL, 6, 960000}},
-        {"13040000104", {u8"ÊµÓÃÎÈ¶¨Ç¹ÍĞ", DA13040000104, 2, 3213}},
-        {"13040000105", {u8"ÊµÓÃÕ½ÊõÇ¹ÍĞ", DA13040000105, 2, 7225}},
-        {"13040000106", {u8"ÊµÓÃÇáĞÍÇ¹ÍĞ", DA13040000106, 2, 3202}},
-        {"13040000107", {u8"Êà»úÎÈ¹ÌÇ¹ÍĞ", DA13040000107, 3, 19162}},
-        {"13040000108", {u8"ÇÖÂÓºËĞÄÇ¹ÍĞ", DA13040000108, 3, 17932}},
-        {"13040000109", {u8"¾«Ó¢ÇáĞÍÇ¹ÍĞ", DA13040000109, 3, 14161}},
-        {"13040000110", {u8"URÌØÖÖÕ½ÊõÇ¹ÍĞ", DA13040000110, 4, 35635}},
-        {"13040000111", {u8"416-CÉìËõÇ¹ÍĞ", DA13040000111, 4, 35666}},
-        {"13040000112", {u8"416ÇáĞÍÇ¹ÍĞ", DA13040000112, 3, 19269}},
-        {"13040000113", {u8"416ÎÈ¹ÌÇ¹ÍĞ", DA13040000113, 3, 19199}},
-        {"13040000114", {u8"M16A4ÎÈ¶¨Ç¹ÍĞ", DA13040000114, 2, 9968}},
-        {"13040000115", {u8"AKS-74U±ê×¼Ä¾ÖÆÇ¹ÍĞ", NULL, 3, 13000}},
-        {"13040000116", {u8"AK¾ÛºÏÎïÇ¹ÍĞ", DA13040000116, 2, 3213}},
-        {"13040000117", {u8"AKÕÛµşÇ¹ÍĞ", DA13040000117, 2, 11776}},
-        {"13040000118", {u8"PT1ÌØÖÖÇ¹ÍĞ", DA13040000118, 4, 35680}},
-        {"13040000119", {u8"AK¹Ç¼ÜÇ¹ÍĞ", DA13040000119, 2, 3204}},
-        {"13040000120", {u8"AKTabukÇ¹ÍĞ", NULL, 3, 19582}},
-        {"13040000121", {u8"ASh-12¹Ç¼ÜÇ¹ÍĞ", DA13040000121, 4, 71534}},
-        {"13040000122", {u8"ASh-12¾Ñ»÷Ç¹ÍĞ", DA13040000122, 4, 71488}},
-        {"13040000123", {u8"Vector¹²ÕñÒ»ÌåÊ½Ç¹ÍĞ", DA13040000123, 4, 71091}},
-        {"13040000124", {u8"¾Ñ»÷Ç¹ÍĞ2¼¶", NULL, 4, 29750}},
-        {"13040000125", {u8"¾Ñ»÷Ç¹ÍĞ3¼¶", NULL, 4, 29750}},
-        {"13040000126", {u8"SVM¾Ñ»÷ÍĞ", NULL, 5, 59063}},
-        {"13040000127", {u8"MP5Î²¸Ç", DA13040000127, 2, 3295}},
-        {"13040000128", {u8"G3ÉìËõÇ¹ÍĞ", DA13040000128, 2, 3221}},
-        {"13040000129", {u8"MP5KÕÛµşÇ¹ÍĞ", DA13040000129, 2, 11781}},
-        {"13040000130", {u8"UZIÇ¹ÍĞ", DA13040000130, 2, 4613}},
-        {"13040000131", {u8"ÃÔÄãUZIÇ¹ÍĞ", NULL, 3, 5672}},
-        {"13040000132", {u8"1014ÉìËõÍĞ£¨Õ¹¿ª£©", DA13040000132, 3, 25403}},
-        {"13040000133", {u8"1014ÉìËõÍĞ£¨ÕÛµş£©", DA13040000133, 3, 25467}},
-        {"13040000134", {u8"1014¹Ì¶¨Ç¹ÍĞ", DA13040000134, 3, 17308}},
-        {"13040000135", {u8"S12K×²»ğÇ¹ÍĞ", DA13040000135, 3, 13894}},
-        {"13040000136", {u8"VectorstrikerÌ×¼ş", NULL, 4, 40000}},
-        {"13040000137", {u8"M249¾«Ó¢¹Ç¼ÜÇ¹ÍĞ", DA13040000137, 4, 28832}},
-        {"13040000138", {u8"M249Î²¸Ç", DA13040000138, 2, 5147}},
-        {"13040000139", {u8"PKMÔóÄşÌØÇ¹ÍĞ", DA13040000139, 3, 25549}},
-        {"13040000152", {u8"QBZ95-1¸ß¼¶Ò»ÌåÍĞ", NULL, 5, 40000}},
-        {"13040000167", {u8"Êà»úÏÈ½øÕ½¶·Ç¹ÍĞ", DA13040000167, 3, 25533}},
-        {"13040000172", {u8"AKÇ¹ÍĞÎ²¸Ç", DA13040000172, 2, 1614}},
-        {"13040000173", {u8"VectorÇ¹ÍĞÎ²¸Ç", DA13040000173, 3, 7115}},
-        {"13040000176", {u8"M14EBRÇ¹ÍĞ", DA13040000176, 3, 35506}},
-        {"13040000177", {u8"PRS3Ç¹ÍĞ", DA13040000177, 4, 19162}},
-        {"13040000178", {u8".357×óÂÖÖğ·çÕßÇ¹ÍĞ", DA13040000178, 2, 5272}},
-        {"13040000179", {u8"M4»º³åÍĞĞ¾", DA13040000179, 2, 5119}},
-        {"13040000181", {u8"PT3ËÀÊ¿Ç¹ÍĞ", DA13040000181, 4, 35725}},
-        {"13040000182", {u8"AK19Ç¹ÍĞ", DA13040000182, 3, 19147}},
-        {"13040000183", {u8"MRGSïÎ¿ÕÇ¹ÍĞ", DA13040000183, 4, 35489}},
-        {"13040000184", {u8"Ó°Ï®ÍĞĞ¾Ç¹ÍĞ", DA13040000184, 4, 35598}},
-        {"13040000185", {u8"¹Ç¼Ü¾Ñ»÷Ç¹ÍĞ", DA13040000185, 3, 17303}},
-        {"13040000186", {u8"CQR2´úÇ¹ÍĞ", NULL, 1, 51456}},
-        {"13040000189", {u8"G3ÎÈ¶¨Ç¹ÍĞ", DA13040000189, 2, 11763}},
-        {"13040000190", {u8"MP5ÉìËõÇ¹ÍĞ", DA13040000190, 2, 9433}},
-        {"13040000193", {u8"SCAR-HÇ¹ÍĞÎ²¸Ç", DA13040000193, 2, 5144}},
-        {"13040000194", {u8"AS ValÇ¹ÍĞÎ²¸Ç", DA13040000194, 3, 7149}},
-        {"13040000195", {u8"SR-3MÇ¹ÍĞÎ²¸Ç", DA13040000195, 2, 5144}},
-        {"13040000196", {u8"MP7Ç¹ÍĞÎ²¸Ç", DA13040000196, 3, 7149}},
-        {"13040000197", {u8"UZIÇ¹ÍĞÎ²¸Ç", DA13040000197, 2, 1614}},
-        {"13040000198", {u8"PKMÇ¹ÍĞÎ²¸Ç", DA13040000198, 2, 5144}},
-        {"13040000201", {u8"725Ë«¹Üö±µ¯Ç¹Öİ³¤¶ÌÇ¹ÍĞ", DA13040000201, 4, 15657}},
-        {"13040000202", {u8"725Ë«¹Üö±µ¯Ç¹ÊØÍûÕßÇ¹ÍĞ", DA13040000202, 4, 15657}},
-        {"13040000205", {u8"¸Ü¸ËÊ½²½Ç¹¹Ç¼ÜÇ¹ÍĞ", DA13040000205, 4, 12435}},
-        {"13040000206", {u8"¸Ü¸ËÊ½²½Ç¹ÎÈ¹Ì¾Ñ»÷Ç¹ÍĞ", DA13040000206, 2, 12437}},
-        {"13040000207", {u8"¸Ü¸ËÊ½²½Ç¹ÎŞÍĞºóÎÕ°Ñ", DA13040000207, 2, 9478}},
-        {"13040000208", {u8"¸Ü¸ËÊ½²½Ç¹ÔË¶¯Ç¹ÍĞ", DA13040000208, 3, 16590}},
-        {"13040000209", {u8"¸Ü¸ËÊ½²½Ç¹Õ½´¸Õ½ÊõÇ¹ÍĞ", DA13040000209, 3, 16593}},
-        {"13040000219", {u8"KC17ÏÈ½øÕ½¶·Ç¹ÍĞ", DA13040000219, 4, 13917}},
-        {"13040000221", {u8"MK47Ö÷Ô×ÕßºóÍĞ", DA13040000221, 4, 35800}},
-        {"13040000224", {u8"CTÔöÇ¿ĞÍºóÍĞ", DA13040000224, 4, 35800}},
-        {"13040000225", {u8"QR¸ßĞÔÄÜºóÍĞ", DA13040000225, 4, 35800}},
-        {"13040000233", {u8"AMR-HTïÎ¿ÕÇ¹ÍĞ", DA13040000233, 4, 42960}},
-        {"13040000234", {u8"Ãªµãµ¼¹ìºóÍĞ", DA13040000234, 4, 25761}},
-        {"13040000235", {u8"SVCHÖ§µãºóÍĞ", DA13040000235, 4, 35489}},
-        {"13040000247", {u8"ÌÀÄ·Ñ·»¡¹âÇáÖÊÇ¹ÍĞ", DA13040000247, 4, 40351}},
-        {"13040000252", {u8"HVKË«·¢ºóÍĞÌ×¼ş", DA13040000252, 4, 56998}},
-        {"13050000003", {u8"AK³¤¾«Ó¢»¤Ä¾Lv3", NULL, 3, 8813}},
-        {"13050000005", {u8"AK¶Ìµ¼¹ì»¤Ä¾Lv1", NULL, 2, 2616}},
-        {"13050000006", {u8"AK¶Ì¾«Ó¢»¤Ä¾Lv3", NULL, 5, 57888}},
-        {"13050000007", {u8"M4¶ÌĞÔÄÜ»¤Ä¾Lv1", NULL, 2, 2568}},
-        {"13050000008", {u8"M4³¤µ¼¹ì»¤Ä¾Lv1", NULL, 2, 2568}},
-        {"13050000009", {u8"M4¶Ìµ¼¹ì»¤Ä¾Lv1", NULL, 2, 2568}},
-        {"13050000011", {u8"MP5¶Ìµ¼¹ì»¤Ä¾Lv1", NULL, 2, 2568}},
-        {"13050000018", {u8"M1014¶Ìµ¼¹ì»¤Ä¾Lv1", NULL, 2, 2580}},
-        {"13050000019", {u8"SKS³¤µ¼¹ì»¤Ä¾Lv1", NULL, 3, 5376}},
-        {"13050000020", {u8"P90³¤µ¼¹ì»¤Ä¾Lv1", NULL, 2, 4872}},
-        {"13050000027", {u8"QBZ-17¶Ìµ¼¹ì»¤Ä¾Lv1", NULL, 2, 2526}},
-        {"13050000032", {u8"M4³¤ĞÔÄÜ»¤Ä¾Lv1", NULL, 2, 2568}},
-        {"13050000033", {u8"M4³¤ĞÔÄÜ»¤Ä¾Lv2", NULL, 3, 8410}},
-        {"13050000034", {u8"M4³¤¾«Ó¢»¤Ä¾Lv3¸Ä¿î", NULL, 5, 60480}},
-        {"13050000035", {u8"M4¶Ì¾«Ó¢»¤Ä¾Lv3", NULL, 5, 60480}},
-        {"13050000036", {u8"M4³¤¾«Ó¢»¤Ä¾Lv3", NULL, 5, 60480}},
-        {"13050000038", {u8"AUG¶ÌĞÔÄÜ»¤Ä¾Lv2", NULL, 3, 5382}},
-        {"13050000040", {u8"AUG¶Ìµ¼¹ì»¤Ä¾Lv1", NULL, 1, 861}},
-        {"13050000041", {u8"UZI³¤ĞÔÄÜ»¤Ä¾Lv2", NULL, 3, 8237}},
-        {"13050000042", {u8"UZI¶ÌĞÔÄÜ»¤Ä¾Lv2", NULL, 3, 8237}},
-        {"13050000043", {u8"UZI¶Ì¾«Ó¢»¤Ä¾Lv3", NULL, 4, 25920}},
-        {"13050000044", {u8"UZI¶Ìµ¼¹ì»¤Ä¾Lv1", NULL, 2, 4004}},
-        {"13050000045", {u8"Ò°Å£³¤ĞÔÄÜ»¤Ä¾Lv2", NULL, 3, 8410}},
-        {"13050000053", {u8"QBZ³¤¾«Ó¢»¤Ä¾Lv3", NULL, 3, 14040}},
-        {"13050000054", {u8"QBZ¶Ìµ¼¹ì»¤Ä¾Lv1", NULL, 2, 1926}},
-        {"13050000056", {u8"MP5¶ÌĞÔÄÜ»¤Ä¾Lv2", NULL, 3, 8352}},
-        {"13050000057", {u8"MP5³¤¾«Ó¢»¤Ä¾Lv3", NULL, 4, 28350}},
-        {"13050000058", {u8"AK³¤ĞÔÄÜ»¤Ä¾Lv2", NULL, 3, 13392}},
-        {"13050000059", {u8"AK¶ÌĞÔÄÜ»¤Ä¾Lv2", NULL, 3, 13392}},
-        {"13050000063", {u8"QBZ-17³¤¾«Ó¢»¤Ä¾Lv3", NULL, 4, 23390}},
-        {"13050000064", {u8"QBZ-17¶ÌĞÔÄÜ»¤Ä¾Lv2", NULL, 3, 11000}},
-        {"13050000065", {u8"ASh-12¶ÌĞÔÄÜ»¤Ä¾Lv2", NULL, 4, 20625}},
-        {"13050000066", {u8"ASh-12¶Ìµ¼¹ì»¤Ä¾Lv1", NULL, 2, 3158}},
-        {"13050000067", {u8"UZIºÚ°ïÏûÒôÆ÷", NULL, 2, 4347}},
-        {"13050000070", {u8"M7³¤¾«Ó¢»¤Ä¾Lv3", NULL, 5, 66960}},
-        {"13050000071", {u8"M7¶Ì¾«Ó¢»¤Ä¾Lv3", NULL, 5, 66960}},
-        {"13050000074", {u8"M4¶ÌĞÔÄÜ»¤Ä¾Lv2", NULL, 3, 8410}},
-        {"13050000075", {u8"QBZ¶ÌĞÔÄÜ»¤Ä¾Lv2", NULL, 3, 6264}},
-        {"13050000076", {u8"AK³¤µ¼¹ì»¤Ä¾Lv1", NULL, 2, 2616}},
-        {"13050000077", {u8"QBZ-17³¤µ¼¹ì»¤Ä¾Lv1", NULL, 2, 2612}},
-        {"13050000078", {u8"QBZ-17³¤ĞÔÄÜ»¤Ä¾Lv2", NULL, 3, 11000}},
-        {"13050000079", {u8"QBZ-17¶Ì¾«Ó¢»¤Ä¾Lv3", NULL, 4, 23390}},
-        {"13050000080", {u8"AK-2035¶Ìµ¼¹ì»¤Ä¾Lv1", NULL, 2, 4234}},
-        {"13050000081", {u8"AK-2035³¤µ¼¹ì»¤Ä¾Lv1", NULL, 2, 4234}},
-        {"13050000082", {u8"AK-2035¶ÌĞÔÄÜ»¤Ä¾Lv2", NULL, 3, 13911}},
-        {"13050000083", {u8"AK-2035³¤ĞÔÄÜ»¤Ä¾Lv2", NULL, 3, 13911}},
-        {"13050000084", {u8"AK-2035³¤¾«Ó¢»¤Ä¾Lv3", NULL, 5, 69552}},
-        {"13050000085", {u8"MP5³¤ĞÔÄÜ»¤Ä¾Lv2-sd", NULL, 3, 8352}},
-        {"13050000086", {u8"Vector¶Ìµ¼¹ì»¤Ä¾Lv1", NULL, 1, 772}},
-        {"13050000087", {u8"SVD³¤µ¼¹ì»¤Ä¾Lv1", NULL, 3, 5568}},
-        {"13050000088", {u8"SVD¶ÌĞÔÄÜ»¤Ä¾Lv2", NULL, 3, 13652}},
-        {"13050000089", {u8"M14³¤µ¼¹ì»¤Ä¾Lv1", NULL, 3, 5568}},
-        {"13050000090", {u8"M14¶ÌĞÔÄÜ»¤Ä¾Lv2", NULL, 3, 13652}},
-        {"13050000091", {u8"M14¶Ì¾«Ó¢»¤Ä¾Lv3", NULL, 5, 63072}},
-        {"13050000092", {u8"Mini-14³¤µ¼¹ì»¤Ä¾Lv1", NULL, 1, 1090}},
-        {"13050000093", {u8"Mini-14¶ÌĞÔÄÜ»¤Ä¾Lv2", NULL, 3, 11913}},
-        {"13050000094", {u8"Mini-14¶Ì¾«Ó¢»¤Ä¾Lv3", NULL, 4, 27321}},
-        {"13050000095", {u8"SKS¶ÌĞÔÄÜ»¤Ä¾Lv2", NULL, 4, 23472}},
-        {"13050000096", {u8"SKS¶Ì¾«Ó¢»¤Ä¾Lv3", NULL, 5, 60480}},
-        {"13050000097", {u8"PKM¶Ìµ¼¹ì»¤Ä¾Lv1", NULL, 2, 4119}},
-        {"13050000098", {u8"M249¶Ìµ¼¹ì»¤Ä¾Lv1", NULL, 3, 10276}},
-        {"13050000099", {u8"M1014¶ÌĞÔÄÜ»¤Ä¾Lv2", NULL, 3, 8352}},
-        {"13050000100", {u8"M1014³¤ĞÔÄÜ»¤Ä¾Lv2", NULL, 3, 8352}},
-        {"13050000101", {u8"M1014³¤¾«Ó¢»¤Ä¾Lv3", NULL, 4, 28350}},
-        {"13050000102", {u8"M870¶Ìµ¼¹ì»¤Ä¾Lv1", NULL, 1, 772}},
-        {"13050000103", {u8"M870¶ÌĞÔÄÜ»¤Ä¾Lv2", NULL, 3, 11000}},
-        {"13050000104", {u8"M870¶Ì¾«Ó¢»¤Ä¾Lv3", NULL, 4, 30699}},
-        {"13050000106", {u8"M700ÄáÁú»¤Ä¾", NULL, 3, 8468}},
-        {"13050000116", {u8"SCAR-Hµ¼¹ì»¤Ä¾", NULL, 3, 13652}},
-        {"13050000117", {u8"SCAR-HĞÔÄÜ»¤Ä¾", NULL, 3, 13652}},
-        {"13050000118", {u8"SCAR-H¼Ó³¤µ¼¹ì»¤Ä¾", NULL, 3, 13652}},
-        {"13050000119", {u8"SCAR-H¼Ó³¤ĞÔÄÜ»¤Ä¾", NULL, 3, 13652}},
-        {"13050000120", {u8"K416µ¼¹ì»¤Ä¾", NULL, 4, 24768}},
-        {"13050000121", {u8"K416ĞÔÄÜ»¤Ä¾", NULL, 4, 24768}},
-        {"13050000122", {u8"K416¼Ó³¤µ¼¹ì»¤Ä¾", NULL, 4, 24768}},
-        {"13050000123", {u8"K416¼Ó³¤ĞÔÄÜ»¤Ä¾", NULL, 4, 24768}},
-        {"13050000124", {u8"CZ805µ¼¹ì»¤Ä¾", NULL, 3, 5555}},
-        {"13050000125", {u8"CZ805ĞÔÄÜ»¤Ä¾", NULL, 3, 5555}},
-        {"13050000126", {u8"CZ805¼Ó³¤µ¼¹ì»¤Ä¾", NULL, 3, 5555}},
-        {"13050000127", {u8"CZ805¼Ó³¤ĞÔÄÜ»¤Ä¾", NULL, 3, 5555}},
-        {"13050000128", {u8"SG552µ¼¹ì»¤Ä¾", NULL, 3, 5555}},
-        {"13050000129", {u8"SG552ĞÔÄÜ»¤Ä¾", NULL, 3, 5555}},
-        {"13050000130", {u8"SG552¼Ó³¤µ¼¹ì»¤Ä¾", NULL, 3, 5555}},
-        {"13050000131", {u8"SG552¼Ó³¤ĞÔÄÜ»¤Ä¾", NULL, 3, 5555}},
-        {"13050000132", {u8"SMG45µ¼¹ì»¤Ä¾", NULL, 3, 5555}},
-        {"13050000133", {u8"SMG45ĞÔÄÜ»¤Ä¾", NULL, 3, 5555}},
-        {"13050000134", {u8"SMG45¼Ó³¤µ¼¹ì»¤Ä¾", NULL, 3, 5555}},
-        {"13050000135", {u8"SMG45¼Ó³¤ĞÔÄÜ»¤Ä¾", NULL, 3, 5555}},
-        {"13050000136", {u8"Vectorµ¼¹ì»¤Ä¾", NULL, 4, 24768}},
-        {"13050000137", {u8"VectorĞÔÄÜ»¤Ä¾", NULL, 4, 24768}},
-        {"13050000138", {u8"Vector¼Ó³¤µ¼¹ì»¤Ä¾", NULL, 4, 24768}},
-        {"13050000139", {u8"Vector¼Ó³¤ĞÔÄÜ»¤Ä¾", NULL, 4, 24768}},
-        {"13050000140", {u8"SVDµ¼¹ì»¤Ä¾", NULL, 4, 23904}},
-        {"13050000141", {u8"SVD¼Ó³¤ĞÔÄÜ»¤Ä¾", NULL, 4, 23904}},
-        {"13050000142", {u8"M700¼Ó³¤µ¼¹ì»¤Ä¾", NULL, 3, 8468}},
-        {"13050000143", {u8"M700¼Ó³¤ĞÔÄÜ»¤Ä¾", NULL, 3, 8468}},
-        {"13050000144", {u8"R93µ¼¹ì»¤Ä¾", NULL, 3, 5555}},
-        {"13050000145", {u8"R93ĞÔÄÜ»¤Ä¾", NULL, 3, 5555}},
-        {"13050000146", {u8"R93¼Ó³¤µ¼¹ì»¤Ä¾", NULL, 3, 5555}},
-        {"13050000147", {u8"R93¼Ó³¤ĞÔÄÜ»¤Ä¾", NULL, 3, 5555}},
-        {"13050000148", {u8"AWMµ¼¹ì»¤Ä¾", NULL, 3, 15456}},
-        {"13050000149", {u8"AWMĞÔÄÜ»¤Ä¾", NULL, 3, 15456}},
-        {"13050000150", {u8"AWM¼Ó³¤µ¼¹ì»¤Ä¾", NULL, 3, 15456}},
-        {"13050000151", {u8"AWM¼Ó³¤ĞÔÄÜ»¤Ä¾", NULL, 3, 15456}},
-        {"13050000152", {u8"SV98µ¼¹ì»¤Ä¾", NULL, 3, 5555}},
-        {"13050000153", {u8"SV98ĞÔÄÜ»¤Ä¾", NULL, 3, 5555}},
-        {"13050000154", {u8"SV98¼Ó³¤µ¼¹ì»¤Ä¾", NULL, 3, 5555}},
-        {"13050000155", {u8"SV98¼Ó³¤ĞÔÄÜ»¤Ä¾", NULL, 3, 5555}},
-        {"13050000160", {u8"CSLR5µ¼¹ì»¤Ä¾", NULL, 3, 5555}},
-        {"13050000161", {u8"CSLR5ĞÔÄÜ»¤Ä¾", NULL, 3, 5555}},
-        {"13050000162", {u8"CSLR5¼Ó³¤µ¼¹ì»¤Ä¾", NULL, 3, 5555}},
-        {"13050000163", {u8"CSLR5¼Ó³¤ĞÔÄÜ»¤Ä¾", NULL, 3, 5555}},
-        {"13050000164", {u8"PKMµ¼¹ì»¤Ä¾", NULL, 3, 12135}},
-        {"13050000165", {u8"PKMĞÔÄÜ»¤Ä¾", NULL, 3, 12135}},
-        {"13050000166", {u8"PKM¼Ó³¤µ¼¹ì»¤Ä¾", NULL, 3, 12135}},
-        {"13050000167", {u8"PKM¼Ó³¤ĞÔÄÜ»¤Ä¾", NULL, 3, 12135}},
-        {"13050000168", {u8"M249ĞÔÄÜ»¤Ä¾", NULL, 3, 5555}},
-        {"13050000169", {u8"M249¼Ó³¤µ¼¹ì»¤Ä¾", NULL, 3, 5555}},
-        {"13050000170", {u8"M249¼Ó³¤ĞÔÄÜ»¤Ä¾", NULL, 3, 5555}},
-        {"13050000171", {u8"G3»¤Ä¾", NULL, 2, 4322}},
-        {"13050000172", {u8"SR25»¤Ä¾", NULL, 2, 4322}},
-        {"13050000173", {u8"SR25CQB»¤Ä¾", NULL, 6, 960000}},
-        {"13050000174", {u8"SKS¾ºÈü»¤Ä¾", NULL, 6, 960000}},
-        {"13050000175", {u8"SKSÏÈ½ø»¤Ä¾", NULL, 6, 960000}},
-        {"13050000176", {u8"sksµ¼¹ì»¤Ä¾", NULL, 6, 960000}},
+        // é…ä»¶
+        {"13020000105", {u8"M16A4 A2é•¿æªç®¡2", NULL, 3, 5607}},
+        {"13020000106", {u8"M4A1é•¿æªç®¡", NULL, 3, 5607}},
+        {"13020000107", {u8"M4A1é‡æªç®¡", NULL, 3, 5607}},
+        {"13020000108", {u8"M4A1è½»æªç®¡", NULL, 3, 5607}},
+        {"13020000117", {u8"QBZ-17é•¿æªç®¡", NULL, 2, 3790}},
+        {"13020000119", {u8"QBZ-17é‡æªç®¡", NULL, 3, 10202}},
+        {"13020000122", {u8"QBZ-17è½»æªç®¡", NULL, 3, 8289}},
+        {"13020000124", {u8"QBZ-17çŸ­æªç®¡", NULL, 3, 13602}},
+        {"13020000125", {u8"ASh-12é•¿æªç®¡", NULL, 3, 11310}},
+        {"13020000127", {u8"ASh-12é‡æªç®¡", NULL, 2, 5113}},
+        {"13020000129", {u8"ASh-12çŸ­æªç®¡", NULL, 3, 13158}},
+        {"13020000130", {u8"ASh-12è½»æªç®¡", NULL, 3, 6854}},
+        {"13020000137", {u8".45acp SMGè¶…é•¿æªç®¡", NULL, 3, 12365}},
+        {"13020000138", {u8".45acp SMGé•¿æªç®¡", NULL, 3, 12365}},
+        {"13020000139", {u8".45acp SMGé‡æªç®¡", NULL, 3, 12365}},
+        {"13020000140", {u8".45acp SMGè½»æªç®¡", NULL, 3, 12365}},
+        {"13020000141", {u8".45acp SMGçŸ­æªç®¡", NULL, 3, 12365}},
+        {"13020000143", {u8"M1014é•¿æªç®¡", NULL, 3, 5568}},
+        {"13020000145", {u8"M1014é‡æªç®¡", NULL, 3, 5568}},
+        {"13020000147", {u8"M1014è½»æªç®¡", NULL, 3, 5568}},
+        {"13020000148", {u8"M1014çŸ­æªç®¡", NULL, 3, 5568}},
+        {"13020000149", {u8"S12Ké•¿æªç®¡", NULL, 3, 12020}},
+        {"13020000152", {u8"S12Ké‡æªç®¡", NULL, 3, 12020}},
+        {"13020000153", {u8"S12KçŸ­æªç®¡", NULL, 3, 12020}},
+        {"13020000154", {u8"S12Kè½»æªç®¡", NULL, 3, 12020}},
+        {"13020000157", {u8"PKMè½»æªç®¡", NULL, 3, 16180}},
+        {"13020000158", {u8"PKMçŸ­æªç®¡", NULL, 3, 16180}},
+        {"13020000159", {u8"PKMé•¿æªç®¡", NULL, 3, 16180}},
+        {"13020000160", {u8"PKMé‡æªç®¡", NULL, 3, 16180}},
+        {"13020000161", {u8"æ²™æ¼ ä¹‹é¹°é•¿æªç®¡", NULL, 2, 5220}},
+        {"13020000163", {u8"æ²™æ¼ ä¹‹é¹°é‡æªç®¡", NULL, 2, 5220}},
+        {"13020000165", {u8"æ²™æ¼ ä¹‹é¹°è½»æªç®¡", NULL, 2, 5220}},
+        {"13020000166", {u8"æ²™æ¼ ä¹‹é¹°çŸ­æªç®¡", NULL, 2, 5220}},
+        {"13020000167", {u8".357å£å¾„å·¦è½®é•¿æªç®¡", DA13020000167, 2, 3027}},
+        {"13020000168", {u8".357å£å¾„å·¦è½®é‡æªç®¡", NULL, 3, 6960}},
+        {"13020000169", {u8".357å£å¾„å·¦è½®é•¿æªç®¡2-Tactical", NULL, 3, 5627}},
+        {"13020000170", {u8".357å£å¾„å·¦è½®çŸ­æªç®¡", NULL, 3, 6960}},
+        {"13020000171", {u8".357å£å¾„å·¦è½®è½»æªç®¡", NULL, 3, 7440}},
+        {"13020000172", {u8".357å£å¾„å·¦è½®é•¿æªç®¡2-Carbine", NULL, 3, 6134}},
+        {"13020000173", {u8"ARç‰¹å‹¤ä¸€ä½“æ¶ˆéŸ³ç»„åˆ", DA13020000173, 4, 51019}},
+        {"13020000174", {u8"R93é•¿æªç®¡", NULL, 3, 8525}},
+        {"13020000175", {u8"R93é‡æªç®¡", NULL, 2, 7934}},
+        {"13020000176", {u8"R93è½»æªç®¡", NULL, 3, 8462}},
+        {"13020000177", {u8"R93çŸ­æªç®¡", NULL, 3, 6854}},
+        {"13020000178", {u8"M1014é•¿æªç®¡2-XRail", NULL, 3, 8352}},
+        {"13020000184", {u8"M7é•¿æªç®¡", NULL, 3, 16487}},
+        {"13020000185", {u8"M7é‡æªç®¡", NULL, 3, 16487}},
+        {"13020000196", {u8"M4A1çŸ­æªç®¡", NULL, 3, 5607}},
+        {"13020000197", {u8"M4A1å†…ç½®æ¶ˆéŸ³æªç®¡", NULL, 3, 12020}},
+        {"13020000198", {u8"M7è½»æªç®¡", NULL, 3, 16487}},
+        {"13020000199", {u8"M7å†…ç½®æ¶ˆéŸ³æªç®¡", NULL, 4, 27520}},
+        {"13020000204", {u8"AK-74Xè¶…é•¿æªç®¡", NULL, 3, 8583}},
+        {"13020000205", {u8"AK-74Xé•¿æªç®¡", NULL, 3, 8583}},
+        {"13020000206", {u8"AK-74Xé‡æªç®¡", NULL, 3, 8583}},
+        {"13020000207", {u8"AK-74Xè½»æªç®¡", NULL, 3, 8583}},
+        {"13020000208", {u8"AK-74XçŸ­æªç®¡", NULL, 3, 8583}},
+        {"13020000209", {u8"QBZ95-1é•¿æªç®¡", NULL, 2, 4176}},
+        {"13020000210", {u8"QBZ95-1é‡æªç®¡", NULL, 2, 4176}},
+        {"13020000211", {u8"QBZ95-1è½»æªç®¡", NULL, 2, 4176}},
+        {"13020000212", {u8"QBZ95-1çŸ­æªç®¡", NULL, 2, 4176}},
+        {"13020000213", {u8"P90é•¿æªç®¡", NULL, 3, 15168}},
+        {"13020000214", {u8"P90é‡æªç®¡", NULL, 3, 15168}},
+        {"13020000215", {u8"P90çŸ­æªç®¡", NULL, 3, 15168}},
+        {"13020000216", {u8"SVDè¶…é•¿æªç®¡", NULL, 3, 18202}},
+        {"13020000217", {u8"SVDé•¿æªç®¡", NULL, 3, 18202}},
+        {"13020000218", {u8"SVDé‡æªç®¡", NULL, 3, 18202}},
+        {"13020000219", {u8"M14è¶…é•¿æªç®¡", NULL, 3, 12701}},
+        {"13020000220", {u8"M14é‡æªç®¡", NULL, 3, 12701}},
+        {"13020000221", {u8"M14è½»æªç®¡", NULL, 3, 12701}},
+        {"13020000222", {u8"Mini-14è¶…é•¿æªç®¡", NULL, 2, 5177}},
+        {"13020000223", {u8"Mini-14è½»æªç®¡", NULL, 3, 11913}},
+        {"13020000224", {u8"Mini-14çŸ­æªç®¡æ”¹æ¬¾", NULL, 3, 22800}},
+        {"13020000225", {u8"SKSè¶…é•¿æªç®¡", NULL, 2, 6308}},
+        {"13020000226", {u8"SKSè½»æªç®¡", NULL, 2, 6308}},
+        {"13020000227", {u8"VSSé‡æªç®¡", NULL, 4, 28300}},
+        {"13020000228", {u8"VSSè½»æªç®¡", NULL, 3, 15422}},
+        {"13020000229", {u8"VSSçŸ­æªç®¡", NULL, 4, 30500}},
+        {"13020000230", {u8"SV98å‡åè¶…é•¿æªç®¡", DA13020000230, 3, 19522}},
+        {"13020000231", {u8"SV98é¾™è¤è½»æªç®¡", DA13020000231, 3, 19483}},
+        {"13020000232", {u8"M700è¶…é•¿æªç®¡", NULL, 3, 14112}},
+        {"13020000233", {u8"M700é•¿æªç®¡", NULL, 3, 14112}},
+        {"13020000234", {u8"M700è½»æªç®¡", NULL, 3, 14112}},
+        {"13020000235", {u8"M700çŸ­æªç®¡", NULL, 3, 14112}},
+        {"13020000236", {u8"CSLR5è¶…é•¿æªç®¡", NULL, 3, 13491}},
+        {"13020000237", {u8"CSLR5è½»æªç®¡", NULL, 3, 22665}},
+        {"13020000238", {u8"M249é‡æªç®¡", NULL, 4, 22720}},
+        {"13020000239", {u8"M249çŠ€ç‰›é•¿æªç®¡", DA13020000239, 3, 25752}},
+        {"13020000240", {u8"M870è¶…é•¿æªç®¡", NULL, 2, 4427}},
+        {"13020000241", {u8"M870é•¿æªç®¡", NULL, 2, 4427}},
+        {"13020000242", {u8"M870è½»æªç®¡", NULL, 3, 11913}},
+        {"13020000243", {u8"QSZ92Gé•¿æªç®¡", NULL, 2, 1351}},
+        {"13020000244", {u8"QSZ92Gè½»æªç®¡", NULL, 3, 2702}},
+        {"13020000245", {u8"QSZ92GçŸ­æªç®¡", NULL, 3, 3897}},
+        {"13020000246", {u8"G18é•¿æªç®¡", NULL, 3, 4176}},
+        {"13020000247", {u8"G18é‡æªç®¡", NULL, 3, 4176}},
+        {"13020000248", {u8"G18çŸ­æªç®¡", NULL, 3, 4176}},
+        {"13020000249", {u8"G18è½»æªç®¡", NULL, 3, 4176}},
+        {"13020000250", {u8"K416é•¿æªç®¡", NULL, 4, 24768}},
+        {"13020000251", {u8"K416é‡æªç®¡", NULL, 4, 24768}},
+        {"13020000252", {u8"K416è½»æªç®¡", NULL, 4, 24768}},
+        {"13020000253", {u8"AUGé•¿æªç®¡", NULL, 2, 4176}},
+        {"13020000254", {u8"AUGé‡æªç®¡", NULL, 3, 7144}},
+        {"13020000255", {u8"AUGè½»æªç®¡", NULL, 3, 6960}},
+        {"13020000256", {u8"9x19 SMGè¶…é•¿æªç®¡", NULL, 3, 6960}},
+        {"13020000257", {u8"9x19 SMGé•¿æªç®¡", NULL, 3, 6960}},
+        {"13020000258", {u8"9x19 SMGé‡æªç®¡", NULL, 3, 6960}},
+        {"13020000259", {u8"9x19 SMGè½»æªç®¡", NULL, 3, 6960}},
+        {"13020000260", {u8"9x19 SMGçŸ­æªç®¡", NULL, 3, 6960}},
+        {"13020000276", {u8"AKMé•¿æªç®¡", NULL, 3, 6308}},
+        {"13020000277", {u8"AKMé‡æªç®¡", NULL, 3, 6308}},
+        {"13020000278", {u8"AKMçŸ­æªç®¡", NULL, 3, 6308}},
+        {"13020000279", {u8"AKMè½»æªç®¡", NULL, 3, 6308}},
+        {"13020000283", {u8"SVDè½»æªç®¡", NULL, 3, 18202}},
+        {"13020000284", {u8"SKSé‡æªç®¡", NULL, 2, 6308}},
+        {"13020000285", {u8"SKSçŸ­æªç®¡", NULL, 2, 6308}},
+        {"13020000286", {u8"M14çŸ­æªç®¡", NULL, 3, 12701}},
+        {"13020000287", {u8"Mini-14çŸ­æªç®¡", NULL, 2, 5555}},
+        {"13020000288", {u8"CSLR5é‡æªç®¡", NULL, 2, 5555}},
+        {"13020000289", {u8"CSLR5çŸ­æªç®¡", NULL, 2, 5555}},
+        {"13020000290", {u8"SV98é‡æªç®¡", NULL, 2, 5555}},
+        {"13020000291", {u8"SV98çµå·§çŸ­æªç®¡", DA13020000291, 3, 19622}},
+        {"13020000292", {u8"K416çŸ­æªç®¡", NULL, 4, 24768}},
+        {"13020000293", {u8"M7çŸ­æªç®¡", NULL, 3, 12365}},
+        {"13020000294", {u8"M7é•¿æªç®¡2", NULL, 3, 5555}},
+        {"13020000295", {u8"P90è½»æªç®¡", NULL, 3, 15168}},
+        {"13020000296", {u8"K416è½»æªç®¡æ”¹æ¬¾", NULL, 3, 5555}},
+        {"13020000297", {u8"K416è½»æªç®¡2", NULL, 3, 5555}},
+        {"13020000298", {u8"MP-45é•¿æªç®¡2", NULL, 3, 5555}},
+        {"13020000299", {u8"UZIé‡æªç®¡2", NULL, 3, 5555}},
+        {"13020000300", {u8"P90çŸ­æªç®¡2", NULL, 3, 5555}},
+        {"13020000301", {u8"M870çŸ­æªç®¡", NULL, 3, 5555}},
+        {"13020000302", {u8"QSZ92Gé‡æªç®¡", NULL, 3, 5555}},
+        {"13020000303", {u8"G18è‡ªåŠ¨æªç®¡", NULL, 3, 8352}},
+        {"13020000304", {u8"G18è‡ªåŠ¨é•¿æªç®¡", NULL, 3, 8352}},
+        {"13020000305", {u8"93Ré•¿æªç®¡", NULL, 2, 2580}},
+        {"13020000306", {u8"93Ré‡æªç®¡", NULL, 2, 2580}},
+        {"13020000307", {u8"93Rè½»æªç®¡", NULL, 2, 2580}},
+        {"13020000308", {u8"93RçŸ­æªç®¡", NULL, 2, 2580}},
+        {"13020000309", {u8"93Rä¸‰ç‚¹å‘æªç®¡", NULL, 3, 6720}},
+        {"13020000310", {u8"M249é•¿æªç®¡", NULL, 3, 5555}},
+        {"13020000311", {u8"M249æµ·æ¹¾çŸ­æªç®¡", DA13020000311, 3, 25630}},
+        {"13020000312", {u8"AUGçŸ­æªç®¡", NULL, 3, 5555}},
+        {"13020000313", {u8"AUGé‡æªç®¡2", NULL, 3, 5555}},
+        {"13020000314", {u8"AUGé•¿æªç®¡2", NULL, 3, 5555}},
+        {"13020000315", {u8"AUGæ¶ˆéŸ³æªç®¡", NULL, 3, 5555}},
+        {"13020000316", {u8"QBZ95-1é‡æªç®¡2", NULL, 3, 5555}},
+        {"13020000317", {u8"AKMé‡æªç®¡2-LMG", NULL, 3, 5555}},
+        {"13020000318", {u8"AKS-74UXçŸ­æªç®¡", NULL, 3, 5555}},
+        {"13020000319", {u8"SG552é•¿æªç®¡", NULL, 3, 5555}},
+        {"13020000320", {u8"SG552éª‘å£«é‡æªç®¡", DA13020000320, 3, 16544}},
+        {"13020000321", {u8"SG552è½»æªç®¡", NULL, 3, 5555}},
+        {"13020000322", {u8"SG552çŸ­æªç®¡", NULL, 3, 5555}},
+        {"13020000323", {u8"SG552è½»æªç®¡2", NULL, 3, 5555}},
+        {"13020000324", {u8"CZ805é•¿æªç®¡", NULL, 3, 5555}},
+        {"13020000325", {u8"CZ805é‡æªç®¡", NULL, 3, 5555}},
+        {"13020000326", {u8"CZ805è½»æªç®¡", NULL, 3, 5555}},
+        {"13020000327", {u8"CZ805çŸ­æªç®¡", NULL, 3, 5555}},
+        {"13020000328", {u8"SCAR-Hé•¿æªç®¡", NULL, 3, 15168}},
+        {"13020000329", {u8"SCAR-Hé‡æªç®¡", NULL, 3, 15168}},
+        {"13020000330", {u8"SCAR-Hè½»æªç®¡", NULL, 3, 15168}},
+        {"13020000331", {u8"SCAR-HçŸ­æªç®¡", NULL, 3, 15168}},
+        {"13020000333", {u8"AWMé•¿æªç®¡", NULL, 4, 37840}},
+        {"13020000334", {u8"AWMçŸ­æªç®¡", NULL, 4, 37840}},
+        {"13020000335", {u8"AWMè½»æªç®¡", NULL, 4, 37840}},
+        {"13020000336", {u8"AWMé‡æªç®¡", NULL, 4, 37840}},
+        {"13020000337", {u8"å¤§ç‹™æªå£", NULL, 1, 1}},
+        {"13020000338", {u8"G3æªç®¡", NULL, 2, 4322}},
+        {"13020000339", {u8"SR25æªç®¡", NULL, 2, 4322}},
+        {"13020000340", {u8"SR25CQBæªç®¡", NULL, 6, 960000}},
+        {"13020000341", {u8"SR25410mmæªç®¡", NULL, 6, 960000}},
+        {"13020000342", {u8"SR25369mmæªç®¡", NULL, 6, 960000}},
+        {"13020000343", {u8"SR25610mmæªç®¡", NULL, 6, 960000}},
+        {"13020000346", {u8"M4å®ç”¨çŸ­æªç®¡", NULL, 3, 15481}},
+        {"13020000347", {u8"ARç¢³çº¤ç»´æªç®¡ç»„åˆ", DA13020000347, 2, 11259}},
+        {"13020000348", {u8"ARæ ‡å‡†æªç®¡ç»„åˆ", DA13020000348, 2, 4599}},
+        {"13020000349", {u8"ARåŠ ç™¾åˆ—é•¿æªç®¡ç»„åˆ", DA13020000349, 3, 25753}},
+        {"13020000350", {u8"ARæˆ˜å£•æ ‡å‡†æªç®¡ç»„åˆ", DA13020000350, 3, 25623}},
+        {"13020000351", {u8"ARç‰¹æ”»çŸ­æªç®¡ç»„åˆ", DA13020000351, 3, 25543}},
+        {"13020000352", {u8"M4ç²¾è‹±æˆ˜æ–—æªç®¡ç»„åˆ", NULL, 4, 40345}},
+        {"13020000354", {u8"AKMæ ‡å‡†æªç®¡ç»„åˆ", DA13020000354, 3, 17807}},
+        {"13020000355", {u8"AKMæ€§èƒ½æªç®¡ç»„åˆ", DA13020000355, 4, 29285}},
+        {"13020000356", {u8"AKMå®ç”¨æ ‡å‡†æªç®¡ç»„åˆ", DA13020000356, 3, 14582}},
+        {"13020000357", {u8"AKMå®ç”¨é•¿æªç®¡ç»„åˆ", DA13020000357, 3, 14576}},
+        {"13020000358", {u8"AKMè¶…ç„¶é•¿æªç®¡ç»„åˆ", DA13020000358, 3, 25501}},
+        {"13020000360", {u8"K416ç²¾è‹±é‡æªç®¡ç»„åˆ", DA13020000360, 3, 20360}},
+        {"13020000361", {u8"K416ç²¾è‹±é‡æªç®¡ç»„åˆ", NULL, 4, 45736}},
+        {"13020000362", {u8"K416ç‰¹å‹¤çŸ­æªç®¡ç»„åˆ", DA13020000362, 4, 35648}},
+        {"13020000364", {u8"AUGå®ç”¨é›†æˆä¸‰å€é•œæªç®¡", DA13020000364, 3, 21912}},
+        {"13020000365", {u8"AUGå°–å…µæ ‡å‡†æªç®¡", DA13020000365, 3, 25649}},
+        {"13020000366", {u8"AUGæ™¨é›¶ä¸€ä½“æ¶ˆéŸ³ç®¡", DA13020000366, 4, 51299}},
+        {"13020000367", {u8"AUGç²¾è‹±è„šæ¶é•¿æªç®¡", DA13020000367, 3, 25691}},
+        {"13020000369", {u8"AK12å‰çº¿é•¿æªç®¡", DA13020000369, 3, 25574}},
+        {"13020000370", {u8"AK12ç²¾è‹±è„šæ¶é•¿æªç®¡", DA13020000370, 3, 25583}},
+        {"13020000372", {u8"QBZ95-1å®ç”¨çŸ­æªç®¡", DA13020000372, 2, 9479}},
+        {"13020000373", {u8"QBZ95-1é•¿å¼“æªç®¡ç»„åˆ", DA13020000373, 3, 16509}},
+        {"13020000374", {u8"QBZ95-1ç²¾è‹±è„šæ¶é•¿æªç®¡", NULL, 5, 59063}},
+        {"13020000377", {u8"ASh-12é•¿æªç®¡", DA13020000377, 4, 29260}},
+        {"13020000378", {u8"ASh-12 æ­¼ç­é«˜ç²¾é•¿æªç®¡", DA13020000378, 4, 35642}},
+        {"13020000379", {u8"ASh-12 CQBçŸ­æªç®¡", DA13020000379, 4, 35591}},
+        {"13020000381", {u8"M7å®ç”¨é•¿æªç®¡ç»„åˆ", DA13020000381, 3, 35464}},
+        {"13020000382", {u8"M7ç²¾è‹±å†…ç½®æ¶ˆéŸ³æªç®¡ç»„åˆ", NULL, 4, 47026}},
+        {"13020000383", {u8"M7å ¤é£è¶…é•¿æªç®¡ç»„åˆ", DA13020000383, 4, 74922}},
+        {"13020000385", {u8"M14æ ‡å‡†æªç®¡", NULL, 4, 27949}},
+        {"13020000386", {u8"M14æ¼«æ¸¸æ ‡å‡†æªç®¡", DA13020000386, 3, 35720}},
+        {"13020000387", {u8"M14è½»è¯­çŸ­æªç®¡", DA13020000387, 3, 35511}},
+        {"13020000388", {u8"M14æ´å¯Ÿè¶…é•¿æªç®¡", DA13020000388, 3, 35770}},
+        {"13020000390", {u8"SCARHæµ·ç‹¸é•¿æªç®¡", DA13020000390, 3, 25579}},
+        {"13020000391", {u8"SCARHå®ç”¨æ ‡å‡†æªç®¡", DA13020000391, 3, 14616}},
+        {"13020000392", {u8"SCARHé›¶å¼çŸ­æªç®¡", DA13020000392, 3, 25579}},
+        {"13020000394", {u8"G3å®ˆå«æ ‡å‡†æªç®¡ç»„åˆ", DA13020000394, 3, 16431}},
+        {"13020000396", {u8"SR25æ–°æ˜Ÿè¶…é•¿æªç®¡", DA13020000396, 4, 35691}},
+        {"13020000397", {u8"SR25è¿½é£é•¿æªç®¡", DA13020000397, 4, 35784}},
+        {"13020000398", {u8"SR25ç¬æ¯çŸ­æªç®¡", DA13020000398, 4, 35616}},
+        {"13020000399", {u8"sr25å®ç”¨å†…ç½®æ¶ˆéŸ³æªç®¡", NULL, 5, 64313}},
+        {"13020000401", {u8"svdæ ‡å‡†æªç®¡", NULL, 3, 9872}},
+        {"13020000402", {u8"svdå®ç”¨é•¿æªç®¡", DA13020000402, 3, 13228}},
+        {"13020000403", {u8"SVDé»‘åˆºè¶…é•¿æªç®¡", DA13020000403, 3, 23050}},
+        {"13020000405", {u8"skså®ç”¨æ ‡å‡†æªç®¡", NULL, 3, 14025}},
+        {"13020000406", {u8"SKSæˆªæ–­æ ‡å‡†æªç®¡", DA13020000406, 4, 37434}},
+        {"13020000407", {u8"SKSç¬æ¯è¶…é•¿æªç®¡", DA13020000407, 4, 37514}},
+        {"13020000410", {u8"VSSæµ·å•¸é•¿æªç®¡ç»„åˆ", DA13020000410, 4, 71562}},
+        {"13020000414", {u8"PKMå£•æˆ˜çŸ­æªç®¡", DA13020000414, 3, 25630}},
+        {"13020000415", {u8"PKMå®ç”¨é•¿æªç®¡", DA13020000415, 4, 25512}},
+        {"13020000416", {u8"PKMåœ°å¹³çº¿é‡æªç®¡", DA13020000416, 3, 25692}},
+        {"13020000417", {u8"PKMç²¾è‹±é•¿æªç®¡", DA13020000417, 4, 30426}},
+        {"13020000419", {u8"Vectorå¯¼è½¨æªç®¡ç»„åˆ", DA13020000419, 3, 20263}},
+        {"13020000420", {u8"Vectorå ¡å’é‡æªç®¡ç»„åˆ", DA13020000420, 4, 71515}},
+        {"13020000421", {u8"Vectoré•¿å‰‘è¶…é•¿æªç®¡ç»„åˆ", DA13020000421, 4, 35525}},
+        {"13020000423", {u8"SMG45å®ç”¨é‡æªç®¡", DA13020000423, 2, 11114}},
+        {"13020000424", {u8"SMGé•¿å¼©è¶…é•¿æªç®¡", DA13020000424, 3, 19468}},
+        {"13020000425", {u8"SMG45ç«¹é¼ çŸ­æªç®¡", DA13020000425, 3, 19476}},
+        {"13020000427", {u8"MP5æ€§èƒ½æªç®¡ç»„åˆ", DA13020000427, 3, 18899}},
+        {"13020000428", {u8"MP5æˆ˜æœ¯æªç®¡ç»„åˆ", DA13020000428, 3, 18913}},
+        {"13020000429", {u8"MP5éšè”½çŸ­æªç®¡ç»„åˆ", DA13020000429, 3, 16501}},
+        {"13020000430", {u8"MP5æ–¥å€™é•¿æªç®¡ç»„åˆ", DA13020000430, 3, 16575}},
+        {"13020000432", {u8"UZIç«èµ›æ€§èƒ½é•¿æªç®¡", DA13020000432, 2, 8007}},
+        {"13020000433", {u8"UZIçªå‡»æ ‡å‡†æªç®¡", DA13020000433, 2, 8074}},
+        {"13020000434", {u8"UZIå†›éœ€é•¿æªç®¡", DA13020000434, 2, 8058}},
+        {"13020000435", {u8"UZIå®ç”¨è¶…é•¿æªç®¡", NULL, 3, 10589}},
+        {"13020000437", {u8"é‡ç‰›ä¼å…µçŸ­æªç®¡", DA13020000437, 3, 12232}},
+        {"13020000438", {u8"é‡ç‰›æ‰“å‡»è€…æ ‡å‡†æªç®¡", DA13020000438, 3, 12267}},
+        {"13020000439", {u8"é‡ç‰›åˆ€é”‹è¶…é•¿æªç®¡", DA13020000439, 3, 12223}},
+        {"13020000441", {u8"AWMå¤©é™…çº¿é•¿æªç®¡", DA13020000441, 4, 35567}},
+        {"13020000443", {u8"M700ä¸€ä½“æ¶ˆéŸ³ç®¡", DA13020000443, 4, 51019}},
+        {"13020000444", {u8"M700å¹³æµå±‚é•¿æªç®¡", DA13020000444, 3, 25623}},
+        {"13020000446", {u8"CSLR5ç²¾è‹±è¶…é•¿æªç®¡", NULL, 5, 63113}},
+        {"13020000448", {u8"S12Kå®ç”¨çŸ­æªç®¡ç»„åˆ", DA13020000448, 2, 11082}},
+        {"13020000449", {u8"S12Ké˜²å¾¡è€…çŸ­æªç®¡ç»„åˆ", DA13020000449, 4, 27776}},
+        {"13020000450", {u8"S12Kå®ç”¨é•¿æªç®¡ç»„åˆ", DA13020000450, 2, 11091}},
+        {"13020000451", {u8"S12Kç ´é˜µé•¿æªç®¡ç»„åˆ", DA13020000451, 4, 27702}},
+        {"13020000453", {u8"M1014æ–­ç‚¹æªç®¡", DA13020000453, 3, 22999}},
+        {"13020000456", {u8"G18å†²å‡»é•¿æªç®¡", DA13020000456, 2, 7248}},
+        {"13020000458", {u8"å·¦è½®å®ç”¨çŸ­ç®¡", DA13020000458, 2, 3025}},
+        {"13020000459", {u8"å·¦è½®å®ç”¨é•¿ç®¡", DA13020000459, 2, 3013}},
+        {"13020000461", {u8"æ²™é¹°è†›çº¿é•¿æªç®¡", DA13020000461, 2, 6593}},
+        {"13020000462", {u8"æ²™é¹°ç«æŠ€æªç®¡", DA13020000462, 2, 6574}},
+        {"13020000464", {u8"93Rå®ç”¨é•¿æªç®¡", DA13020000464, 2, 3383}},
+        {"13020000465", {u8"93Rå®ç”¨é‡æªç®¡", DA13020000465, 2, 3397}},
+        {"13020000466", {u8"93Rå®ç”¨è½»æªç®¡", DA13020000466, 2, 3381}},
+        {"13020000467", {u8"93Rè¿œå°„è¶…é•¿æªç®¡", DA13020000467, 2, 5968}},
+        {"13020000468", {u8"AKS-74Uå®ç”¨çŸ­æªç®¡ç»„åˆ", DA13020000468, 2, 8052}},
+        {"13020000469", {u8"AKS-74Uå®ç”¨æ ‡å‡†æªç®¡ç»„åˆ", NULL, 2, 8824}},
+        {"13020000470", {u8"AKS-74Uå®ç”¨é•¿æªç®¡ç»„åˆ", NULL, 2, 8866}},
+        {"13020000472", {u8"P90é‡æ”»é•¿æªç®¡", DA13020000472, 3, 25733}},
+        {"13020000473", {u8"P90çŒè±¹é‡æªç®¡", DA13020000473, 3, 25614}},
+        {"13020000474", {u8"MP5SDç‰¹å‹¤ä¸€ä½“æ¶ˆéŸ³æªç®¡", DA13020000474, 4, 32984}},
+        {"13020000476", {u8"G17è½»é‡åŒ–æªç®¡", DA13020000476, 2, 3202}},
+        {"13020000477", {u8"G17æˆ˜æœ¯é‡æªç®¡", DA13020000477, 2, 3211}},
+        {"13020000483", {u8"G3é£“é£çŸ­æªç®¡ç»„åˆ", DA13020000483, 3, 16431}},
+        {"13020000484", {u8".357å·¦è½®é€é£è€…æªç®¡", DA13020000484, 2, 5294}},
+        {"13020000485", {u8".357å·¦è½®é€é£è€…é•¿æªç®¡", DA13020000485, 2, 5276}},
+        {"13020000486", {u8"G3åŠ å¼ºé•¿æªç®¡ç»„åˆ", DA13020000486, 3, 16431}},
+        {"13020000487", {u8"R93è½»ç›ˆçŸ­æªç®¡", DA13020000487, 3, 25510}},
+        {"13020000488", {u8"R93è£‚å˜é•¿æªç®¡", DA13020000488, 3, 25510}},
+        {"13020000489", {u8"Mini-14å¢å¼ºæªç®¡", DA13020000489, 3, 14788}},
+        {"13020000490", {u8"AKMæµ·ç‹¸æªç®¡ç»„åˆ", DA13020000490, 3, 25507}},
+        {"13020000491", {u8"AKMæµ·ç‹¸é•¿æªç®¡ç»„åˆ", DA13020000491, 3, 25507}},
+        {"13020000492", {u8"K416A8æªç®¡ç»„åˆ", DA13020000492, 4, 35648}},
+        {"13020000493", {u8"K416A8é•¿æªç®¡ç»„åˆ", DA13020000493, 4, 35648}},
+        {"13020000494", {u8"M870æ‰©å®¹æªç®¡", DA13020000494, 2, 3201}},
+        {"13020000496", {u8"G3å¯¼è½¨æªç®¡", NULL, 1, 0}},
+        {"13020000498", {u8"MP7èœ‚åˆºé•¿æªç®¡ç»„åˆ", DA13020000498, 4, 35711}},
+        {"13020000499", {u8"MP7å¢å¼ºæªç®¡ç»„åˆ", DA13020000499, 3, 20266}},
+        {"13020000500", {u8"MP7ç‹¼ç‰™è½»æªç®¡", DA13020000500, 4, 35500}},
+        {"13020000503", {u8"SCAR-Hå°„æ‰‹æªç®¡", NULL, 1, 0}},
+        {"13020000504", {u8"R93ç¢³çº¤ç»´æªç®¡", NULL, 1, 0}},
+        {"13020000505", {u8"QBZ95æˆ˜æœ¯æªç®¡", DA13020000505, 2, 9397}},
+        {"13020000506", {u8"å‹‡å£«æˆ˜æœ¯æªç®¡", DA13020000506, 3, 16460}},
+        {"13020000507", {u8"å‹‡å£«æµ·ç‹¸æªç®¡", DA13020000507, 3, 16473}},
+        {"13020000508", {u8"93Ræˆ˜æœ¯æªç®¡", DA13020000508, 2, 5918}},
+        {"13020000509", {u8"SG552æˆ˜æœ¯é•¿æªç®¡", DA13020000509, 4, 0}},
+        {"13020000510", {u8"R93é•¿æªç®¡", NULL, 4, 0}},
+        {"13020000511", {u8"SCAR-HçŸ­æªç®¡", NULL, 4, 0}},
+        {"13020000512", {u8"G3å¹³å°ç¥å°„æªç®¡ç»„åˆ", DA13020000512, 4, 35567}},
+        {"13020000513", {u8"æ–°å¼é›ªè±¹çŸ­æªç®¡", DA13020000513, 3, 19184}},
+        {"13020000514", {u8"æ–°å¼è›Ÿé¾™æˆ˜æœ¯é•¿æªç®¡", DA13020000514, 3, 19184}},
+        {"13020000515", {u8"M700çŒé£Ÿå†›è§„æªç®¡", DA13020000515, 3, 25510}},
+        {"13020000518", {u8"M7çµèœ¥çŸ­æªç®¡", DA13020000518, 4, 35648}},
+        {"13020000519", {u8"M1911å¤œé¹°æˆ˜æœ¯æªç®¡", DA13020000519, 2, 6593}},
+        {"13020000520", {u8"M250ä¾å«çŸ­æªç®¡", DA13020000520, 4, 35618}},
+        {"13020000521", {u8"M249è¿½å‡»è€…çŸ­æªç®¡", NULL, 4, 35457}},
+        {"13020000522", {u8"SR-3Mé“¸é’¢æˆ˜æœ¯æªç®¡", DA13020000522, 3, 25523}},
+        {"13020000523", {u8"SMG45è£‚å˜é•¿æªç®¡", DA13020000523, 3, 20550}},
+        {"13020000524", {u8"M250é’›é‡‘é•¿æªç®¡", DA13020000524, 4, 35642}},
+        {"13020000527", {u8"SR25çŸ­æªç®¡", DA13020000527, 0, 2}},
+        {"13020000528", {u8"QSZ92Gå“å°¾è›‡æˆ˜æœ¯æªç®¡", DA13020000528, 2, 3211}},
+        {"13020000529", {u8"QJB201æ–°å¼ç ç‰™çŸ­æªç®¡", DA13020000529, 4, 25630}},
+        {"13020000530", {u8"QJB201æ–°å¼é‡é”¤æˆ˜æœ¯æªç®¡", DA13020000530, 4, 25647}},
+        {"13020000531", {u8"QCQ171æ–°å¼ç‹¡å…”çŸ­æªç®¡ç»„åˆ", DA13020000531, 4, 25630}},
+        {"13020000532", {u8"QCQ171æ–°å¼çº¢ç¼¨æˆ˜æœ¯é•¿æªç®¡", DA13020000532, 4, 25647}},
+        {"13020000533", {u8"QCQ171æ–°å¼æ¸—é€ä¸€ä½“æ¶ˆéŸ³æªç®¡", DA13020000533, 4, 51019}},
+        {"13020000539", {u8"725åŒç®¡éœ°å¼¹æªæ‹¦æˆªè€…æˆªçŸ­æªç®¡", DA13020000539, 3, 20801}},
+        {"13020000541", {u8"K437æ–­åˆƒçŸ­æªç®¡ç»„åˆ", DA13020000541, 4, 35618}},
+        {"13020000543", {u8"K437é•¿çŸ›æ‰‹é•¿æªç®¡ç»„åˆ", DA13020000543, 4, 74848}},
+        {"13020000546", {u8"K437ç‰¹æ”»ä¸€ä½“æ¶ˆéŸ³æªç®¡", DA13020000546, 4, 70902}},
+        {"13020000550", {u8"725åŒç®¡éœ°å¼¹æªé¹°éš¼é•¿æªç®¡", DA13020000550, 4, 27753}},
+        {"13020000552", {u8"KC17é•¿å‰‘æªç®¡", DA13020000552, 4, 25510}},
+        {"13020000553", {u8"KC17çŸ­åˆƒæªç®¡", DA13020000553, 4, 25647}},
+        {"13020000554", {u8"KC17å½±èˆè€…æ¶ˆéŸ³", DA13020000554, 4, 51260}},
+        {"13020000556", {u8"æ æ†å¼æ­¥æªçŒé¹¿äººæªç®¡", DA13020000556, 4, 16431}},
+        {"13020000557", {u8"æ æ†å¼æ­¥æªæ‹“è’è€…æªç®¡", DA13020000557, 4, 16520}},
+        {"13020000559", {u8"MK47ä½™çƒ¬æªç®¡", DA13020000559, 4, 71236}},
+        {"13020000560", {u8"MK47é–æˆ˜æªç®¡", DA13020000560, 4, 71236}},
+        {"13020000561", {u8"AS Valåˆºå®¢é«˜çº§æªç®¡", DA13020000561, 4, 71236}},
+        {"13020000563", {u8"MK4å‡»å‰‘æ‰‹æªç®¡", DA13020000563, 4, 25630}},
+        {"13020000564", {u8"MK4æ·±ç©ºé•€é“¬æªç®¡", DA13020000564, 4, 25630}},
+        {"13020000568", {u8"MP7æœˆå½±é•€é“¬æªç®¡", DA13020000568, 4, 35618}},
+        {"13020000569", {u8"ASh-12æˆ˜æ–§é‡å‹æªç®¡", DA13020000569, 4, 35618}},
+        {"13020000570", {u8"SG552çŒçŠ¬è½»å‹æªç®¡", DA13020000570, 4, 16509}},
+        {"13020000572", {u8"MCX LTçŒæ‰‹æªç®¡", DA13020000572, 3, 19223}},
+        {"13020000573", {u8"MCX LTç„°é­‚æªç®¡", DA13020000573, 4, 25630}},
+        {"13020000578", {u8"FS-12å‰‘å†¢é•¿æªç®¡", DA13020000578, 3, 16158}},
+        {"13020000579", {u8"P90é•¿å¼“ç²¾é’¢æªç®¡", DA13020000579, 3, 51260}},
+        {"13020000581", {u8"ARæˆ˜å£•æ ‡å‡†æªç®¡ç»„åˆ", NULL, 0, 0}},
+        {"13020000582", {u8"ARåŠ ç™¾åˆ—é•¿æªç®¡ç»„åˆ", NULL, 0, 0}},
+        {"13020000584", {u8"ARç¢³çº¤ç»´æªç®¡ç»„åˆ", NULL, 0, 0}},
+        {"13020000586", {u8"SCARHæµ·ç‹¸é•¿æªç®¡", NULL, 0, 0}},
+        {"13020000590", {u8"HVKé“¾é”¯å¥—ä»¶", DA13020000590, 4, 76941}},
+        {"13020000591", {u8"çŸ­å»é³„æªç®¡ç»„åˆ", DA13020000591, 4, 32056}},
+        {"13020000592", {u8"AR57æ¿€æµè¶…é•¿æªç®¡", DA13020000592, 3, 35642}},
+        {"13020000593", {u8"å¤œèºä¸€ä½“æ¶ˆéŸ³ç»„åˆ", DA13020000593, 4, 35618}},
+        {"13020000594", {u8"æ²™æ¼ ä¹‹é¹°é•‚ç©ºç«èµ›å¥—ä»¶", DA13020000594, 4, 6604}},
+        {"13020000595", {u8"HVKæ ¼æ–—å¥—ä»¶", DA13020000595, 4, 106855}},
+        {"13020000599", {u8"SVCHç¢³çº¤é•¿æªç®¡", DA13020000599, 4, 35642}},
+        {"13020000600", {u8"SVCHç²¾å·¥çŸ­æªç®¡", DA13020000600, 3, 35618}},
+        {"13020000601", {u8"RM277é‡å‹ä¸€ä½“æªç®¡", DA13020000601, 4, 51260}},
+        {"13020000602", {u8"RM277é²¸é²¨æªç®¡ç»„åˆ", DA13020000602, 4, 32038}},
+        {"13020000603", {u8"HVKåŒå‘å¥—ä»¶", DA13020000603, 4, 71236}},
+        {"13020000607", {u8"æ±¤å§†é€Šç²¾å·¥é•¿æªç®¡", DA13020000607, 4, 50464}},
+        {"13020000608", {u8"æ±¤å§†é€Šä¸€ä½“å†²é”‹æªç®¡", DA13020000608, 4, 32780}},
+        {"13020000615", {u8"MDR.308æ¸—é€è€…çŸ­æªç®¡", DA13020000615, 3, 35618}},
+        {"13020000616", {u8"MDR.308å¯¹å³™è€…é•¿æªç®¡", DA13020000616, 4, 35642}},
+        {"13020000625", {u8"HVKæ–—ç‰›æ— æ‰˜å¥—ä»¶", NULL, 4, 51019}},
+        {"13020000627", {u8"HVKå˜è†›å‹æªç®¡å¥—ä»¶", DA13020000627, 4, 0}},
+        {"13020000628", {u8"AN94çªå‡»æ­¥æªé‡è½½ç¼“å†²é•¿æªç®¡", NULL, 4, 25510}},
+        {"13020000629", {u8"AN94çªå‡»æ­¥æªé€Ÿé‡ŠçŸ­æªç®¡", NULL, 4, 25647}},
+        {"13020000630", {u8"M3é€šç”¨æœºæªå¼‚å½¢é‡å‹æªç®¡", DA13020000630, 4, 0}},
+        {"13020000631", {u8"M3é€šç”¨æœºæªé•‚ç©ºè½»å‹æªç®¡", DA13020000631, 4, 0}},
+        {"13030000029", {u8"AR15éª¨æ¶åæ¡æŠŠ1çº§", NULL, 3, 3661}},
+        {"13030000030", {u8"AR15éª¨æ¶åæ¡æŠŠ2çº§", NULL, 4, 13440}},
+        {"13030000031", {u8"AR15å¹³ç›´åæ¡æŠŠ1çº§", NULL, 3, 3661}},
+        {"13030000032", {u8"AR15å¹³ç›´åæ¡æŠŠ2çº§", NULL, 4, 13440}},
+        {"13030000033", {u8"AR15äººä½“å·¥ç¨‹åæ¡æŠŠ1çº§", NULL, 3, 3661}},
+        {"13030000034", {u8"AR15äººä½“å·¥ç¨‹åæ¡æŠŠ2çº§", NULL, 4, 13440}},
+        {"13030000035", {u8"AR15ç‹™å‡»åæ¡æŠŠ1çº§", NULL, 3, 3661}},
+        {"13030000036", {u8"AR15ç‹™å‡»åæ¡æŠŠ2çº§", NULL, 4, 13440}},
+        {"13030000037", {u8"AKéª¨æ¶åæ¡æŠŠ1çº§", NULL, 3, 2803}},
+        {"13030000038", {u8"AKéª¨æ¶åæ¡æŠŠ2çº§", NULL, 3, 7812}},
+        {"13030000039", {u8"AKå¹³ç›´åæ¡æŠŠ1çº§", NULL, 3, 2803}},
+        {"13030000040", {u8"AKå¹³ç›´åæ¡æŠŠ2çº§", NULL, 3, 7812}},
+        {"13030000041", {u8"AKäººä½“å·¥ç¨‹åæ¡æŠŠ1çº§", NULL, 3, 2803}},
+        {"13030000042", {u8"AKäººä½“å·¥ç¨‹åæ¡æŠŠ2çº§", NULL, 3, 7812}},
+        {"13030000043", {u8"AKç‹™å‡»åæ¡æŠŠ1çº§", NULL, 3, 2803}},
+        {"13030000044", {u8"AKç‹™å‡»åæ¡æŠŠ2çº§", NULL, 3, 7812}},
+        {"13030000045", {u8"QSZ92Gå¹³ç›´åæ¡æŠŠ1çº§", NULL, 2, 901}},
+        {"13030000046", {u8"QSZ92Gå¹³ç›´åæ¡æŠŠ2çº§", NULL, 3, 2765}},
+        {"13030000047", {u8"QSZ92Gäººä½“å·¥ç¨‹åæ¡æŠŠ1çº§", NULL, 2, 901}},
+        {"13030000048", {u8"QSZ92Gäººä½“å·¥ç¨‹åæ¡æŠŠ2çº§", NULL, 3, 2765}},
+        {"13030000049", {u8"G18å¹³ç›´åæ¡æŠŠMk1", NULL, 2, 2016}},
+        {"13030000050", {u8"G18å¹³ç›´åæ¡æŠŠMk2", NULL, 3, 6696}},
+        {"13030000051", {u8"G18äººä½“å·¥ç¨‹åæ¡æŠŠMk1", NULL, 2, 2016}},
+        {"13030000052", {u8"G18äººä½“å·¥ç¨‹åæ¡æŠŠMk2", NULL, 3, 6696}},
+        {"13030000053", {u8"æ²™æ¼ ä¹‹é¹°å¹³ç›´åæ¡æŠŠRate-1", NULL, 2, 2002}},
+        {"13030000054", {u8"æ²™æ¼ ä¹‹é¹°å¹³ç›´åæ¡æŠŠRate-2", NULL, 3, 6437}},
+        {"13030000055", {u8"æ²™æ¼ ä¹‹é¹°äººä½“å·¥ç¨‹åæ¡æŠŠRate-1", NULL, 2, 2002}},
+        {"13030000056", {u8"æ²™æ¼ ä¹‹é¹°äººä½“å·¥ç¨‹åæ¡æŠŠRate-2", NULL, 3, 6437}},
+        {"13030000057", {u8"å·¦è½®äººä½“å·¥ç¨‹åæ¡æŠŠ1çº§", NULL, 2, 968}},
+        {"13030000058", {u8"å·¦è½®äººä½“å·¥ç¨‹åæ¡æŠŠ2çº§", NULL, 3, 3132}},
+        {"13030000059", {u8"å·¦è½®ç‹™å‡»åæ¡æŠŠ1çº§", NULL, 2, 968}},
+        {"13030000060", {u8"å·¦è½®ç‹™å‡»åæ¡", DA13030000060, 2, 3011}},
+        {"13030000065", {u8"UZIå¹³ç›´åæ¡æŠŠMk1", NULL, 1, 856}},
+        {"13030000066", {u8"UZIå¹³ç›´åæ¡æŠŠMk2", NULL, 3, 2784}},
+        {"13030000067", {u8"UZIäººä½“å·¥ç¨‹åæ¡æŠŠMk1", NULL, 1, 856}},
+        {"13030000068", {u8"UZIäººä½“å·¥ç¨‹åæ¡æŠŠMk2", NULL, 3, 2784}},
+        {"13030000070", {u8"ä¼¯å¥ˆåˆ©M4ä¸€ä½“å¼åæ¡æŠŠ", NULL, 2, 3080}},
+        {"13030000071", {u8"ä¼¯å¥ˆåˆ©M4æ— æ‰˜åæ¡æŠŠ", NULL, 3, 4060}},
+        {"13030000077", {u8"SVDä¸€ä½“åæ¡æŠŠ", NULL, 3, 16896}},
+        {"13030000085", {u8"AUGéª¨æ¶åæ¡æŠŠ", NULL, 3, 5555}},
+        {"13030000086", {u8"AUGå¹³ç›´åæ¡æŠŠ", NULL, 3, 5555}},
+        {"13030000087", {u8"AUGäººä½“å·¥ç¨‹åæ¡æŠŠ", NULL, 3, 5555}},
+        {"13030000088", {u8"AUGç‹™å‡»åæ¡æŠŠ", NULL, 3, 5555}},
+        {"13030000089", {u8"CZ805éª¨æ¶åæ¡æŠŠ", NULL, 3, 5555}},
+        {"13030000090", {u8"CZ805å¹³ç›´åæ¡æŠŠ", NULL, 3, 5555}},
+        {"13030000091", {u8"CZ805äººä½“å·¥ç¨‹åæ¡æŠŠ", NULL, 3, 5555}},
+        {"13030000092", {u8"CZ805ç‹™å‡»åæ¡æŠŠ", NULL, 3, 5555}},
+        {"13030000093", {u8"P90éª¨æ¶åæ¡æŠŠ", NULL, 3, 3764}},
+        {"13030000094", {u8"P90å¹³ç›´åæ¡æŠŠ", NULL, 3, 3764}},
+        {"13030000095", {u8"P90äººä½“å·¥ç¨‹åæ¡æŠŠ", NULL, 3, 3764}},
+        {"13030000096", {u8"P90ç‹™å‡»åæ¡æŠŠ", NULL, 3, 3764}},
+        {"13030000097", {u8"Vectoréª¨æ¶åæ¡æŠŠ", NULL, 3, 7213}},
+        {"13030000098", {u8"Vectorå¹³ç›´åæ¡æŠŠ", NULL, 3, 7213}},
+        {"13030000099", {u8"Vectoräººä½“å·¥ç¨‹åæ¡æŠŠ", NULL, 3, 7213}},
+        {"13030000100", {u8"Vectorç‹™å‡»åæ¡æŠŠ", NULL, 3, 7213}},
+        {"13030000101", {u8"93Réª¨æ¶åæ¡æŠŠ", NULL, 2, 1613}},
+        {"13030000102", {u8"93Rå¹³ç›´åæ¡æŠŠ", NULL, 2, 1613}},
+        {"13030000103", {u8"93Räººä½“å·¥ç¨‹åæ¡æŠŠ", NULL, 2, 1613}},
+        {"13030000104", {u8"93Rç‹™å‡»åæ¡æŠŠ", NULL, 2, 1613}},
+        {"13030000105", {u8"å¤§ç‹™åæ¡æŠŠ", NULL, 1, 1}},
+        {"13030000106", {u8"G3åæ¡æŠŠ", DA13030000106, 4, 17300}},
+        {"13030000107", {u8"SR25åæ¡æŠŠ", NULL, 2, 4322}},
+        {"13030000108", {u8"CQRä¸€ä½“åæ¡æªæ‰˜", NULL, 6, 960000}},
+        {"13030000109", {u8"416å®ç”¨åæ¡æŠŠ", DA13030000109, 2, 3210}},
+        {"13030000110", {u8"M7ç¨³å®šåæ¡æŠŠ", DA13030000110, 2, 3219}},
+        {"13030000111", {u8"å¹»å½±åæ¡æŠŠ", DA13030000111, 4, 35535}},
+        {"13030000112", {u8"ä¾µè¢­åæ¡æŠŠ", DA13030000112, 4, 19288}},
+        {"13030000113", {u8"é£“é£D-1åæ¡æŠŠ", DA13030000113, 3, 9459}},
+        {"13030000114", {u8"å°„æ‰‹D-2åæ¡æŠŠ", DA13030000114, 3, 9465}},
+        {"13030000115", {u8"ç¦åŒºä¸€ä½“æªæ‰˜", DA13030000115, 4, 51456}},
+        {"13030000116", {u8"ç¨³å®šAKåæ¡æŠŠ", NULL, 4, 14238}},
+        {"13030000117", {u8"å®ç”¨AKåæ¡æŠŠ", DA13030000117, 3, 9417}},
+        {"13030000118", {u8"ç²¾è‹±AKåæ¡æŠŠ", NULL, 4, 11797}},
+        {"13030000119", {u8"æˆ˜æœ¯AKåæ¡æŠŠ", NULL, 4, 22980}},
+        {"13030000120", {u8"å‹‡å£«AKåæ¡æŠŠ", NULL, 4, 24800}},
+        {"13030000121", {u8"å°„æ‰‹AKåæ¡æŠŠ", DA13030000121, 3, 9463}},
+        {"13030000122", {u8"ç¨³å®šAKåæ¡æŠŠ", DA13030000122, 3, 9410}},
+        {"13030000123", {u8"svdæœ¨è´¨ä¸€ä½“", NULL, 3, 13000}},
+        {"13030000124", {u8"svdèšåˆç‰©ä¸€ä½“æªæ‰˜", DA13030000124, 4, 26297}},
+        {"13030000125", {u8"VSSç²¾è‹±ä¸€ä½“æªæ‰˜", DA13030000125, 4, 71070}},
+        {"13030000126", {u8"SR3ä¸‹æ²‰æ¡¥æ¥åæ¡æªæ‰˜", NULL, 5, 64248}},
+        {"13030000127", {u8"XKé˜²æ»‘çº¹åæ¡", DA13030000127, 2, 5447}},
+        {"13030000128", {u8"XKæ©¡èƒ¶å¥—åæ¡", DA13030000128, 2, 5453}},
+        {"13030000129", {u8"XKç«æŠ€åæ¡", DA13030000129, 3, 7246}},
+        {"13030000130", {u8"æ²™é¹°ç«æŠ€åæ¡", DA13030000130, 2, 4941}},
+        {"13030000131", {u8"M9é»‘è‰²å‡è¡¡åæ¡", DA13030000131, 2, 4464}},
+        {"13030000132", {u8"M9æœ¨è‰²ç¨³å®šåæ¡", DA13030000132, 2, 4458}},
+        {"13030000133", {u8"M9è‚‰è‰²æ“æ§åæ¡", DA13030000133, 2, 4444}},
+        {"13030000157", {u8"AKä¸€ä½“åæ¡", NULL, 5, 67982}},
+        {"13030000164", {u8"MP7å¹³è¡¡åæ¡æŠŠ", DA13030000164, 4, 35531}},
+        {"13030000165", {u8"MP7ç¨³å›ºåæ¡æŠŠ", DA13030000165, 4, 35538}},
+        {"13030000166", {u8"ARé‡å¡”æ¡æŠŠ", DA13030000166, 4, 17798}},
+        {"13030000167", {u8"AKé‡å¡”æ¡æŠŠ", DA13030000167, 4, 17765}},
+        {"13030000168", {u8"AKé•‚ç©ºæ¡æŠŠ", DA13030000168, 4, 35659}},
+        {"13030000169", {u8"RK3åæ¡æŠŠ", DA13030000169, 4, 19178}},
+        {"13030000170", {u8"å¤©èåº§åæ¡æŠŠ", DA13030000170, 4, 35618}},
+        {"13030000171", {u8"PSG-1åæ¡æŠŠ", DA13030000171, 3, 12431}},
+        {"13030000172", {u8"G3é•‚ç©ºæ¡æŠŠ", DA13030000172, 4, 16469}},
+        {"13030000174", {u8".357å·¦è½®é€é£è€…åæ¡æŠŠ", DA13030000174, 2, 5270}},
+        {"13030000178", {u8"å…±æŒ¯äºŒä»£ä¸€ä½“æªæ‰˜", DA13030000178, 4, 51141}},
+        {"13030000180", {u8"æ–°å¼å°–å…µè½»å‹æ¡æŠŠ", DA13030000180, 4, 19176}},
+        {"13030000181", {u8"æ–°å¼ä¾å‰‘é‡å‹æ¡æŠŠ", DA13030000181, 4, 19222}},
+        {"13030000184", {u8"SVDæ¡æŠŠè½¬æ¥", DA13030000184, 2, 3295}},
+        {"13030000185", {u8"M1911å¤œé¹°æˆ˜æœ¯åæ¡æŠŠ", DA13030000185, 2, 4952}},
+        {"13030000187", {u8"AR MOEåæ¡æŠŠ", DA13030000187, 3, 19222}},
+        {"13030000189", {u8"å…µé”‹æ–°å¼æ¡æŠŠ", DA13030000189, 4, 19222}},
+        {"13030000191", {u8"æ¨¡å—åŒ–ARåæ¡æŠŠ", DA13030000191, 4, 22261}},
+        {"13030000194", {u8"ä¾å«ç¨³å›ºåæ¡æŠŠ", DA13030000194, 4, 16509}},
+        {"13030000198", {u8"M249èå°¾æ¡æŠŠ", DA13030000198, 4, 25572}},
+        {"13030000205", {u8"SVCHé£å½±è½»è´¨æ¡æŠŠ", DA13030000205, 4, 35531}},
+        {"13030000207", {u8"SVCHæ˜Ÿè±¡ç¨³å›ºæ¡æŠŠ", DA13030000207, 4, 35508}},
+        {"13030000210", {u8"æ±¤å§†é€Šæœ¨åˆ¶é˜²æ»‘çº¹åæ¡", DA13030000210, 2, 9525}},
+        {"13030000212", {u8"æ±¤å§†é€Šèšåˆç‰©åæ¡æŠŠ", DA13030000212, 3, 40391}},
+        {"13030000213", {u8"æ±¤å§†é€Šäººä½“å·¥å­¦åæ¡æŠŠ", DA13030000213, 4, 40344}},
+        {"13040000003", {u8"ç‹™å‡»æªæ‰˜2çº§", NULL, 3, 13522}},
+        {"13040000006", {u8"é—ªç”µå¯¼è½¨æªæ‰˜", DA13040000006, 3, 19210}},
+        {"13040000007", {u8"å½±è¢­å¯¼è½¨æªæ‰˜", DA13040000007, 4, 35713}},
+        {"13040000009", {u8"æ ¸å¿ƒå¯¼è½¨æªæ‰˜", DA13040000009, 2, 9431}},
+        {"13040000021", {u8"PKMéª¨æ¶æªæ‰˜2çº§", NULL, 3, 13522}},
+        {"13040000022", {u8"éª¨æ¶æªæ‰˜2çº§æ”¹æ¬¾", NULL, 3, 12615}},
+        {"13040000023", {u8"ç¨³å›ºæªæ‰˜3çº§", NULL, 4, 41040}},
+        {"13040000025", {u8"å¹³è¡¡æªæ‰˜2çº§", NULL, 3, 13522}},
+        {"13040000038", {u8"M1014ç¨³å›ºæªæ‰˜2çº§", DA13040000038, 3, 13522}},
+        {"13040000040", {u8"PKMå¹³è¡¡æªæ‰˜3çº§", NULL, 4, 41040}},
+        {"13040000041", {u8"ç‹™å‡»æªæ‰˜3çº§", NULL, 4, 41040}},
+        {"13040000042", {u8"ç¨³å›ºæªæ‰˜2çº§é£æ ¼æ¬¾", NULL, 3, 12615}},
+        {"13040000043", {u8"ç‹™å‡»æªæ‰˜2çº§æ”¹æ¬¾", NULL, 3, 13522}},
+        {"13040000044", {u8"ç¨³å›ºæªæ‰˜1çº§", NULL, 2, 4805}},
+        {"13040000045", {u8"ç‹™å‡»æªæ‰˜1çº§", NULL, 2, 4578}},
+        {"13040000046", {u8"éª¨æ¶æªæ‰˜1çº§", NULL, 2, 4578}},
+        {"13040000047", {u8"å¹³è¡¡æªæ‰˜2çº§é£æ ¼æ¬¾", NULL, 3, 12615}},
+        {"13040000048", {u8"QBZ-17å¹³è¡¡æªæ‰˜3çº§", NULL, 4, 41040}},
+        {"13040000049", {u8"QBZ-17ç¨³å›ºæªæ‰˜3çº§", NULL, 5, 60480}},
+        {"13040000050", {u8"å¹³è¡¡æªæ‰˜2çº§æ”¹æ¬¾", NULL, 3, 13522}},
+        {"13040000051", {u8"ç¨³å›ºæªæ‰˜2çº§æ”¹æ¬¾", NULL, 3, 12615}},
+        {"13040000055", {u8"å¹³è¡¡æªæ‰˜3çº§", NULL, 4, 41040}},
+        {"13040000056", {u8"éª¨æ¶æªæ‰˜3çº§", NULL, 5, 60480}},
+        {"13040000063", {u8"QBZ95-1ä¸€ä½“å¼æªæ‰˜", NULL, 3, 13392}},
+        {"13040000064", {u8"MP5KæŠ˜å æªæ‰˜", NULL, 3, 8352}},
+        {"13040000065", {u8"MP5ä¼¸ç¼©æªæ‰˜", NULL, 3, 8352}},
+        {"13040000066", {u8"AK Tabukæªæ‰˜", NULL, 3, 13522}},
+        {"13040000067", {u8"AKéª¨æ¶æªæ‰˜", NULL, 3, 13522}},
+        {"13040000069", {u8"VSSæªæ‰˜", NULL, 3, 11000}},
+        {"13040000072", {u8"ASh-12éª¨æ¶æªæ‰˜", NULL, 4, 26725}},
+        {"13040000073", {u8"ASh-12ç‹™å‡»æªæ‰˜", NULL, 3, 10010}},
+        {"13040000074", {u8"S12Kæ’ç«æªæ‰˜", NULL, 3, 8237}},
+        {"13040000075", {u8"UZIæœ¨è´¨æªæ‰˜", NULL, 3, 5492}},
+        {"13040000087", {u8"QBZ95-1éª¨æ¶æªæ‰˜", NULL, 3, 3480}},
+        {"13040000088", {u8"QBZ95-1ç¨³å›ºæªæ‰˜", NULL, 3, 3480}},
+        {"13040000089", {u8"QBZ95-1å¹³è¡¡æªæ‰˜", NULL, 3, 3480}},
+        {"13040000090", {u8"QBZ95-1ç‹™å‡»æªæ‰˜", NULL, 3, 3480}},
+        {"13040000091", {u8"SG552æªæ‰˜å°¾ç›–", DA13040000091, 2, 3310}},
+        {"13040000092", {u8"SMG45æªæ‰˜å°¾ç›–", DA13040000092, 2, 3298}},
+        {"13040000093", {u8"AUGå¹³è¡¡æªæ‰˜", NULL, 3, 5555}},
+        {"13040000094", {u8"AUGç‹™å‡»æªæ‰˜", NULL, 3, 5555}},
+        {"13040000095", {u8"P90éª¨æ¶æªæ‰˜", NULL, 3, 8090}},
+        {"13040000096", {u8"P90ç¨³å›ºæªæ‰˜", NULL, 3, 8090}},
+        {"13040000097", {u8"P90å¹³è¡¡æªæ‰˜", NULL, 3, 8090}},
+        {"13040000098", {u8"P90ç‹™å‡»æªæ‰˜", NULL, 3, 8090}},
+        {"13040000099", {u8"å¤§ç‹™æªæ‰˜", NULL, 1, 1}},
+        {"13040000100", {u8"G3æªæ‰˜", DA13040000100, 3, 13180}},
+        {"13040000101", {u8"SR25æªæ‰˜", NULL, 2, 4322}},
+        {"13040000102", {u8"M1014æ”¶ç¼©æ‰˜", NULL, 6, 960000}},
+        {"13040000103", {u8"VectorSTRIKERä¸€ä½“æªæ‰˜", NULL, 6, 960000}},
+        {"13040000104", {u8"å®ç”¨ç¨³å®šæªæ‰˜", DA13040000104, 2, 3213}},
+        {"13040000105", {u8"å®ç”¨æˆ˜æœ¯æªæ‰˜", DA13040000105, 2, 7225}},
+        {"13040000106", {u8"å®ç”¨è½»å‹æªæ‰˜", DA13040000106, 2, 3202}},
+        {"13040000107", {u8"æ¢æœºç¨³å›ºæªæ‰˜", DA13040000107, 3, 19162}},
+        {"13040000108", {u8"ä¾µæ æ ¸å¿ƒæªæ‰˜", DA13040000108, 3, 17932}},
+        {"13040000109", {u8"ç²¾è‹±è½»å‹æªæ‰˜", DA13040000109, 3, 14161}},
+        {"13040000110", {u8"URç‰¹ç§æˆ˜æœ¯æªæ‰˜", DA13040000110, 4, 35635}},
+        {"13040000111", {u8"416-Cä¼¸ç¼©æªæ‰˜", DA13040000111, 4, 35666}},
+        {"13040000112", {u8"416è½»å‹æªæ‰˜", DA13040000112, 3, 19269}},
+        {"13040000113", {u8"416ç¨³å›ºæªæ‰˜", DA13040000113, 3, 19199}},
+        {"13040000114", {u8"M16A4ç¨³å®šæªæ‰˜", DA13040000114, 2, 9968}},
+        {"13040000115", {u8"AKS-74Uæ ‡å‡†æœ¨åˆ¶æªæ‰˜", NULL, 3, 13000}},
+        {"13040000116", {u8"AKèšåˆç‰©æªæ‰˜", DA13040000116, 2, 3213}},
+        {"13040000117", {u8"AKæŠ˜å æªæ‰˜", DA13040000117, 2, 11776}},
+        {"13040000118", {u8"PT1ç‰¹ç§æªæ‰˜", DA13040000118, 4, 35680}},
+        {"13040000119", {u8"AKéª¨æ¶æªæ‰˜", DA13040000119, 2, 3204}},
+        {"13040000120", {u8"AKTabukæªæ‰˜", NULL, 3, 19582}},
+        {"13040000121", {u8"ASh-12éª¨æ¶æªæ‰˜", DA13040000121, 4, 71534}},
+        {"13040000122", {u8"ASh-12ç‹™å‡»æªæ‰˜", DA13040000122, 4, 71488}},
+        {"13040000123", {u8"Vectorå…±æŒ¯ä¸€ä½“å¼æªæ‰˜", DA13040000123, 4, 71091}},
+        {"13040000124", {u8"ç‹™å‡»æªæ‰˜2çº§", NULL, 4, 29750}},
+        {"13040000125", {u8"ç‹™å‡»æªæ‰˜3çº§", NULL, 4, 29750}},
+        {"13040000126", {u8"SVMç‹™å‡»æ‰˜", NULL, 5, 59063}},
+        {"13040000127", {u8"MP5å°¾ç›–", DA13040000127, 2, 3295}},
+        {"13040000128", {u8"G3ä¼¸ç¼©æªæ‰˜", DA13040000128, 2, 3221}},
+        {"13040000129", {u8"MP5KæŠ˜å æªæ‰˜", DA13040000129, 2, 11781}},
+        {"13040000130", {u8"UZIæªæ‰˜", DA13040000130, 2, 4613}},
+        {"13040000131", {u8"è¿·ä½ UZIæªæ‰˜", NULL, 3, 5672}},
+        {"13040000132", {u8"1014ä¼¸ç¼©æ‰˜ï¼ˆå±•å¼€ï¼‰", DA13040000132, 3, 25403}},
+        {"13040000133", {u8"1014ä¼¸ç¼©æ‰˜ï¼ˆæŠ˜å ï¼‰", DA13040000133, 3, 25467}},
+        {"13040000134", {u8"1014å›ºå®šæªæ‰˜", DA13040000134, 3, 17308}},
+        {"13040000135", {u8"S12Kæ’ç«æªæ‰˜", DA13040000135, 3, 13894}},
+        {"13040000136", {u8"Vectorstrikerå¥—ä»¶", NULL, 4, 40000}},
+        {"13040000137", {u8"M249ç²¾è‹±éª¨æ¶æªæ‰˜", DA13040000137, 4, 28832}},
+        {"13040000138", {u8"M249å°¾ç›–", DA13040000138, 2, 5147}},
+        {"13040000139", {u8"PKMæ³½å®ç‰¹æªæ‰˜", DA13040000139, 3, 25549}},
+        {"13040000152", {u8"QBZ95-1é«˜çº§ä¸€ä½“æ‰˜", NULL, 5, 40000}},
+        {"13040000167", {u8"æ¢æœºå…ˆè¿›æˆ˜æ–—æªæ‰˜", DA13040000167, 3, 25533}},
+        {"13040000172", {u8"AKæªæ‰˜å°¾ç›–", DA13040000172, 2, 1614}},
+        {"13040000173", {u8"Vectoræªæ‰˜å°¾ç›–", DA13040000173, 3, 7115}},
+        {"13040000176", {u8"M14EBRæªæ‰˜", DA13040000176, 3, 35506}},
+        {"13040000177", {u8"PRS3æªæ‰˜", DA13040000177, 4, 19162}},
+        {"13040000178", {u8".357å·¦è½®é€é£è€…æªæ‰˜", DA13040000178, 2, 5272}},
+        {"13040000179", {u8"M4ç¼“å†²æ‰˜èŠ¯", DA13040000179, 2, 5119}},
+        {"13040000181", {u8"PT3æ­»å£«æªæ‰˜", DA13040000181, 4, 35725}},
+        {"13040000182", {u8"AK19æªæ‰˜", DA13040000182, 3, 19147}},
+        {"13040000183", {u8"MRGSé•‚ç©ºæªæ‰˜", DA13040000183, 4, 35489}},
+        {"13040000184", {u8"å½±è¢­æ‰˜èŠ¯æªæ‰˜", DA13040000184, 4, 35598}},
+        {"13040000185", {u8"éª¨æ¶ç‹™å‡»æªæ‰˜", DA13040000185, 3, 17303}},
+        {"13040000186", {u8"CQR2ä»£æªæ‰˜", NULL, 1, 51456}},
+        {"13040000189", {u8"G3ç¨³å®šæªæ‰˜", DA13040000189, 2, 11763}},
+        {"13040000190", {u8"MP5ä¼¸ç¼©æªæ‰˜", DA13040000190, 2, 9433}},
+        {"13040000193", {u8"SCAR-Hæªæ‰˜å°¾ç›–", DA13040000193, 2, 5144}},
+        {"13040000194", {u8"AS Valæªæ‰˜å°¾ç›–", DA13040000194, 3, 7149}},
+        {"13040000195", {u8"SR-3Mæªæ‰˜å°¾ç›–", DA13040000195, 2, 5144}},
+        {"13040000196", {u8"MP7æªæ‰˜å°¾ç›–", DA13040000196, 3, 7149}},
+        {"13040000197", {u8"UZIæªæ‰˜å°¾ç›–", DA13040000197, 2, 1614}},
+        {"13040000198", {u8"PKMæªæ‰˜å°¾ç›–", DA13040000198, 2, 5144}},
+        {"13040000201", {u8"725åŒç®¡éœ°å¼¹æªå·é•¿çŸ­æªæ‰˜", DA13040000201, 4, 15657}},
+        {"13040000202", {u8"725åŒç®¡éœ°å¼¹æªå®ˆæœ›è€…æªæ‰˜", DA13040000202, 4, 15657}},
+        {"13040000205", {u8"æ æ†å¼æ­¥æªéª¨æ¶æªæ‰˜", DA13040000205, 4, 12435}},
+        {"13040000206", {u8"æ æ†å¼æ­¥æªç¨³å›ºç‹™å‡»æªæ‰˜", DA13040000206, 2, 12437}},
+        {"13040000207", {u8"æ æ†å¼æ­¥æªæ— æ‰˜åæ¡æŠŠ", DA13040000207, 2, 9478}},
+        {"13040000208", {u8"æ æ†å¼æ­¥æªè¿åŠ¨æªæ‰˜", DA13040000208, 3, 16590}},
+        {"13040000209", {u8"æ æ†å¼æ­¥æªæˆ˜é”¤æˆ˜æœ¯æªæ‰˜", DA13040000209, 3, 16593}},
+        {"13040000219", {u8"KC17å…ˆè¿›æˆ˜æ–—æªæ‰˜", DA13040000219, 4, 13917}},
+        {"13040000221", {u8"MK47ä¸»å®°è€…åæ‰˜", DA13040000221, 4, 35800}},
+        {"13040000224", {u8"CTå¢å¼ºå‹åæ‰˜", DA13040000224, 4, 35800}},
+        {"13040000225", {u8"QRé«˜æ€§èƒ½åæ‰˜", DA13040000225, 4, 35800}},
+        {"13040000233", {u8"AMR-HTé•‚ç©ºæªæ‰˜", DA13040000233, 4, 42960}},
+        {"13040000234", {u8"é”šç‚¹å¯¼è½¨åæ‰˜", DA13040000234, 4, 25761}},
+        {"13040000235", {u8"SVCHæ”¯ç‚¹åæ‰˜", DA13040000235, 4, 35489}},
+        {"13040000247", {u8"æ±¤å§†é€Šå¼§å…‰è½»è´¨æªæ‰˜", DA13040000247, 4, 40351}},
+        {"13040000252", {u8"HVKåŒå‘åæ‰˜å¥—ä»¶", DA13040000252, 4, 56998}},
+        {"13050000003", {u8"AKé•¿ç²¾è‹±æŠ¤æœ¨Lv3", NULL, 3, 8813}},
+        {"13050000005", {u8"AKçŸ­å¯¼è½¨æŠ¤æœ¨Lv1", NULL, 2, 2616}},
+        {"13050000006", {u8"AKçŸ­ç²¾è‹±æŠ¤æœ¨Lv3", NULL, 5, 57888}},
+        {"13050000007", {u8"M4çŸ­æ€§èƒ½æŠ¤æœ¨Lv1", NULL, 2, 2568}},
+        {"13050000008", {u8"M4é•¿å¯¼è½¨æŠ¤æœ¨Lv1", NULL, 2, 2568}},
+        {"13050000009", {u8"M4çŸ­å¯¼è½¨æŠ¤æœ¨Lv1", NULL, 2, 2568}},
+        {"13050000011", {u8"MP5çŸ­å¯¼è½¨æŠ¤æœ¨Lv1", NULL, 2, 2568}},
+        {"13050000018", {u8"M1014çŸ­å¯¼è½¨æŠ¤æœ¨Lv1", NULL, 2, 2580}},
+        {"13050000019", {u8"SKSé•¿å¯¼è½¨æŠ¤æœ¨Lv1", NULL, 3, 5376}},
+        {"13050000020", {u8"P90é•¿å¯¼è½¨æŠ¤æœ¨Lv1", NULL, 2, 4872}},
+        {"13050000027", {u8"QBZ-17çŸ­å¯¼è½¨æŠ¤æœ¨Lv1", NULL, 2, 2526}},
+        {"13050000032", {u8"M4é•¿æ€§èƒ½æŠ¤æœ¨Lv1", NULL, 2, 2568}},
+        {"13050000033", {u8"M4é•¿æ€§èƒ½æŠ¤æœ¨Lv2", NULL, 3, 8410}},
+        {"13050000034", {u8"M4é•¿ç²¾è‹±æŠ¤æœ¨Lv3æ”¹æ¬¾", NULL, 5, 60480}},
+        {"13050000035", {u8"M4çŸ­ç²¾è‹±æŠ¤æœ¨Lv3", NULL, 5, 60480}},
+        {"13050000036", {u8"M4é•¿ç²¾è‹±æŠ¤æœ¨Lv3", NULL, 5, 60480}},
+        {"13050000038", {u8"AUGçŸ­æ€§èƒ½æŠ¤æœ¨Lv2", NULL, 3, 5382}},
+        {"13050000040", {u8"AUGçŸ­å¯¼è½¨æŠ¤æœ¨Lv1", NULL, 1, 861}},
+        {"13050000041", {u8"UZIé•¿æ€§èƒ½æŠ¤æœ¨Lv2", NULL, 3, 8237}},
+        {"13050000042", {u8"UZIçŸ­æ€§èƒ½æŠ¤æœ¨Lv2", NULL, 3, 8237}},
+        {"13050000043", {u8"UZIçŸ­ç²¾è‹±æŠ¤æœ¨Lv3", NULL, 4, 25920}},
+        {"13050000044", {u8"UZIçŸ­å¯¼è½¨æŠ¤æœ¨Lv1", NULL, 2, 4004}},
+        {"13050000045", {u8"é‡ç‰›é•¿æ€§èƒ½æŠ¤æœ¨Lv2", NULL, 3, 8410}},
+        {"13050000053", {u8"QBZé•¿ç²¾è‹±æŠ¤æœ¨Lv3", NULL, 3, 14040}},
+        {"13050000054", {u8"QBZçŸ­å¯¼è½¨æŠ¤æœ¨Lv1", NULL, 2, 1926}},
+        {"13050000056", {u8"MP5çŸ­æ€§èƒ½æŠ¤æœ¨Lv2", NULL, 3, 8352}},
+        {"13050000057", {u8"MP5é•¿ç²¾è‹±æŠ¤æœ¨Lv3", NULL, 4, 28350}},
+        {"13050000058", {u8"AKé•¿æ€§èƒ½æŠ¤æœ¨Lv2", NULL, 3, 13392}},
+        {"13050000059", {u8"AKçŸ­æ€§èƒ½æŠ¤æœ¨Lv2", NULL, 3, 13392}},
+        {"13050000063", {u8"QBZ-17é•¿ç²¾è‹±æŠ¤æœ¨Lv3", NULL, 4, 23390}},
+        {"13050000064", {u8"QBZ-17çŸ­æ€§èƒ½æŠ¤æœ¨Lv2", NULL, 3, 11000}},
+        {"13050000065", {u8"ASh-12çŸ­æ€§èƒ½æŠ¤æœ¨Lv2", NULL, 4, 20625}},
+        {"13050000066", {u8"ASh-12çŸ­å¯¼è½¨æŠ¤æœ¨Lv1", NULL, 2, 3158}},
+        {"13050000067", {u8"UZIé»‘å¸®æ¶ˆéŸ³å™¨", NULL, 2, 4347}},
+        {"13050000070", {u8"M7é•¿ç²¾è‹±æŠ¤æœ¨Lv3", NULL, 5, 66960}},
+        {"13050000071", {u8"M7çŸ­ç²¾è‹±æŠ¤æœ¨Lv3", NULL, 5, 66960}},
+        {"13050000074", {u8"M4çŸ­æ€§èƒ½æŠ¤æœ¨Lv2", NULL, 3, 8410}},
+        {"13050000075", {u8"QBZçŸ­æ€§èƒ½æŠ¤æœ¨Lv2", NULL, 3, 6264}},
+        {"13050000076", {u8"AKé•¿å¯¼è½¨æŠ¤æœ¨Lv1", NULL, 2, 2616}},
+        {"13050000077", {u8"QBZ-17é•¿å¯¼è½¨æŠ¤æœ¨Lv1", NULL, 2, 2612}},
+        {"13050000078", {u8"QBZ-17é•¿æ€§èƒ½æŠ¤æœ¨Lv2", NULL, 3, 11000}},
+        {"13050000079", {u8"QBZ-17çŸ­ç²¾è‹±æŠ¤æœ¨Lv3", NULL, 4, 23390}},
+        {"13050000080", {u8"AK-2035çŸ­å¯¼è½¨æŠ¤æœ¨Lv1", NULL, 2, 4234}},
+        {"13050000081", {u8"AK-2035é•¿å¯¼è½¨æŠ¤æœ¨Lv1", NULL, 2, 4234}},
+        {"13050000082", {u8"AK-2035çŸ­æ€§èƒ½æŠ¤æœ¨Lv2", NULL, 3, 13911}},
+        {"13050000083", {u8"AK-2035é•¿æ€§èƒ½æŠ¤æœ¨Lv2", NULL, 3, 13911}},
+        {"13050000084", {u8"AK-2035é•¿ç²¾è‹±æŠ¤æœ¨Lv3", NULL, 5, 69552}},
+        {"13050000085", {u8"MP5é•¿æ€§èƒ½æŠ¤æœ¨Lv2-sd", NULL, 3, 8352}},
+        {"13050000086", {u8"VectorçŸ­å¯¼è½¨æŠ¤æœ¨Lv1", NULL, 1, 772}},
+        {"13050000087", {u8"SVDé•¿å¯¼è½¨æŠ¤æœ¨Lv1", NULL, 3, 5568}},
+        {"13050000088", {u8"SVDçŸ­æ€§èƒ½æŠ¤æœ¨Lv2", NULL, 3, 13652}},
+        {"13050000089", {u8"M14é•¿å¯¼è½¨æŠ¤æœ¨Lv1", NULL, 3, 5568}},
+        {"13050000090", {u8"M14çŸ­æ€§èƒ½æŠ¤æœ¨Lv2", NULL, 3, 13652}},
+        {"13050000091", {u8"M14çŸ­ç²¾è‹±æŠ¤æœ¨Lv3", NULL, 5, 63072}},
+        {"13050000092", {u8"Mini-14é•¿å¯¼è½¨æŠ¤æœ¨Lv1", NULL, 1, 1090}},
+        {"13050000093", {u8"Mini-14çŸ­æ€§èƒ½æŠ¤æœ¨Lv2", NULL, 3, 11913}},
+        {"13050000094", {u8"Mini-14çŸ­ç²¾è‹±æŠ¤æœ¨Lv3", NULL, 4, 27321}},
+        {"13050000095", {u8"SKSçŸ­æ€§èƒ½æŠ¤æœ¨Lv2", NULL, 4, 23472}},
+        {"13050000096", {u8"SKSçŸ­ç²¾è‹±æŠ¤æœ¨Lv3", NULL, 5, 60480}},
+        {"13050000097", {u8"PKMçŸ­å¯¼è½¨æŠ¤æœ¨Lv1", NULL, 2, 4119}},
+        {"13050000098", {u8"M249çŸ­å¯¼è½¨æŠ¤æœ¨Lv1", NULL, 3, 10276}},
+        {"13050000099", {u8"M1014çŸ­æ€§èƒ½æŠ¤æœ¨Lv2", NULL, 3, 8352}},
+        {"13050000100", {u8"M1014é•¿æ€§èƒ½æŠ¤æœ¨Lv2", NULL, 3, 8352}},
+        {"13050000101", {u8"M1014é•¿ç²¾è‹±æŠ¤æœ¨Lv3", NULL, 4, 28350}},
+        {"13050000102", {u8"M870çŸ­å¯¼è½¨æŠ¤æœ¨Lv1", NULL, 1, 772}},
+        {"13050000103", {u8"M870çŸ­æ€§èƒ½æŠ¤æœ¨Lv2", NULL, 3, 11000}},
+        {"13050000104", {u8"M870çŸ­ç²¾è‹±æŠ¤æœ¨Lv3", NULL, 4, 30699}},
+        {"13050000106", {u8"M700å°¼é¾™æŠ¤æœ¨", NULL, 3, 8468}},
+        {"13050000116", {u8"SCAR-Hå¯¼è½¨æŠ¤æœ¨", NULL, 3, 13652}},
+        {"13050000117", {u8"SCAR-Hæ€§èƒ½æŠ¤æœ¨", NULL, 3, 13652}},
+        {"13050000118", {u8"SCAR-HåŠ é•¿å¯¼è½¨æŠ¤æœ¨", NULL, 3, 13652}},
+        {"13050000119", {u8"SCAR-HåŠ é•¿æ€§èƒ½æŠ¤æœ¨", NULL, 3, 13652}},
+        {"13050000120", {u8"K416å¯¼è½¨æŠ¤æœ¨", NULL, 4, 24768}},
+        {"13050000121", {u8"K416æ€§èƒ½æŠ¤æœ¨", NULL, 4, 24768}},
+        {"13050000122", {u8"K416åŠ é•¿å¯¼è½¨æŠ¤æœ¨", NULL, 4, 24768}},
+        {"13050000123", {u8"K416åŠ é•¿æ€§èƒ½æŠ¤æœ¨", NULL, 4, 24768}},
+        {"13050000124", {u8"CZ805å¯¼è½¨æŠ¤æœ¨", NULL, 3, 5555}},
+        {"13050000125", {u8"CZ805æ€§èƒ½æŠ¤æœ¨", NULL, 3, 5555}},
+        {"13050000126", {u8"CZ805åŠ é•¿å¯¼è½¨æŠ¤æœ¨", NULL, 3, 5555}},
+        {"13050000127", {u8"CZ805åŠ é•¿æ€§èƒ½æŠ¤æœ¨", NULL, 3, 5555}},
+        {"13050000128", {u8"SG552å¯¼è½¨æŠ¤æœ¨", NULL, 3, 5555}},
+        {"13050000129", {u8"SG552æ€§èƒ½æŠ¤æœ¨", NULL, 3, 5555}},
+        {"13050000130", {u8"SG552åŠ é•¿å¯¼è½¨æŠ¤æœ¨", NULL, 3, 5555}},
+        {"13050000131", {u8"SG552åŠ é•¿æ€§èƒ½æŠ¤æœ¨", NULL, 3, 5555}},
+        {"13050000132", {u8"SMG45å¯¼è½¨æŠ¤æœ¨", NULL, 3, 5555}},
+        {"13050000133", {u8"SMG45æ€§èƒ½æŠ¤æœ¨", NULL, 3, 5555}},
+        {"13050000134", {u8"SMG45åŠ é•¿å¯¼è½¨æŠ¤æœ¨", NULL, 3, 5555}},
+        {"13050000135", {u8"SMG45åŠ é•¿æ€§èƒ½æŠ¤æœ¨", NULL, 3, 5555}},
+        {"13050000136", {u8"Vectorå¯¼è½¨æŠ¤æœ¨", NULL, 4, 24768}},
+        {"13050000137", {u8"Vectoræ€§èƒ½æŠ¤æœ¨", NULL, 4, 24768}},
+        {"13050000138", {u8"VectoråŠ é•¿å¯¼è½¨æŠ¤æœ¨", NULL, 4, 24768}},
+        {"13050000139", {u8"VectoråŠ é•¿æ€§èƒ½æŠ¤æœ¨", NULL, 4, 24768}},
+        {"13050000140", {u8"SVDå¯¼è½¨æŠ¤æœ¨", NULL, 4, 23904}},
+        {"13050000141", {u8"SVDåŠ é•¿æ€§èƒ½æŠ¤æœ¨", NULL, 4, 23904}},
+        {"13050000142", {u8"M700åŠ é•¿å¯¼è½¨æŠ¤æœ¨", NULL, 3, 8468}},
+        {"13050000143", {u8"M700åŠ é•¿æ€§èƒ½æŠ¤æœ¨", NULL, 3, 8468}},
+        {"13050000144", {u8"R93å¯¼è½¨æŠ¤æœ¨", NULL, 3, 5555}},
+        {"13050000145", {u8"R93æ€§èƒ½æŠ¤æœ¨", NULL, 3, 5555}},
+        {"13050000146", {u8"R93åŠ é•¿å¯¼è½¨æŠ¤æœ¨", NULL, 3, 5555}},
+        {"13050000147", {u8"R93åŠ é•¿æ€§èƒ½æŠ¤æœ¨", NULL, 3, 5555}},
+        {"13050000148", {u8"AWMå¯¼è½¨æŠ¤æœ¨", NULL, 3, 15456}},
+        {"13050000149", {u8"AWMæ€§èƒ½æŠ¤æœ¨", NULL, 3, 15456}},
+        {"13050000150", {u8"AWMåŠ é•¿å¯¼è½¨æŠ¤æœ¨", NULL, 3, 15456}},
+        {"13050000151", {u8"AWMåŠ é•¿æ€§èƒ½æŠ¤æœ¨", NULL, 3, 15456}},
+        {"13050000152", {u8"SV98å¯¼è½¨æŠ¤æœ¨", NULL, 3, 5555}},
+        {"13050000153", {u8"SV98æ€§èƒ½æŠ¤æœ¨", NULL, 3, 5555}},
+        {"13050000154", {u8"SV98åŠ é•¿å¯¼è½¨æŠ¤æœ¨", NULL, 3, 5555}},
+        {"13050000155", {u8"SV98åŠ é•¿æ€§èƒ½æŠ¤æœ¨", NULL, 3, 5555}},
+        {"13050000160", {u8"CSLR5å¯¼è½¨æŠ¤æœ¨", NULL, 3, 5555}},
+        {"13050000161", {u8"CSLR5æ€§èƒ½æŠ¤æœ¨", NULL, 3, 5555}},
+        {"13050000162", {u8"CSLR5åŠ é•¿å¯¼è½¨æŠ¤æœ¨", NULL, 3, 5555}},
+        {"13050000163", {u8"CSLR5åŠ é•¿æ€§èƒ½æŠ¤æœ¨", NULL, 3, 5555}},
+        {"13050000164", {u8"PKMå¯¼è½¨æŠ¤æœ¨", NULL, 3, 12135}},
+        {"13050000165", {u8"PKMæ€§èƒ½æŠ¤æœ¨", NULL, 3, 12135}},
+        {"13050000166", {u8"PKMåŠ é•¿å¯¼è½¨æŠ¤æœ¨", NULL, 3, 12135}},
+        {"13050000167", {u8"PKMåŠ é•¿æ€§èƒ½æŠ¤æœ¨", NULL, 3, 12135}},
+        {"13050000168", {u8"M249æ€§èƒ½æŠ¤æœ¨", NULL, 3, 5555}},
+        {"13050000169", {u8"M249åŠ é•¿å¯¼è½¨æŠ¤æœ¨", NULL, 3, 5555}},
+        {"13050000170", {u8"M249åŠ é•¿æ€§èƒ½æŠ¤æœ¨", NULL, 3, 5555}},
+        {"13050000171", {u8"G3æŠ¤æœ¨", NULL, 2, 4322}},
+        {"13050000172", {u8"SR25æŠ¤æœ¨", NULL, 2, 4322}},
+        {"13050000173", {u8"SR25CQBæŠ¤æœ¨", NULL, 6, 960000}},
+        {"13050000174", {u8"SKSç«èµ›æŠ¤æœ¨", NULL, 6, 960000}},
+        {"13050000175", {u8"SKSå…ˆè¿›æŠ¤æœ¨", NULL, 6, 960000}},
+        {"13050000176", {u8"skså¯¼è½¨æŠ¤æœ¨", NULL, 6, 960000}},
         {"13050000177", {u8"SKSUTGSOCOM", NULL, 6, 960000}},
-        {"13050000178", {u8"SR25¾«Ó¢»¤Ä¾", DA13050000178, 3, 20443}},
-        {"13050000180", {u8"Mini-14¾ÛºÏÎïÇ¹ÍĞ", DA13050000180, 2, 8486}},
-        {"13050000181", {u8"Mini-14¾ÛºÏÎïÒ»ÌåÇ¹ÍĞ", DA13050000181, 2, 8458}},
-        {"13050000182", {u8"Mini-14ÏÈ½øÇ¹ÉíÏµÍ³", DA13050000182, 3, 14785}},
-        {"13050000183", {u8"M14ÏÈ½øÇ¹ÉíÏµÍ³", DA13050000183, 3, 35624}},
-        {"13050000185", {u8"M249ĞÔÄÜ»¤Ä¾", NULL, 5, 53552}},
-        {"13050000186", {u8"M249µ¼¹ì»¤Ä¾", DA13050000186, 3, 25705}},
-        {"13050000187", {u8"MP5¾«Ó¢»¤Ä¾", NULL, 3, 17686}},
-        {"13050000188", {u8"M1014µ¼¹ì»¤Ä¾", DA13050000188, 2, 5538}},
-        {"13050000191", {u8"M870µ¼¹ì»¤Ä¾", DA13050000191, 1, 916}},
-        {"13050000233", {u8"M14¾ÛºÏÎïÒ»ÌåÇ¹ÍĞ", DA13050000233, 3, 20319}},
-        {"13050000234", {u8"M14µ¼¹ìÒ»ÌåÇ¹ÍĞ", DA13050000234, 3, 26798}},
-        {"13050000249", {u8"svd¾ÛºÏÎï»¤Ä¾", DA13050000249, 3, 13235}},
-        {"13050000250", {u8"SVDµ¼¹ì»¤Ä¾", DA13050000250, 3, 22953}},
-        {"13050000253", {u8"SKS¾ºÈü»¤Ä¾", DA13050000253, 1, 0}},
-        {"13050000254", {u8"SKSÏÈ½ø»¤Ä¾", DA13050000254, 4, 37611}},
-        {"13050000255", {u8"SKSµ¼¹ì»¤Ä¾", NULL, 1, 0}},
-        {"13050000280", {u8"UZIĞÔÄÜ»¤Ä¾", DA13050000280, 3, 16051}},
-        {"13050000281", {u8"UZIµ¼¹ì»¤Ä¾", DA13050000281, 2, 8039}},
-        {"13050000285", {u8"Ò°Å£Ì¼ÏËÎ¬»¤Ä¾", DA13050000285, 2, 8026}},
-        {"13050000306", {u8"M700ºÚÉ«Ò»ÌåÇ¹ÍĞ", DA13050000306, 3, 14618}},
-        {"13050000307", {u8"M700ÎÈ¶¨Ò»ÌåÇ¹ÍĞ", DA13050000307, 3, 14650}},
-        {"13050000308", {u8"M700ÏÈ½øÇ¹ÉíÏµÍ³", DA13050000308, 3, 25623}},
-        {"13050000325", {u8"M249½Å¼Ü»¤Ä¾", DA13050000325, 4, 14702}},
-        {"13050000328", {u8"AKS74Uµ¼¹ìÏÂ»¤Ä¾", DA13050000328, 3, 8077}},
-        {"13050000334", {u8"M700¾ü¹æ»¤Ä¾", DA13050000334, 3, 14618}},
-        {"13050000338", {u8"M249¾ü¹æµ¼¹ì»¤Ä¾", DA13050000338, 3, 25705}},
-        {"13050000370", {u8"SR-25Ö÷Ô×Õß»¤Ä¾", DA13050000370, 3, 35722}},
-        {"13050000381", {u8"FS-12ÈËÌå¹¤Ñ§»¤Ä¾", DA13050000381, 3, 10041}},
-        {"13050000402", {u8"SVCHÍ»Ï®¶Ì»¤Ä¾", DA13050000402, 4, 26578}},
-        {"13050000403", {u8"SVCHÒ»ÌåÊ½»¤Ä¾", DA13050000403, 3, 79748}},
-        {"13050000410", {u8"ÌÀÄ·Ñ·ÏÈ½øÇ¹ÉíÏµÍ³", DA13050000410, 4, 70257}},
-        {"13050000423", {u8"ÌÀÄ·Ñ·ÍØÕ¹ĞÍ»¤Ä¾", DA13050000423, 3, 18819}},
-        {"13050000425", {u8"HVKĞı·çÇ¹ÉíÏµÍ³", DA13050000425, 4, 53165}},
-        {"13050000427", {u8"HVK÷øÊó³å·æÇ¹Ì×¼ş", DA13050000427, 4, 40807}},
-        {"13110000001", {u8"Ó¶±ø¸´ºÏÃé¾ß", NULL, 5, 26400}},
-        {"13110000002", {u8"DP½ô´Õ·´ÉäÊ½Ãé¾ß", NULL, 3, 8260}},
-        {"13110000003", {u8"HYP¾Ñ»÷Ãé¾ß", NULL, 4, 45500}},
-        {"13110000004", {u8"CHWS3 È«Ï¢Ãé¾ß", NULL, 4, 19950}},
-        {"13110000005", {u8"SRSÄÚºìµãÃé¾ß", NULL, 3, 8260}},
-        {"13110000006", {u8"KP·´ÉäÊ½Ãé¾ß", NULL, 3, 8260}},
-        {"13110000007", {u8"PSOÕì²ìÃé¾ß", NULL, 3, 18200}},
-        {"13110000011", {u8"SLX5Ãé¾ß", NULL, 5, 26400}},
-        {"13110000012", {u8"ACSSÃé¾ß", NULL, 4, 34125}},
-        {"13110000013", {u8"COMPM4Ãé¾ß", NULL, 4, 19950}},
-        {"13110000014", {u8"¾«ÃÜÃé¾ß", NULL, 5, 35200}},
-        {"13110000015", {u8"MH1Ãé¾ß", NULL, 4, 19950}},
-        {"13110000016", {u8"¶íÖÆ×¼Ö±", NULL, 5, 35200}},
-        {"13110000017", {u8"ÊıÂëÃé¾ß", NULL, 5, 35200}},
-        {"13110000018", {u8"CMOREÃé×¼¾µ", DA13110000018, 3, 8260}},
-        {"13110000019", {u8"ACOGÍ»»÷Ãé×¼¾µ", NULL, 5, 35200}},
-        {"13110000020", {u8"È«¾°ºìµãÃé¾ß", NULL, 3, 8260}},
-        {"13110000021", {u8"PSO-1¼Ó³¤Ãé¾ß", DA13110000021, 3, 9188}},
-        {"13110000022", {u8"SeeAll¿ª·ÅÃé¾ß", NULL, 3, 4224}},
-        {"13110000023", {u8"UH1È«Ï¢Ãé¾ß", NULL, 4, 19950}},
-        {"13110000024", {u8"·­ÕÛºìµãÃé¾ß", DA13110000024, 3, 8260}},
-        {"13110000025", {u8"AUG 3xÃé¾ß", DA13110000025, 3, 26950}},
-        {"13110000026", {u8"M700Ãé×¼¾µ6x", NULL, 3, 21611}},
-        {"13110000028", {u8"RMRºìµã", DA13110000028, 3, 4956}},
-        {"13110000029", {u8"TJCµç×ÓÃé¾ß", NULL, 5, 38500}},
-        {"13110000030", {u8"Vortex Venomºìµã", DA13110000030, 3, 4956}},
+        {"13050000178", {u8"SR25ç²¾è‹±æŠ¤æœ¨", DA13050000178, 3, 20443}},
+        {"13050000180", {u8"Mini-14èšåˆç‰©æªæ‰˜", DA13050000180, 2, 8486}},
+        {"13050000181", {u8"Mini-14èšåˆç‰©ä¸€ä½“æªæ‰˜", DA13050000181, 2, 8458}},
+        {"13050000182", {u8"Mini-14å…ˆè¿›æªèº«ç³»ç»Ÿ", DA13050000182, 3, 14785}},
+        {"13050000183", {u8"M14å…ˆè¿›æªèº«ç³»ç»Ÿ", DA13050000183, 3, 35624}},
+        {"13050000185", {u8"M249æ€§èƒ½æŠ¤æœ¨", NULL, 5, 53552}},
+        {"13050000186", {u8"M249å¯¼è½¨æŠ¤æœ¨", DA13050000186, 3, 25705}},
+        {"13050000187", {u8"MP5ç²¾è‹±æŠ¤æœ¨", NULL, 3, 17686}},
+        {"13050000188", {u8"M1014å¯¼è½¨æŠ¤æœ¨", DA13050000188, 2, 5538}},
+        {"13050000191", {u8"M870å¯¼è½¨æŠ¤æœ¨", DA13050000191, 1, 916}},
+        {"13050000233", {u8"M14èšåˆç‰©ä¸€ä½“æªæ‰˜", DA13050000233, 3, 20319}},
+        {"13050000234", {u8"M14å¯¼è½¨ä¸€ä½“æªæ‰˜", DA13050000234, 3, 26798}},
+        {"13050000249", {u8"svdèšåˆç‰©æŠ¤æœ¨", DA13050000249, 3, 13235}},
+        {"13050000250", {u8"SVDå¯¼è½¨æŠ¤æœ¨", DA13050000250, 3, 22953}},
+        {"13050000253", {u8"SKSç«èµ›æŠ¤æœ¨", DA13050000253, 1, 0}},
+        {"13050000254", {u8"SKSå…ˆè¿›æŠ¤æœ¨", DA13050000254, 4, 37611}},
+        {"13050000255", {u8"SKSå¯¼è½¨æŠ¤æœ¨", NULL, 1, 0}},
+        {"13050000280", {u8"UZIæ€§èƒ½æŠ¤æœ¨", DA13050000280, 3, 16051}},
+        {"13050000281", {u8"UZIå¯¼è½¨æŠ¤æœ¨", DA13050000281, 2, 8039}},
+        {"13050000285", {u8"é‡ç‰›ç¢³çº¤ç»´æŠ¤æœ¨", DA13050000285, 2, 8026}},
+        {"13050000306", {u8"M700é»‘è‰²ä¸€ä½“æªæ‰˜", DA13050000306, 3, 14618}},
+        {"13050000307", {u8"M700ç¨³å®šä¸€ä½“æªæ‰˜", DA13050000307, 3, 14650}},
+        {"13050000308", {u8"M700å…ˆè¿›æªèº«ç³»ç»Ÿ", DA13050000308, 3, 25623}},
+        {"13050000325", {u8"M249è„šæ¶æŠ¤æœ¨", DA13050000325, 4, 14702}},
+        {"13050000328", {u8"AKS74Uå¯¼è½¨ä¸‹æŠ¤æœ¨", DA13050000328, 3, 8077}},
+        {"13050000334", {u8"M700å†›è§„æŠ¤æœ¨", DA13050000334, 3, 14618}},
+        {"13050000338", {u8"M249å†›è§„å¯¼è½¨æŠ¤æœ¨", DA13050000338, 3, 25705}},
+        {"13050000370", {u8"SR-25ä¸»å®°è€…æŠ¤æœ¨", DA13050000370, 3, 35722}},
+        {"13050000381", {u8"FS-12äººä½“å·¥å­¦æŠ¤æœ¨", DA13050000381, 3, 10041}},
+        {"13050000402", {u8"SVCHçªè¢­çŸ­æŠ¤æœ¨", DA13050000402, 4, 26578}},
+        {"13050000403", {u8"SVCHä¸€ä½“å¼æŠ¤æœ¨", DA13050000403, 3, 79748}},
+        {"13050000410", {u8"æ±¤å§†é€Šå…ˆè¿›æªèº«ç³»ç»Ÿ", DA13050000410, 4, 70257}},
+        {"13050000423", {u8"æ±¤å§†é€Šæ‹“å±•å‹æŠ¤æœ¨", DA13050000423, 3, 18819}},
+        {"13050000425", {u8"HVKæ—‹é£æªèº«ç³»ç»Ÿ", DA13050000425, 4, 53165}},
+        {"13050000427", {u8"HVKé¼¬é¼ å†²é”‹æªå¥—ä»¶", DA13050000427, 4, 40807}},
+        {"13110000001", {u8"ä½£å…µå¤åˆç„å…·", NULL, 5, 26400}},
+        {"13110000002", {u8"DPç´§å‡‘åå°„å¼ç„å…·", NULL, 3, 8260}},
+        {"13110000003", {u8"HYPç‹™å‡»ç„å…·", NULL, 4, 45500}},
+        {"13110000004", {u8"CHWS3 å…¨æ¯ç„å…·", NULL, 4, 19950}},
+        {"13110000005", {u8"SRSå†…çº¢ç‚¹ç„å…·", NULL, 3, 8260}},
+        {"13110000006", {u8"KPåå°„å¼ç„å…·", NULL, 3, 8260}},
+        {"13110000007", {u8"PSOä¾¦å¯Ÿç„å…·", NULL, 3, 18200}},
+        {"13110000011", {u8"SLX5ç„å…·", NULL, 5, 26400}},
+        {"13110000012", {u8"ACSSç„å…·", NULL, 4, 34125}},
+        {"13110000013", {u8"COMPM4ç„å…·", NULL, 4, 19950}},
+        {"13110000014", {u8"ç²¾å¯†ç„å…·", NULL, 5, 35200}},
+        {"13110000015", {u8"MH1ç„å…·", NULL, 4, 19950}},
+        {"13110000016", {u8"ä¿„åˆ¶å‡†ç›´", NULL, 5, 35200}},
+        {"13110000017", {u8"æ•°ç ç„å…·", NULL, 5, 35200}},
+        {"13110000018", {u8"CMOREç„å‡†é•œ", DA13110000018, 3, 8260}},
+        {"13110000019", {u8"ACOGçªå‡»ç„å‡†é•œ", NULL, 5, 35200}},
+        {"13110000020", {u8"å…¨æ™¯çº¢ç‚¹ç„å…·", NULL, 3, 8260}},
+        {"13110000021", {u8"PSO-1åŠ é•¿ç„å…·", DA13110000021, 3, 9188}},
+        {"13110000022", {u8"SeeAllå¼€æ”¾ç„å…·", NULL, 3, 4224}},
+        {"13110000023", {u8"UH1å…¨æ¯ç„å…·", NULL, 4, 19950}},
+        {"13110000024", {u8"ç¿»æŠ˜çº¢ç‚¹ç„å…·", DA13110000024, 3, 8260}},
+        {"13110000025", {u8"AUG 3xç„å…·", DA13110000025, 3, 26950}},
+        {"13110000026", {u8"M700ç„å‡†é•œ6x", NULL, 3, 21611}},
+        {"13110000028", {u8"RMRçº¢ç‚¹", DA13110000028, 3, 4956}},
+        {"13110000029", {u8"TJCç”µå­ç„å…·", NULL, 5, 38500}},
+        {"13110000030", {u8"Vortex Venomçº¢ç‚¹", DA13110000030, 3, 4956}},
         {"13110000031", {u8"Burris Fastfire 3", DA13110000031, 3, 5782}},
-        {"13110000032", {u8"AGM¶à¹¦ÄÜÃé¾ß", NULL, 5, 46875}},
+        {"13110000032", {u8"AGMå¤šåŠŸèƒ½ç„å…·", NULL, 5, 46875}},
         {"13110000033", {u8"Leupold DeltaPoint", DA13110000033, 3, 6608}},
-        {"13110000034", {u8"¼¤ËØÇ¹Ãé¾ß", DA13110000034, 3, 5555}},
-        {"13110000035", {u8"´ó¾ÑÃé¾ß", NULL, 1, 1}},
-        {"13110000039", {u8"¹­¼ıÃé¾ß", DA13110000039, 1, 1}},
-        {"13110000040", {u8"È«Ï¢Ãé×¼¾µ", DA13110000040, 2, 5144}},
+        {"13110000034", {u8"æ¿€ç´ æªç„å…·", DA13110000034, 3, 5555}},
+        {"13110000035", {u8"å¤§ç‹™ç„å…·", NULL, 1, 1}},
+        {"13110000039", {u8"å¼“ç®­ç„å…·", DA13110000039, 1, 1}},
+        {"13110000040", {u8"å…¨æ¯ç„å‡†é•œ", DA13110000040, 2, 5144}},
         {"13110000041", {u8"7XNFcompetition", NULL, 6, 960000}},
-        {"13110000042", {u8"¶íÊ½×¼Ö±¶ş±¶Ãé×¼¾µ", DA13110000042, 2, 5145}},
-        {"13110000043", {u8"È«¾°ºìµãÃé×¼¾µ", DA13110000043, 3, 10239}},
-        {"13110000044", {u8"XRO¿ìËÙ·´Ó¦Ãé×¼¾µ", DA13110000044, 3, 10223}},
-        {"13110000045", {u8"UH1È«Ï¢Ãé¾ß", NULL, 4, 23961}},
-        {"13110000046", {u8"·´ÉäÊ½Ãé×¼¾µ", DA13110000046, 2, 5145}},
+        {"13110000042", {u8"ä¿„å¼å‡†ç›´äºŒå€ç„å‡†é•œ", DA13110000042, 2, 5145}},
+        {"13110000043", {u8"å…¨æ™¯çº¢ç‚¹ç„å‡†é•œ", DA13110000043, 3, 10239}},
+        {"13110000044", {u8"XROå¿«é€Ÿååº”ç„å‡†é•œ", DA13110000044, 3, 10223}},
+        {"13110000045", {u8"UH1å…¨æ¯ç„å…·", NULL, 4, 23961}},
+        {"13110000046", {u8"åå°„å¼ç„å‡†é•œ", DA13110000046, 2, 5145}},
         {"13110000047", {u8"SLX5", NULL, 5, 56500}},
         {"13110000048", {u8"TJC", NULL, 5, 56500}},
-        {"13110000049", {u8"PSOÕ½¶·2.5±¶Ãé×¼¾µ", DA13110000049, 3, 13672}},
-        {"13110000050", {u8"ACSSÃé¾ß", NULL, 5, 56500}},
-        {"13110000051", {u8"HAMR×éºÏÃé×¼¾µ", DA13110000051, 4, 28858}},
-        {"13110000052", {u8"Õì²ì1.5/5¿Éµ÷Ãé×¼¾µ", DA13110000052, 4, 31011}},
-        {"13110000053", {u8"XCOGÍ»»÷3.5±¶Ãé×¼¾µ", DA13110000053, 3, 25501}},
-        {"13110000054", {u8"M700Ô­³§Ãé¾ß", NULL, 5, 88594}},
-        {"13110000055", {u8"NF¾ºÈü7±¶¾µ", NULL, 5, 88594}},
-        {"13110000056", {u8"¹âÑ§¾Ñ»÷8±¶Ãé×¼¾µ", DA13110000056, 4, 35683}},
-        {"13110000057", {u8"3/7¿Éµ÷±¶ÂÊ¾Ñ»÷¾µ", DA13110000057, 4, 44484}},
-        {"13110000061", {u8"okp-7·´ÉäÃé×¼¾µ", DA13110000061, 3, 10287}},
-        {"13110000062", {u8"Î¢ĞÍºìµãÃé×¼¾µ", DA13110000062, 3, 10237}},
-        {"13110000063", {u8"Õ½¶·ºìµãÃé×¼¾µ", DA13110000063, 3, 10239}},
-        {"13110000064", {u8"Cobra×¼Ö±Ê½Ãé×¼¾µ", DA13110000064, 3, 10223}},
-        {"13110000065", {u8"È«Ï¢¶şĞÍÃé×¼¾µ", DA13110000065, 2, 5132}},
-        {"13110000066", {u8"ÏÈ½øÈÈÈÚºÏÈ«Ï¢Ãé×¼¾µ", DA13110000066, 6, 93542}},
-        {"13110000067", {u8"ÏÈ½ø°×ÈÈ³ÉÏñÕ½¶·Ãé×¼¾µ", DA13110000067, 6, 213898}},
-        {"13110000068", {u8"°Ë±¶ÏÈ½øÈÈ³ÉÏñ¾Ñ»÷¾µ", DA13110000068, 6, 160490}},
-        {"13110000069", {u8"LPVO¶à±¶ÂÊÕ½¶·Ãé¾ß", DA13110000069, 4, 26579}},
-        {"13110000070", {u8"6/12ÉñÉäÊÖ±ä±¶¾Ñ»÷¾µ", DA13110000070, 4, 44604}},
-        {"13110000071", {u8"3/7 ÏÈ½øÈÈ³ÉÏñ¾Ñ»÷¾µ", DA13110000071, 6, 107038}},
-        {"13110000072", {u8"1p-29¶íÖÆ3±¶Ãé×¼¾µ", DA13110000072, 4, 25725}},
-        {"13110000073", {u8"ÊÓµã3±¶Ãé×¼¾µ", DA13110000073, 4, 25725}},
-        {"13110000074", {u8"g33Ãé¾ß", NULL, 6, 255421}},
-        {"13110000076", {u8"²àÖÃÈ«¾°ºìµãÃé×¼¾µ", DA13110000076, 4, 15989}},
-        {"13110000077", {u8"²àÖÃXRO¿ìËÙ·´Ó¦Ãé×¼¾µ", DA13110000077, 4, 16014}},
-        {"13110000078", {u8"²àÖÃÎ¢ĞÍºìµãÃé×¼¾µ", DA13110000078, 4, 16035}},
-        {"13110000079", {u8"²àÖÃÕ½¶·ºìµãÃé×¼¾µ", DA13110000079, 4, 16086}},
-        {"13110000080", {u8"¹Ì¶¨»úÇ¹-ºìµã", NULL, 5, 27145}},
-        {"13110000081", {u8"PSO¾Ñ»÷8±¶Ãé×¼¾µ", DA13110000081, 2, 10421}},
-        {"13110000082", {u8"M157»ğ¿Ø¹âÑ§ÏµÍ³", DA13110000082, 4, 39869}},
-        {"13110000085", {u8"AP5000·´ÉäÊ½Ãé×¼¾µ", DA13110000085, 2, 5148}},
-        {"13110000087", {u8"OsightÎ¢ĞÍÃé×¼¾µ", DA13110000087, 3, 10237}},
-        {"13110000088", {u8"²àÖÃOsightÎ¢ĞÍÃé×¼¾µ", DA13110000088, 4, 16086}},
-        {"13110000089", {u8"ACOG¾«×¼Áù±¶¾µ", DA13110000089, 3, 17783}},
-        {"13110000090", {u8"M3¾Ñ»÷¾µ", DA13110000090, 3, 25677}},
-        {"13110000091", {u8"ÁéÑÛ3/7µ¯µÀ¼ÆËã¾Ñ»÷¾µ", DA13110000091, 4, 48042}},
-        {"13110000092", {u8"ÁéÑÛ6/12µ¯µÀ¼ÆËã¾Ñ»÷¾µ", DA13110000092, 4, 48172}},
-        {"13110000093", {u8"Àâ¾µÍ¨ÓÃ¶ş±¶¹âÑ§Ãé¾ß", DA13110000093, 4, 28798}},
-        {"13110000094", {u8"¸´ºÏ¹­ÖÇÄÜºìµã", DA13110000094, 4, 0}},
-        {"13110000095", {u8"¸´ºÏ¹­ÖÇÄÜ±¶¾µ", DA13110000095, 4, 20478}},
-        {"13110000096", {u8"¸Ü¸ËÊ½²½Ç¹ÊØÍûÕß¾Ñ»÷¾µ", DA13110000096, 2, 4711}},
-        {"13110000098", {u8"UHXÈ«Ï¢Ãé×¼¾µ", DA13110000098, 4, 8890}},
-        {"13110000099", {u8"1p33 2/4±¶Ãé×¼¾µ", DA13110000099, 4, 31103}},
-        {"13110000102", {u8"VMXÎŞ¿òÃé¾ß", DA13110000102, 4, 14229}},
-        {"13110000104", {u8"¸´ºÏ¹­ÎŞ¿òÃé¾ß", DA13110000104, 4, 10239}},
-        {"13110000105", {u8"APX×éºÏÃé¾ß", NULL, 4, 25651}},
-        {"13110000106", {u8"SMSÖÇÄÜÍşĞ²Ãé¾ß", NULL, 4, 0}},
-        {"13120000030", {u8"5.56*45 30·¢¾ÛºÏÎïµ¯Ï»", DA13120000030, 2, 4604}},
-        {"13120000031", {u8"5.56*45 42·¢À©Èİµ¯Ï»", NULL, 3, 14880}},
-        {"13120000032", {u8"SG552À©Èİµ¯Ï»", NULL, 4, 31500}},
-        {"13120000033", {u8"5.56mm¿Ú¾¶75·¢ÖØĞÍÀ©Èİµ¯Ï»", NULL, 4, 52500}},
-        {"13120000034", {u8"5.56mm¿Ú¾¶100·¢ÖØĞÍÀ©Èİµ¯Ï»", NULL, 4, 84000}},
-        {"13120000035", {u8"Mini-14 20·¢µ¯Ï»", DA13120000035, 2, 5940}},
-        {"13120000036", {u8"5.56*45 30·¢ÂÁÏ»", DA13120000036, 2, 3209}},
-        {"13120000037", {u8"5.56mm¿Ú¾¶25·¢¾«È·µ¯Ï»Lv2", NULL, 4, 15360}},
-        {"13120000038", {u8"5.45mm¿Ú¾¶30·¢¿ìËÙµ¯Ï»Lv1", NULL, 3, 3528}},
-        {"13120000040", {u8"5.45mm¿Ú¾¶40·¢À©Èİµ¯Ï»", NULL, 3, 8468}},
-        {"13120000041", {u8"5.45mm¿Ú¾¶45·¢À©Èİµ¯Ï»", NULL, 3, 13911}},
-        {"13120000042", {u8"5.45mm¿Ú¾¶50·¢À©Èİµ¯Ï»", NULL, 4, 33760}},
-        {"13120000044", {u8"5.45mm¿Ú¾¶60·¢ÖØĞÍÀ©Èİµ¯Ï»", NULL, 3, 32490}},
-        {"13120000045", {u8"5.45mm¿Ú¾¶75·¢ÖØĞÍÀ©Èİµ¯Ï»", NULL, 4, 63300}},
-        {"13120000046", {u8"5.45mm¿Ú¾¶20·¢¾«È·µ¯Ï»Lv1", NULL, 3, 4234}},
-        {"13120000047", {u8"5.45mm¿Ú¾¶25·¢¾«È·µ¯Ï»Lv2", NULL, 4, 12384}},
-        {"13120000048", {u8"7.62x39mm¿Ú¾¶30·¢¿ìËÙµ¯Ï»Lv1", NULL, 3, 3584}},
-        {"13120000049", {u8"M14 30·¢µ¯Ï»", DA13120000049, 4, 26727}},
-        {"13120000050", {u8"7.62x39mm¿Ú¾¶34·¢À©Èİµ¯Ï»", NULL, 2, 3584}},
-        {"13120000051", {u8"7.62x39mm¿Ú¾¶38·¢À©Èİµ¯Ï»", NULL, 3, 8640}},
-        {"13120000052", {u8"AKM¸ÕÖÆµ¯Ï»30·¢", NULL, 2, 10302}},
-        {"13120000053", {u8"M14 50·¢µ¯¹Ä", DA13120000053, 3, 35467}},
-        {"13120000054", {u8"G3 50·¢µ¯¹Ä", DA13120000054, 2, 16551}},
-        {"13120000055", {u8"7.62x39mm¿Ú¾¶75·¢ÖØĞÍÀ©Èİµ¯Ï»", NULL, 4, 52500}},
-        {"13120000056", {u8"7.62x39mm¿Ú¾¶20·¢¾«È·µ¯Ï»Lv1", NULL, 2, 2580}},
-        {"13120000057", {u8"7.62x39mm¿Ú¾¶25·¢¾«È·µ¯Ï»Lv2", NULL, 3, 9600}},
-        {"13120000058", {u8"QSZ92G 20·¢¿ìËÙµ¯Ï»Lv1", NULL, 2, 1351}},
-        {"13120000060", {u8"QSZ92G 21·¢À©Èİµ¯Ï»", NULL, 2, 1802}},
-        {"13120000061", {u8"QSZ92G 26·¢À©Èİµ¯Ï»", NULL, 3, 3686}},
-        {"13120000064", {u8"QSZ92G 40·¢ÖØĞÍÀ©Èİµ¯Ï»", NULL, 3, 8016}},
-        {"13120000068", {u8"ASh-12 24·¢À©Èİµ¯Ï»", NULL, 2, 5113}},
-        {"13120000069", {u8"ASh-12 28·¢À©Èİµ¯Ï»", NULL, 3, 15079}},
-        {"13120000070", {u8"ASh-12 32·¢À©Èİµ¯Ï»", NULL, 4, 33131}},
-        {"13120000074", {u8"ASh-12 10·¢¾«È·µ¯Ò©µ¯Ï»", NULL, 2, 3266}},
-        {"13120000075", {u8"ASh-12 12·¢¾«È·µ¯Ò©µ¯Ï»", NULL, 3, 13750}},
-        {"13120000076", {u8"MP5 30·¢¿ìËÙµ¯Ï»Lv1", NULL, 2, 1926}},
-        {"13120000078", {u8"MP5 36·¢À©Èİµ¯Ï»", NULL, 2, 1926}},
-        {"13120000079", {u8"MP5 42·¢À©Èİµ¯Ï»", NULL, 3, 5568}},
-        {"13120000080", {u8"MP5 48·¢À©Èİµ¯Ï»", NULL, 3, 12135}},
-        {"13120000082", {u8"MP5 60·¢ÖØĞÍÀ©Èİµ¯Ï»", NULL, 3, 24269}},
-        {"13120000086", {u8"S12M 6·¢¿ìËÙµ¯Ï»Lv1", NULL, 3, 6308}},
-        {"13120000088", {u8"S12M 8·¢À©Èİµ¯Ï»", NULL, 2, 3225}},
-        {"13120000089", {u8"S12M 10·¢À©Èİµ¯Ï»", NULL, 3, 8410}},
-        {"13120000093", {u8"S12M 18·¢ÖØĞÍÀ©Èİµ¯Ï»", NULL, 4, 29400}},
-        {"13120000100", {u8"PKM 125·¢ÖØĞÍÀ©Èİµ¯Ï»", NULL, 3, 21168}},
-        {"13120000101", {u8"PKM 175·¢ÖØĞÍÀ©Èİµ¯Ï»", NULL, 3, 39424}},
-        {"13120000104", {u8"SG50 6·¢À©Èİµ¯Ï»", NULL, 3, 17897}},
-        {"13120000105", {u8"SG50 10·¢ÖØĞÍÀ©Èİµ¯Ï»", NULL, 4, 78040}},
-        {"13120000107", {u8"SG50 15·¢¾«È·µ¯Ï»Lv1", NULL, 2, 7604}},
-        {"13120000108", {u8"SG50 20·¢¾«È·µ¯Ï»Lv2", NULL, 3, 50003}},
-        {"13120000111", {u8"SVM 6·¢À©Èİµ¯Ï»", NULL, 4, 16189}},
-        {"13120000112", {u8"SVM 8·¢À©Èİµ¯Ï»", NULL, 5, 45233}},
-        {"13120000114", {u8"SVM 4·¢¾«È·µ¯Ï»Lv1", NULL, 3, 5733}},
-        {"13120000115", {u8"SVM 5·¢¾«È·µ¯Ï»Lv2", NULL, 5, 45233}},
-        {"13120000122", {u8"É³Ä®Ö®Ó¥ 10·¢À©Èİµ¯Ï»", NULL, 3, 2784}},
-        {"13120000123", {u8"É³Ä®Ö®Ó¥ 12·¢À©Èİµ¯Ï»", NULL, 3, 6826}},
-        {"13120000124", {u8"É³Ä®Ö®Ó¥ 14·¢À©Èİµ¯Ï»", NULL, 5, 25704}},
-        {"13120000125", {u8"É³Ä®Ö®Ó¥ 7·¢¾«È·µ¯Ï»Lv1", NULL, 3, 6696}},
-        {"13120000126", {u8"UZI 32·¢¿ìËÙµ¯Ï»Lv1", NULL, 2, 2640}},
-        {"13120000128", {u8"UZI 36·¢À©Èİµ¯Ï»", NULL, 2, 2640}},
-        {"13120000129", {u8"UZI 42·¢À©Èİµ¯Ï»", NULL, 3, 5568}},
-        {"13120000130", {u8"UZI 48·¢À©Èİµ¯Ï»", NULL, 3, 8352}},
-        {"13120000131", {u8"UZI 60·¢ÖØĞÍÀ©Èİµ¯Ï»", NULL, 3, 12701}},
-        {"13120000134", {u8"Ò°Å£ 64·¢À©Èİµ¯Ï»", NULL, 1, 1290}},
-        {"13120000135", {u8"Ò°Å£ 81·¢ÖØĞÍÀ©Èİµ¯Ï»", NULL, 2, 5967}},
-        {"13120000136", {u8"Ò°Å£ 45·¢¿ìËÙµ¯Ï»Lv1", NULL, 2, 4205}},
-        {"13120000137", {u8"Ò°Å£ 45·¢¿ìËÙµ¯Ï»Lv2", NULL, 3, 8410}},
-        {"13120000138", {u8"Ò°Å£ 45·¢¿ìËÙµ¯Ï»Lv3", NULL, 3, 14688}},
-        {"13120000142", {u8"AMT45 25·¢¿ìËÙµ¯Ï»Lv1", NULL, 2, 5204}},
-        {"13120000144", {u8"AMT45 30·¢À©Èİµ¯Ï»", NULL, 3, 6939}},
-        {"13120000145", {u8"AMT45 35·¢À©Èİµ¯Ï»", NULL, 3, 17382}},
-        {"13120000148", {u8"AMT45 20·¢¾«È·µ¯Ï»Lv1", NULL, 2, 5204}},
-        {"13120000149", {u8"AMT45 25·¢¾«È·µ¯Ï»Lv2", NULL, 3, 7243}},
-        {"13120000150", {u8"SR25 20·¢µ¯Ï»", DA13120000150, 4, 19218}},
-        {"13120000151", {u8"R93 6·¢¿ìËÙµ¯Ï»AµÈ", NULL, 3, 6889}},
-        {"13120000152", {u8"R93 8·¢À©Èİµ¯Ï»", NULL, 3, 6444}},
-        {"13120000153", {u8"R93 10·¢À©Èİµ¯Ï»", NULL, 3, 6889}},
-        {"13120000154", {u8"R93 5·¢¾«È·µ¯Ï»", NULL, 3, 6444}},
-        {"13120000155", {u8"R93 6·¢¾«È·µ¯Ï»AµÈ", NULL, 3, 6889}},
-        {"13120000157", {u8"AK½º²¼Ë«µ¯Ï»", NULL, 3, 6684}},
-        {"13120000159", {u8"VSS 10·¢¿ìËÙµ¯Ï»Lv1", NULL, 3, 5204}},
-        {"13120000164", {u8"VSS 25·¢À©Èİµ¯Ï»", NULL, 3, 7243}},
-        {"13120000165", {u8"VSS 30·¢À©Èİµ¯Ï»", NULL, 4, 20664}},
-        {"13120000166", {u8"VSS 10·¢¾«È·µ¯Ï»Lv1", NULL, 3, 5204}},
-        {"13120000167", {u8"VSS 15·¢¾«È·µ¯Ï»Lv2", NULL, 3, 6939}},
-        {"13120000168", {u8"7.62x51mm¿Ú¾¶24·¢À©Èİµ¯Ï»", NULL, 3, 5568}},
-        {"13120000169", {u8"7.62x51mm¿Ú¾¶28·¢À©Èİµ¯Ï»", NULL, 3, 15927}},
-        {"13120000170", {u8"7.62x51mm¿Ú¾¶32·¢À©Èİµ¯Ï»", NULL, 4, 32928}},
-        {"13120000171", {u8"7.62x51mm¿Ú¾¶50·¢ÖØĞÍÀ©Èİµ¯Ï»", NULL, 4, 64680}},
-        {"13120000172", {u8"7.62x51mm¿Ú¾¶¿ìËÙµ¯Ï»Lv1", NULL, 2, 2640}},
-        {"13120000173", {u8"G3 30·¢µ¯Ï»", DA13120000173, 3, 12335}},
-        {"13120000174", {u8"SCARH 50·¢µ¯¹Ä", DA13120000174, 3, 25546}},
-        {"13120000175", {u8"7.62x51mm¿Ú¾¶8·¢¾Ñ»÷À©Èİµ¯Ï»", NULL, 4, 13675}},
-        {"13120000176", {u8"7.62x51mm¿Ú¾¶10·¢¾Ñ»÷À©Èİµ¯Ï»", NULL, 5, 54245}},
-        {"13120000177", {u8"7.62x51mm¿Ú¾¶¾Ñ»÷¿ìËÙµ¯Ï»Lv1", NULL, 4, 13854}},
-        {"13120000178", {u8"7.62x51mm¿Ú¾¶6·¢¾Ñ»÷¾«È·µ¯Ï»Lv1", NULL, 3, 3757}},
-        {"13120000179", {u8"SVD 15·¢À©Èİµ¯Ï»", NULL, 3, 7056}},
-        {"13120000180", {u8"SVD 20·¢À©Èİµ¯Ï»", NULL, 3, 15600}},
-        {"13120000181", {u8"SVD 5·¢¿ìËÙµ¯Ï»Lv1", NULL, 2, 3330}},
-        {"13120000182", {u8"SVD 6·¢¾«È·µ¯Ï»Lv1", NULL, 3, 8640}},
-        {"13120000183", {u8"P90 50·¢¿ìËÙµ¯Ï»Lv1", NULL, 2, 4060}},
-        {"13120000184", {u8"P90 50·¢¿ìËÙµ¯Ï»Lv3", NULL, 3, 8468}},
-        {"13120000185", {u8"M249 150·¢ÖØĞÍÀ©Èİµ¯Ï»", NULL, 3, 35465}},
-        {"13120000186", {u8"M249 200·¢ÖØĞÍÀ©Èİµ¯Ï»", NULL, 4, 65812}},
-        {"13120000187", {u8".357¿Ú¾¶×óÂÖ6·¢¿ìËÙµ¯Ï»Lv1", NULL, 2, 1730}},
-        {"13120000188", {u8".357¿Ú¾¶×óÂÖ6·¢¾«È·µ¯Ï»Lv1", NULL, 3, 5629}},
-        {"13120000189", {u8".357¿Ú¾¶×óÂÖ6·¢¾«È·µ¯Ï»Lv2", NULL, 3, 10020}},
-        {"13120000190", {u8"G18 21·¢À©Èİµ¯Ï»", NULL, 3, 2784}},
-        {"13120000191", {u8"G18 25·¢À©Èİµ¯Ï»", NULL, 3, 4116}},
-        {"13120000192", {u8"G18 32·¢À©Èİµ¯Ï»", NULL, 3, 5763}},
-        {"13120000193", {u8"G18 40·¢ÖØĞÍÀ©Èİµ¯Ï»", NULL, 3, 10618}},
-        {"13120000194", {u8"G18 50·¢ÖØĞÍÀ©Èİµ¯Ï»", NULL, 3, 17696}},
-        {"13120000195", {u8"QBZ95-1 36·¢À©Èİµ¯Ï»", NULL, 2, 1760}},
-        {"13120000196", {u8"QBZ95-1 42·¢À©Èİµ¯Ï»", NULL, 2, 3108}},
-        {"13120000197", {u8"QBZ95-1 70·¢ÖØĞÍÀ©Èİµ¯Ï»", NULL, 2, 6750}},
-        {"13120000198", {u8"QBZ95-1 90·¢ÖØĞÍÀ©Èİµ¯Ï»", NULL, 3, 10800}},
-        {"13120000199", {u8"QBZ95-1 35·¢¿ìËÙµ¯Ï»Lv1", NULL, 2, 1760}},
-        {"13120000200", {u8"QBZ95-1 20·¢¾«È·µ¯Ï»Lv1", NULL, 2, 2640}},
-        {"13120000201", {u8"QBZ95-1 25·¢¾«È·µ¯Ï»Lv2", NULL, 2, 3108}},
-        {"13120000202", {u8"Vector 32·¢À©Èİµ¯Ï»", NULL, 3, 5880}},
-        {"13120000203", {u8"Vector 40·¢À©Èİµ¯Ï»", NULL, 3, 15456}},
-        {"13120000204", {u8"Vector 50·¢À©Èİµ¯Ï»", NULL, 4, 42200}},
-        {"13120000205", {u8"Vector 24·¢¿ìËÙµ¯Ï»Lv1", NULL, 3, 5880}},
-        {"13120000216", {u8"M700¿ìËÙµ¯Ï»", NULL, 3, 4640}},
-        {"13120000217", {u8"M700À©Èİµ¯Ï»", NULL, 3, 4640}},
-        {"13120000218", {u8"M700À©Èİµ¯Ï»2¼¶", NULL, 4, 15936}},
-        {"13120000219", {u8"M700ÖØĞÍÀ©Èİµ¯Ï»", NULL, 5, 48640}},
-        {"13120000220", {u8"AWM¿ìËÙµ¯Ï»", NULL, 3, 7584}},
-        {"13120000221", {u8"AWMÀ©Èİµ¯Ï»", NULL, 4, 13280}},
-        {"13120000222", {u8"AWMÀ©Èİµ¯Ï»2¼¶", NULL, 5, 40260}},
-        {"13120000223", {u8"AWMÖØĞÍÀ©Èİµ¯Ï»", NULL, 5, 85250}},
-        {"13120000224", {u8"93R¿ìËÙµ¯Ï»", NULL, 2, 1856}},
-        {"13120000225", {u8"93RÀ©Èİµ¯Ï»", NULL, 2, 1856}},
-        {"13120000226", {u8"93RÀ©Èİµ¯Ï»2¼¶", NULL, 3, 2823}},
-        {"13120000227", {u8"93RÖØĞÍÀ©Èİµ¯Ï»", NULL, 3, 3764}},
-        {"13120000231", {u8"SR25µ¯Ï»", NULL, 3, 4322}},
-        {"13120000234", {u8"M4À©Èİ45·¢µ¯Ï»", DA13120000234, 3, 19196}},
-        {"13120000235", {u8"M4µ¯¹Ä60·¢", DA13120000235, 3, 25530}},
-        {"13120000236", {u8"M4³¬´óÈİÁ¿µ¯¹Ä", NULL, 1, 0}},
-        {"13120000239", {u8"AKMÑÓ³¤Ï»40·¢", DA13120000239, 3, 19157}},
-        {"13120000240", {u8"AK762µ¯Ï»30·¢£¨Ä¾É«£©", DA13120000240, 2, 6606}},
-        {"13120000241", {u8"AKM´óµ¯¹Ä70·¢", DA13120000241, 3, 25576}},
-        {"13120000243", {u8"AK545¿Ú¾¶30·¢µ¯Ï»", DA13120000243, 2, 3202}},
-        {"13120000245", {u8"AKS-74UÑÓ³¤µ¯Ï»45·¢", DA13120000245, 3, 19153}},
-        {"13120000246", {u8"AK12¾ÛºÏÎï30·¢µ¯Ï»", DA13120000246, 2, 3229}},
-        {"13120000247", {u8"AKS-74U¾ÛºÏÎïµ¯¹Ä75·¢", DA13120000247, 3, 25616}},
-        {"13120000249", {u8"M14 20·¢µ¯Ï»", DA13120000249, 3, 20329}},
-        {"13120000250", {u8"SCARH 30·¢µ¯Ï»", DA13120000250, 3, 26642}},
-        {"13120000251", {u8"762x51¿Ú¾¶50·¢µ¯¹Ä", NULL, 5, 52500}},
-        {"13120000253", {u8"VSS30·¢µ¯Ï»", DA13120000253, 3, 13624}},
-        {"13120000254", {u8"VSS 45·¢µ¯Ï»", DA13120000254, 4, 35511}},
-        {"13120000256", {u8"AUG60·¢µ¯¹Ä", DA13120000256, 3, 25534}},
-        {"13120000258", {u8"5.8ĞÂÊ½60·¢µ¯¹Ä", DA13120000258, 2, 16499}},
-        {"13120000260", {u8"ASh-12À©Èİ30·¢µ¯Ï»", DA13120000260, 4, 35698}},
-        {"13120000262", {u8"M7 30·¢6.8µ¯Ï»", DA13120000262, 3, 20401}},
-        {"13120000263", {u8"M7 45·¢6.8µ¯¹Ä", DA13120000263, 4, 35599}},
-        {"13120000267", {u8"Mini-14 30·¢µ¯Ï»", DA13120000267, 3, 14913}},
-        {"13120000271", {u8"VectorÀ©Èİ30·¢µ¯Ï»", DA13120000271, 3, 14272}},
-        {"13120000272", {u8"VectorÀ©Èİ40·¢µ¯Ï»", DA13120000272, 4, 26759}},
-        {"13120000273", {u8"VectorÀ©ÈİCMAG70·¢", DA13120000273, 3, 35523}},
-        {"13120000277", {u8"MP5 50·¢µ¯¹Ä", DA13120000277, 4, 35463}},
-        {"13120000279", {u8"UZI 35·¢µ¯Ï»", DA13120000279, 2, 4590}},
-        {"13120000280", {u8"UZI 45·¢µ¯Ï»", DA13120000280, 2, 6035}},
-        {"13120000282", {u8"Ò°Å£ 64·¢µ¯Í²", DA13120000282, 2, 6023}},
-        {"13120000284", {u8"AWM 7·¢µ¯Ï»", NULL, 5, 59063}},
-        {"13120000286", {u8"M700 10·¢µ¯Ï»", DA13120000286, 3, 25687}},
-        {"13120000289", {u8"S12KÀ©Èİ10·¢µ¯Ï»", DA13120000289, 2, 5565}},
-        {"13120000290", {u8"S12KÀ©Èİ15·¢µ¯Ï»", NULL, 1, 0}},
-        {"13120000291", {u8"S12KÀ©Èİ24·¢µ¯¹Ä", DA13120000291, 3, 13851}},
-        {"13120000293", {u8"GÏµÊÖÇ¹25·¢µ¯Ï»", DA13120000293, 2, 4170}},
-        {"13120000294", {u8"GÏµÊÖÇ¹33·¢µ¯Ï»", DA13120000294, 2, 5442}},
-        {"13120000296", {u8"É³Ó¥13·¢µ¯Ï»", DA13120000296, 2, 4944}},
-        {"13120000298", {u8"93R 18·¢µ¯Ï»", DA13120000298, 2, 3386}},
-        {"13120000299", {u8"93R 24·¢µ¯Ï»", DA13120000299, 2, 4442}},
-        {"13120000300", {u8"SVD 20·¢µ¯Ï»", DA13120000300, 3, 17322}},
-        {"13120000301", {u8"PKMÀ©Èİµ¯Ïä", DA13120000301, 3, 25564}},
-        {"13120000304", {u8"P90 50·¢µ¯Ï»", NULL, 4, 30190}},
-        {"13120000306", {u8"ÓÂÊ¿30·¢µ¯Ï»", NULL, 3, 3561}},
-        {"13120000307", {u8"ÓÂÊ¿45·¢À©Èİµ¯Ï»", DA13120000307, 4, 16578}},
-        {"13120000308", {u8"±øÖÖ·¢ÉäÆ÷µ¯Ò©", DA13120000308, 6, 255421}},
-        {"13120000313", {u8"AKM30·¢¾ÛºÏÎïµ¯Ï»", DA13120000313, 2, 3215}},
-        {"13120000314", {u8"R93 15·¢µ¯Ï»", DA13120000314, 4, 25616}},
-        {"13120000315", {u8"SG552 30·¢µ¯Ï»", DA13120000315, 2, 3287}},
-        {"13120000317", {u8"SG552 45·¢À©Èİµ¯Ï»", DA13120000317, 3, 16500}},
-        {"13120000318", {u8"SMG45 40·¢À©Èİµ¯Ï»", DA13120000318, 3, 16500}},
-        {"13120000319", {u8"MP7 30·¢µ¯Ï»", DA13120000319, 4, 14272}},
-        {"13120000320", {u8"MP7 40·¢µ¯Ï»", DA13120000320, 4, 26795}},
-        {"13120000321", {u8"MP7 60·¢µ¯¹Ä", DA13120000321, 4, 35523}},
-        {"13120000323", {u8"K33 30·¢µ¯Ï»", DA13120000323, 1, 0}},
-        {"13120000324", {u8"K33 40·¢À©Èİµ¯Ï»", DA13120000324, 1, 0}},
-        {"13120000327", {u8"AKS74U 30·¢µ¯Ï»", DA13120000327, 2, 3202}},
-        {"13120000329", {u8"5.8ĞÂÊ½30·¢µ¯Ï»", DA13120000329, 2, 6606}},
-        {"13120000330", {u8"PSG 20·¢À©Èİµ¯Ï»", DA13120000330, 3, 17322}},
-        {"13120000331", {u8"SR25 30·¢À©Èİµ¯Ï»", DA13120000331, 4, 35457}},
-        {"13120000332", {u8"M250 75·¢µ¯Á´", DA13120000332, 2, 35507}},
-        {"13120000333", {u8"AR 60·¢À©Èİµ¯Ï»", DA13120000333, 4, 35474}},
-        {"13120000334", {u8"M1911 11·¢À©Èİµ¯Ï»", DA13120000334, 2, 3762}},
-        {"13120000340", {u8"ö±µ¯Ç¹¿ìËÙ×°ÌîÆ÷", DA13120000340, 2, 6573}},
-        {"13120000341", {u8"ĞÂÊ½45·¢À©Èİµ¯Ï»", DA13120000341, 4, 19124}},
-        {"13120000342", {u8"AR¾ÛºÏÎï30·¢ µ¯Ï»", DA13120000342, 2, 4569}},
-        {"13120000343", {u8"5.8ĞÂÊ½45·¢ À©Èİµ¯Ï»", DA13120000343, 3, 16407}},
-        {"13120000344", {u8"ĞÂÊ½75·¢À©Èİµ¯¹Ä", DA13120000344, 4, 25459}},
-        {"13120000345", {u8"45·¢ K437À©Èİµ¯Ï»", DA13120000345, 4, 35399}},
-        {"13120000348", {u8"K437 60·¢µ¯¹Ä", DA13120000348, 4, 35474}},
-        {"13120000359", {u8"MK4730·¢µ¯Ï»", DA13120000359, 3, 35474}},
-        {"13120000361", {u8"MK4 48·¢µ¯Ï»", DA13120000361, 4, 15316}},
-        {"13120000363", {u8"FS-12¶Ìµ¯Ï»", DA13120000363, 3, 9190}},
-        {"13120000364", {u8"FS-12¼Ó³¤µ¯Ï»", DA13120000364, 3, 12061}},
-        {"13120000365", {u8"FS-12À©Èİµ¯¹Ä", DA13120000365, 3, 16082}},
-        {"13120000371", {u8"M82À©Èİµ¯¹Ä", DA13120000371, 3, 35474}},
-        {"13120000372", {u8"AUG45·¢À©Èİµ¯Ï»", DA13120000372, 3, 25526}},
-        {"13120000378", {u8"SVCHÀ©Èİµ¯Ï»", DA13120000378, 3, 26606}},
-        {"13120000379", {u8"SVCHÁè·ç²¢Áªµ¯Ï»", DA13120000379, 4, 35474}},
-        {"13120000380", {u8"HVK·çÅ­¹©µ¯Ì×¼ş", DA13120000380, 4, 38343}},
-        {"13120000381", {u8"HVKËÙÉä¼ıÏ»", DA13120000381, 4, 25526}},
-        {"13120000389", {u8"ÌÀÄ·Ñ·¼Ó³¤µ¯Ï»", DA13120000389, 3, 30351}},
-        {"13120000392", {u8"MDR.308À©Èİµ¯Ï»", DA13120000392, 4, 35599}},
-        {"13120000394", {u8"M3Í¨ÓÃ»úÇ¹Ó²ÖÊµ¯Ïä", DA13120000394, 3, 0}},
-        {"13120000395", {u8"M3Í¨ÓÃ»úÇ¹Æ½ºâµ¯Ïä", DA13120000395, 4, 0}},
-        {"13120000400", {u8"HVKÅÍÊ¯¹©µ¯µ¯²Õ", NULL, 4, 53261}},
-        {"13130000101", {u8"ÏûÑæÆ÷Lv1", NULL, 2, 2669}},
-        {"13130000102", {u8"ÖÆÍËÆ÷Lv1", NULL, 2, 2669}},
-        {"13130000103", {u8"ÖÆÍËÆ÷Lv2", NULL, 4, 11520}},
-        {"13130000104", {u8"²¹³¥Æ÷Lv1", NULL, 2, 2669}},
-        {"13130000105", {u8"²¹³¥Æ÷Lv2", NULL, 4, 11520}},
-        {"13130000106", {u8"ÏûÒôÆ÷Lv1", NULL, 2, 2568}},
-        {"13130000107", {u8"ÏûÒôÆ÷Lv2", NULL, 3, 8352}},
-        {"13130000108", {u8"ÏûÒôÆ÷Lv3", NULL, 5, 57888}},
-        {"13130000109", {u8"ÖØĞÍÏûÒôÆ÷Lv1", NULL, 2, 2568}},
-        {"13130000110", {u8"ÖØĞÍÏûÒôÆ÷Lv2", NULL, 3, 8352}},
-        {"13130000111", {u8"´ó¿Ú¾¶ÏûÑæÆ÷Lv1", NULL, 3, 4576}},
-        {"13130000112", {u8"´ó¿Ú¾¶ÖÆÍËÆ÷Lv1", NULL, 3, 4576}},
-        {"13130000113", {u8"´ó¿Ú¾¶ÖÆÍËÆ÷Lv2", NULL, 4, 24360}},
-        {"13130000114", {u8"´ó¿Ú¾¶ÖÆÍËÆ÷Lv3", NULL, 5, 79920}},
-        {"13130000115", {u8"´ó¿Ú¾¶²¹³¥Æ÷Lv1", NULL, 3, 4576}},
-        {"13130000116", {u8"´ó¿Ú¾¶²¹³¥Æ÷Lv2", NULL, 4, 24360}},
-        {"13130000117", {u8"´ó¿Ú¾¶²¹³¥Æ÷Lv3", NULL, 5, 79920}},
-        {"13130000118", {u8"´ó¿Ú¾¶ÏûÒôÆ÷Lv1", NULL, 2, 4576}},
-        {"13130000119", {u8"´ó¿Ú¾¶ÏûÒôÆ÷Lv2", NULL, 3, 13272}},
-        {"13130000120", {u8"´ó¿Ú¾¶ÖØĞÍÏûÒôÆ÷Lv1", NULL, 2, 4576}},
-        {"13130000121", {u8"´ó¿Ú¾¶ÖØĞÍÏûÒôÆ÷Lv2", NULL, 3, 13272}},
-        {"13130000122", {u8"ö±µ¯ÏûÑæÆ÷Lv1", NULL, 3, 2688}},
-        {"13130000123", {u8"ö±µ¯ÖÆÍËÆ÷Lv1", NULL, 3, 2688}},
-        {"13130000124", {u8"ö±µ¯ÖÆÍËÆ÷Lv2", NULL, 4, 11520}},
-        {"13130000125", {u8"ö±µ¯²¹³¥Æ÷Lv1", NULL, 3, 2688}},
-        {"13130000126", {u8"ö±µ¯²¹³¥Æ÷Lv2", NULL, 4, 11520}},
-        {"13130000127", {u8"ö±µ¯ÏûÒôÆ÷Lv1", NULL, 2, 2580}},
-        {"13130000128", {u8"ö±µ¯ÏûÒôÆ÷Lv2", NULL, 3, 8352}},
-        {"13130000129", {u8"ö±µ¯ÖØĞÍÏûÒôÆ÷Lv1", NULL, 2, 2580}},
-        {"13130000130", {u8"ö±µ¯ÖØĞÍÏûÒôÆ÷Lv2", NULL, 3, 8352}},
-        {"13130000131", {u8"ö±µ¯ºíËõLv1", NULL, 3, 2688}},
-        {"13130000132", {u8"ö±µ¯ºíËõLv2", NULL, 4, 11520}},
-        {"13130000133", {u8"AK»úÇ¹ÑÓ³¤¹ÜÇ¹¿ÚT3", NULL, 4, 38400}},
-        {"13130000134", {u8"AK¾Ñ»÷ÑÓ³¤¹ÜÇ¹¿ÚT3", NULL, 4, 38400}},
-        {"13130000135", {u8"VectorÖØĞÍÏûÒôÆ÷Ç¹¿ÚMk3", NULL, 4, 74240}},
-        {"13130000136", {u8"12.7¿Ú¾¶ÖØĞÍÏûÒôÆ÷Ç¹¿ÚT3", NULL, 4, 36439}},
-        {"13130000137", {u8"M1014ÖØĞÍÏûÒôÆ÷Ç¹¿ÚRate-3", NULL, 2, 7580}},
-        {"13130000138", {u8"S12MºíËõÇ¹¿ÚRate-3", NULL, 5, 55680}},
-        {"13130000139", {u8"Russian9mmÏûÒôÆ÷", NULL, 2, 1160}},
-        {"13130000140", {u8"MP5 SDÒ»ÌåÊ½ÏûÒôÆ÷", NULL, 3, 14560}},
-        {"13130000141", {u8"AK DMRÑÓ³¤¹Ü", NULL, 4, 22288}},
-        {"13130000142", {u8"AK LMGÑÓ³¤¹Ü", NULL, 4, 20608}},
-        {"13130000143", {u8"VKSÏûÒôÆ÷", NULL, 3, 13750}},
-        {"13130000144", {u8"ASh-12ÏûÒôÆ÷", NULL, 4, 13750}},
-        {"13130000145", {u8"M14ÏûÑæÆ÷", NULL, 3, 6889}},
-        {"13130000146", {u8"M7ÏûÒôÆ÷", NULL, 3, 6889}},
-        {"13130000147", {u8"M7ÄÚÖÃÏûÒôÆ÷", NULL, 3, 6889}},
-        {"13130000148", {u8"M7ÏûÑæÆ÷", DA13130000148, 3, 6889}},
-        {"13130000149", {u8"M700Ç¹¿Ú", NULL, 4, 21611}},
-        {"13130000153", {u8"AWMÇ¹¿Ú", NULL, 3, 5555}},
-        {"13130000154", {u8"SR25ÏûÒôÆ÷", NULL, 6, 960000}},
-        {"13130000155", {u8"ÊµÓÃÏûÑæÆ÷", DA13130000155, 2, 3205}},
-        {"13130000156", {u8"ËÄ¿×ÏûÑæÆ÷", NULL, 4, 13000}},
-        {"13130000157", {u8"ÊµÓÃÏûÒôÆ÷", DA13130000157, 3, 9454}},
-        {"13130000158", {u8"¸ÖÖÆÌÅ¿ÚÖÆÍËÆ÷", DA13130000158, 3, 9404}},
-        {"13130000159", {u8"³ã»ğÒÖÖÆÆ÷", DA13130000159, 4, 19153}},
-        {"13130000160", {u8"îÑ½ğ¾ºÈüÖÆÍËÆ÷", DA13130000160, 4, 35697}},
-        {"13130000161", {u8"3¼¶Ë®Æ½²¹³¥Æ÷", NULL, 4, 23807}},
-        {"13130000162", {u8"ÎĞÁ÷ÏûÒôÆ÷", NULL, 4, 24707}},
-        {"13130000163", {u8"3¼¶´¹Ö±²¹³¥Æ÷", NULL, 4, 23807}},
-        {"13130000164", {u8"ÇáÓïÕ½ÊõÏûÒôÆ÷", DA13130000164, 4, 35698}},
-        {"13130000165", {u8"º£ÉñÏûÑæÆ÷", DA13130000165, 4, 32979}},
-        {"13130000166", {u8"Ì©Ì¹²¹³¥Æ÷", DA13130000166, 4, 35579}},
-        {"13130000167", {u8"±¤ÀİË®Æ½²¹³¥Æ÷", DA13130000167, 4, 33132}},
-        {"13130000168", {u8"É³±©´¹Ö±²¹³¥Æ÷", DA13130000168, 4, 33153}},
-        {"13130000169", {u8"ËÀ¼ÅÏûÒôÆ÷", DA13130000169, 4, 33079}},
-        {"13130000170", {u8"4¼¶hiveÏûÒôÆ÷¸½¼Ó¸ôÈÈÕÖ", NULL, 4, 12655}},
-        {"13130000171", {u8"·ä³²ÏûÒôÆ÷", NULL, 5, 51822}},
-        {"13130000172", {u8"³å·æÇ¹»ØÉùÏûÒôÆ÷", DA13130000172, 4, 35486}},
-        {"13130000173", {u8"PBS¶íÊ½ÏûÒôÆ÷", DA13130000173, 4, 19247}},
-        {"13130000174", {u8"À®°È¿ÚÏûÑæÆ÷", DA13130000174, 2, 4845}},
-        {"13130000175", {u8"AKÊµÓÃ²¹³¥Æ÷", DA13130000175, 3, 9456}},
-        {"13130000176", {u8"AKÓÂ»ğÏûÒôÆ÷", DA13130000176, 4, 23623}},
-        {"13130000177", {u8"¶íÏµ³å·æÇ¹¾«ÃÜÏûÒôÆ÷", DA13130000177, 4, 19201}},
-        {"13130000178", {u8"ÄñÁıÏûÑæÆ÷", DA13130000178, 2, 4807}},
-        {"13130000179", {u8"4¼¶ÖØĞÍ556ÏûÒôÆ÷", NULL, 5, 40000}},
-        {"13130000180", {u8"äöÎĞÏûÑæÆ÷", DA13130000180, 4, 19169}},
-        {"13130000181", {u8"¹²Ãù¾Ñ»÷Ç¹ÏûÒôÆ÷", DA13130000181, 4, 35760}},
-        {"13130000182", {u8"Óà½ıÏûÒôÆ÷", DA13130000182, 4, 35611}},
-        {"13130000183", {u8"Ì©Ì¹ÏûÒôÆ÷", DA13130000183, 4, 35644}},
-        {"13130000184", {u8"ÊµÓÃö±µ¯ÊÕÊøÆ÷", DA13130000184, 2, 1281}},
-        {"13130000185", {u8"¸ÖÖÆö±µ¯Ç¹ÖÆÍËÆ÷", NULL, 4, 23843}},
-        {"13130000186", {u8"ö±µ¯Ç¹¾«ÃÜÏûÒôÆ÷", DA13130000186, 4, 13265}},
-        {"13130000187", {u8"ö±µ¯Ç¹ÇôÁı²¹³¥Æ÷", DA13130000187, 4, 13263}},
-        {"13130000188", {u8"ö±µ¯Ç¹¾ŞÅÚÖÆÍËÆ÷", DA13130000188, 4, 27815}},
-        {"13130000189", {u8"ö±µ¯Ç¹ÎĞÁ÷ÊÕÊøÆ÷", DA13130000189, 4, 27866}},
-        {"13130000190", {u8"ö±µ¯Ç¹»ØÉùÏûÒôÆ÷", DA13130000190, 4, 20697}},
-        {"13130000192", {u8"ÊµÓÃÊÖÇ¹ÏûÑæÆ÷", DA13130000192, 2, 3587}},
-        {"13130000193", {u8"¾«Ó¢ÊÖÇ¹ÖÆÍËÆ÷", DA13130000193, 2, 5757}},
-        {"13130000194", {u8"¾«Ó¢ÊÖÇ¹ÏûÑæÆ÷", NULL, 3, 5579}},
-        {"13130000195", {u8"¾»»¯ÊÖÇ¹ÏûÒôÆ÷", DA13130000195, 2, 5746}},
-        {"13130000196", {u8"M7ÊµÓÃÏûÒôÆ÷", DA13130000196, 4, 19208}},
-        {"13130000197", {u8"M7¾«Ó¢ÁâĞÎÏûÒô", NULL, 4, 45483}},
-        {"13130000198", {u8"P90¸Ö»ğÏûÒôÆ÷", DA13130000198, 4, 25634}},
-        {"13130000199", {u8"ºÚ°ïÏûÒôÆ÷", NULL, 3, 18869}},
-        {"13130000201", {u8"OPSÏûÒôÆ÷", DA13130000201, 3, 8031}},
-        {"13130000202", {u8"DTKÖÆÍËÆ÷", DA13130000202, 4, 25597}},
-        {"13130000204", {u8"Öò»ğÏûÑæÆ÷", DA13130000204, 4, 35457}},
-        {"13130000208", {u8"ÏÈ½ø¶à¿Ú¾¶ÏûÒôÆ÷", DA13130000208, 4, 35486}},
-        {"13130000209", {u8"Ğ½»ğÂİĞıÏûÑæÆ÷", DA13130000209, 4, 24734}},
-        {"13130000210", {u8"¾ü¹æÏûÑæÆ÷", DA13130000210, 4, 35457}},
-        {"13130000211", {u8"SR-3MÒş»÷ÏûÒôÆ÷", DA13130000211, 4, 25625}},
-        {"13130000214", {u8"Í¨ÓÃÏûÑæÆ÷£¨¿ÉÑ¡£©", DA13130000214, 3, 0}},
-        {"13130000215", {u8"Í¨ÓÃÏûÒôÆ÷£¨¿ÉÑ¡£©", DA13130000215, 3, 0}},
-        {"13130000216", {u8"725Ë«¹Üö±µ¯Ç¹Å£×ĞÏûÒôÆ÷", DA13130000216, 4, 31046}},
-        {"13130000217", {u8"ÑÇÒôËÙÏûÒôÆ÷", DA13130000217, 4, 0}},
-        {"13130000224", {u8"FFCË«Á÷ÖÆÍËÆ÷", DA13130000224, 4, 44086}},
-        {"13130000227", {u8"¸Ü¸ËÊ½²½Ç¹ÊØÍûÕß¸ÖÖÆÖÆÍËÆ÷", DA13130000227, 4, 20434}},
-        {"13130000229", {u8"ÖëÍøîÑÖÆÖÆÍËÆ÷", DA13130000229, 4, 22207}},
-        {"13130000235", {u8"RM277¶ÏÁ÷ÏûÒôÆ÷", DA13130000235, 4, 25379}},
-        {"13140000001", {u8"Èı½ÇÎÕ°Ñ3¼¶", NULL, 5, 33750}},
-        {"13140000002", {u8"´¹Ö±ÎÕ°Ñ1¼¶", NULL, 2, 2060}},
-        {"13140000003", {u8"ïÎ¿ÕÎÕ°Ñ1¼¶", NULL, 2, 2060}},
-        {"13140000004", {u8"Èı½ÇÎÕ°Ñ2¼¶¸Ä¿î", NULL, 3, 6761}},
-        {"13140000006", {u8"ÌØĞÍÎÕ°Ñ3¼¶", NULL, 3, 17550}},
-        {"13140000007", {u8"×èÊÖÆ÷1¼¶¸Ä¿î", NULL, 2, 2060}},
-        {"13140000008", {u8"×èÊÖÆ÷2¼¶", NULL, 3, 6761}},
-        {"13140000010", {u8"ïÎ¿ÕÎÕ°Ñ2¼¶", NULL, 3, 6761}},
-        {"13140000011", {u8"´¹Ö±ÎÕ°Ñ2¼¶¸Ä¿î", NULL, 3, 6761}},
-        {"13140000012", {u8"Ğ±²àÎÕ°Ñ3¼¶", NULL, 5, 33750}},
-        {"13140000013", {u8"Èı½ÇÎÕ°Ñ2¼¶", NULL, 3, 6761}},
-        {"13140000014", {u8"ïÎ¿ÕÎÕ°Ñ3¼¶", NULL, 5, 33750}},
-        {"13140000015", {u8"Èı½ÇÎÕ°Ñ1¼¶", NULL, 2, 2060}},
-        {"13140000016", {u8"´¹Ö±ÎÕ°Ñ2¼¶·ç¸ñ¿î", NULL, 3, 6761}},
-        {"13140000017", {u8"´¹Ö±ÎÕ°Ñ2¼¶", NULL, 3, 6761}},
-        {"13140000018", {u8"´¹Ö±ÎÕ°Ñ3¼¶", NULL, 5, 33750}},
-        {"13140000019", {u8"×èÊÖÆ÷1¼¶", NULL, 2, 2060}},
-        {"13140000020", {u8"×èÊÖÆ÷3¼¶", NULL, 5, 33750}},
-        {"13140000021", {u8"ÊµÓÃ´¹Ö±ÎÕ°Ñ", DA13140000021, 2, 3224}},
-        {"13140000022", {u8"ÏàÎ»Õ½¶·Ç°ÎÕ°Ñ", DA13140000022, 4, 35646}},
-        {"13140000023", {u8"ÃÔÄã×èÊÖÆ÷", DA13140000023, 2, 3227}},
-        {"13140000024", {u8"¾ºÈü×èÊÖÆ÷", DA13140000024, 4, 19287}},
-        {"13140000025", {u8"VFGÆïÊ¿Ç°ÎÕ°Ñ", DA13140000025, 3, 9432}},
-        {"13140000026", {u8"Ğ±½Ç×èÊÖÆ÷", DA13140000026, 4, 19138}},
-        {"13140000027", {u8"Õ½ÊõÈı½ÇÎÕ°Ñ", DA13140000027, 4, 19241}},
-        {"13140000028", {u8"ZFSGÕ½ÊõÎÕ°Ñ", DA13140000028, 2, 3224}},
-        {"13140000029", {u8"RK-0Ç°ÎÕ°Ñ", DA13140000029, 4, 19137}},
-        {"13140000030", {u8"ÃÜÁîĞ±½ÇÎÕ°Ñ", DA13140000030, 4, 35771}},
-        {"13140000031", {u8"½Å¼ÜÎÕ°Ñ", NULL, 4, 21894}},
-        {"13140000032", {u8"Õ½Êõ´¹Ö±ÎÕ°Ñ", DA13140000032, 4, 19161}},
-        {"13140000033", {u8"»ÃÓ°´¹Ö±ÎÕ°Ñ", DA13140000033, 4, 35503}},
-        {"13140000034", {u8"¹²ÕñÈËÌå¹¤³ÌÎÕ°Ñ", DA13140000034, 4, 35709}},
-        {"13140000035", {u8"X25UĞ±²àÕ½¶·ÎÕ°Ñ", DA13140000035, 4, 19294}},
-        {"13140000036", {u8"K1¾«Ó¢Ğ±½ÇÎÕ°Ñ", DA13140000036, 4, 19237}},
-        {"13140000037", {u8"ÕÛµşÎÕ°Ñ", DA13140000037, 3, 9391}},
-        {"13140000038", {u8"ÉìËõ½Å¼ÜÎÕ°Ñ", DA13140000038, 4, 19260}},
-        {"13140000039", {u8"¹²Õñ¶ş´úÇ°ÎÕ°Ñ", DA13140000039, 4, 35789}},
-        {"13140000040", {u8"CRÀâ¾µ×èÊÖÆ÷", DA13140000040, 4, 19305}},
-        {"13140000041", {u8"ÆÆÏş´¹Ö±ÊÖµçÎÕ°Ñ", DA13140000041, 4, 19158}},
-        {"13140000042", {u8"ÀèÃ÷Èı½ÇÊÖµçÎÕ°Ñ", DA13140000042, 4, 35578}},
-        {"13140000043", {u8"ECÍ¨ÓÃÇ°×èÊÖ", DA13140000043, 4, 35459}},
-        {"13140000044", {u8"¹²ÕñÈı´úÎÕ°Ñ", DA13140000044, 4, 35459}},
-        {"13150000001", {u8"M203ÏÂ¹ÒÁñµ¯·¢ÉäÆ÷", NULL, 1, 0}},
-        {"13150000002", {u8"OLIGHT Baldr Pro R¶à¹¦ÄÜÊÖµç", NULL, 1, 0}},
-        {"13160000001", {u8"¼¤¹âÊÖµç1¼¶", NULL, 2, 2060}},
-        {"13160000002", {u8"¼¤¹âÊÖµç2¼¶", NULL, 3, 6761}},
-        {"13160000003", {u8"ÊÖµç1¼¶", NULL, 2, 2060}},
-        {"13160000004", {u8"¼¤¹â1¼¶", NULL, 2, 2060}},
-        {"13160000005", {u8"PEQ-2ºìÉ«¼¤¹âÀØÖ¸", DA13160000005, 4, 19141}},
-        {"13160000006", {u8"LA-3CÂÌÉ«¼¤¹âÀØÖ¸", DA13160000006, 4, 19290}},
-        {"13160000007", {u8"Ò«°ßÕ½ÊõÊÖµç", DA13160000007, 4, 41667}},
-        {"13160000008", {u8"ÊµÓÃÇ¹µÆ", DA13160000008, 3, 8730}},
-        {"13160000009", {u8"PERST-7À¶É«¼¤¹âÀØÖ¸", DA13160000009, 4, 19212}},
-        {"13160000010", {u8"DBAL-X2×ÏÉ«¼¤¹âÀØÖ¸", DA13160000010, 4, 19160}},
-        {"13160000011", {u8"PEQ-2¼¤¹âÖ¸Ê¾Æ÷", NULL, 1, 0}},
-        {"13160000012", {u8"DBAL-X2¼¤¹âÖ¸Ê¾Æ÷", NULL, 1, 0}},
-        {"13160000013", {u8"CAR15°óÊÖµç", DA13160000013, 2, 2294}},
-        {"13160000014", {u8"OLIGHT Baldr Pro R¶à¹¦ÄÜÊÖµç", DA13160000014, 4, 25521}},
-        {"13160000015", {u8"ÏÂ¹ÒÊÖÇ¹µÆ", DA13160000015, 3, 9389}},
-        {"13160000016", {u8"OLIGHT Odin SÕ½ÊõÊÖµç", DA13160000016, 4, 41667}},
-        {"13160000017", {u8"µÂÄÂÀ¼¼¤¹â", DA13160000017, 4, 0}},
-        {"13160000018", {u8"OLIGHT WARRIOR 3SÕ½ÊõÊÖµç", DA13160000018, 4, 47619}},
-        {"13160000020", {u8"JADÏÂ¹Ò¼¤¹â", DA13160000020, 4, 19160}},
-        {"13170000001", {u8"AWMÁ½½Å¼Ü", DA13170000001, 3, 20324}},
-        {"13170000002", {u8"PKMÁ½½Å¼Ü", DA13170000002, 3, 8534}},
-        {"13170000003", {u8"SV98Á½½Å¼Ü", DA13170000003, 2, 4893}},
-        {"13170000004", {u8"ÊµÓÃÁ½½Å¼Ü", DA13170000004, 3, 13857}},
-        {"13170000005", {u8"AUG½Å¼Ü", DA13170000005, 3, 9073}},
-        {"13170000006", {u8"QBZ95-1Ç¹¹Ü½Å¼Ü", NULL, 3, 3561}},
-        {"13170000007", {u8"AKMÇ¹¹Ü½Å¼Ü", NULL, 3, 3561}},
-        {"13170000008", {u8"AK12½Å¼Ü", DA13170000008, 3, 8792}},
-        {"13170000011", {u8"QJB201½Å¼Ü", DA13170000011, 4, 20324}},
-        {"13170000013", {u8"¾ŞÏñÎÈ¶¨Æ÷", DA13170000013, 4, 42602}},
-        {"13200000002", {u8"³âºò×ª»»Ì×¼ş", NULL, 4, 34134}},
-        {"13200000003", {u8"Vector¿ÍÖÆ»¯µ¼¹ì»¤Ä¾", NULL, 3, 15240}},
-        {"13200000005", {u8"AKÎŞÍĞÌ×¼ş", NULL, 3, 8888}},
-        {"13200000006", {u8"AWMñ·¶¥Ì×¼ş", DA13200000006, 4, 20292}},
-        {"13200000007", {u8"ÓÂÊ¿µ¯Ï»¾®", NULL, 1, 0}},
-        {"13200000008", {u8"X85Õ½¶·²â¾àÒÇ", DA13200000008, 5, 76211}},
-        {"13210000012", {u8"Î¢ĞÍÃé¾ßÔö¸ß¼Ü", DA13210000012, 3, 6435}},
-        {"13210000013", {u8"¶àÓÃÍ¾Õ½ÊõÔö¸ß¼Ü", DA13210000013, 3, 6435}},
-        {"13210000014", {u8"MEOÎ¢ĞÍÃé¾ßÔö¸ß¼Ü", DA13210000014, 3, 7354}},
-        {"13220000001", {u8"95³¤¹­Æ½Ì¨Ì×¼ş", DA13220000001, 4, 16432}},
-        {"13240000002", {u8"P90Ç¹ÍĞµæ", DA13240000002, 4, 38615}},
-        {"13240000005", {u8"AUGÇ¹ÍĞµæ", DA13240000005, 3, 25739}},
-        {"13240000006", {u8"AKÇ¹ÍĞ»º³åµæ", DA13240000006, 2, 2069}},
-        {"13240000009", {u8"RM277ÍĞµæ", DA13240000009, 4, 12870}},
-        {"13240000017", {u8"MDR.308»º³åÍĞµæ", DA13240000017, 4, 26828}},
-        {"13250000005", {u8"PSG-1¾«È·°â»ú", DA13250000005, 4, 23104}},
-        {"13250000006", {u8"M1911Ò¹Ó¥Õ½Êõ°â»ú", DA13250000006, 3, 6614}},
-        {"13250000008", {u8"725Ë«¶¯°â»ú", DA13250000008, 4, 0}},
-        {"13250000009", {u8"725Ë«·¢°â»ú", DA13250000009, 4, 0}},
-        {"13260000003", {u8"Í¨ÓÃºóÎÕÌùÆ¬", NULL, 4, 13000}},
-        {"13270000001", {u8"È¼ÉÕ¹Ş", DA13270000001, 4, 14448}},
-        {"13270000002", {u8"Òºµª¹Ş", DA13270000002, 4, 14000}},
-        {"13270000003", {u8"Î¬ĞŞ×°ÖÃĞéÄâÅä¼ş", DA13270000003, 4, 14000}},
-        {"13280000001", {u8"Á¬½ÓÆ÷", DA13280000001, 3, 5714}},
-        {"13290000001", {u8"Í¨ÓÃÍĞÈù°å", DA13290000001, 3, 9455}},
-        {"13290000002", {u8"M700ÍĞÈù°å", DA13290000002, 4, 14590}},
-        {"13290000003", {u8"QBZÍĞÈù°å", DA13290000003, 3, 18557}},
-        {"13290000006", {u8"RM277ÍĞÈù°å", DA13290000006, 4, 12804}},
-        {"13290000014", {u8"MDR.308ÍĞÈù°å", DA13290000014, 4, 26691}},
-        {"13320000001", {u8"ÓÎÏÀ»¤Ä¾Æ¬", DA13320000001, 2, 5119}},
-        {"13320000002", {u8"IWRC·ç¸ñ»¤Ä¾Æ¬", NULL, 3, 3561}},
-        {"13320000003", {u8"KAC»¤Ä¾Æ¬1", DA13320000003, 1, 0}},
-        {"13320000004", {u8"KAC»¤Ä¾Æ¬2", DA13320000004, 1, 0}},
-        {"13320000005", {u8"KCÁÔÈ®»¤Ä¾Æ¬", DA13320000005, 2, 5119}},
-        {"13320000006", {u8"KAC»¤Ä¾Æ¬4", DA13320000006, 1, 0}},
-        {"13320000007", {u8"KAC»¤Ä¾Æ¬5", DA13320000007, 1, 0}},
-        {"13320000008", {u8"DD»¤Ä¾Æ¬1", DA13320000008, 1, 0}},
-        {"13320000009", {u8"DD»¤Ä¾Æ¬2", DA13320000009, 1, 0}},
-        {"13320000010", {u8"DDòşÉß»¤Ä¾Æ¬", DA13320000010, 2, 5119}},
-        {"13320000011", {u8"DD»¤Ä¾Æ¬4", DA13320000011, 1, 0}},
-        {"13320000012", {u8"DD»¤Ä¾Æ¬5", DA13320000012, 1, 0}},
-        {"13320000013", {u8"·äÍø»¤Ä¾Æ¬1", DA13320000013, 1, 0}},
-        {"13320000014", {u8"·äÍø»¤Ä¾Æ¬2", DA13320000014, 1, 0}},
-        {"13320000015", {u8"¿ñ·ä»¤Ä¾Æ¬", DA13320000015, 2, 5119}},
-        {"13320000016", {u8"·äÍø»¤Ä¾Æ¬4", DA13320000016, 1, 0}},
-        {"13320000017", {u8"·äÍø»¤Ä¾Æ¬5", DA13320000017, 1, 0}},
-        {"13320000018", {u8"×éºÏÊ½»¤Ä¾Æ¬1", DA13320000018, 1, 0}},
-        {"13320000019", {u8"×éºÏÊ½»¤Ä¾Æ¬2", DA13320000019, 1, 0}},
-        {"13320000020", {u8"×éºÏÊ½»¤Ä¾Æ¬", DA13320000020, 2, 5142}},
-        {"13320000021", {u8"×éºÏÊ½»¤Ä¾Æ¬4", DA13320000021, 1, 0}},
-        {"13320000022", {u8"×éºÏÊ½»¤Ä¾Æ¬5", DA13320000022, 1, 0}},
-        {"13320000023", {u8"ÓÎÏÀ»¤Ä¾Æ¬1", DA13320000023, 4, 35457}},
-        {"13320000024", {u8"ÓÎÏÀ»¤Ä¾Æ¬2", DA13320000024, 4, 35457}},
-        {"13320000025", {u8"ÓÎÏÀ»¤Ä¾Æ¬4", DA13320000025, 4, 35457}},
-        {"13320000026", {u8"ÓÎÏÀ»¤Ä¾Æ¬5", DA13320000026, 4, 35457}},
-        {"13330000001", {u8"ÎÈ¹ÌÎÕ°Ñµ××ù", DA13330000001, 4, 17769}},
-        {"13330000002", {u8"Æ½ºâÎÕ°Ñµ××ù", DA13330000002, 4, 17765}},
-        {"13340000001", {u8"ÃÛâµĞ¡¿Ú¾¶¿ì°ÎÌ×(ºÚ)", DA13340000001, 2, 5119}},
-        {"13340000002", {u8"Ò°·ä³å·æÇ¹¿ì°ÎÌ×(ºÚ)", DA13340000002, 2, 5119}},
-        {"13340000003", {u8"½¼ÀÇÖĞ¼äÍşÁ¦¿Ú¾¶¿ì°ÎÌ×(ºÚ)", DA13340000003, 2, 5119}},
-        {"13340000004", {u8"»ÒĞÜÈ«ÍşÁ¦¿Ú¾¶¿ì°ÎÌ×(ºÚ)", DA13340000004, 2, 5119}},
-        {"13340000005", {u8"ÃÛâµĞ¡¿Ú¾¶¿ì°ÎÌ×(ÂÌ)", DA13340000005, 2, 5119}},
-        {"13340000006", {u8"Ò°·ä³å·æÇ¹¿ì°ÎÌ×(ÂÌ)", DA13340000006, 2, 5119}},
-        {"13340000007", {u8"½¼ÀÇÖĞ¼äÍşÁ¦¿ì°ÎÌ×(ÂÌ)", DA13340000007, 2, 5119}},
-        {"13340000008", {u8"»ÒĞÜÈ«ÍşÁ¦¿ì°ÎÌ×(ÂÌ)", DA13340000008, 2, 5119}},
-        {"13340000009", {u8"ÃÛâµĞ¡¿Ú¾¶¿ì°ÎÌ×(É³)", DA13340000009, 2, 5119}},
-        {"13340000010", {u8"Ò°·ä³å·æÇ¹¿ì°ÎÌ×(É³)", DA13340000010, 2, 5119}},
-        {"13340000011", {u8"½¼ÀÇÖĞ¼äÍşÁ¦¿ì°ÎÌ×(É³)", DA13340000011, 2, 5119}},
-        {"13340000012", {u8"»ÒĞÜÈ«ÍşÁ¦¿ì°ÎÌ×(É³)", DA13340000012, 2, 5119}},
-        {"13350000001", {u8"ÊµÓÃ²à»úÃé", DA13350000001, 2, 3539}},
-        {"13370000001", {u8"·äÍøÕÚ¹âÕÖ", DA13370000001, 4, 14227}},
-        {"13380000002", {u8"M1911Ò¹Ó¥Õ½Êõ»÷´¸", DA13380000002, 3, 6614}},
-        {"13390000002", {u8"ĞÂÊ½ÌÚÁú¸ßËÙµ¼Æø¹¿", DA13390000002, 4, 38506}},
-        {"13390000003", {u8"ĞÂÊ½ÌÚÁúÎÈ¹Ìµ¼Æø¹¿", DA13390000003, 4, 19253}},
-        {"13390000006", {u8"QJB201ĞÂÊ½¸ßËÙµ¼Æø¹¿", DA13390000006, 3, 19253}},
-        {"13390000007", {u8"QJB201ĞÂÊ½ÎÈ¹Ìµ¼Æø¹¿", DA13390000007, 3, 6418}},
-        {"13390000008", {u8"K437Ôö³Ìµ¼Æø", NULL, 4, 0}},
-        {"13400000002", {u8"AKS74Uµ¼¹ìÉÏ»¤Ä¾", DA13400000002, 3, 8048}},
-        {"13410000001", {u8"R93Ç¹¹Ü¸ôÈÈÍø", DA13410000001, 2, 5116}},
-        {"13410000002", {u8"SUR¸ôÈÈÍâÕÖ", DA13410000002, 4, 25546}},
-        {"13420000002", {u8"QCQ171ĞÂÊ½¸ßÉäËÙ»¯Ç¹»ú", DA13420000002, 3, 19253}},
-        {"13420000003", {u8"QCQ171ĞÂÊ½ÎÈ¹ÌÇ¹»ú", DA13420000003, 3, 19253}},
-        {"13420000005", {u8"SVCH¶Æ¸õ±¬·¢Ç¹»ú", DA13420000005, 4, 26756}},
-        {"13430000001", {u8"ÔóÄşÌØÀ­»ú±úÃ±", DA13430000001, 2, 1606}},
-        {"13440000002", {u8"¸´ºÏ¹­ÇáĞÍ¹­±Û", DA13440000002, 4, 25671}},
-        {"13440000003", {u8"¸´ºÏ¹­ÖØĞÍ¹­±Û", DA13440000003, 4, 25671}},
-        {"13450000002", {u8"¸´ºÏ¹­¾ùºâÎÕ°ÑÆ¬", DA13450000002, 4, 15402}},
-        {"13450000003", {u8"¸´ºÏ¹­ÔöÇ¿ÎÕ°ÑÆ¬", DA13450000003, 4, 15356}},
-        {"13460030001", {u8"¹ÒÊÎ-¼¤ËØÇ¹", DA13460030001, 4, 0}},
-        {"13460030002", {u8"¹ÒÊÎ-¸´ºÏ¹­", DA13460030002, 4, 0}},
-        {"13460030003", {u8"¹ÒÊÎ-ÈıÁª×°ÊÖÅÚ", DA13460030003, 4, 0}},
-        {"13460030004", {u8"¹ÒÊÎ-ÎŞÈË»ú", DA13460030004, 4, 0}},
-        {"13460030005", {u8"¹ÒÊÎ-ĞÅºÅÆÆÒëÆ÷", DA13460030005, 4, 0}},
-        {"13460030006", {u8"¹ÒÊÎ-´ÅÎüÕ¨µ¯", DA13460030006, 4, 0}},
-        {"13460030007", {u8"¹ÒÊÎ-Êé±¾", DA13460030007, 4, 0}},
-        {"13460030008", {u8"¹ÒÊÎ-Ä¦ÍĞ³µÍ·¿ø", DA13460030008, 4, 0}},
-        {"13460030009", {u8"¹ÒÊÎ-Ö½ÅÆ", DA13460030009, 4, 0}},
-        {"13460030010", {u8"¹ÒÊÎ-°×Ãµ¹å", DA13460030010, 4, 0}},
-        {"13460030011", {u8"¹ÒÊÎ-Ñ²·Éµ¯·¢ÉäÆ÷", DA13460030011, 4, 0}},
-        {"13460030012", {u8"¹ÒÊÎ-¼â·åĞĞ¶¯", DA13460030012, 4, 0}},
-        {"13460030013", {u8"¹ÒÊÎ-ÂüµÂ¶û×©", DA13460030013, 4, 0}},
-        {"13460030014", {u8"¹ÒÊÎ-ÄÁÑòÈËĞĞ¶¯", DA13460030014, 4, 0}},
-        {"13460030015", {u8"¹ÒÊÎ-ì«·çĞĞ¶¯", DA13460030015, 4, 0}},
-        {"13460030016", {u8"¹ÒÊÎ-³àèÉ", DA13460030016, 5, 0}},
-        {"13460030017", {u8"¹ÒÊÎ-Í»Î§ĞĞ¶¯", DA13460030017, 4, 0}},
-        {"13460030018", {u8"¹ÒÊÎ-ºÚ°µÁ¦Á¿", DA13460030018, 5, 0}},
-        {"13460030019", {u8"¹ÒÊÎ-Áã¶ÈĞ­Òé", DA13460030019, 4, 0}},
-        {"13460030020", {u8"¹ÒÊÎ-¾ª»êÖ®Ò¹", DA13460030020, 4, 0}},
-        {"13460030021", {u8"¹ÒÊÎ-»Æ½ğÌ¹¿Ë", DA13460030021, 5, 0}},
-        {"13460030022", {u8"¹ÒÊÎ-Ì¹¿Ë", DA13460030022, 4, 0}},
-        {"13460030023", {u8"¹ÒÊÎ-ÁÔöùĞĞ¶¯", DA13460030023, 4, 0}},
-        {"13460030024", {u8"¹ÒÊÎ-°×Ó¥¾üÍÅ", DA13460030024, 4, 0}},
-        {"13460030025", {u8"¹ÒÊÎ-±£³Ö×¨×¢", DA13460030025, 4, 0}},
-        {"13460030026", {u8"¹ÒÊÎ-Ê´½ğÃµ¹å", DA13460030026, 5, 0}},
-        {"13460030027", {u8"¹ÒÊÎ-È«Çò¹¥ÊÆ", DA13460030027, 4, 0}},
-        {"13460030028", {u8"¹ÒÊÎ-Ç¹½³", DA13460030028, 4, 250000}},
-        {"13460030029", {u8"°¢ÈøÀ­ÎÀÊ¿", DA13460030029, 4, 0}},
-        {"13460030030", {u8"¹ÒÊÎ-¼¯Èº×°ÖÃ", DA13460030030, 4, 0}},
-        {"13460030031", {u8"¹ÒÊÎ-µØÏÂ½»Ò×", DA13460030031, 4, 0}},
-        {"13460030032", {u8"¹ÒÊÎ-¹ş·ò¿Ë¹¤Òµ", DA13460030032, 4, 0}},
-        {"13460030033", {u8"¹ÒÊÎ-Relink", DA13460030033, 4, 0}},
-        {"13460030034", {u8"¹ÒÊÎ-Î¬¾©", DA13460030034, 4, 0}},
-        {"13460030035", {u8"¹ÒÊÎ-R²¡¶¾", DA13460030035, 4, 0}},
-        {"13460030036", {u8"¹ÒÊÎ-Á¯Ãõ", DA13460030036, 5, 0}},
-        {"13460030037", {u8"¹ÒÊÎ-¶¯Á¦·ç³±", DA13460030037, 4, 0}},
-        {"13460030038", {u8"¹ÒÊÎ-Ë®Ä«ÒõÑô", DA13460030038, 5, 0}},
-        {"13460030039", {u8"¹ÒÊÎ-ÏÈÇıÕß", DA13460030039, 4, 0}},
-        {"13460030040", {u8"¹ÒÊÎ-»ú¶¯Ğ¡¶Ó", DA13460030040, 4, 0}},
-        {"13460030041", {u8"¹ÒÊÎ-Õ½ÕùÖ®Íõ", DA13460030041, 4, 0}},
-        {"13460030042", {u8"¹ÒÊÎ-ÍõÅÆ×ù¼İ", DA13460030042, 4, 0}},
-        {"13460030043", {u8"¹ÒÊÎ-´´Òæ¹¤·»", DA13460030043, 4, 0}},
-        {"13460030044", {u8"¹ÒÊÎ-ÌØÇÚÎï×Ê", DA13460030044, 4, 0}},
-        {"13460030045", {u8"¹ÒÊÎ-ºÚÓ¥×¹Âä", DA13460030045, 4, 0}},
-        {"13460030046", {u8"¹ÒÊÎ-Ë®Ä«ÔÆÍ¼", DA13460030046, 5, 0}},
-        {"13460030047", {u8"¹ÒÊÎ-¸ÖÌúÒâÖ¾", DA13460030047, 4, 0}},
-        {"13460030048", {u8"¹ÒÊÎ-ËÈÉß", DA13460030048, 4, 0}},
-        {"13460030049", {u8"¹ÒÊÎ-Éîº£", DA13460030049, 4, 0}},
-        {"13460030050", {u8"¹ÒÊÎ-·çÁÖ»ğÉ½", DA13460030050, 4, 0}},
-        {"13460030051", {u8"¹ÒÊÎ-Ó°·æ", DA13460030051, 5, 0}},
-        {"13460030052", {u8"¹ÒÊÎ-¶ÜÅÆ", DA13460030052, 4, 0}},
-        {"13460030053", {u8"¹ÒÊÎ-´º½á", DA13460030053, 4, 0}},
-        {"13460030054", {u8"¹ÒÊÎ-¾®¸Ç", DA13460030054, 4, 0}},
-        {"13460030055", {u8"¹ÒÊÎ-ÄñÎÑ", DA13460030055, 4, 0}},
-        {"13460030056", {u8"¹ÒÊÎ-ÁôÉù»ú", DA13460030056, 4, 0}},
-        {"13460030065", {u8"¹ÒÊÎ-Éîº£´«Ëµ", DA13460030065, 5, 0}},
-        {"13460030066", {u8"¹ÒÊÎ-²Êµ°", DA13460030066, 4, 0}},
-        {"13460030067", {u8"¹ÒÊÎ-ĞıÈĞ·ÉĞĞÆ÷", DA13460030067, 4, 0}},
-        {"13460030068", {u8"¹ÒÊÎ-»ÃÏëÇú", DA13460030068, 4, 0}},
-        {"13460030069", {u8"¹ÒÊÎ-¼«ËÙ¿ñì­", DA13460030069, 4, 0}},
-        {"13460030070", {u8"¹ÒÊÎ-Á÷¹â²¬Ó°", DA13460030070, 4, 0}},
-        {"13460030071", {u8"¹ÒÊÎ-ÃØÒø¹¤ÒÕ", DA13460030071, 4, 0}},
-        {"13460030072", {u8"¹ÒÊÎ-Éî¿ÕÍşĞ²", DA13460030072, 4, 0}},
-        {"13460030073", {u8"¹ÒÊÎ-Ğ¡Ñò", DA13460030073, 4, 0}},
-        {"13460030074", {u8"¹ÒÊÎ-ºÚº£", DA13460030074, 5, 0}},
-        {"13460030075", {u8"¹ÒÊÎ-ÀèÃ÷¾¯½ä", DA13460030075, 4, 0}},
-        {"13460030076", {u8"¹ÒÊÎ-¹¤ÒµÉóÅĞ", DA13460030076, 4, 0}},
-        {"13460030077", {u8"¹ÒÊÎ-ÓÎÀÖ³¡", DA13460030077, 4, 0}},
-        {"13460030079", {u8"¹ÒÊÎ-Éîº£´«Ëµ", DA13460030079, 5, 0}},
-        {"13460030088", {u8"¹ÒÊÎ-µç»÷×ê", DA13460030088, 4, 0}},
-        {"13460030089", {u8"¹ÒÊÎ-á÷ÁÔÊ±¿Ì", DA13460030089, 4, 0}},
-        {"13460030090", {u8"¹ÒÊÎ-ÁãÖØÁ¦", DA13460030090, 4, 0}},
-        {"13460030091", {u8"¹ÒÊÎ-ºÚ½ğ¶ñÈ®", DA13460030091, 4, 0}},
-        {"13460030092", {u8"¹ÒÊÎ-ºÚ", DA13460030092, 5, 0}},
-        {"13460030094", {u8"¹ÒÊÎ-ÁúÃÅ±Ò", DA13460030094, 4, 0}},
-        {"13460030095", {u8"¹ÒÊÎ-ÌØË¹À­ÏßÈ¦", DA13460030095, 4, 0}},
-        {"13460030097", {u8"¹ÒÊÎ-ºÚ¡¤Ìì¼ÊÏß", DA13460030097, 5, 0}},
-        {"13460030098", {u8"¹ÒÊÎ-°¢Ã×æ«", DA13460030098, 4, 0}},
-        {"13460030099", {u8"¹ÒÊÎ-À´µãÊíÌõ", DA13460030099, 4, 0}},
-        {"13460030100", {u8"¹ÒÊÎ-¿ìÀÖÊ±¼ä", DA13460030100, 4, 0}},
-        {"13460030101", {u8"¹ÒÊÎ-ĞüÉÍÁî", DA13460030101, 4, 0}},
-        {"13460030102", {u8"¹ÒÊÎ-±±¼«ĞÇ", DA13460030102, 5, 0}},
-        {"13460030103", {u8"¹ÒÊÎ-Ğ¡·Ê²ñ", DA13460030103, 4, 0}},
-        {"13460030104", {u8"¹ÒÊÎ-¿ñÍ½×Óµ¯", DA13460030104, 4, 0}},
-        {"13460030105", {u8"¹ÒÊÎ-¼¸ºÎ½â¹¹", DA13460030105, 4, 0}},
-        {"13460030106", {u8"¹ÒÊÎ-StoryBoard", DA13460030106, 4, 0}},
-        {"13460030107", {u8"¹ÒÊÎ-ÎŞ»úÉñ¾­Ôª", DA13460030107, 4, 0}},
-        {"13460030108", {u8"¹ÒÊÎ-¾§Ê¯»ÃÏë", DA13460030108, 4, 0}},
-        {"13460030117", {u8"¹ÒÊÎ-ÒÇµäØ°Ê×", DA13460030117, 4, 0}},
-        {"13460030118", {u8"¹ÒÊÎ-ÆïÊ¿Ö®ĞÄ", DA13460030118, 4, 0}},
-        {"13460030119", {u8"¹ÒÊÎ-Å£½Ç", DA13460030119, 4, 0}},
-        {"13460030120", {u8"¹ÒÊÎ-°¢ÈøÀ­¿ñÈÈ", DA13460030120, 4, 0}},
-        {"13460030121", {u8"¹ÒÊÎ-ÃÜÔ¿", DA13460030121, 4, 0}},
-        {"13460030122", {u8"¹ÒÊÎ-´ó°×¶ì", DA13460030122, 4, 0}},
-        {"13460030123", {u8"¹ÒÊÎ-ÆğÎèµÄÅ®ÀÉ", DA13460030123, 3, 0}},
-        {"13460030124", {u8"¹ÒÊÎ-¹ØÉ½ÄÑÔ½", DA13460030124, 4, 0}},
-        {"13460030125", {u8"¹ÒÊÎ-Æô³Ì", DA13460030125, 4, 0}},
-        {"13460030126", {u8"¹ÒÊÎ-Ö¸ÒıĞÇ", DA13460030126, 4, 0}},
-        {"13460030127", {u8"¹ÒÊÎ-·ÇÖŞÖ®ĞÄ", DA13460030127, 6, 0}},
-        {"13460030128", {u8"¹ÒÊÎ-ËÀÉñÃµ¹å", DA13460030128, 4, 0}},
-        {"13460030130", {u8"¹ÒÊÎ-¹ş·ò¿Ë¹¤Òµ", DA13460030130, 4, 0}},
-        {"13460030134", {u8"¹ÒÊÎ-ÄÜÌìÊ¹", DA13460030134, 5, 0}},
-        {"13460030145", {u8"¹ÒÊÎ-ÁÔÓ¥ÎŞÈË»ú", DA13460030145, 4, 0}},
-        {"13460030146", {u8"¹ÒÊÎ-Åó¿ËÒ¡¹ö", DA13460030146, 4, 0}},
-        {"13460030148", {u8"¹ÒÊÎ-×İºá", DA13460030148, 4, 0}},
-        {"13460030149", {u8"¹ÒÊÎ-Ñ©ÈË", DA13460030149, 4, 0}},
-        {"13460030150", {u8"¹ÒÊÎ-Ñ©»¨", DA13460030150, 4, 0}},
-        {"13460030151", {u8"¹ÒÊÎ-È¤Î¶ÎÄ»¯", DA13460030151, 4, 0}},
-        {"13460030152", {u8"¹ÒÊÎ-½ğÊôÉúÃü", DA13460030152, 4, 0}},
-        {"13460030153", {u8"¹ÒÊÎ-±ù·âĞ­Òé", DA13460030153, 4, 0}},
-        {"13460030154", {u8"¹ÒÊÎ-ºüÀê", DA13460030154, 4, 0}},
-        {"13460030155", {u8"¹ÒÊÎ-é¾Ã®Ç§»ú", DA13460030155, 4, 0}},
-        {"13460030156", {u8"¹ÒÊÎ-¾ø¶ÔÁã¶È", DA13460030156, 4, 0}},
-        {"13460040059", {u8"¹ÒÊÎ-ĞÇËø", DA13460040059, 4, 0}},
-        {"13460040060", {u8"¹ÒÊÎ-ÖŞÖŞÈÙ¹â", DA13460040060, 4, 0}},
-        {"13460040061", {u8"¹ÒÊÎ-Éîº£Ì½ÏÕ", DA13460040061, 4, 0}},
-        {"13460040062", {u8"¹ÒÊÎ-»úĞµ¹¤³Ì", DA13460040062, 4, 0}},
-        {"13460040063", {u8"¹ÒÊÎ-Öä¶òÄ§Áú", DA13460040063, 4, 0}},
-        {"13460040078", {u8"¹ÒÊÎ-¾ÉÈÕÃÜĞÁ", DA13460040078, 4, 0}},
-        {"13460040080", {u8"¹ÒÊÎ-ÃÍ»ğÇ¿¹¥", DA13460040080, 4, 0}},
-        {"13460040081", {u8"¹ÒÊÎ-×¿ÑÅĞ×ÊŞ", DA13460040081, 4, 0}},
-        {"13460040082", {u8"¹ÒÊÎ-ËÀÉñÃµ¹åMk.II", DA13460040082, 4, 0}},
-        {"13460040083", {u8"¹ÒÊÎ-Æµ¶Î»¡ÉÁ", DA13460040083, 4, 0}},
-        {"13460040085", {u8"¹ÒÊÎ-ÄÏ¹ÏÊÕ¸îÕß", DA13460040085, 4, 0}},
-        {"13460040086", {u8"¹ÒÊÎ-º§¿ÍÉÙÅ®", DA13460040086, 4, 0}},
-        {"13460040087", {u8"¹ÒÊÎ-ÖÜÄêÇì", DA13460040087, 4, 0}},
-        {"13460040096", {u8"¹ÒÊÎ-µ·µ°¹í", DA13460040096, 4, 0}},
-        {"13460040109", {u8"¹ÒÊÎ-´Ì¼¤ĞÔÑÌÎíµ¯", DA13460040109, 4, 0}},
-        {"13460040157", {u8"¹ÒÊÎ-½õĞå", DA13460040157, 4, 0}},
-        {"13460040158", {u8"¹ÒÊÎ-Q°æ»úÆ÷ÈË", DA13460040158, 4, 0}},
-        {"13460040159", {u8"¹ÒÊÎ-Ñ©ËÉ", DA13460040159, 4, 0}},
-        {"13460040160", {u8"¹ÒÊÎ-°×Ó¥±øÊÆ", DA13460040160, 4, 0}},
-        {"13460040161", {u8"¹ÒÊÎ-¹ş·ò¿Ë¾«¹¤", DA13460040161, 4, 0}},
-        {"13460040162", {u8"¹ÒÊÎ-Ú¤Ò¹Ç¾Ş±", DA13460040162, 4, 0}},
-        {"13460040178", {u8"¹ÒÊÎ-°µĞÇ", NULL, 4, 0}},
-        {"13460040180", {u8"¹ÒÊÎ-ĞòÁĞĞÂÉú", DA13460040180, 4, 0}},
-        {"13460040181", {u8"¹ÒÊÎ-Î¢ËõÕôÆû", DA13460040181, 4, 0}},
-        {"13460040182", {u8"¹ÒÊÎ-¼¤Á÷¿ñ»¶", DA13460040182, 4, 0}},
-        {"13460040183", {u8"¹ÒÊÎ-°¢ÈøÀ­ĞûÕÂ", DA13460040183, 4, 0}},
-        {"13460040184", {u8"¹ÒÊÎ-¹ş·ò¿Ë¿Æ¼¼", DA13460040184, 4, 0}},
-        {"13460040185", {u8"¹ÒÊÎ-Ğ¡¹·¡°D-Woof¡±", DA13460040185, 4, 0}},
-        {"13460040186", {u8"¹ÒÊÎ-×ï¼¬Ìú¹Ú", DA13460040186, 4, 0}},
-        {"13460040187", {u8"¹ÒÊÎ-È«ÓòÌØÇÚ", DA13460040187, 4, 0}},
-        {"13460040188", {u8"¹ÒÊÎ-ÁÔÈ®", DA13460040188, 4, 0}},
-        {"13460040189", {u8"¹ÒÊÎ-ĞÒÔËÑÒ", DA13460040189, 4, 0}},
-        {"13460040190", {u8"¹ÒÊÎ-Íæ×ªGTI", DA13460040190, 4, 0}},
-        {"13460040191", {u8"¹ÒÊÎ-ÀñÃ±", DA13460040191, 4, 0}},
-        {"13460040192", {u8"¹ÒÊÎ-¼¯×°Ïä", DA13460040192, 4, 0}},
-        {"13460040193", {u8"¹ÒÊÎ-¼ı´ü", DA13460040193, 4, 0}},
-        {"13460040197", {u8"¹ÒÊÎ-·é»ğÖ÷Ô×", DA13460040197, 4, 0}},
-        {"13460040198", {u8"¹ÒÊÎ-·é»ğÖ÷Ô×", DA13460040198, 4, 0}},
-        {"13460040210", {u8"¹ÒÊÎ-°¢ÈøÀ­¾«´â", DA13460040210, 4, 0}},
-        {"13460040211", {u8"¹ÒÊÎ-Éñ¾­ÂşÓÎ", DA13460040211, 4, 0}},
-        {"13460040212", {u8"¹ÒÊÎ-ÃúÒÕ", DA13460040212, 4, 0}},
-        {"13460040213", {u8"¹ÒÊÎ-ÓÎÔ°¾ªÃÎ", DA13460040213, 4, 0}},
-        {"13460040214", {u8"¹ÒÊÎ-Ì¦Şº", DA13460040214, 4, 0}},
-        {"13460040215", {u8"¹ÒÊÎ-Ê°»¨", DA13460040215, 4, 0}},
-        {"13460040216", {u8"¹ÒÊÎ-»úĞµ¾õĞÑ", DA13460040216, 4, 0}},
-        {"13460040217", {u8"¹ÒÊÎ-¾ºÎŞÖ¹¾³", DA13460040217, 4, 0}},
-        {"13460040218", {u8"¹ÒÊÎ-ÏÄÈÕÅÉ¶Ô", DA13460040218, 4, 0}},
-        {"13460040219", {u8"¹ÒÊÎ-Èı×ãÂ¯", DA13460040219, 4, 0}},
-        {"13460040220", {u8"¹ÒÊÎ-Çà»¨", DA13460040220, 4, 0}},
-        {"13460040223", {u8"¹ÒÊÎ-ÍõÅÆ¾º¼¼", DA13460040223, 4, 0}},
-        {"13460040224", {u8"¹ÒÊÎ-²ğµ¯×¨¼Ò", DA13460040224, 4, 0}},
-        {"13460040225", {u8"¹ÒÊÎ-·ç¹ö²İ", DA13460040225, 4, 0}},
-        {"13460040226", {u8"¹ÒÊÎ-²ÊºçÁùºÅ", DA13460040226, 4, 0}},
-        {"13460040227", {u8"¹ÒÊÎ-ÎŞÈË»ú", DA13460040227, 4, 0}},
-        {"13460040228", {u8"¹ÒÊÎ-°¢¶û·¨°ü", DA13460040228, 4, 0}},
-        {"13460040229", {u8"¹ÒÊÎ-Æ½°²¹û", DA13460040229, 4, 0}},
-        {"13460040230", {u8"¹ÒÊÎ-Òºµª", DA13460040230, 4, 0}},
-        {"13460040231", {u8"¹ÒÊÎ-Ò»°üË®Äà", DA13460040231, 4, 0}},
-        {"13460040232", {u8"¹ÒÊÎ-µç¶¯³µµç³Ø", DA13460040232, 4, 0}},
-        {"13460040233", {u8"¹ÒÊÎ-ºóåú¶ú»·", DA13460040233, 4, 0}},
-        {"13460040234", {u8"¹ÒÊÎ-ÂíÈü¿ËµÆÌ¨", DA13460040234, 4, 0}},
-        {"13460040235", {u8"¹ÒÊÎ-Ñ¥×Ó", DA13460040235, 4, 0}},
-        {"13460040252", {u8"¹ÒÊÎ-ÆÆÒëÆ÷", DA13460040252, 4, 0}},
-        {"13460040253", {u8"¹ÒÊÎ-Î×¹Æ", DA13460040253, 4, 0}},
-        {"13460040254", {u8"¹ÒÊÎ-¿ª·¹", DA13460040254, 4, 0}},
-        {"13460040256", {u8"¹ÒÊÎ-ÌìÔ²µØ·½", DA13460040256, 4, 0}},
-        {"13460040260", {u8"¹ÒÊÎ-°×³àÁ·", DA13460040260, 4, 0}},
-        {"13460040262", {u8"¹ÒÊÎ-Ê¯À£ĞÂÉú", DA13460040262, 4, 0}},
-        {"13460040263", {u8"¹ÒÊÎ-±ù·âËÌ¸è", DA13460040263, 4, 0}},
-        {"13460040265", {u8"¹ÒÊÎ-ÈÈÀËĞÅ±ê", DA13460040265, 4, 0}},
-        {"13460040266", {u8"¹ÒÊÎ-¼«Ò¹·é»ğ", DA13460040266, 4, 0}},
-        {"13460040267", {u8"¹ÒÊÎ-ĞÇÒı", DA13460040267, 4, 0}},
-        {"13460040269", {u8"¹ÒÊÎ-¶ÜÆÆÊÖ", DA13460040269, 4, 0}},
-        {"13460040270", {u8"¹ÒÊÎ-×·ÁÔÕß", DA13460040270, 4, 0}},
-        {"13460040271", {u8"¹ÒÊÎ-ÁÒÑæÊ¨Í·", DA13460040271, 4, 0}},
-        {"13460040272", {u8"¹ÒÊÎ-÷çÂ¹", DA13460040272, 4, 0}},
-        {"13460040273", {u8"¹ÒÊÎ-Äñµñ", DA13460040273, 4, 0}},
-        {"13460040274", {u8"¹ÒÊÎ-Í¼ÌÚ¼ıÊ¸", DA13460040274, 4, 0}},
-        {"13460040275", {u8"¹ÒÊÎ-»Æ½ğÊÎÕÂ", DA13460040275, 4, 0}},
-        {"13460040276", {u8"¹ÒÊÎ-Ì«ÑôÄÜ°å", DA13460040276, 4, 0}},
-        {"13460040277", {u8"¹ÒÊÎ-Õ¨µ¯", DA13460040277, 4, 0}},
-        {"13460040287", {u8"¹ÒÊÎ-ÁÔºüÈ®", DA13460040287, 4, 0}},
-        {"13460050057", {u8"¹ÒÊÎ-°²»ê", DA13460050057, 5, 0}},
-        {"13460050058", {u8"¹ÒÊÎ-ÊÀ½ç", NULL, 5, 0}},
-        {"13460050156", {u8"¹ÒÊÎ-ĞÅÌõ", DA13460050156, 5, 0}},
-        {"13460050157", {u8"¹ÒÊÎ-ÓÆÈ»²èĞª", DA13460050157, 4, 0}},
-        {"13460050158", {u8"¹ÒÊÎ-ÌÀÔ²", DA13460050158, 4, 0}},
-        {"13460050159", {u8"¹ÒÊÎ-±±·Çµ°", DA13460050159, 4, 0}},
-        {"13460050160", {u8"¹ÒÊÎ-½È×Ó", DA13460050160, 4, 0}},
-        {"13460050161", {u8"¹ÒÊÎ-¿¨Æ¤°ÍÀ­", DA13460050161, 4, 0}},
-        {"13460050162", {u8"¹ÒÊÎ-İ±ŞÂ", DA13460050162, 4, 0}},
-        {"13460050163", {u8"¹ÒÊÎ-Âíµ½³É¹¦", DA13460050163, 4, 0}},
-        {"13460050164", {u8"¹ÒÊÎ-Ö²ÎïÎÂÊÒ", DA13460050164, 4, 0}},
-        {"13460050165", {u8"¹ÒÊÎ-½õÀğ", DA13460050165, 4, 0}},
-        {"13460050166", {u8"¹ÒÊÎ-½õĞå", DA13460050166, 4, 0}},
-        {"13460050167", {u8"¹ÒÊÎ-µã´ä", DA13460050167, 4, 0}},
-        {"13460050169", {u8"¹ÒÊÎ-Ì°³Ô¹í", DA13460050169, 4, 0}},
-        {"13460050170", {u8"¹ÒÊÎ-¼ê»¨", DA13460050170, 4, 0}},
-        {"13460050171", {u8"¹ÒÊÎ-ÌÚ¾Ô³Û´º", DA13460050171, 4, 0}},
-        {"13460050172", {u8"¹ÒÊÎ-ÏñËØ·ç³±", DA13460050172, 4, 0}},
-        {"13460050173", {u8"¹ÒÊÎ-Ò¹İº", DA13460050173, 4, 0}},
-        {"13460050174", {u8"¹ÒÊÎ-Íò½ğÀá¹Ú", DA13460050174, 4, 0}},
-        {"13460050175", {u8"¹ÒÊÎ-ÄêÄêÓĞÓã", DA13460050175, 4, 0}},
-        {"13460050176", {u8"¹ÒÊÎ-²»î¿ÈËÉú", DA13460050176, 4, 0}},
-        {"13460050177", {u8"¹ÒÊÎ-ĞÅ·ç", DA13460050177, 4, 0}},
-        {"13460050178", {u8"¹ÒÊÎ-°µĞÇ", DA13460050178, 5, 0}},
-        {"13460050195", {u8"¹ÒÊÎ-×¹ĞÇÕß", DA13460050195, 5, 0}},
-        {"13460050196", {u8"¹ÒÊÎ-´ÎÉù²¨¸ÉÈÅÆ÷", DA13460050196, 5, 0}},
-        {"13460050207", {u8"¹ÒÊÎ-¿ñÅ­", DA13460050207, 5, 0}},
-        {"13460050208", {u8"¹ÒÊÎ-Íì¸è", DA13460050208, 5, 0}},
-        {"13460050209", {u8"¹ÒÊÎ-º£ÑóÖ®Àá", DA13460050209, 6, 0}},
-        {"13460050255", {u8"¹ÒÊÎ-ÖØËÜ", DA13460050255, 5, 0}},
-        {"13460050258", {u8"¹ÒÊÎ-À×öªÖ®Ï¢", DA13460050258, 5, 0}},
-        {"13460050259", {u8"¹ÒÊÎ-Áåîõ", DA13460050259, 5, 0}},
-        {"13460050286", {u8"¹ÒÊÎ-ÂãÉß", DA13460050286, 5, 0}},
-        {"13460060257", {u8"¹ÒÊÎ-×êÊ¯Óã×Ó½´", DA13460060257, 6, 0}},
-        {"13466430006", {u8"ĞÛÊ¨Ö®¶Ü", DA13466430006, 3, 0}},
-        {"13466430108", {u8"ÀÖ¶Ó¼ÍÄî", DA13466430108, 3, 0}},
-        {"13466430116", {u8"°¢ÈøÀ­»ÕÕÂ", DA13466430116, 3, 0}},
-        {"13466430137", {u8"½ô¼±»áÒé", DA13466430137, 3, 0}},
-        {"13466430158", {u8"½ô¼±³·Àë", DA13466430158, 3, 0}},
-        {"13466430166", {u8"Âé½«", DA13466430166, 3, 0}},
-        {"13466430173", {u8"ĞÇÏóÒÇ", DA13466430173, 3, 0}},
-        {"13466430205", {u8"Ê±¼äÍÓÂİ", DA13466430205, 3, 0}},
-        {"13466430236", {u8"ÖŞÄêµ°¸â", DA13466430236, 3, 0}},
-        {"13466430251", {u8"Â¬¶÷·ûÊ¯", DA13466430251, 3, 0}},
-        {"13466440004", {u8"³Ö½£Õß", DA13466440004, 4, 0}},
-        {"13466440005", {u8"³Ö¶ÜÕß", DA13466440005, 4, 0}},
-        {"13466440106", {u8"ÖØ×°¼ÇÕß", DA13466440106, 4, 0}},
-        {"13466440107", {u8"Ñİ³öµ¼Ñİ", DA13466440107, 4, 0}},
-        {"13466440114", {u8"°¢ÈøÀ­¾Ñ»÷±ø", DA13466440114, 4, 0}},
-        {"13466440115", {u8"°¢ÈøÀ­ö±µ¯±ø", DA13466440115, 4, 0}},
-        {"13466440136", {u8"¹îÓ°¾Ñ»÷±ø", DA13466440136, 4, 0}},
-        {"13466440140", {u8"¹îÓ°Åç»ğ±ø", DA13466440140, 4, 0}},
-        {"13466440156", {u8"°µĞĞÉÚ±ø", DA13466440156, 4, 0}},
-        {"13466440157", {u8"±ÀÑÒÖØÅÚ", DA13466440157, 4, 0}},
-        {"13466440164", {u8"¸£Â»", DA13466440164, 4, 0}},
-        {"13466440165", {u8"¾Û±¦Åè", DA13466440165, 4, 0}},
-        {"13466440171", {u8"ÉóÅĞ", DA13466440171, 4, 0}},
-        {"13466440172", {u8"ÒşÕß", DA13466440172, 4, 0}},
-        {"13466440203", {u8"Ê±Ö®Êé", DA13466440203, 4, 0}},
-        {"13466440204", {u8"Ê±¼äÈÜ½â", DA13466440204, 4, 0}},
-        {"13466440237", {u8"ÖŞĞ¡Àñ-ÄÁÑòÈË", DA13466440237, 4, 0}},
-        {"13466440238", {u8"ÖŞĞ¡Àñ-ÉîÀ¶", DA13466440238, 4, 0}},
-        {"13466440249", {u8"Èø¿ËË¹¶Ìµ¶", DA13466440249, 4, 0}},
-        {"13466440250", {u8"Î¬¾©¸«", DA13466440250, 4, 0}},
-        {"13466450001", {u8"ã¼ÀÁÄ§Å®", DA13466450001, 5, 0}},
-        {"13466450002", {u8"Íõ¹úÖ®ÕÈ", DA13466450002, 5, 0}},
-        {"13466450003", {u8"°×Íõºó", DA13466450003, 5, 0}},
-        {"13466450008", {u8"Íõ¹úÀûÈĞ", DA13466450008, 5, 0}},
-        {"13466450102", {u8"µÍÒôÒÕÊõ¼Ò", DA13466450102, 5, 0}},
-        {"13466450104", {u8"Áé»êÒ¡¹ö", DA13466450104, 5, 0}},
-        {"13466450105", {u8"±¬ÁÑ¹ÄÉù", DA13466450105, 5, 0}},
-        {"13466450111", {u8"°¢ÈøÀ­¶Ü±ø", DA13466450111, 5, 0}},
-        {"13466450112", {u8"°¢ÈøÀ­Åç»ğ±ø", DA13466450112, 5, 0}},
-        {"13466450113", {u8"°¢ÈøÀ­»úÇ¹±ø", DA13466450113, 5, 0}},
-        {"13466450135", {u8"»ğ¼ıÃµ¹å", DA13466450135, 5, 0}},
-        {"13466450139", {u8"Å£½ÇÍşÁú", DA13466450139, 5, 0}},
-        {"13466450141", {u8"ÂóĞ¡Êó", DA13466450141, 5, 0}},
-        {"13466450153", {u8"ÇÔ·çÃÜÌ½", DA13466450153, 5, 0}},
-        {"13466450154", {u8"³àÏöÓÎÁú", DA13466450154, 5, 0}},
-        {"13466450155", {u8"»Æ½ğÊÓÒ°", DA13466450155, 5, 0}},
-        {"13466450160", {u8"Ò¡Ç®Ê÷", DA13466450160, 5, 0}},
-        {"13466450161", {u8"Èı×ãó¸", DA13466450161, 5, 0}},
-        {"13466450162", {u8"â¡â¥", DA13466450162, 5, 0}},
-        {"13466450163", {u8"ÏéÁú", DA13466450163, 5, 0}},
-        {"13466450168", {u8"ĞÇ", DA13466450168, 5, 0}},
-        {"13466450169", {u8"Õ½³µ", DA13466450169, 5, 0}},
-        {"13466450170", {u8"Ä§ÊõÊ¦", DA13466450170, 5, 0}},
-        {"13466450174", {u8"ËÀÉñ", DA13466450174, 5, 0}},
-        {"13466450200", {u8"Ê±¼ä´©Ëó", DA13466450200, 5, 0}},
-        {"13466450201", {u8"Ê±¼äÊØ»¤Õß", DA13466450201, 5, 0}},
-        {"13466450202", {u8"Ê±¼äÀÎÁı", DA13466450202, 5, 0}},
-        {"13466450206", {u8"Ê±¼äÉ³Â©", DA13466450206, 5, 0}},
-        {"13466450239", {u8"ÖŞĞ¡Àñ-ÒøÒí", DA13466450239, 5, 0}},
-        {"13466450240", {u8"ÖŞĞ¡Àñ-µû", DA13466450240, 5, 0}},
-        {"13466450241", {u8"ÖŞĞ¡Àñ-¹Æ", DA13466450241, 5, 0}},
-        {"13466450242", {u8"ÖŞĞ¡Àñ-±ÈÌØ", DA13466450242, 5, 0}},
-        {"13466450245", {u8"»Æ»èÔÖ½£", DA13466450245, 5, 0}},
-        {"13466450246", {u8"Ó¢Áé¹éÍ¾", DA13466450246, 5, 0}},
-        {"13466450247", {u8"ÖÚÉú±ÓÕÏ", DA13466450247, 5, 0}},
-        {"13466450248", {u8"·ÛËéÕß", DA13466450248, 5, 0}},
-        {"13466460007", {u8"»ÙÃğÖ®Ô´", DA13466460007, 5, 0}},
-        {"13466460101", {u8"º§¿Í¼ÍÔª", DA13466460101, 5, 0}},
-        {"13466460103", {u8"ºÚ°µÒ¡¹ö", DA13466460103, 5, 0}},
-        {"13466460109", {u8"Óà½ıÖ®Ó°", DA13466460109, 5, 0}},
-        {"13466460110", {u8"ĞÒÔËÊóÊó", DA13466460110, 5, 0}},
-        {"13466460138", {u8"Öâ»÷Íõ", DA13466460138, 5, 0}},
-        {"13466460142", {u8"Í³Í³ÄÃ×ß", DA13466460142, 5, 0}},
-        {"13466460152", {u8"ºÚÒ¹ÁÔÊÖ", DA13466460152, 5, 0}},
-        {"13466460159", {u8"²ÆÉñµ½", DA13466460159, 5, 0}},
-        {"13466460167", {u8"ÃüÔËÖ®ÂÖ", DA13466460167, 5, 0}},
-        {"13466460199", {u8"Ê±¼äÂŞÅÌ", DA13466460199, 5, 0}},
-        {"13466460243", {u8"ÖŞÄê¾ªÏ²ºĞ", DA13466460243, 5, 0}},
-        {"13466460244", {u8"·ÒÀï¶û", DA13466460244, 5, 0}},
-        {"13470000002", {u8"¸´ºÏ¹­ÔöÇ¿¹­ÏÒ", DA13470000002, 4, 30712}},
-        {"13480000002", {u8"¾ºÈü¼¶Èö·ÅÆ÷", NULL, 4, 19224}},
-        {"13500000002", {u8"¸´ºÏ¹­¾ºÈü¼ıÌ¨", DA13500000002, 4, 25671}},
-        {"13510000001", {u8"¸´ºÏ¹­¾ºÈüÆ½ºâ¸Ë", DA13510000001, 4, 11735}},
-        {"13510000002", {u8"¸´ºÏ¹­ÎÈ¶¨Æ½ºâ¸Ë", DA13510000002, 4, 11700}},
-        {"13520000002", {u8"¸Ü¸ËÊ½²½Ç¹·äÄñ¸Ü¸Ë", DA13520000002, 4, 9921}},
-        {"13520000003", {u8"¸Ü¸ËÊ½²½Ç¹Ï¬Å£¸Ü¸Ë", DA13520000003, 4, 9921}},
-        {"13530000001", {u8"¸Ü¸ËÊ½²½Ç¹×Óµ¯´ü", DA13530000001, 2, 5291}},
-        {"13540000002", {u8"ARÖØĞÍÎÕ°ÑÆ¬", DA13540000002, 4, 33311}},
-        {"13540000003", {u8"ARÇá±¡ÎÕ°ÑÆ¬", DA13540000003, 4, 33261}},
-        {"13550000001", {u8"12 Gauge ÁúÏ¢µ¯", NULL, 4, 0}},
-        {"13550000002", {u8"12 Gauge ¶ÀÍ· AP-20", NULL, 4, 0}},
+        {"13110000049", {u8"PSOæˆ˜æ–—2.5å€ç„å‡†é•œ", DA13110000049, 3, 13672}},
+        {"13110000050", {u8"ACSSç„å…·", NULL, 5, 56500}},
+        {"13110000051", {u8"HAMRç»„åˆç„å‡†é•œ", DA13110000051, 4, 28858}},
+        {"13110000052", {u8"ä¾¦å¯Ÿ1.5/5å¯è°ƒç„å‡†é•œ", DA13110000052, 4, 31011}},
+        {"13110000053", {u8"XCOGçªå‡»3.5å€ç„å‡†é•œ", DA13110000053, 3, 25501}},
+        {"13110000054", {u8"M700åŸå‚ç„å…·", NULL, 5, 88594}},
+        {"13110000055", {u8"NFç«èµ›7å€é•œ", NULL, 5, 88594}},
+        {"13110000056", {u8"å…‰å­¦ç‹™å‡»8å€ç„å‡†é•œ", DA13110000056, 4, 35683}},
+        {"13110000057", {u8"3/7å¯è°ƒå€ç‡ç‹™å‡»é•œ", DA13110000057, 4, 44484}},
+        {"13110000061", {u8"okp-7åå°„ç„å‡†é•œ", DA13110000061, 3, 10287}},
+        {"13110000062", {u8"å¾®å‹çº¢ç‚¹ç„å‡†é•œ", DA13110000062, 3, 10237}},
+        {"13110000063", {u8"æˆ˜æ–—çº¢ç‚¹ç„å‡†é•œ", DA13110000063, 3, 10239}},
+        {"13110000064", {u8"Cobraå‡†ç›´å¼ç„å‡†é•œ", DA13110000064, 3, 10223}},
+        {"13110000065", {u8"å…¨æ¯äºŒå‹ç„å‡†é•œ", DA13110000065, 2, 5132}},
+        {"13110000066", {u8"å…ˆè¿›çƒ­èåˆå…¨æ¯ç„å‡†é•œ", DA13110000066, 6, 93542}},
+        {"13110000067", {u8"å…ˆè¿›ç™½çƒ­æˆåƒæˆ˜æ–—ç„å‡†é•œ", DA13110000067, 6, 213898}},
+        {"13110000068", {u8"å…«å€å…ˆè¿›çƒ­æˆåƒç‹™å‡»é•œ", DA13110000068, 6, 160490}},
+        {"13110000069", {u8"LPVOå¤šå€ç‡æˆ˜æ–—ç„å…·", DA13110000069, 4, 26579}},
+        {"13110000070", {u8"6/12ç¥å°„æ‰‹å˜å€ç‹™å‡»é•œ", DA13110000070, 4, 44604}},
+        {"13110000071", {u8"3/7 å…ˆè¿›çƒ­æˆåƒç‹™å‡»é•œ", DA13110000071, 6, 107038}},
+        {"13110000072", {u8"1p-29ä¿„åˆ¶3å€ç„å‡†é•œ", DA13110000072, 4, 25725}},
+        {"13110000073", {u8"è§†ç‚¹3å€ç„å‡†é•œ", DA13110000073, 4, 25725}},
+        {"13110000074", {u8"g33ç„å…·", NULL, 6, 255421}},
+        {"13110000076", {u8"ä¾§ç½®å…¨æ™¯çº¢ç‚¹ç„å‡†é•œ", DA13110000076, 4, 15989}},
+        {"13110000077", {u8"ä¾§ç½®XROå¿«é€Ÿååº”ç„å‡†é•œ", DA13110000077, 4, 16014}},
+        {"13110000078", {u8"ä¾§ç½®å¾®å‹çº¢ç‚¹ç„å‡†é•œ", DA13110000078, 4, 16035}},
+        {"13110000079", {u8"ä¾§ç½®æˆ˜æ–—çº¢ç‚¹ç„å‡†é•œ", DA13110000079, 4, 16086}},
+        {"13110000080", {u8"å›ºå®šæœºæª-çº¢ç‚¹", NULL, 5, 27145}},
+        {"13110000081", {u8"PSOç‹™å‡»8å€ç„å‡†é•œ", DA13110000081, 2, 10421}},
+        {"13110000082", {u8"M157ç«æ§å…‰å­¦ç³»ç»Ÿ", DA13110000082, 4, 39869}},
+        {"13110000085", {u8"AP5000åå°„å¼ç„å‡†é•œ", DA13110000085, 2, 5148}},
+        {"13110000087", {u8"Osightå¾®å‹ç„å‡†é•œ", DA13110000087, 3, 10237}},
+        {"13110000088", {u8"ä¾§ç½®Osightå¾®å‹ç„å‡†é•œ", DA13110000088, 4, 16086}},
+        {"13110000089", {u8"ACOGç²¾å‡†å…­å€é•œ", DA13110000089, 3, 17783}},
+        {"13110000090", {u8"M3ç‹™å‡»é•œ", DA13110000090, 3, 25677}},
+        {"13110000091", {u8"çµçœ¼3/7å¼¹é“è®¡ç®—ç‹™å‡»é•œ", DA13110000091, 4, 48042}},
+        {"13110000092", {u8"çµçœ¼6/12å¼¹é“è®¡ç®—ç‹™å‡»é•œ", DA13110000092, 4, 48172}},
+        {"13110000093", {u8"æ£±é•œé€šç”¨äºŒå€å…‰å­¦ç„å…·", DA13110000093, 4, 28798}},
+        {"13110000094", {u8"å¤åˆå¼“æ™ºèƒ½çº¢ç‚¹", DA13110000094, 4, 0}},
+        {"13110000095", {u8"å¤åˆå¼“æ™ºèƒ½å€é•œ", DA13110000095, 4, 20478}},
+        {"13110000096", {u8"æ æ†å¼æ­¥æªå®ˆæœ›è€…ç‹™å‡»é•œ", DA13110000096, 2, 4711}},
+        {"13110000098", {u8"UHXå…¨æ¯ç„å‡†é•œ", DA13110000098, 4, 8890}},
+        {"13110000099", {u8"1p33 2/4å€ç„å‡†é•œ", DA13110000099, 4, 31103}},
+        {"13110000102", {u8"VMXæ— æ¡†ç„å…·", DA13110000102, 4, 14229}},
+        {"13110000104", {u8"å¤åˆå¼“æ— æ¡†ç„å…·", DA13110000104, 4, 10239}},
+        {"13110000105", {u8"APXç»„åˆç„å…·", NULL, 4, 25651}},
+        {"13110000106", {u8"SMSæ™ºèƒ½å¨èƒç„å…·", NULL, 4, 0}},
+        {"13120000030", {u8"5.56*45 30å‘èšåˆç‰©å¼¹åŒ£", DA13120000030, 2, 4604}},
+        {"13120000031", {u8"5.56*45 42å‘æ‰©å®¹å¼¹åŒ£", NULL, 3, 14880}},
+        {"13120000032", {u8"SG552æ‰©å®¹å¼¹åŒ£", NULL, 4, 31500}},
+        {"13120000033", {u8"5.56mmå£å¾„75å‘é‡å‹æ‰©å®¹å¼¹åŒ£", NULL, 4, 52500}},
+        {"13120000034", {u8"5.56mmå£å¾„100å‘é‡å‹æ‰©å®¹å¼¹åŒ£", NULL, 4, 84000}},
+        {"13120000035", {u8"Mini-14 20å‘å¼¹åŒ£", DA13120000035, 2, 5940}},
+        {"13120000036", {u8"5.56*45 30å‘é“åŒ£", DA13120000036, 2, 3209}},
+        {"13120000037", {u8"5.56mmå£å¾„25å‘ç²¾ç¡®å¼¹åŒ£Lv2", NULL, 4, 15360}},
+        {"13120000038", {u8"5.45mmå£å¾„30å‘å¿«é€Ÿå¼¹åŒ£Lv1", NULL, 3, 3528}},
+        {"13120000040", {u8"5.45mmå£å¾„40å‘æ‰©å®¹å¼¹åŒ£", NULL, 3, 8468}},
+        {"13120000041", {u8"5.45mmå£å¾„45å‘æ‰©å®¹å¼¹åŒ£", NULL, 3, 13911}},
+        {"13120000042", {u8"5.45mmå£å¾„50å‘æ‰©å®¹å¼¹åŒ£", NULL, 4, 33760}},
+        {"13120000044", {u8"5.45mmå£å¾„60å‘é‡å‹æ‰©å®¹å¼¹åŒ£", NULL, 3, 32490}},
+        {"13120000045", {u8"5.45mmå£å¾„75å‘é‡å‹æ‰©å®¹å¼¹åŒ£", NULL, 4, 63300}},
+        {"13120000046", {u8"5.45mmå£å¾„20å‘ç²¾ç¡®å¼¹åŒ£Lv1", NULL, 3, 4234}},
+        {"13120000047", {u8"5.45mmå£å¾„25å‘ç²¾ç¡®å¼¹åŒ£Lv2", NULL, 4, 12384}},
+        {"13120000048", {u8"7.62x39mmå£å¾„30å‘å¿«é€Ÿå¼¹åŒ£Lv1", NULL, 3, 3584}},
+        {"13120000049", {u8"M14 30å‘å¼¹åŒ£", DA13120000049, 4, 26727}},
+        {"13120000050", {u8"7.62x39mmå£å¾„34å‘æ‰©å®¹å¼¹åŒ£", NULL, 2, 3584}},
+        {"13120000051", {u8"7.62x39mmå£å¾„38å‘æ‰©å®¹å¼¹åŒ£", NULL, 3, 8640}},
+        {"13120000052", {u8"AKMåˆšåˆ¶å¼¹åŒ£30å‘", NULL, 2, 10302}},
+        {"13120000053", {u8"M14 50å‘å¼¹é¼“", DA13120000053, 3, 35467}},
+        {"13120000054", {u8"G3 50å‘å¼¹é¼“", DA13120000054, 2, 16551}},
+        {"13120000055", {u8"7.62x39mmå£å¾„75å‘é‡å‹æ‰©å®¹å¼¹åŒ£", NULL, 4, 52500}},
+        {"13120000056", {u8"7.62x39mmå£å¾„20å‘ç²¾ç¡®å¼¹åŒ£Lv1", NULL, 2, 2580}},
+        {"13120000057", {u8"7.62x39mmå£å¾„25å‘ç²¾ç¡®å¼¹åŒ£Lv2", NULL, 3, 9600}},
+        {"13120000058", {u8"QSZ92G 20å‘å¿«é€Ÿå¼¹åŒ£Lv1", NULL, 2, 1351}},
+        {"13120000060", {u8"QSZ92G 21å‘æ‰©å®¹å¼¹åŒ£", NULL, 2, 1802}},
+        {"13120000061", {u8"QSZ92G 26å‘æ‰©å®¹å¼¹åŒ£", NULL, 3, 3686}},
+        {"13120000064", {u8"QSZ92G 40å‘é‡å‹æ‰©å®¹å¼¹åŒ£", NULL, 3, 8016}},
+        {"13120000068", {u8"ASh-12 24å‘æ‰©å®¹å¼¹åŒ£", NULL, 2, 5113}},
+        {"13120000069", {u8"ASh-12 28å‘æ‰©å®¹å¼¹åŒ£", NULL, 3, 15079}},
+        {"13120000070", {u8"ASh-12 32å‘æ‰©å®¹å¼¹åŒ£", NULL, 4, 33131}},
+        {"13120000074", {u8"ASh-12 10å‘ç²¾ç¡®å¼¹è¯å¼¹åŒ£", NULL, 2, 3266}},
+        {"13120000075", {u8"ASh-12 12å‘ç²¾ç¡®å¼¹è¯å¼¹åŒ£", NULL, 3, 13750}},
+        {"13120000076", {u8"MP5 30å‘å¿«é€Ÿå¼¹åŒ£Lv1", NULL, 2, 1926}},
+        {"13120000078", {u8"MP5 36å‘æ‰©å®¹å¼¹åŒ£", NULL, 2, 1926}},
+        {"13120000079", {u8"MP5 42å‘æ‰©å®¹å¼¹åŒ£", NULL, 3, 5568}},
+        {"13120000080", {u8"MP5 48å‘æ‰©å®¹å¼¹åŒ£", NULL, 3, 12135}},
+        {"13120000082", {u8"MP5 60å‘é‡å‹æ‰©å®¹å¼¹åŒ£", NULL, 3, 24269}},
+        {"13120000086", {u8"S12M 6å‘å¿«é€Ÿå¼¹åŒ£Lv1", NULL, 3, 6308}},
+        {"13120000088", {u8"S12M 8å‘æ‰©å®¹å¼¹åŒ£", NULL, 2, 3225}},
+        {"13120000089", {u8"S12M 10å‘æ‰©å®¹å¼¹åŒ£", NULL, 3, 8410}},
+        {"13120000093", {u8"S12M 18å‘é‡å‹æ‰©å®¹å¼¹åŒ£", NULL, 4, 29400}},
+        {"13120000100", {u8"PKM 125å‘é‡å‹æ‰©å®¹å¼¹åŒ£", NULL, 3, 21168}},
+        {"13120000101", {u8"PKM 175å‘é‡å‹æ‰©å®¹å¼¹åŒ£", NULL, 3, 39424}},
+        {"13120000104", {u8"SG50 6å‘æ‰©å®¹å¼¹åŒ£", NULL, 3, 17897}},
+        {"13120000105", {u8"SG50 10å‘é‡å‹æ‰©å®¹å¼¹åŒ£", NULL, 4, 78040}},
+        {"13120000107", {u8"SG50 15å‘ç²¾ç¡®å¼¹åŒ£Lv1", NULL, 2, 7604}},
+        {"13120000108", {u8"SG50 20å‘ç²¾ç¡®å¼¹åŒ£Lv2", NULL, 3, 50003}},
+        {"13120000111", {u8"SVM 6å‘æ‰©å®¹å¼¹åŒ£", NULL, 4, 16189}},
+        {"13120000112", {u8"SVM 8å‘æ‰©å®¹å¼¹åŒ£", NULL, 5, 45233}},
+        {"13120000114", {u8"SVM 4å‘ç²¾ç¡®å¼¹åŒ£Lv1", NULL, 3, 5733}},
+        {"13120000115", {u8"SVM 5å‘ç²¾ç¡®å¼¹åŒ£Lv2", NULL, 5, 45233}},
+        {"13120000122", {u8"æ²™æ¼ ä¹‹é¹° 10å‘æ‰©å®¹å¼¹åŒ£", NULL, 3, 2784}},
+        {"13120000123", {u8"æ²™æ¼ ä¹‹é¹° 12å‘æ‰©å®¹å¼¹åŒ£", NULL, 3, 6826}},
+        {"13120000124", {u8"æ²™æ¼ ä¹‹é¹° 14å‘æ‰©å®¹å¼¹åŒ£", NULL, 5, 25704}},
+        {"13120000125", {u8"æ²™æ¼ ä¹‹é¹° 7å‘ç²¾ç¡®å¼¹åŒ£Lv1", NULL, 3, 6696}},
+        {"13120000126", {u8"UZI 32å‘å¿«é€Ÿå¼¹åŒ£Lv1", NULL, 2, 2640}},
+        {"13120000128", {u8"UZI 36å‘æ‰©å®¹å¼¹åŒ£", NULL, 2, 2640}},
+        {"13120000129", {u8"UZI 42å‘æ‰©å®¹å¼¹åŒ£", NULL, 3, 5568}},
+        {"13120000130", {u8"UZI 48å‘æ‰©å®¹å¼¹åŒ£", NULL, 3, 8352}},
+        {"13120000131", {u8"UZI 60å‘é‡å‹æ‰©å®¹å¼¹åŒ£", NULL, 3, 12701}},
+        {"13120000134", {u8"é‡ç‰› 64å‘æ‰©å®¹å¼¹åŒ£", NULL, 1, 1290}},
+        {"13120000135", {u8"é‡ç‰› 81å‘é‡å‹æ‰©å®¹å¼¹åŒ£", NULL, 2, 5967}},
+        {"13120000136", {u8"é‡ç‰› 45å‘å¿«é€Ÿå¼¹åŒ£Lv1", NULL, 2, 4205}},
+        {"13120000137", {u8"é‡ç‰› 45å‘å¿«é€Ÿå¼¹åŒ£Lv2", NULL, 3, 8410}},
+        {"13120000138", {u8"é‡ç‰› 45å‘å¿«é€Ÿå¼¹åŒ£Lv3", NULL, 3, 14688}},
+        {"13120000142", {u8"AMT45 25å‘å¿«é€Ÿå¼¹åŒ£Lv1", NULL, 2, 5204}},
+        {"13120000144", {u8"AMT45 30å‘æ‰©å®¹å¼¹åŒ£", NULL, 3, 6939}},
+        {"13120000145", {u8"AMT45 35å‘æ‰©å®¹å¼¹åŒ£", NULL, 3, 17382}},
+        {"13120000148", {u8"AMT45 20å‘ç²¾ç¡®å¼¹åŒ£Lv1", NULL, 2, 5204}},
+        {"13120000149", {u8"AMT45 25å‘ç²¾ç¡®å¼¹åŒ£Lv2", NULL, 3, 7243}},
+        {"13120000150", {u8"SR25 20å‘å¼¹åŒ£", DA13120000150, 4, 19218}},
+        {"13120000151", {u8"R93 6å‘å¿«é€Ÿå¼¹åŒ£Aç­‰", NULL, 3, 6889}},
+        {"13120000152", {u8"R93 8å‘æ‰©å®¹å¼¹åŒ£", NULL, 3, 6444}},
+        {"13120000153", {u8"R93 10å‘æ‰©å®¹å¼¹åŒ£", NULL, 3, 6889}},
+        {"13120000154", {u8"R93 5å‘ç²¾ç¡®å¼¹åŒ£", NULL, 3, 6444}},
+        {"13120000155", {u8"R93 6å‘ç²¾ç¡®å¼¹åŒ£Aç­‰", NULL, 3, 6889}},
+        {"13120000157", {u8"AKèƒ¶å¸ƒåŒå¼¹åŒ£", NULL, 3, 6684}},
+        {"13120000159", {u8"VSS 10å‘å¿«é€Ÿå¼¹åŒ£Lv1", NULL, 3, 5204}},
+        {"13120000164", {u8"VSS 25å‘æ‰©å®¹å¼¹åŒ£", NULL, 3, 7243}},
+        {"13120000165", {u8"VSS 30å‘æ‰©å®¹å¼¹åŒ£", NULL, 4, 20664}},
+        {"13120000166", {u8"VSS 10å‘ç²¾ç¡®å¼¹åŒ£Lv1", NULL, 3, 5204}},
+        {"13120000167", {u8"VSS 15å‘ç²¾ç¡®å¼¹åŒ£Lv2", NULL, 3, 6939}},
+        {"13120000168", {u8"7.62x51mmå£å¾„24å‘æ‰©å®¹å¼¹åŒ£", NULL, 3, 5568}},
+        {"13120000169", {u8"7.62x51mmå£å¾„28å‘æ‰©å®¹å¼¹åŒ£", NULL, 3, 15927}},
+        {"13120000170", {u8"7.62x51mmå£å¾„32å‘æ‰©å®¹å¼¹åŒ£", NULL, 4, 32928}},
+        {"13120000171", {u8"7.62x51mmå£å¾„50å‘é‡å‹æ‰©å®¹å¼¹åŒ£", NULL, 4, 64680}},
+        {"13120000172", {u8"7.62x51mmå£å¾„å¿«é€Ÿå¼¹åŒ£Lv1", NULL, 2, 2640}},
+        {"13120000173", {u8"G3 30å‘å¼¹åŒ£", DA13120000173, 3, 12335}},
+        {"13120000174", {u8"SCARH 50å‘å¼¹é¼“", DA13120000174, 3, 25546}},
+        {"13120000175", {u8"7.62x51mmå£å¾„8å‘ç‹™å‡»æ‰©å®¹å¼¹åŒ£", NULL, 4, 13675}},
+        {"13120000176", {u8"7.62x51mmå£å¾„10å‘ç‹™å‡»æ‰©å®¹å¼¹åŒ£", NULL, 5, 54245}},
+        {"13120000177", {u8"7.62x51mmå£å¾„ç‹™å‡»å¿«é€Ÿå¼¹åŒ£Lv1", NULL, 4, 13854}},
+        {"13120000178", {u8"7.62x51mmå£å¾„6å‘ç‹™å‡»ç²¾ç¡®å¼¹åŒ£Lv1", NULL, 3, 3757}},
+        {"13120000179", {u8"SVD 15å‘æ‰©å®¹å¼¹åŒ£", NULL, 3, 7056}},
+        {"13120000180", {u8"SVD 20å‘æ‰©å®¹å¼¹åŒ£", NULL, 3, 15600}},
+        {"13120000181", {u8"SVD 5å‘å¿«é€Ÿå¼¹åŒ£Lv1", NULL, 2, 3330}},
+        {"13120000182", {u8"SVD 6å‘ç²¾ç¡®å¼¹åŒ£Lv1", NULL, 3, 8640}},
+        {"13120000183", {u8"P90 50å‘å¿«é€Ÿå¼¹åŒ£Lv1", NULL, 2, 4060}},
+        {"13120000184", {u8"P90 50å‘å¿«é€Ÿå¼¹åŒ£Lv3", NULL, 3, 8468}},
+        {"13120000185", {u8"M249 150å‘é‡å‹æ‰©å®¹å¼¹åŒ£", NULL, 3, 35465}},
+        {"13120000186", {u8"M249 200å‘é‡å‹æ‰©å®¹å¼¹åŒ£", NULL, 4, 65812}},
+        {"13120000187", {u8".357å£å¾„å·¦è½®6å‘å¿«é€Ÿå¼¹åŒ£Lv1", NULL, 2, 1730}},
+        {"13120000188", {u8".357å£å¾„å·¦è½®6å‘ç²¾ç¡®å¼¹åŒ£Lv1", NULL, 3, 5629}},
+        {"13120000189", {u8".357å£å¾„å·¦è½®6å‘ç²¾ç¡®å¼¹åŒ£Lv2", NULL, 3, 10020}},
+        {"13120000190", {u8"G18 21å‘æ‰©å®¹å¼¹åŒ£", NULL, 3, 2784}},
+        {"13120000191", {u8"G18 25å‘æ‰©å®¹å¼¹åŒ£", NULL, 3, 4116}},
+        {"13120000192", {u8"G18 32å‘æ‰©å®¹å¼¹åŒ£", NULL, 3, 5763}},
+        {"13120000193", {u8"G18 40å‘é‡å‹æ‰©å®¹å¼¹åŒ£", NULL, 3, 10618}},
+        {"13120000194", {u8"G18 50å‘é‡å‹æ‰©å®¹å¼¹åŒ£", NULL, 3, 17696}},
+        {"13120000195", {u8"QBZ95-1 36å‘æ‰©å®¹å¼¹åŒ£", NULL, 2, 1760}},
+        {"13120000196", {u8"QBZ95-1 42å‘æ‰©å®¹å¼¹åŒ£", NULL, 2, 3108}},
+        {"13120000197", {u8"QBZ95-1 70å‘é‡å‹æ‰©å®¹å¼¹åŒ£", NULL, 2, 6750}},
+        {"13120000198", {u8"QBZ95-1 90å‘é‡å‹æ‰©å®¹å¼¹åŒ£", NULL, 3, 10800}},
+        {"13120000199", {u8"QBZ95-1 35å‘å¿«é€Ÿå¼¹åŒ£Lv1", NULL, 2, 1760}},
+        {"13120000200", {u8"QBZ95-1 20å‘ç²¾ç¡®å¼¹åŒ£Lv1", NULL, 2, 2640}},
+        {"13120000201", {u8"QBZ95-1 25å‘ç²¾ç¡®å¼¹åŒ£Lv2", NULL, 2, 3108}},
+        {"13120000202", {u8"Vector 32å‘æ‰©å®¹å¼¹åŒ£", NULL, 3, 5880}},
+        {"13120000203", {u8"Vector 40å‘æ‰©å®¹å¼¹åŒ£", NULL, 3, 15456}},
+        {"13120000204", {u8"Vector 50å‘æ‰©å®¹å¼¹åŒ£", NULL, 4, 42200}},
+        {"13120000205", {u8"Vector 24å‘å¿«é€Ÿå¼¹åŒ£Lv1", NULL, 3, 5880}},
+        {"13120000216", {u8"M700å¿«é€Ÿå¼¹åŒ£", NULL, 3, 4640}},
+        {"13120000217", {u8"M700æ‰©å®¹å¼¹åŒ£", NULL, 3, 4640}},
+        {"13120000218", {u8"M700æ‰©å®¹å¼¹åŒ£2çº§", NULL, 4, 15936}},
+        {"13120000219", {u8"M700é‡å‹æ‰©å®¹å¼¹åŒ£", NULL, 5, 48640}},
+        {"13120000220", {u8"AWMå¿«é€Ÿå¼¹åŒ£", NULL, 3, 7584}},
+        {"13120000221", {u8"AWMæ‰©å®¹å¼¹åŒ£", NULL, 4, 13280}},
+        {"13120000222", {u8"AWMæ‰©å®¹å¼¹åŒ£2çº§", NULL, 5, 40260}},
+        {"13120000223", {u8"AWMé‡å‹æ‰©å®¹å¼¹åŒ£", NULL, 5, 85250}},
+        {"13120000224", {u8"93Rå¿«é€Ÿå¼¹åŒ£", NULL, 2, 1856}},
+        {"13120000225", {u8"93Ræ‰©å®¹å¼¹åŒ£", NULL, 2, 1856}},
+        {"13120000226", {u8"93Ræ‰©å®¹å¼¹åŒ£2çº§", NULL, 3, 2823}},
+        {"13120000227", {u8"93Ré‡å‹æ‰©å®¹å¼¹åŒ£", NULL, 3, 3764}},
+        {"13120000231", {u8"SR25å¼¹åŒ£", NULL, 3, 4322}},
+        {"13120000234", {u8"M4æ‰©å®¹45å‘å¼¹åŒ£", DA13120000234, 3, 19196}},
+        {"13120000235", {u8"M4å¼¹é¼“60å‘", DA13120000235, 3, 25530}},
+        {"13120000236", {u8"M4è¶…å¤§å®¹é‡å¼¹é¼“", NULL, 1, 0}},
+        {"13120000239", {u8"AKMå»¶é•¿åŒ£40å‘", DA13120000239, 3, 19157}},
+        {"13120000240", {u8"AK762å¼¹åŒ£30å‘ï¼ˆæœ¨è‰²ï¼‰", DA13120000240, 2, 6606}},
+        {"13120000241", {u8"AKMå¤§å¼¹é¼“70å‘", DA13120000241, 3, 25576}},
+        {"13120000243", {u8"AK545å£å¾„30å‘å¼¹åŒ£", DA13120000243, 2, 3202}},
+        {"13120000245", {u8"AKS-74Uå»¶é•¿å¼¹åŒ£45å‘", DA13120000245, 3, 19153}},
+        {"13120000246", {u8"AK12èšåˆç‰©30å‘å¼¹åŒ£", DA13120000246, 2, 3229}},
+        {"13120000247", {u8"AKS-74Uèšåˆç‰©å¼¹é¼“75å‘", DA13120000247, 3, 25616}},
+        {"13120000249", {u8"M14 20å‘å¼¹åŒ£", DA13120000249, 3, 20329}},
+        {"13120000250", {u8"SCARH 30å‘å¼¹åŒ£", DA13120000250, 3, 26642}},
+        {"13120000251", {u8"762x51å£å¾„50å‘å¼¹é¼“", NULL, 5, 52500}},
+        {"13120000253", {u8"VSS30å‘å¼¹åŒ£", DA13120000253, 3, 13624}},
+        {"13120000254", {u8"VSS 45å‘å¼¹åŒ£", DA13120000254, 4, 35511}},
+        {"13120000256", {u8"AUG60å‘å¼¹é¼“", DA13120000256, 3, 25534}},
+        {"13120000258", {u8"5.8æ–°å¼60å‘å¼¹é¼“", DA13120000258, 2, 16499}},
+        {"13120000260", {u8"ASh-12æ‰©å®¹30å‘å¼¹åŒ£", DA13120000260, 4, 35698}},
+        {"13120000262", {u8"M7 30å‘6.8å¼¹åŒ£", DA13120000262, 3, 20401}},
+        {"13120000263", {u8"M7 45å‘6.8å¼¹é¼“", DA13120000263, 4, 35599}},
+        {"13120000267", {u8"Mini-14 30å‘å¼¹åŒ£", DA13120000267, 3, 14913}},
+        {"13120000271", {u8"Vectoræ‰©å®¹30å‘å¼¹åŒ£", DA13120000271, 3, 14272}},
+        {"13120000272", {u8"Vectoræ‰©å®¹40å‘å¼¹åŒ£", DA13120000272, 4, 26759}},
+        {"13120000273", {u8"Vectoræ‰©å®¹CMAG70å‘", DA13120000273, 3, 35523}},
+        {"13120000277", {u8"MP5 50å‘å¼¹é¼“", DA13120000277, 4, 35463}},
+        {"13120000279", {u8"UZI 35å‘å¼¹åŒ£", DA13120000279, 2, 4590}},
+        {"13120000280", {u8"UZI 45å‘å¼¹åŒ£", DA13120000280, 2, 6035}},
+        {"13120000282", {u8"é‡ç‰› 64å‘å¼¹ç­’", DA13120000282, 2, 6023}},
+        {"13120000284", {u8"AWM 7å‘å¼¹åŒ£", NULL, 5, 59063}},
+        {"13120000286", {u8"M700 10å‘å¼¹åŒ£", DA13120000286, 3, 25687}},
+        {"13120000289", {u8"S12Kæ‰©å®¹10å‘å¼¹åŒ£", DA13120000289, 2, 5565}},
+        {"13120000290", {u8"S12Kæ‰©å®¹15å‘å¼¹åŒ£", NULL, 1, 0}},
+        {"13120000291", {u8"S12Kæ‰©å®¹24å‘å¼¹é¼“", DA13120000291, 3, 13851}},
+        {"13120000293", {u8"Gç³»æ‰‹æª25å‘å¼¹åŒ£", DA13120000293, 2, 4170}},
+        {"13120000294", {u8"Gç³»æ‰‹æª33å‘å¼¹åŒ£", DA13120000294, 2, 5442}},
+        {"13120000296", {u8"æ²™é¹°13å‘å¼¹åŒ£", DA13120000296, 2, 4944}},
+        {"13120000298", {u8"93R 18å‘å¼¹åŒ£", DA13120000298, 2, 3386}},
+        {"13120000299", {u8"93R 24å‘å¼¹åŒ£", DA13120000299, 2, 4442}},
+        {"13120000300", {u8"SVD 20å‘å¼¹åŒ£", DA13120000300, 3, 17322}},
+        {"13120000301", {u8"PKMæ‰©å®¹å¼¹ç®±", DA13120000301, 3, 25564}},
+        {"13120000304", {u8"P90 50å‘å¼¹åŒ£", NULL, 4, 30190}},
+        {"13120000306", {u8"å‹‡å£«30å‘å¼¹åŒ£", NULL, 3, 3561}},
+        {"13120000307", {u8"å‹‡å£«45å‘æ‰©å®¹å¼¹åŒ£", DA13120000307, 4, 16578}},
+        {"13120000308", {u8"å…µç§å‘å°„å™¨å¼¹è¯", DA13120000308, 6, 255421}},
+        {"13120000313", {u8"AKM30å‘èšåˆç‰©å¼¹åŒ£", DA13120000313, 2, 3215}},
+        {"13120000314", {u8"R93 15å‘å¼¹åŒ£", DA13120000314, 4, 25616}},
+        {"13120000315", {u8"SG552 30å‘å¼¹åŒ£", DA13120000315, 2, 3287}},
+        {"13120000317", {u8"SG552 45å‘æ‰©å®¹å¼¹åŒ£", DA13120000317, 3, 16500}},
+        {"13120000318", {u8"SMG45 40å‘æ‰©å®¹å¼¹åŒ£", DA13120000318, 3, 16500}},
+        {"13120000319", {u8"MP7 30å‘å¼¹åŒ£", DA13120000319, 4, 14272}},
+        {"13120000320", {u8"MP7 40å‘å¼¹åŒ£", DA13120000320, 4, 26795}},
+        {"13120000321", {u8"MP7 60å‘å¼¹é¼“", DA13120000321, 4, 35523}},
+        {"13120000323", {u8"K33 30å‘å¼¹åŒ£", DA13120000323, 1, 0}},
+        {"13120000324", {u8"K33 40å‘æ‰©å®¹å¼¹åŒ£", DA13120000324, 1, 0}},
+        {"13120000327", {u8"AKS74U 30å‘å¼¹åŒ£", DA13120000327, 2, 3202}},
+        {"13120000329", {u8"5.8æ–°å¼30å‘å¼¹åŒ£", DA13120000329, 2, 6606}},
+        {"13120000330", {u8"PSG 20å‘æ‰©å®¹å¼¹åŒ£", DA13120000330, 3, 17322}},
+        {"13120000331", {u8"SR25 30å‘æ‰©å®¹å¼¹åŒ£", DA13120000331, 4, 35457}},
+        {"13120000332", {u8"M250 75å‘å¼¹é“¾", DA13120000332, 2, 35507}},
+        {"13120000333", {u8"AR 60å‘æ‰©å®¹å¼¹åŒ£", DA13120000333, 4, 35474}},
+        {"13120000334", {u8"M1911 11å‘æ‰©å®¹å¼¹åŒ£", DA13120000334, 2, 3762}},
+        {"13120000340", {u8"éœ°å¼¹æªå¿«é€Ÿè£…å¡«å™¨", DA13120000340, 2, 6573}},
+        {"13120000341", {u8"æ–°å¼45å‘æ‰©å®¹å¼¹åŒ£", DA13120000341, 4, 19124}},
+        {"13120000342", {u8"ARèšåˆç‰©30å‘ å¼¹åŒ£", DA13120000342, 2, 4569}},
+        {"13120000343", {u8"5.8æ–°å¼45å‘ æ‰©å®¹å¼¹åŒ£", DA13120000343, 3, 16407}},
+        {"13120000344", {u8"æ–°å¼75å‘æ‰©å®¹å¼¹é¼“", DA13120000344, 4, 25459}},
+        {"13120000345", {u8"45å‘ K437æ‰©å®¹å¼¹åŒ£", DA13120000345, 4, 35399}},
+        {"13120000348", {u8"K437 60å‘å¼¹é¼“", DA13120000348, 4, 35474}},
+        {"13120000359", {u8"MK4730å‘å¼¹åŒ£", DA13120000359, 3, 35474}},
+        {"13120000361", {u8"MK4 48å‘å¼¹åŒ£", DA13120000361, 4, 15316}},
+        {"13120000363", {u8"FS-12çŸ­å¼¹åŒ£", DA13120000363, 3, 9190}},
+        {"13120000364", {u8"FS-12åŠ é•¿å¼¹åŒ£", DA13120000364, 3, 12061}},
+        {"13120000365", {u8"FS-12æ‰©å®¹å¼¹é¼“", DA13120000365, 3, 16082}},
+        {"13120000371", {u8"M82æ‰©å®¹å¼¹é¼“", DA13120000371, 3, 35474}},
+        {"13120000372", {u8"AUG45å‘æ‰©å®¹å¼¹åŒ£", DA13120000372, 3, 25526}},
+        {"13120000378", {u8"SVCHæ‰©å®¹å¼¹åŒ£", DA13120000378, 3, 26606}},
+        {"13120000379", {u8"SVCHå‡Œé£å¹¶è”å¼¹åŒ£", DA13120000379, 4, 35474}},
+        {"13120000380", {u8"HVKé£æ€’ä¾›å¼¹å¥—ä»¶", DA13120000380, 4, 38343}},
+        {"13120000381", {u8"HVKé€Ÿå°„ç®­åŒ£", DA13120000381, 4, 25526}},
+        {"13120000389", {u8"æ±¤å§†é€ŠåŠ é•¿å¼¹åŒ£", DA13120000389, 3, 30351}},
+        {"13120000392", {u8"MDR.308æ‰©å®¹å¼¹åŒ£", DA13120000392, 4, 35599}},
+        {"13120000394", {u8"M3é€šç”¨æœºæªç¡¬è´¨å¼¹ç®±", DA13120000394, 3, 0}},
+        {"13120000395", {u8"M3é€šç”¨æœºæªå¹³è¡¡å¼¹ç®±", DA13120000395, 4, 0}},
+        {"13120000400", {u8"HVKç£çŸ³ä¾›å¼¹å¼¹èˆ±", NULL, 4, 53261}},
+        {"13130000101", {u8"æ¶ˆç„°å™¨Lv1", NULL, 2, 2669}},
+        {"13130000102", {u8"åˆ¶é€€å™¨Lv1", NULL, 2, 2669}},
+        {"13130000103", {u8"åˆ¶é€€å™¨Lv2", NULL, 4, 11520}},
+        {"13130000104", {u8"è¡¥å¿å™¨Lv1", NULL, 2, 2669}},
+        {"13130000105", {u8"è¡¥å¿å™¨Lv2", NULL, 4, 11520}},
+        {"13130000106", {u8"æ¶ˆéŸ³å™¨Lv1", NULL, 2, 2568}},
+        {"13130000107", {u8"æ¶ˆéŸ³å™¨Lv2", NULL, 3, 8352}},
+        {"13130000108", {u8"æ¶ˆéŸ³å™¨Lv3", NULL, 5, 57888}},
+        {"13130000109", {u8"é‡å‹æ¶ˆéŸ³å™¨Lv1", NULL, 2, 2568}},
+        {"13130000110", {u8"é‡å‹æ¶ˆéŸ³å™¨Lv2", NULL, 3, 8352}},
+        {"13130000111", {u8"å¤§å£å¾„æ¶ˆç„°å™¨Lv1", NULL, 3, 4576}},
+        {"13130000112", {u8"å¤§å£å¾„åˆ¶é€€å™¨Lv1", NULL, 3, 4576}},
+        {"13130000113", {u8"å¤§å£å¾„åˆ¶é€€å™¨Lv2", NULL, 4, 24360}},
+        {"13130000114", {u8"å¤§å£å¾„åˆ¶é€€å™¨Lv3", NULL, 5, 79920}},
+        {"13130000115", {u8"å¤§å£å¾„è¡¥å¿å™¨Lv1", NULL, 3, 4576}},
+        {"13130000116", {u8"å¤§å£å¾„è¡¥å¿å™¨Lv2", NULL, 4, 24360}},
+        {"13130000117", {u8"å¤§å£å¾„è¡¥å¿å™¨Lv3", NULL, 5, 79920}},
+        {"13130000118", {u8"å¤§å£å¾„æ¶ˆéŸ³å™¨Lv1", NULL, 2, 4576}},
+        {"13130000119", {u8"å¤§å£å¾„æ¶ˆéŸ³å™¨Lv2", NULL, 3, 13272}},
+        {"13130000120", {u8"å¤§å£å¾„é‡å‹æ¶ˆéŸ³å™¨Lv1", NULL, 2, 4576}},
+        {"13130000121", {u8"å¤§å£å¾„é‡å‹æ¶ˆéŸ³å™¨Lv2", NULL, 3, 13272}},
+        {"13130000122", {u8"éœ°å¼¹æ¶ˆç„°å™¨Lv1", NULL, 3, 2688}},
+        {"13130000123", {u8"éœ°å¼¹åˆ¶é€€å™¨Lv1", NULL, 3, 2688}},
+        {"13130000124", {u8"éœ°å¼¹åˆ¶é€€å™¨Lv2", NULL, 4, 11520}},
+        {"13130000125", {u8"éœ°å¼¹è¡¥å¿å™¨Lv1", NULL, 3, 2688}},
+        {"13130000126", {u8"éœ°å¼¹è¡¥å¿å™¨Lv2", NULL, 4, 11520}},
+        {"13130000127", {u8"éœ°å¼¹æ¶ˆéŸ³å™¨Lv1", NULL, 2, 2580}},
+        {"13130000128", {u8"éœ°å¼¹æ¶ˆéŸ³å™¨Lv2", NULL, 3, 8352}},
+        {"13130000129", {u8"éœ°å¼¹é‡å‹æ¶ˆéŸ³å™¨Lv1", NULL, 2, 2580}},
+        {"13130000130", {u8"éœ°å¼¹é‡å‹æ¶ˆéŸ³å™¨Lv2", NULL, 3, 8352}},
+        {"13130000131", {u8"éœ°å¼¹å–‰ç¼©Lv1", NULL, 3, 2688}},
+        {"13130000132", {u8"éœ°å¼¹å–‰ç¼©Lv2", NULL, 4, 11520}},
+        {"13130000133", {u8"AKæœºæªå»¶é•¿ç®¡æªå£T3", NULL, 4, 38400}},
+        {"13130000134", {u8"AKç‹™å‡»å»¶é•¿ç®¡æªå£T3", NULL, 4, 38400}},
+        {"13130000135", {u8"Vectoré‡å‹æ¶ˆéŸ³å™¨æªå£Mk3", NULL, 4, 74240}},
+        {"13130000136", {u8"12.7å£å¾„é‡å‹æ¶ˆéŸ³å™¨æªå£T3", NULL, 4, 36439}},
+        {"13130000137", {u8"M1014é‡å‹æ¶ˆéŸ³å™¨æªå£Rate-3", NULL, 2, 7580}},
+        {"13130000138", {u8"S12Må–‰ç¼©æªå£Rate-3", NULL, 5, 55680}},
+        {"13130000139", {u8"Russian9mmæ¶ˆéŸ³å™¨", NULL, 2, 1160}},
+        {"13130000140", {u8"MP5 SDä¸€ä½“å¼æ¶ˆéŸ³å™¨", NULL, 3, 14560}},
+        {"13130000141", {u8"AK DMRå»¶é•¿ç®¡", NULL, 4, 22288}},
+        {"13130000142", {u8"AK LMGå»¶é•¿ç®¡", NULL, 4, 20608}},
+        {"13130000143", {u8"VKSæ¶ˆéŸ³å™¨", NULL, 3, 13750}},
+        {"13130000144", {u8"ASh-12æ¶ˆéŸ³å™¨", NULL, 4, 13750}},
+        {"13130000145", {u8"M14æ¶ˆç„°å™¨", NULL, 3, 6889}},
+        {"13130000146", {u8"M7æ¶ˆéŸ³å™¨", NULL, 3, 6889}},
+        {"13130000147", {u8"M7å†…ç½®æ¶ˆéŸ³å™¨", NULL, 3, 6889}},
+        {"13130000148", {u8"M7æ¶ˆç„°å™¨", DA13130000148, 3, 6889}},
+        {"13130000149", {u8"M700æªå£", NULL, 4, 21611}},
+        {"13130000153", {u8"AWMæªå£", NULL, 3, 5555}},
+        {"13130000154", {u8"SR25æ¶ˆéŸ³å™¨", NULL, 6, 960000}},
+        {"13130000155", {u8"å®ç”¨æ¶ˆç„°å™¨", DA13130000155, 2, 3205}},
+        {"13130000156", {u8"å››å­”æ¶ˆç„°å™¨", NULL, 4, 13000}},
+        {"13130000157", {u8"å®ç”¨æ¶ˆéŸ³å™¨", DA13130000157, 3, 9454}},
+        {"13130000158", {u8"é’¢åˆ¶è†›å£åˆ¶é€€å™¨", DA13130000158, 3, 9404}},
+        {"13130000159", {u8"ç‚½ç«æŠ‘åˆ¶å™¨", DA13130000159, 4, 19153}},
+        {"13130000160", {u8"é’›é‡‘ç«èµ›åˆ¶é€€å™¨", DA13130000160, 4, 35697}},
+        {"13130000161", {u8"3çº§æ°´å¹³è¡¥å¿å™¨", NULL, 4, 23807}},
+        {"13130000162", {u8"æ¶¡æµæ¶ˆéŸ³å™¨", NULL, 4, 24707}},
+        {"13130000163", {u8"3çº§å‚ç›´è¡¥å¿å™¨", NULL, 4, 23807}},
+        {"13130000164", {u8"è½»è¯­æˆ˜æœ¯æ¶ˆéŸ³å™¨", DA13130000164, 4, 35698}},
+        {"13130000165", {u8"æµ·ç¥æ¶ˆç„°å™¨", DA13130000165, 4, 32979}},
+        {"13130000166", {u8"æ³°å¦è¡¥å¿å™¨", DA13130000166, 4, 35579}},
+        {"13130000167", {u8"å ¡å’æ°´å¹³è¡¥å¿å™¨", DA13130000167, 4, 33132}},
+        {"13130000168", {u8"æ²™æš´å‚ç›´è¡¥å¿å™¨", DA13130000168, 4, 33153}},
+        {"13130000169", {u8"æ­»å¯‚æ¶ˆéŸ³å™¨", DA13130000169, 4, 33079}},
+        {"13130000170", {u8"4çº§hiveæ¶ˆéŸ³å™¨é™„åŠ éš”çƒ­ç½©", NULL, 4, 12655}},
+        {"13130000171", {u8"èœ‚å·¢æ¶ˆéŸ³å™¨", NULL, 5, 51822}},
+        {"13130000172", {u8"å†²é”‹æªå›å£°æ¶ˆéŸ³å™¨", DA13130000172, 4, 35486}},
+        {"13130000173", {u8"PBSä¿„å¼æ¶ˆéŸ³å™¨", DA13130000173, 4, 19247}},
+        {"13130000174", {u8"å–‡å­å£æ¶ˆç„°å™¨", DA13130000174, 2, 4845}},
+        {"13130000175", {u8"AKå®ç”¨è¡¥å¿å™¨", DA13130000175, 3, 9456}},
+        {"13130000176", {u8"AKå‹‡ç«æ¶ˆéŸ³å™¨", DA13130000176, 4, 23623}},
+        {"13130000177", {u8"ä¿„ç³»å†²é”‹æªç²¾å¯†æ¶ˆéŸ³å™¨", DA13130000177, 4, 19201}},
+        {"13130000178", {u8"é¸Ÿç¬¼æ¶ˆç„°å™¨", DA13130000178, 2, 4807}},
+        {"13130000179", {u8"4çº§é‡å‹556æ¶ˆéŸ³å™¨", NULL, 5, 40000}},
+        {"13130000180", {u8"æ¼©æ¶¡æ¶ˆç„°å™¨", DA13130000180, 4, 19169}},
+        {"13130000181", {u8"å…±é¸£ç‹™å‡»æªæ¶ˆéŸ³å™¨", DA13130000181, 4, 35760}},
+        {"13130000182", {u8"ä½™çƒ¬æ¶ˆéŸ³å™¨", DA13130000182, 4, 35611}},
+        {"13130000183", {u8"æ³°å¦æ¶ˆéŸ³å™¨", DA13130000183, 4, 35644}},
+        {"13130000184", {u8"å®ç”¨éœ°å¼¹æ”¶æŸå™¨", DA13130000184, 2, 1281}},
+        {"13130000185", {u8"é’¢åˆ¶éœ°å¼¹æªåˆ¶é€€å™¨", NULL, 4, 23843}},
+        {"13130000186", {u8"éœ°å¼¹æªç²¾å¯†æ¶ˆéŸ³å™¨", DA13130000186, 4, 13265}},
+        {"13130000187", {u8"éœ°å¼¹æªå›šç¬¼è¡¥å¿å™¨", DA13130000187, 4, 13263}},
+        {"13130000188", {u8"éœ°å¼¹æªå·¨ç‚®åˆ¶é€€å™¨", DA13130000188, 4, 27815}},
+        {"13130000189", {u8"éœ°å¼¹æªæ¶¡æµæ”¶æŸå™¨", DA13130000189, 4, 27866}},
+        {"13130000190", {u8"éœ°å¼¹æªå›å£°æ¶ˆéŸ³å™¨", DA13130000190, 4, 20697}},
+        {"13130000192", {u8"å®ç”¨æ‰‹æªæ¶ˆç„°å™¨", DA13130000192, 2, 3587}},
+        {"13130000193", {u8"ç²¾è‹±æ‰‹æªåˆ¶é€€å™¨", DA13130000193, 2, 5757}},
+        {"13130000194", {u8"ç²¾è‹±æ‰‹æªæ¶ˆç„°å™¨", NULL, 3, 5579}},
+        {"13130000195", {u8"å‡€åŒ–æ‰‹æªæ¶ˆéŸ³å™¨", DA13130000195, 2, 5746}},
+        {"13130000196", {u8"M7å®ç”¨æ¶ˆéŸ³å™¨", DA13130000196, 4, 19208}},
+        {"13130000197", {u8"M7ç²¾è‹±è±å½¢æ¶ˆéŸ³", NULL, 4, 45483}},
+        {"13130000198", {u8"P90é’¢ç«æ¶ˆéŸ³å™¨", DA13130000198, 4, 25634}},
+        {"13130000199", {u8"é»‘å¸®æ¶ˆéŸ³å™¨", NULL, 3, 18869}},
+        {"13130000201", {u8"OPSæ¶ˆéŸ³å™¨", DA13130000201, 3, 8031}},
+        {"13130000202", {u8"DTKåˆ¶é€€å™¨", DA13130000202, 4, 25597}},
+        {"13130000204", {u8"çƒ›ç«æ¶ˆç„°å™¨", DA13130000204, 4, 35457}},
+        {"13130000208", {u8"å…ˆè¿›å¤šå£å¾„æ¶ˆéŸ³å™¨", DA13130000208, 4, 35486}},
+        {"13130000209", {u8"è–ªç«èºæ—‹æ¶ˆç„°å™¨", DA13130000209, 4, 24734}},
+        {"13130000210", {u8"å†›è§„æ¶ˆç„°å™¨", DA13130000210, 4, 35457}},
+        {"13130000211", {u8"SR-3Méšå‡»æ¶ˆéŸ³å™¨", DA13130000211, 4, 25625}},
+        {"13130000214", {u8"é€šç”¨æ¶ˆç„°å™¨ï¼ˆå¯é€‰ï¼‰", DA13130000214, 3, 0}},
+        {"13130000215", {u8"é€šç”¨æ¶ˆéŸ³å™¨ï¼ˆå¯é€‰ï¼‰", DA13130000215, 3, 0}},
+        {"13130000216", {u8"725åŒç®¡éœ°å¼¹æªç‰›ä»”æ¶ˆéŸ³å™¨", DA13130000216, 4, 31046}},
+        {"13130000217", {u8"äºšéŸ³é€Ÿæ¶ˆéŸ³å™¨", DA13130000217, 4, 0}},
+        {"13130000224", {u8"FFCåŒæµåˆ¶é€€å™¨", DA13130000224, 4, 44086}},
+        {"13130000227", {u8"æ æ†å¼æ­¥æªå®ˆæœ›è€…é’¢åˆ¶åˆ¶é€€å™¨", DA13130000227, 4, 20434}},
+        {"13130000229", {u8"è››ç½‘é’›åˆ¶åˆ¶é€€å™¨", DA13130000229, 4, 22207}},
+        {"13130000235", {u8"RM277æ–­æµæ¶ˆéŸ³å™¨", DA13130000235, 4, 25379}},
+        {"13140000001", {u8"ä¸‰è§’æ¡æŠŠ3çº§", NULL, 5, 33750}},
+        {"13140000002", {u8"å‚ç›´æ¡æŠŠ1çº§", NULL, 2, 2060}},
+        {"13140000003", {u8"é•‚ç©ºæ¡æŠŠ1çº§", NULL, 2, 2060}},
+        {"13140000004", {u8"ä¸‰è§’æ¡æŠŠ2çº§æ”¹æ¬¾", NULL, 3, 6761}},
+        {"13140000006", {u8"ç‰¹å‹æ¡æŠŠ3çº§", NULL, 3, 17550}},
+        {"13140000007", {u8"é˜»æ‰‹å™¨1çº§æ”¹æ¬¾", NULL, 2, 2060}},
+        {"13140000008", {u8"é˜»æ‰‹å™¨2çº§", NULL, 3, 6761}},
+        {"13140000010", {u8"é•‚ç©ºæ¡æŠŠ2çº§", NULL, 3, 6761}},
+        {"13140000011", {u8"å‚ç›´æ¡æŠŠ2çº§æ”¹æ¬¾", NULL, 3, 6761}},
+        {"13140000012", {u8"æ–œä¾§æ¡æŠŠ3çº§", NULL, 5, 33750}},
+        {"13140000013", {u8"ä¸‰è§’æ¡æŠŠ2çº§", NULL, 3, 6761}},
+        {"13140000014", {u8"é•‚ç©ºæ¡æŠŠ3çº§", NULL, 5, 33750}},
+        {"13140000015", {u8"ä¸‰è§’æ¡æŠŠ1çº§", NULL, 2, 2060}},
+        {"13140000016", {u8"å‚ç›´æ¡æŠŠ2çº§é£æ ¼æ¬¾", NULL, 3, 6761}},
+        {"13140000017", {u8"å‚ç›´æ¡æŠŠ2çº§", NULL, 3, 6761}},
+        {"13140000018", {u8"å‚ç›´æ¡æŠŠ3çº§", NULL, 5, 33750}},
+        {"13140000019", {u8"é˜»æ‰‹å™¨1çº§", NULL, 2, 2060}},
+        {"13140000020", {u8"é˜»æ‰‹å™¨3çº§", NULL, 5, 33750}},
+        {"13140000021", {u8"å®ç”¨å‚ç›´æ¡æŠŠ", DA13140000021, 2, 3224}},
+        {"13140000022", {u8"ç›¸ä½æˆ˜æ–—å‰æ¡æŠŠ", DA13140000022, 4, 35646}},
+        {"13140000023", {u8"è¿·ä½ é˜»æ‰‹å™¨", DA13140000023, 2, 3227}},
+        {"13140000024", {u8"ç«èµ›é˜»æ‰‹å™¨", DA13140000024, 4, 19287}},
+        {"13140000025", {u8"VFGéª‘å£«å‰æ¡æŠŠ", DA13140000025, 3, 9432}},
+        {"13140000026", {u8"æ–œè§’é˜»æ‰‹å™¨", DA13140000026, 4, 19138}},
+        {"13140000027", {u8"æˆ˜æœ¯ä¸‰è§’æ¡æŠŠ", DA13140000027, 4, 19241}},
+        {"13140000028", {u8"ZFSGæˆ˜æœ¯æ¡æŠŠ", DA13140000028, 2, 3224}},
+        {"13140000029", {u8"RK-0å‰æ¡æŠŠ", DA13140000029, 4, 19137}},
+        {"13140000030", {u8"å¯†ä»¤æ–œè§’æ¡æŠŠ", DA13140000030, 4, 35771}},
+        {"13140000031", {u8"è„šæ¶æ¡æŠŠ", NULL, 4, 21894}},
+        {"13140000032", {u8"æˆ˜æœ¯å‚ç›´æ¡æŠŠ", DA13140000032, 4, 19161}},
+        {"13140000033", {u8"å¹»å½±å‚ç›´æ¡æŠŠ", DA13140000033, 4, 35503}},
+        {"13140000034", {u8"å…±æŒ¯äººä½“å·¥ç¨‹æ¡æŠŠ", DA13140000034, 4, 35709}},
+        {"13140000035", {u8"X25Uæ–œä¾§æˆ˜æ–—æ¡æŠŠ", DA13140000035, 4, 19294}},
+        {"13140000036", {u8"K1ç²¾è‹±æ–œè§’æ¡æŠŠ", DA13140000036, 4, 19237}},
+        {"13140000037", {u8"æŠ˜å æ¡æŠŠ", DA13140000037, 3, 9391}},
+        {"13140000038", {u8"ä¼¸ç¼©è„šæ¶æ¡æŠŠ", DA13140000038, 4, 19260}},
+        {"13140000039", {u8"å…±æŒ¯äºŒä»£å‰æ¡æŠŠ", DA13140000039, 4, 35789}},
+        {"13140000040", {u8"CRæ£±é•œé˜»æ‰‹å™¨", DA13140000040, 4, 19305}},
+        {"13140000041", {u8"ç ´æ™“å‚ç›´æ‰‹ç”µæ¡æŠŠ", DA13140000041, 4, 19158}},
+        {"13140000042", {u8"é»æ˜ä¸‰è§’æ‰‹ç”µæ¡æŠŠ", DA13140000042, 4, 35578}},
+        {"13140000043", {u8"ECé€šç”¨å‰é˜»æ‰‹", DA13140000043, 4, 35459}},
+        {"13140000044", {u8"å…±æŒ¯ä¸‰ä»£æ¡æŠŠ", DA13140000044, 4, 35459}},
+        {"13150000001", {u8"M203ä¸‹æŒ‚æ¦´å¼¹å‘å°„å™¨", NULL, 1, 0}},
+        {"13150000002", {u8"OLIGHT Baldr Pro Rå¤šåŠŸèƒ½æ‰‹ç”µ", NULL, 1, 0}},
+        {"13160000001", {u8"æ¿€å…‰æ‰‹ç”µ1çº§", NULL, 2, 2060}},
+        {"13160000002", {u8"æ¿€å…‰æ‰‹ç”µ2çº§", NULL, 3, 6761}},
+        {"13160000003", {u8"æ‰‹ç”µ1çº§", NULL, 2, 2060}},
+        {"13160000004", {u8"æ¿€å…‰1çº§", NULL, 2, 2060}},
+        {"13160000005", {u8"PEQ-2çº¢è‰²æ¿€å…‰é•­æŒ‡", DA13160000005, 4, 19141}},
+        {"13160000006", {u8"LA-3Cç»¿è‰²æ¿€å…‰é•­æŒ‡", DA13160000006, 4, 19290}},
+        {"13160000007", {u8"è€€æ–‘æˆ˜æœ¯æ‰‹ç”µ", DA13160000007, 4, 41667}},
+        {"13160000008", {u8"å®ç”¨æªç¯", DA13160000008, 3, 8730}},
+        {"13160000009", {u8"PERST-7è“è‰²æ¿€å…‰é•­æŒ‡", DA13160000009, 4, 19212}},
+        {"13160000010", {u8"DBAL-X2ç´«è‰²æ¿€å…‰é•­æŒ‡", DA13160000010, 4, 19160}},
+        {"13160000011", {u8"PEQ-2æ¿€å…‰æŒ‡ç¤ºå™¨", NULL, 1, 0}},
+        {"13160000012", {u8"DBAL-X2æ¿€å…‰æŒ‡ç¤ºå™¨", NULL, 1, 0}},
+        {"13160000013", {u8"CAR15ç»‘æ‰‹ç”µ", DA13160000013, 2, 2294}},
+        {"13160000014", {u8"OLIGHT Baldr Pro Rå¤šåŠŸèƒ½æ‰‹ç”µ", DA13160000014, 4, 25521}},
+        {"13160000015", {u8"ä¸‹æŒ‚æ‰‹æªç¯", DA13160000015, 3, 9389}},
+        {"13160000016", {u8"OLIGHT Odin Sæˆ˜æœ¯æ‰‹ç”µ", DA13160000016, 4, 41667}},
+        {"13160000017", {u8"å¾·ç©†å…°æ¿€å…‰", DA13160000017, 4, 0}},
+        {"13160000018", {u8"OLIGHT WARRIOR 3Sæˆ˜æœ¯æ‰‹ç”µ", DA13160000018, 4, 47619}},
+        {"13160000020", {u8"JADä¸‹æŒ‚æ¿€å…‰", DA13160000020, 4, 19160}},
+        {"13170000001", {u8"AWMä¸¤è„šæ¶", DA13170000001, 3, 20324}},
+        {"13170000002", {u8"PKMä¸¤è„šæ¶", DA13170000002, 3, 8534}},
+        {"13170000003", {u8"SV98ä¸¤è„šæ¶", DA13170000003, 2, 4893}},
+        {"13170000004", {u8"å®ç”¨ä¸¤è„šæ¶", DA13170000004, 3, 13857}},
+        {"13170000005", {u8"AUGè„šæ¶", DA13170000005, 3, 9073}},
+        {"13170000006", {u8"QBZ95-1æªç®¡è„šæ¶", NULL, 3, 3561}},
+        {"13170000007", {u8"AKMæªç®¡è„šæ¶", NULL, 3, 3561}},
+        {"13170000008", {u8"AK12è„šæ¶", DA13170000008, 3, 8792}},
+        {"13170000011", {u8"QJB201è„šæ¶", DA13170000011, 4, 20324}},
+        {"13170000013", {u8"å·¨åƒç¨³å®šå™¨", DA13170000013, 4, 42602}},
+        {"13200000002", {u8"æ–¥å€™è½¬æ¢å¥—ä»¶", NULL, 4, 34134}},
+        {"13200000003", {u8"Vectorå®¢åˆ¶åŒ–å¯¼è½¨æŠ¤æœ¨", NULL, 3, 15240}},
+        {"13200000005", {u8"AKæ— æ‰˜å¥—ä»¶", NULL, 3, 8888}},
+        {"13200000006", {u8"AWMç©¹é¡¶å¥—ä»¶", DA13200000006, 4, 20292}},
+        {"13200000007", {u8"å‹‡å£«å¼¹åŒ£äº•", NULL, 1, 0}},
+        {"13200000008", {u8"X85æˆ˜æ–—æµ‹è·ä»ª", DA13200000008, 5, 76211}},
+        {"13210000012", {u8"å¾®å‹ç„å…·å¢é«˜æ¶", DA13210000012, 3, 6435}},
+        {"13210000013", {u8"å¤šç”¨é€”æˆ˜æœ¯å¢é«˜æ¶", DA13210000013, 3, 6435}},
+        {"13210000014", {u8"MEOå¾®å‹ç„å…·å¢é«˜æ¶", DA13210000014, 3, 7354}},
+        {"13220000001", {u8"95é•¿å¼“å¹³å°å¥—ä»¶", DA13220000001, 4, 16432}},
+        {"13240000002", {u8"P90æªæ‰˜å«", DA13240000002, 4, 38615}},
+        {"13240000005", {u8"AUGæªæ‰˜å«", DA13240000005, 3, 25739}},
+        {"13240000006", {u8"AKæªæ‰˜ç¼“å†²å«", DA13240000006, 2, 2069}},
+        {"13240000009", {u8"RM277æ‰˜å«", DA13240000009, 4, 12870}},
+        {"13240000017", {u8"MDR.308ç¼“å†²æ‰˜å«", DA13240000017, 4, 26828}},
+        {"13250000005", {u8"PSG-1ç²¾ç¡®æ‰³æœº", DA13250000005, 4, 23104}},
+        {"13250000006", {u8"M1911å¤œé¹°æˆ˜æœ¯æ‰³æœº", DA13250000006, 3, 6614}},
+        {"13250000008", {u8"725åŒåŠ¨æ‰³æœº", DA13250000008, 4, 0}},
+        {"13250000009", {u8"725åŒå‘æ‰³æœº", DA13250000009, 4, 0}},
+        {"13260000003", {u8"é€šç”¨åæ¡è´´ç‰‡", NULL, 4, 13000}},
+        {"13270000001", {u8"ç‡ƒçƒ§ç½", DA13270000001, 4, 14448}},
+        {"13270000002", {u8"æ¶²æ°®ç½", DA13270000002, 4, 14000}},
+        {"13270000003", {u8"ç»´ä¿®è£…ç½®è™šæ‹Ÿé…ä»¶", DA13270000003, 4, 14000}},
+        {"13280000001", {u8"è¿æ¥å™¨", DA13280000001, 3, 5714}},
+        {"13290000001", {u8"é€šç”¨æ‰˜è…®æ¿", DA13290000001, 3, 9455}},
+        {"13290000002", {u8"M700æ‰˜è…®æ¿", DA13290000002, 4, 14590}},
+        {"13290000003", {u8"QBZæ‰˜è…®æ¿", DA13290000003, 3, 18557}},
+        {"13290000006", {u8"RM277æ‰˜è…®æ¿", DA13290000006, 4, 12804}},
+        {"13290000014", {u8"MDR.308æ‰˜è…®æ¿", DA13290000014, 4, 26691}},
+        {"13320000001", {u8"æ¸¸ä¾ æŠ¤æœ¨ç‰‡", DA13320000001, 2, 5119}},
+        {"13320000002", {u8"IWRCé£æ ¼æŠ¤æœ¨ç‰‡", NULL, 3, 3561}},
+        {"13320000003", {u8"KACæŠ¤æœ¨ç‰‡1", DA13320000003, 1, 0}},
+        {"13320000004", {u8"KACæŠ¤æœ¨ç‰‡2", DA13320000004, 1, 0}},
+        {"13320000005", {u8"KCçŒçŠ¬æŠ¤æœ¨ç‰‡", DA13320000005, 2, 5119}},
+        {"13320000006", {u8"KACæŠ¤æœ¨ç‰‡4", DA13320000006, 1, 0}},
+        {"13320000007", {u8"KACæŠ¤æœ¨ç‰‡5", DA13320000007, 1, 0}},
+        {"13320000008", {u8"DDæŠ¤æœ¨ç‰‡1", DA13320000008, 1, 0}},
+        {"13320000009", {u8"DDæŠ¤æœ¨ç‰‡2", DA13320000009, 1, 0}},
+        {"13320000010", {u8"DDèŸ’è›‡æŠ¤æœ¨ç‰‡", DA13320000010, 2, 5119}},
+        {"13320000011", {u8"DDæŠ¤æœ¨ç‰‡4", DA13320000011, 1, 0}},
+        {"13320000012", {u8"DDæŠ¤æœ¨ç‰‡5", DA13320000012, 1, 0}},
+        {"13320000013", {u8"èœ‚ç½‘æŠ¤æœ¨ç‰‡1", DA13320000013, 1, 0}},
+        {"13320000014", {u8"èœ‚ç½‘æŠ¤æœ¨ç‰‡2", DA13320000014, 1, 0}},
+        {"13320000015", {u8"ç‹‚èœ‚æŠ¤æœ¨ç‰‡", DA13320000015, 2, 5119}},
+        {"13320000016", {u8"èœ‚ç½‘æŠ¤æœ¨ç‰‡4", DA13320000016, 1, 0}},
+        {"13320000017", {u8"èœ‚ç½‘æŠ¤æœ¨ç‰‡5", DA13320000017, 1, 0}},
+        {"13320000018", {u8"ç»„åˆå¼æŠ¤æœ¨ç‰‡1", DA13320000018, 1, 0}},
+        {"13320000019", {u8"ç»„åˆå¼æŠ¤æœ¨ç‰‡2", DA13320000019, 1, 0}},
+        {"13320000020", {u8"ç»„åˆå¼æŠ¤æœ¨ç‰‡", DA13320000020, 2, 5142}},
+        {"13320000021", {u8"ç»„åˆå¼æŠ¤æœ¨ç‰‡4", DA13320000021, 1, 0}},
+        {"13320000022", {u8"ç»„åˆå¼æŠ¤æœ¨ç‰‡5", DA13320000022, 1, 0}},
+        {"13320000023", {u8"æ¸¸ä¾ æŠ¤æœ¨ç‰‡1", DA13320000023, 4, 35457}},
+        {"13320000024", {u8"æ¸¸ä¾ æŠ¤æœ¨ç‰‡2", DA13320000024, 4, 35457}},
+        {"13320000025", {u8"æ¸¸ä¾ æŠ¤æœ¨ç‰‡4", DA13320000025, 4, 35457}},
+        {"13320000026", {u8"æ¸¸ä¾ æŠ¤æœ¨ç‰‡5", DA13320000026, 4, 35457}},
+        {"13330000001", {u8"ç¨³å›ºæ¡æŠŠåº•åº§", DA13330000001, 4, 17769}},
+        {"13330000002", {u8"å¹³è¡¡æ¡æŠŠåº•åº§", DA13330000002, 4, 17765}},
+        {"13340000001", {u8"èœœç¾å°å£å¾„å¿«æ‹”å¥—(é»‘)", DA13340000001, 2, 5119}},
+        {"13340000002", {u8"é‡èœ‚å†²é”‹æªå¿«æ‹”å¥—(é»‘)", DA13340000002, 2, 5119}},
+        {"13340000003", {u8"éƒŠç‹¼ä¸­é—´å¨åŠ›å£å¾„å¿«æ‹”å¥—(é»‘)", DA13340000003, 2, 5119}},
+        {"13340000004", {u8"ç°ç†Šå…¨å¨åŠ›å£å¾„å¿«æ‹”å¥—(é»‘)", DA13340000004, 2, 5119}},
+        {"13340000005", {u8"èœœç¾å°å£å¾„å¿«æ‹”å¥—(ç»¿)", DA13340000005, 2, 5119}},
+        {"13340000006", {u8"é‡èœ‚å†²é”‹æªå¿«æ‹”å¥—(ç»¿)", DA13340000006, 2, 5119}},
+        {"13340000007", {u8"éƒŠç‹¼ä¸­é—´å¨åŠ›å¿«æ‹”å¥—(ç»¿)", DA13340000007, 2, 5119}},
+        {"13340000008", {u8"ç°ç†Šå…¨å¨åŠ›å¿«æ‹”å¥—(ç»¿)", DA13340000008, 2, 5119}},
+        {"13340000009", {u8"èœœç¾å°å£å¾„å¿«æ‹”å¥—(æ²™)", DA13340000009, 2, 5119}},
+        {"13340000010", {u8"é‡èœ‚å†²é”‹æªå¿«æ‹”å¥—(æ²™)", DA13340000010, 2, 5119}},
+        {"13340000011", {u8"éƒŠç‹¼ä¸­é—´å¨åŠ›å¿«æ‹”å¥—(æ²™)", DA13340000011, 2, 5119}},
+        {"13340000012", {u8"ç°ç†Šå…¨å¨åŠ›å¿«æ‹”å¥—(æ²™)", DA13340000012, 2, 5119}},
+        {"13350000001", {u8"å®ç”¨ä¾§æœºç„", DA13350000001, 2, 3539}},
+        {"13370000001", {u8"èœ‚ç½‘é®å…‰ç½©", DA13370000001, 4, 14227}},
+        {"13380000002", {u8"M1911å¤œé¹°æˆ˜æœ¯å‡»é”¤", DA13380000002, 3, 6614}},
+        {"13390000002", {u8"æ–°å¼è…¾é¾™é«˜é€Ÿå¯¼æ°”ç®", DA13390000002, 4, 38506}},
+        {"13390000003", {u8"æ–°å¼è…¾é¾™ç¨³å›ºå¯¼æ°”ç®", DA13390000003, 4, 19253}},
+        {"13390000006", {u8"QJB201æ–°å¼é«˜é€Ÿå¯¼æ°”ç®", DA13390000006, 3, 19253}},
+        {"13390000007", {u8"QJB201æ–°å¼ç¨³å›ºå¯¼æ°”ç®", DA13390000007, 3, 6418}},
+        {"13390000008", {u8"K437å¢ç¨‹å¯¼æ°”", NULL, 4, 0}},
+        {"13400000002", {u8"AKS74Uå¯¼è½¨ä¸ŠæŠ¤æœ¨", DA13400000002, 3, 8048}},
+        {"13410000001", {u8"R93æªç®¡éš”çƒ­ç½‘", DA13410000001, 2, 5116}},
+        {"13410000002", {u8"SURéš”çƒ­å¤–ç½©", DA13410000002, 4, 25546}},
+        {"13420000002", {u8"QCQ171æ–°å¼é«˜å°„é€ŸåŒ–æªæœº", DA13420000002, 3, 19253}},
+        {"13420000003", {u8"QCQ171æ–°å¼ç¨³å›ºæªæœº", DA13420000003, 3, 19253}},
+        {"13420000005", {u8"SVCHé•€é“¬çˆ†å‘æªæœº", DA13420000005, 4, 26756}},
+        {"13430000001", {u8"æ³½å®ç‰¹æ‹‰æœºæŸ„å¸½", DA13430000001, 2, 1606}},
+        {"13440000002", {u8"å¤åˆå¼“è½»å‹å¼“è‡‚", DA13440000002, 4, 25671}},
+        {"13440000003", {u8"å¤åˆå¼“é‡å‹å¼“è‡‚", DA13440000003, 4, 25671}},
+        {"13450000002", {u8"å¤åˆå¼“å‡è¡¡æ¡æŠŠç‰‡", DA13450000002, 4, 15402}},
+        {"13450000003", {u8"å¤åˆå¼“å¢å¼ºæ¡æŠŠç‰‡", DA13450000003, 4, 15356}},
+        {"13460030001", {u8"æŒ‚é¥°-æ¿€ç´ æª", DA13460030001, 4, 0}},
+        {"13460030002", {u8"æŒ‚é¥°-å¤åˆå¼“", DA13460030002, 4, 0}},
+        {"13460030003", {u8"æŒ‚é¥°-ä¸‰è”è£…æ‰‹ç‚®", DA13460030003, 4, 0}},
+        {"13460030004", {u8"æŒ‚é¥°-æ— äººæœº", DA13460030004, 4, 0}},
+        {"13460030005", {u8"æŒ‚é¥°-ä¿¡å·ç ´è¯‘å™¨", DA13460030005, 4, 0}},
+        {"13460030006", {u8"æŒ‚é¥°-ç£å¸ç‚¸å¼¹", DA13460030006, 4, 0}},
+        {"13460030007", {u8"æŒ‚é¥°-ä¹¦æœ¬", DA13460030007, 4, 0}},
+        {"13460030008", {u8"æŒ‚é¥°-æ‘©æ‰˜è½¦å¤´ç›”", DA13460030008, 4, 0}},
+        {"13460030009", {u8"æŒ‚é¥°-çº¸ç‰Œ", DA13460030009, 4, 0}},
+        {"13460030010", {u8"æŒ‚é¥°-ç™½ç«ç‘°", DA13460030010, 4, 0}},
+        {"13460030011", {u8"æŒ‚é¥°-å·¡é£å¼¹å‘å°„å™¨", DA13460030011, 4, 0}},
+        {"13460030012", {u8"æŒ‚é¥°-å°–å³°è¡ŒåŠ¨", DA13460030012, 4, 0}},
+        {"13460030013", {u8"æŒ‚é¥°-æ›¼å¾·å°”ç –", DA13460030013, 4, 0}},
+        {"13460030014", {u8"æŒ‚é¥°-ç‰§ç¾Šäººè¡ŒåŠ¨", DA13460030014, 4, 0}},
+        {"13460030015", {u8"æŒ‚é¥°-é£“é£è¡ŒåŠ¨", DA13460030015, 4, 0}},
+        {"13460030016", {u8"æŒ‚é¥°-èµ¤æ­", DA13460030016, 5, 0}},
+        {"13460030017", {u8"æŒ‚é¥°-çªå›´è¡ŒåŠ¨", DA13460030017, 4, 0}},
+        {"13460030018", {u8"æŒ‚é¥°-é»‘æš—åŠ›é‡", DA13460030018, 5, 0}},
+        {"13460030019", {u8"æŒ‚é¥°-é›¶åº¦åè®®", DA13460030019, 4, 0}},
+        {"13460030020", {u8"æŒ‚é¥°-æƒŠé­‚ä¹‹å¤œ", DA13460030020, 4, 0}},
+        {"13460030021", {u8"æŒ‚é¥°-é»„é‡‘å¦å…‹", DA13460030021, 5, 0}},
+        {"13460030022", {u8"æŒ‚é¥°-å¦å…‹", DA13460030022, 4, 0}},
+        {"13460030023", {u8"æŒ‚é¥°-çŒé³„è¡ŒåŠ¨", DA13460030023, 4, 0}},
+        {"13460030024", {u8"æŒ‚é¥°-ç™½é¹°å†›å›¢", DA13460030024, 4, 0}},
+        {"13460030025", {u8"æŒ‚é¥°-ä¿æŒä¸“æ³¨", DA13460030025, 4, 0}},
+        {"13460030026", {u8"æŒ‚é¥°-èš€é‡‘ç«ç‘°", DA13460030026, 5, 0}},
+        {"13460030027", {u8"æŒ‚é¥°-å…¨çƒæ”»åŠ¿", DA13460030027, 4, 0}},
+        {"13460030028", {u8"æŒ‚é¥°-æªåŒ ", DA13460030028, 4, 250000}},
+        {"13460030029", {u8"é˜¿è¨æ‹‰å«å£«", DA13460030029, 4, 0}},
+        {"13460030030", {u8"æŒ‚é¥°-é›†ç¾¤è£…ç½®", DA13460030030, 4, 0}},
+        {"13460030031", {u8"æŒ‚é¥°-åœ°ä¸‹äº¤æ˜“", DA13460030031, 4, 0}},
+        {"13460030032", {u8"æŒ‚é¥°-å“ˆå¤«å…‹å·¥ä¸š", DA13460030032, 4, 0}},
+        {"13460030033", {u8"æŒ‚é¥°-Relink", DA13460030033, 4, 0}},
+        {"13460030034", {u8"æŒ‚é¥°-ç»´äº¬", DA13460030034, 4, 0}},
+        {"13460030035", {u8"æŒ‚é¥°-Rç—…æ¯’", DA13460030035, 4, 0}},
+        {"13460030036", {u8"æŒ‚é¥°-æ€œæ‚¯", DA13460030036, 5, 0}},
+        {"13460030037", {u8"æŒ‚é¥°-åŠ¨åŠ›é£æ½®", DA13460030037, 4, 0}},
+        {"13460030038", {u8"æŒ‚é¥°-æ°´å¢¨é˜´é˜³", DA13460030038, 5, 0}},
+        {"13460030039", {u8"æŒ‚é¥°-å…ˆé©±è€…", DA13460030039, 4, 0}},
+        {"13460030040", {u8"æŒ‚é¥°-æœºåŠ¨å°é˜Ÿ", DA13460030040, 4, 0}},
+        {"13460030041", {u8"æŒ‚é¥°-æˆ˜äº‰ä¹‹ç‹", DA13460030041, 4, 0}},
+        {"13460030042", {u8"æŒ‚é¥°-ç‹ç‰Œåº§é©¾", DA13460030042, 4, 0}},
+        {"13460030043", {u8"æŒ‚é¥°-åˆ›ç›Šå·¥åŠ", DA13460030043, 4, 0}},
+        {"13460030044", {u8"æŒ‚é¥°-ç‰¹å‹¤ç‰©èµ„", DA13460030044, 4, 0}},
+        {"13460030045", {u8"æŒ‚é¥°-é»‘é¹°å è½", DA13460030045, 4, 0}},
+        {"13460030046", {u8"æŒ‚é¥°-æ°´å¢¨äº‘å›¾", DA13460030046, 5, 0}},
+        {"13460030047", {u8"æŒ‚é¥°-é’¢é“æ„å¿—", DA13460030047, 4, 0}},
+        {"13460030048", {u8"æŒ‚é¥°-å·³è›‡", DA13460030048, 4, 0}},
+        {"13460030049", {u8"æŒ‚é¥°-æ·±æµ·", DA13460030049, 4, 0}},
+        {"13460030050", {u8"æŒ‚é¥°-é£æ—ç«å±±", DA13460030050, 4, 0}},
+        {"13460030051", {u8"æŒ‚é¥°-å½±é”‹", DA13460030051, 5, 0}},
+        {"13460030052", {u8"æŒ‚é¥°-ç›¾ç‰Œ", DA13460030052, 4, 0}},
+        {"13460030053", {u8"æŒ‚é¥°-æ˜¥ç»“", DA13460030053, 4, 0}},
+        {"13460030054", {u8"æŒ‚é¥°-äº•ç›–", DA13460030054, 4, 0}},
+        {"13460030055", {u8"æŒ‚é¥°-é¸Ÿçª", DA13460030055, 4, 0}},
+        {"13460030056", {u8"æŒ‚é¥°-ç•™å£°æœº", DA13460030056, 4, 0}},
+        {"13460030065", {u8"æŒ‚é¥°-æ·±æµ·ä¼ è¯´", DA13460030065, 5, 0}},
+        {"13460030066", {u8"æŒ‚é¥°-å½©è›‹", DA13460030066, 4, 0}},
+        {"13460030067", {u8"æŒ‚é¥°-æ—‹åˆƒé£è¡Œå™¨", DA13460030067, 4, 0}},
+        {"13460030068", {u8"æŒ‚é¥°-å¹»æƒ³æ›²", DA13460030068, 4, 0}},
+        {"13460030069", {u8"æŒ‚é¥°-æé€Ÿç‹‚é£™", DA13460030069, 4, 0}},
+        {"13460030070", {u8"æŒ‚é¥°-æµå…‰é“‚å½±", DA13460030070, 4, 0}},
+        {"13460030071", {u8"æŒ‚é¥°-ç§˜é“¶å·¥è‰º", DA13460030071, 4, 0}},
+        {"13460030072", {u8"æŒ‚é¥°-æ·±ç©ºå¨èƒ", DA13460030072, 4, 0}},
+        {"13460030073", {u8"æŒ‚é¥°-å°ç¾Š", DA13460030073, 4, 0}},
+        {"13460030074", {u8"æŒ‚é¥°-é»‘æµ·", DA13460030074, 5, 0}},
+        {"13460030075", {u8"æŒ‚é¥°-é»æ˜è­¦æˆ’", DA13460030075, 4, 0}},
+        {"13460030076", {u8"æŒ‚é¥°-å·¥ä¸šå®¡åˆ¤", DA13460030076, 4, 0}},
+        {"13460030077", {u8"æŒ‚é¥°-æ¸¸ä¹åœº", DA13460030077, 4, 0}},
+        {"13460030079", {u8"æŒ‚é¥°-æ·±æµ·ä¼ è¯´", DA13460030079, 5, 0}},
+        {"13460030088", {u8"æŒ‚é¥°-ç”µå‡»é’»", DA13460030088, 4, 0}},
+        {"13460030089", {u8"æŒ‚é¥°-ç‹©çŒæ—¶åˆ»", DA13460030089, 4, 0}},
+        {"13460030090", {u8"æŒ‚é¥°-é›¶é‡åŠ›", DA13460030090, 4, 0}},
+        {"13460030091", {u8"æŒ‚é¥°-é»‘é‡‘æ¶çŠ¬", DA13460030091, 4, 0}},
+        {"13460030092", {u8"æŒ‚é¥°-é»‘", DA13460030092, 5, 0}},
+        {"13460030094", {u8"æŒ‚é¥°-é¾™é—¨å¸", DA13460030094, 4, 0}},
+        {"13460030095", {u8"æŒ‚é¥°-ç‰¹æ–¯æ‹‰çº¿åœˆ", DA13460030095, 4, 0}},
+        {"13460030097", {u8"æŒ‚é¥°-é»‘Â·å¤©é™…çº¿", DA13460030097, 5, 0}},
+        {"13460030098", {u8"æŒ‚é¥°-é˜¿ç±³å¨…", DA13460030098, 4, 0}},
+        {"13460030099", {u8"æŒ‚é¥°-æ¥ç‚¹è–¯æ¡", DA13460030099, 4, 0}},
+        {"13460030100", {u8"æŒ‚é¥°-å¿«ä¹æ—¶é—´", DA13460030100, 4, 0}},
+        {"13460030101", {u8"æŒ‚é¥°-æ‚¬èµä»¤", DA13460030101, 4, 0}},
+        {"13460030102", {u8"æŒ‚é¥°-åŒ—ææ˜Ÿ", DA13460030102, 5, 0}},
+        {"13460030103", {u8"æŒ‚é¥°-å°è‚¥æŸ´", DA13460030103, 4, 0}},
+        {"13460030104", {u8"æŒ‚é¥°-ç‹‚å¾’å­å¼¹", DA13460030104, 4, 0}},
+        {"13460030105", {u8"æŒ‚é¥°-å‡ ä½•è§£æ„", DA13460030105, 4, 0}},
+        {"13460030106", {u8"æŒ‚é¥°-StoryBoard", DA13460030106, 4, 0}},
+        {"13460030107", {u8"æŒ‚é¥°-æ— æœºç¥ç»å…ƒ", DA13460030107, 4, 0}},
+        {"13460030108", {u8"æŒ‚é¥°-æ™¶çŸ³å¹»æƒ³", DA13460030108, 4, 0}},
+        {"13460030117", {u8"æŒ‚é¥°-ä»ªå…¸åŒ•é¦–", DA13460030117, 4, 0}},
+        {"13460030118", {u8"æŒ‚é¥°-éª‘å£«ä¹‹å¿ƒ", DA13460030118, 4, 0}},
+        {"13460030119", {u8"æŒ‚é¥°-ç‰›è§’", DA13460030119, 4, 0}},
+        {"13460030120", {u8"æŒ‚é¥°-é˜¿è¨æ‹‰ç‹‚çƒ­", DA13460030120, 4, 0}},
+        {"13460030121", {u8"æŒ‚é¥°-å¯†é’¥", DA13460030121, 4, 0}},
+        {"13460030122", {u8"æŒ‚é¥°-å¤§ç™½é¹…", DA13460030122, 4, 0}},
+        {"13460030123", {u8"æŒ‚é¥°-èµ·èˆçš„å¥³éƒ", DA13460030123, 3, 0}},
+        {"13460030124", {u8"æŒ‚é¥°-å…³å±±éš¾è¶Š", DA13460030124, 4, 0}},
+        {"13460030125", {u8"æŒ‚é¥°-å¯ç¨‹", DA13460030125, 4, 0}},
+        {"13460030126", {u8"æŒ‚é¥°-æŒ‡å¼•æ˜Ÿ", DA13460030126, 4, 0}},
+        {"13460030127", {u8"æŒ‚é¥°-éæ´²ä¹‹å¿ƒ", DA13460030127, 6, 0}},
+        {"13460030128", {u8"æŒ‚é¥°-æ­»ç¥ç«ç‘°", DA13460030128, 4, 0}},
+        {"13460030130", {u8"æŒ‚é¥°-å“ˆå¤«å…‹å·¥ä¸š", DA13460030130, 4, 0}},
+        {"13460030134", {u8"æŒ‚é¥°-èƒ½å¤©ä½¿", DA13460030134, 5, 0}},
+        {"13460030145", {u8"æŒ‚é¥°-çŒé¹°æ— äººæœº", DA13460030145, 4, 0}},
+        {"13460030146", {u8"æŒ‚é¥°-æœ‹å…‹æ‘‡æ»š", DA13460030146, 4, 0}},
+        {"13460030148", {u8"æŒ‚é¥°-çºµæ¨ª", DA13460030148, 4, 0}},
+        {"13460030149", {u8"æŒ‚é¥°-é›ªäºº", DA13460030149, 4, 0}},
+        {"13460030150", {u8"æŒ‚é¥°-é›ªèŠ±", DA13460030150, 4, 0}},
+        {"13460030151", {u8"æŒ‚é¥°-è¶£å‘³æ–‡åŒ–", DA13460030151, 4, 0}},
+        {"13460030152", {u8"æŒ‚é¥°-é‡‘å±ç”Ÿå‘½", DA13460030152, 4, 0}},
+        {"13460030153", {u8"æŒ‚é¥°-å†°å°åè®®", DA13460030153, 4, 0}},
+        {"13460030154", {u8"æŒ‚é¥°-ç‹ç‹¸", DA13460030154, 4, 0}},
+        {"13460030155", {u8"æŒ‚é¥°-æ¦«å¯åƒæœº", DA13460030155, 4, 0}},
+        {"13460030156", {u8"æŒ‚é¥°-ç»å¯¹é›¶åº¦", DA13460030156, 4, 0}},
+        {"13460040059", {u8"æŒ‚é¥°-æ˜Ÿé”", DA13460040059, 4, 0}},
+        {"13460040060", {u8"æŒ‚é¥°-æ´²æ´²è£å…‰", DA13460040060, 4, 0}},
+        {"13460040061", {u8"æŒ‚é¥°-æ·±æµ·æ¢é™©", DA13460040061, 4, 0}},
+        {"13460040062", {u8"æŒ‚é¥°-æœºæ¢°å·¥ç¨‹", DA13460040062, 4, 0}},
+        {"13460040063", {u8"æŒ‚é¥°-å’’å„é­”é¾™", DA13460040063, 4, 0}},
+        {"13460040078", {u8"æŒ‚é¥°-æ—§æ—¥å¯†è¾›", DA13460040078, 4, 0}},
+        {"13460040080", {u8"æŒ‚é¥°-çŒ›ç«å¼ºæ”»", DA13460040080, 4, 0}},
+        {"13460040081", {u8"æŒ‚é¥°-å“é›…å‡¶å…½", DA13460040081, 4, 0}},
+        {"13460040082", {u8"æŒ‚é¥°-æ­»ç¥ç«ç‘°Mk.II", DA13460040082, 4, 0}},
+        {"13460040083", {u8"æŒ‚é¥°-é¢‘æ®µå¼§é—ª", DA13460040083, 4, 0}},
+        {"13460040085", {u8"æŒ‚é¥°-å—ç“œæ”¶å‰²è€…", DA13460040085, 4, 0}},
+        {"13460040086", {u8"æŒ‚é¥°-éª‡å®¢å°‘å¥³", DA13460040086, 4, 0}},
+        {"13460040087", {u8"æŒ‚é¥°-å‘¨å¹´åº†", DA13460040087, 4, 0}},
+        {"13460040096", {u8"æŒ‚é¥°-æ£è›‹é¬¼", DA13460040096, 4, 0}},
+        {"13460040109", {u8"æŒ‚é¥°-åˆºæ¿€æ€§çƒŸé›¾å¼¹", DA13460040109, 4, 0}},
+        {"13460040157", {u8"æŒ‚é¥°-é”¦ç»£", DA13460040157, 4, 0}},
+        {"13460040158", {u8"æŒ‚é¥°-Qç‰ˆæœºå™¨äºº", DA13460040158, 4, 0}},
+        {"13460040159", {u8"æŒ‚é¥°-é›ªæ¾", DA13460040159, 4, 0}},
+        {"13460040160", {u8"æŒ‚é¥°-ç™½é¹°å…µåŠ¿", DA13460040160, 4, 0}},
+        {"13460040161", {u8"æŒ‚é¥°-å“ˆå¤«å…‹ç²¾å·¥", DA13460040161, 4, 0}},
+        {"13460040162", {u8"æŒ‚é¥°-å†¥å¤œè”·è–‡", DA13460040162, 4, 0}},
+        {"13460040178", {u8"æŒ‚é¥°-æš—æ˜Ÿ", NULL, 4, 0}},
+        {"13460040180", {u8"æŒ‚é¥°-åºåˆ—æ–°ç”Ÿ", DA13460040180, 4, 0}},
+        {"13460040181", {u8"æŒ‚é¥°-å¾®ç¼©è’¸æ±½", DA13460040181, 4, 0}},
+        {"13460040182", {u8"æŒ‚é¥°-æ¿€æµç‹‚æ¬¢", DA13460040182, 4, 0}},
+        {"13460040183", {u8"æŒ‚é¥°-é˜¿è¨æ‹‰å®£ç« ", DA13460040183, 4, 0}},
+        {"13460040184", {u8"æŒ‚é¥°-å“ˆå¤«å…‹ç§‘æŠ€", DA13460040184, 4, 0}},
+        {"13460040185", {u8"æŒ‚é¥°-å°ç‹—â€œD-Woofâ€", DA13460040185, 4, 0}},
+        {"13460040186", {u8"æŒ‚é¥°-ç½ªæ£˜é“å† ", DA13460040186, 4, 0}},
+        {"13460040187", {u8"æŒ‚é¥°-å…¨åŸŸç‰¹å‹¤", DA13460040187, 4, 0}},
+        {"13460040188", {u8"æŒ‚é¥°-çŒçŠ¬", DA13460040188, 4, 0}},
+        {"13460040189", {u8"æŒ‚é¥°-å¹¸è¿å²©", DA13460040189, 4, 0}},
+        {"13460040190", {u8"æŒ‚é¥°-ç©è½¬GTI", DA13460040190, 4, 0}},
+        {"13460040191", {u8"æŒ‚é¥°-ç¤¼å¸½", DA13460040191, 4, 0}},
+        {"13460040192", {u8"æŒ‚é¥°-é›†è£…ç®±", DA13460040192, 4, 0}},
+        {"13460040193", {u8"æŒ‚é¥°-ç®­è¢‹", DA13460040193, 4, 0}},
+        {"13460040197", {u8"æŒ‚é¥°-çƒ½ç«ä¸»å®°", DA13460040197, 4, 0}},
+        {"13460040198", {u8"æŒ‚é¥°-çƒ½ç«ä¸»å®°", DA13460040198, 4, 0}},
+        {"13460040210", {u8"æŒ‚é¥°-é˜¿è¨æ‹‰ç²¾ç²¹", DA13460040210, 4, 0}},
+        {"13460040211", {u8"æŒ‚é¥°-ç¥ç»æ¼«æ¸¸", DA13460040211, 4, 0}},
+        {"13460040212", {u8"æŒ‚é¥°-é“­è‰º", DA13460040212, 4, 0}},
+        {"13460040213", {u8"æŒ‚é¥°-æ¸¸å›­æƒŠæ¢¦", DA13460040213, 4, 0}},
+        {"13460040214", {u8"æŒ‚é¥°-è‹”è—“", DA13460040214, 4, 0}},
+        {"13460040215", {u8"æŒ‚é¥°-æ‹¾èŠ±", DA13460040215, 4, 0}},
+        {"13460040216", {u8"æŒ‚é¥°-æœºæ¢°è§‰é†’", DA13460040216, 4, 0}},
+        {"13460040217", {u8"æŒ‚é¥°-ç«æ— æ­¢å¢ƒ", DA13460040217, 4, 0}},
+        {"13460040218", {u8"æŒ‚é¥°-å¤æ—¥æ´¾å¯¹", DA13460040218, 4, 0}},
+        {"13460040219", {u8"æŒ‚é¥°-ä¸‰è¶³ç‚‰", DA13460040219, 4, 0}},
+        {"13460040220", {u8"æŒ‚é¥°-é’èŠ±", DA13460040220, 4, 0}},
+        {"13460040223", {u8"æŒ‚é¥°-ç‹ç‰Œç«æŠ€", DA13460040223, 4, 0}},
+        {"13460040224", {u8"æŒ‚é¥°-æ‹†å¼¹ä¸“å®¶", DA13460040224, 4, 0}},
+        {"13460040225", {u8"æŒ‚é¥°-é£æ»šè‰", DA13460040225, 4, 0}},
+        {"13460040226", {u8"æŒ‚é¥°-å½©è™¹å…­å·", DA13460040226, 4, 0}},
+        {"13460040227", {u8"æŒ‚é¥°-æ— äººæœº", DA13460040227, 4, 0}},
+        {"13460040228", {u8"æŒ‚é¥°-é˜¿å°”æ³•åŒ…", DA13460040228, 4, 0}},
+        {"13460040229", {u8"æŒ‚é¥°-å¹³å®‰æœ", DA13460040229, 4, 0}},
+        {"13460040230", {u8"æŒ‚é¥°-æ¶²æ°®", DA13460040230, 4, 0}},
+        {"13460040231", {u8"æŒ‚é¥°-ä¸€åŒ…æ°´æ³¥", DA13460040231, 4, 0}},
+        {"13460040232", {u8"æŒ‚é¥°-ç”µåŠ¨è½¦ç”µæ± ", DA13460040232, 4, 0}},
+        {"13460040233", {u8"æŒ‚é¥°-åå¦ƒè€³ç¯", DA13460040233, 4, 0}},
+        {"13460040234", {u8"æŒ‚é¥°-é©¬èµ›å…‹ç¯å°", DA13460040234, 4, 0}},
+        {"13460040235", {u8"æŒ‚é¥°-é´å­", DA13460040235, 4, 0}},
+        {"13460040252", {u8"æŒ‚é¥°-ç ´è¯‘å™¨", DA13460040252, 4, 0}},
+        {"13460040253", {u8"æŒ‚é¥°-å·«è›Š", DA13460040253, 4, 0}},
+        {"13460040254", {u8"æŒ‚é¥°-å¼€é¥­", DA13460040254, 4, 0}},
+        {"13460040256", {u8"æŒ‚é¥°-å¤©åœ†åœ°æ–¹", DA13460040256, 4, 0}},
+        {"13460040260", {u8"æŒ‚é¥°-ç™½èµ¤ç»ƒ", DA13460040260, 4, 0}},
+        {"13460040262", {u8"æŒ‚é¥°-çŸ³æºƒæ–°ç”Ÿ", DA13460040262, 4, 0}},
+        {"13460040263", {u8"æŒ‚é¥°-å†°å°é¢‚æ­Œ", DA13460040263, 4, 0}},
+        {"13460040265", {u8"æŒ‚é¥°-çƒ­æµªä¿¡æ ‡", DA13460040265, 4, 0}},
+        {"13460040266", {u8"æŒ‚é¥°-æå¤œçƒ½ç«", DA13460040266, 4, 0}},
+        {"13460040267", {u8"æŒ‚é¥°-æ˜Ÿå¼•", DA13460040267, 4, 0}},
+        {"13460040269", {u8"æŒ‚é¥°-ç›¾ç ´æ‰‹", DA13460040269, 4, 0}},
+        {"13460040270", {u8"æŒ‚é¥°-è¿½çŒè€…", DA13460040270, 4, 0}},
+        {"13460040271", {u8"æŒ‚é¥°-çƒˆç„°ç‹®å¤´", DA13460040271, 4, 0}},
+        {"13460040272", {u8"æŒ‚é¥°-éº‹é¹¿", DA13460040272, 4, 0}},
+        {"13460040273", {u8"æŒ‚é¥°-é¸Ÿé›•", DA13460040273, 4, 0}},
+        {"13460040274", {u8"æŒ‚é¥°-å›¾è…¾ç®­çŸ¢", DA13460040274, 4, 0}},
+        {"13460040275", {u8"æŒ‚é¥°-é»„é‡‘é¥°ç« ", DA13460040275, 4, 0}},
+        {"13460040276", {u8"æŒ‚é¥°-å¤ªé˜³èƒ½æ¿", DA13460040276, 4, 0}},
+        {"13460040277", {u8"æŒ‚é¥°-ç‚¸å¼¹", DA13460040277, 4, 0}},
+        {"13460040287", {u8"æŒ‚é¥°-çŒç‹çŠ¬", DA13460040287, 4, 0}},
+        {"13460050057", {u8"æŒ‚é¥°-å®‰é­‚", DA13460050057, 5, 0}},
+        {"13460050058", {u8"æŒ‚é¥°-ä¸–ç•Œ", NULL, 5, 0}},
+        {"13460050156", {u8"æŒ‚é¥°-ä¿¡æ¡", DA13460050156, 5, 0}},
+        {"13460050157", {u8"æŒ‚é¥°-æ‚ ç„¶èŒ¶æ­‡", DA13460050157, 4, 0}},
+        {"13460050158", {u8"æŒ‚é¥°-æ±¤åœ†", DA13460050158, 4, 0}},
+        {"13460050159", {u8"æŒ‚é¥°-åŒ—éè›‹", DA13460050159, 4, 0}},
+        {"13460050160", {u8"æŒ‚é¥°-é¥ºå­", DA13460050160, 4, 0}},
+        {"13460050161", {u8"æŒ‚é¥°-å¡çš®å·´æ‹‰", DA13460050161, 4, 0}},
+        {"13460050162", {u8"æŒ‚é¥°-è¼è˜¼", DA13460050162, 4, 0}},
+        {"13460050163", {u8"æŒ‚é¥°-é©¬åˆ°æˆåŠŸ", DA13460050163, 4, 0}},
+        {"13460050164", {u8"æŒ‚é¥°-æ¤ç‰©æ¸©å®¤", DA13460050164, 4, 0}},
+        {"13460050165", {u8"æŒ‚é¥°-é”¦é²¤", DA13460050165, 4, 0}},
+        {"13460050166", {u8"æŒ‚é¥°-é”¦ç»£", DA13460050166, 4, 0}},
+        {"13460050167", {u8"æŒ‚é¥°-ç‚¹ç¿ ", DA13460050167, 4, 0}},
+        {"13460050169", {u8"æŒ‚é¥°-è´ªåƒé¬¼", DA13460050169, 4, 0}},
+        {"13460050170", {u8"æŒ‚é¥°-ç¼„èŠ±", DA13460050170, 4, 0}},
+        {"13460050171", {u8"æŒ‚é¥°-è…¾é©¹é©°æ˜¥", DA13460050171, 4, 0}},
+        {"13460050172", {u8"æŒ‚é¥°-åƒç´ é£æ½®", DA13460050172, 4, 0}},
+        {"13460050173", {u8"æŒ‚é¥°-å¤œèº", DA13460050173, 4, 0}},
+        {"13460050174", {u8"æŒ‚é¥°-ä¸‡é‡‘æ³ªå† ", DA13460050174, 4, 0}},
+        {"13460050175", {u8"æŒ‚é¥°-å¹´å¹´æœ‰é±¼", DA13460050175, 4, 0}},
+        {"13460050176", {u8"æŒ‚é¥°-ä¸ç¾äººç”Ÿ", DA13460050176, 4, 0}},
+        {"13460050177", {u8"æŒ‚é¥°-ä¿¡é£", DA13460050177, 4, 0}},
+        {"13460050178", {u8"æŒ‚é¥°-æš—æ˜Ÿ", DA13460050178, 5, 0}},
+        {"13460050195", {u8"æŒ‚é¥°-å æ˜Ÿè€…", DA13460050195, 5, 0}},
+        {"13460050196", {u8"æŒ‚é¥°-æ¬¡å£°æ³¢å¹²æ‰°å™¨", DA13460050196, 5, 0}},
+        {"13460050207", {u8"æŒ‚é¥°-ç‹‚æ€’", DA13460050207, 5, 0}},
+        {"13460050208", {u8"æŒ‚é¥°-æŒ½æ­Œ", DA13460050208, 5, 0}},
+        {"13460050209", {u8"æŒ‚é¥°-æµ·æ´‹ä¹‹æ³ª", DA13460050209, 6, 0}},
+        {"13460050255", {u8"æŒ‚é¥°-é‡å¡‘", DA13460050255, 5, 0}},
+        {"13460050258", {u8"æŒ‚é¥°-é›·éœ†ä¹‹æ¯", DA13460050258, 5, 0}},
+        {"13460050259", {u8"æŒ‚é¥°-é“ƒé“›", DA13460050259, 5, 0}},
+        {"13460050286", {u8"æŒ‚é¥°-è£¸è›‡", DA13460050286, 5, 0}},
+        {"13460060257", {u8"æŒ‚é¥°-é’»çŸ³é±¼å­é…±", DA13460060257, 6, 0}},
+        {"13466430006", {u8"é›„ç‹®ä¹‹ç›¾", DA13466430006, 3, 0}},
+        {"13466430108", {u8"ä¹é˜Ÿçºªå¿µ", DA13466430108, 3, 0}},
+        {"13466430116", {u8"é˜¿è¨æ‹‰å¾½ç« ", DA13466430116, 3, 0}},
+        {"13466430137", {u8"ç´§æ€¥ä¼šè®®", DA13466430137, 3, 0}},
+        {"13466430158", {u8"ç´§æ€¥æ’¤ç¦»", DA13466430158, 3, 0}},
+        {"13466430166", {u8"éº»å°†", DA13466430166, 3, 0}},
+        {"13466430173", {u8"æ˜Ÿè±¡ä»ª", DA13466430173, 3, 0}},
+        {"13466430205", {u8"æ—¶é—´é™€èº", DA13466430205, 3, 0}},
+        {"13466430236", {u8"æ´²å¹´è›‹ç³•", DA13466430236, 3, 0}},
+        {"13466430251", {u8"å¢æ©ç¬¦çŸ³", DA13466430251, 3, 0}},
+        {"13466440004", {u8"æŒå‰‘è€…", DA13466440004, 4, 0}},
+        {"13466440005", {u8"æŒç›¾è€…", DA13466440005, 4, 0}},
+        {"13466440106", {u8"é‡è£…è®°è€…", DA13466440106, 4, 0}},
+        {"13466440107", {u8"æ¼”å‡ºå¯¼æ¼”", DA13466440107, 4, 0}},
+        {"13466440114", {u8"é˜¿è¨æ‹‰ç‹™å‡»å…µ", DA13466440114, 4, 0}},
+        {"13466440115", {u8"é˜¿è¨æ‹‰éœ°å¼¹å…µ", DA13466440115, 4, 0}},
+        {"13466440136", {u8"è¯¡å½±ç‹™å‡»å…µ", DA13466440136, 4, 0}},
+        {"13466440140", {u8"è¯¡å½±å–·ç«å…µ", DA13466440140, 4, 0}},
+        {"13466440156", {u8"æš—è¡Œå“¨å…µ", DA13466440156, 4, 0}},
+        {"13466440157", {u8"å´©å²©é‡ç‚®", DA13466440157, 4, 0}},
+        {"13466440164", {u8"ç¦ç¦„", DA13466440164, 4, 0}},
+        {"13466440165", {u8"èšå®ç›†", DA13466440165, 4, 0}},
+        {"13466440171", {u8"å®¡åˆ¤", DA13466440171, 4, 0}},
+        {"13466440172", {u8"éšè€…", DA13466440172, 4, 0}},
+        {"13466440203", {u8"æ—¶ä¹‹ä¹¦", DA13466440203, 4, 0}},
+        {"13466440204", {u8"æ—¶é—´æº¶è§£", DA13466440204, 4, 0}},
+        {"13466440237", {u8"æ´²å°ç¤¼-ç‰§ç¾Šäºº", DA13466440237, 4, 0}},
+        {"13466440238", {u8"æ´²å°ç¤¼-æ·±è“", DA13466440238, 4, 0}},
+        {"13466440249", {u8"è¨å…‹æ–¯çŸ­åˆ€", DA13466440249, 4, 0}},
+        {"13466440250", {u8"ç»´äº¬æ–§", DA13466440250, 4, 0}},
+        {"13466450001", {u8"æ…µæ‡’é­”å¥³", DA13466450001, 5, 0}},
+        {"13466450002", {u8"ç‹å›½ä¹‹æ–", DA13466450002, 5, 0}},
+        {"13466450003", {u8"ç™½ç‹å", DA13466450003, 5, 0}},
+        {"13466450008", {u8"ç‹å›½åˆ©åˆƒ", DA13466450008, 5, 0}},
+        {"13466450102", {u8"ä½éŸ³è‰ºæœ¯å®¶", DA13466450102, 5, 0}},
+        {"13466450104", {u8"çµé­‚æ‘‡æ»š", DA13466450104, 5, 0}},
+        {"13466450105", {u8"çˆ†è£‚é¼“å£°", DA13466450105, 5, 0}},
+        {"13466450111", {u8"é˜¿è¨æ‹‰ç›¾å…µ", DA13466450111, 5, 0}},
+        {"13466450112", {u8"é˜¿è¨æ‹‰å–·ç«å…µ", DA13466450112, 5, 0}},
+        {"13466450113", {u8"é˜¿è¨æ‹‰æœºæªå…µ", DA13466450113, 5, 0}},
+        {"13466450135", {u8"ç«ç®­ç«ç‘°", DA13466450135, 5, 0}},
+        {"13466450139", {u8"ç‰›è§’å¨é¾™", DA13466450139, 5, 0}},
+        {"13466450141", {u8"éº¦å°é¼ ", DA13466450141, 5, 0}},
+        {"13466450153", {u8"çªƒé£å¯†æ¢", DA13466450153, 5, 0}},
+        {"13466450154", {u8"èµ¤éœ„æ¸¸é¾™", DA13466450154, 5, 0}},
+        {"13466450155", {u8"é»„é‡‘è§†é‡", DA13466450155, 5, 0}},
+        {"13466450160", {u8"æ‘‡é’±æ ‘", DA13466450160, 5, 0}},
+        {"13466450161", {u8"ä¸‰è¶³èŸ¾", DA13466450161, 5, 0}},
+        {"13466450162", {u8"ç‹»çŒŠ", DA13466450162, 5, 0}},
+        {"13466450163", {u8"ç¥¥é¾™", DA13466450163, 5, 0}},
+        {"13466450168", {u8"æ˜Ÿ", DA13466450168, 5, 0}},
+        {"13466450169", {u8"æˆ˜è½¦", DA13466450169, 5, 0}},
+        {"13466450170", {u8"é­”æœ¯å¸ˆ", DA13466450170, 5, 0}},
+        {"13466450174", {u8"æ­»ç¥", DA13466450174, 5, 0}},
+        {"13466450200", {u8"æ—¶é—´ç©¿æ¢­", DA13466450200, 5, 0}},
+        {"13466450201", {u8"æ—¶é—´å®ˆæŠ¤è€…", DA13466450201, 5, 0}},
+        {"13466450202", {u8"æ—¶é—´ç‰¢ç¬¼", DA13466450202, 5, 0}},
+        {"13466450206", {u8"æ—¶é—´æ²™æ¼", DA13466450206, 5, 0}},
+        {"13466450239", {u8"æ´²å°ç¤¼-é“¶ç¿¼", DA13466450239, 5, 0}},
+        {"13466450240", {u8"æ´²å°ç¤¼-è¶", DA13466450240, 5, 0}},
+        {"13466450241", {u8"æ´²å°ç¤¼-è›Š", DA13466450241, 5, 0}},
+        {"13466450242", {u8"æ´²å°ç¤¼-æ¯”ç‰¹", DA13466450242, 5, 0}},
+        {"13466450245", {u8"é»„æ˜ç¾å‰‘", DA13466450245, 5, 0}},
+        {"13466450246", {u8"è‹±çµå½’é€”", DA13466450246, 5, 0}},
+        {"13466450247", {u8"ä¼—ç”Ÿåº‡éšœ", DA13466450247, 5, 0}},
+        {"13466450248", {u8"ç²‰ç¢è€…", DA13466450248, 5, 0}},
+        {"13466460007", {u8"æ¯ç­ä¹‹æº", DA13466460007, 5, 0}},
+        {"13466460101", {u8"éª‡å®¢çºªå…ƒ", DA13466460101, 5, 0}},
+        {"13466460103", {u8"é»‘æš—æ‘‡æ»š", DA13466460103, 5, 0}},
+        {"13466460109", {u8"ä½™çƒ¬ä¹‹å½±", DA13466460109, 5, 0}},
+        {"13466460110", {u8"å¹¸è¿é¼ é¼ ", DA13466460110, 5, 0}},
+        {"13466460138", {u8"è‚˜å‡»ç‹", DA13466460138, 5, 0}},
+        {"13466460142", {u8"ç»Ÿç»Ÿæ‹¿èµ°", DA13466460142, 5, 0}},
+        {"13466460152", {u8"é»‘å¤œçŒæ‰‹", DA13466460152, 5, 0}},
+        {"13466460159", {u8"è´¢ç¥åˆ°", DA13466460159, 5, 0}},
+        {"13466460167", {u8"å‘½è¿ä¹‹è½®", DA13466460167, 5, 0}},
+        {"13466460199", {u8"æ—¶é—´ç½—ç›˜", DA13466460199, 5, 0}},
+        {"13466460243", {u8"æ´²å¹´æƒŠå–œç›’", DA13466460243, 5, 0}},
+        {"13466460244", {u8"èŠ¬é‡Œå°”", DA13466460244, 5, 0}},
+        {"13470000002", {u8"å¤åˆå¼“å¢å¼ºå¼“å¼¦", DA13470000002, 4, 30712}},
+        {"13480000002", {u8"ç«èµ›çº§æ’’æ”¾å™¨", NULL, 4, 19224}},
+        {"13500000002", {u8"å¤åˆå¼“ç«èµ›ç®­å°", DA13500000002, 4, 25671}},
+        {"13510000001", {u8"å¤åˆå¼“ç«èµ›å¹³è¡¡æ†", DA13510000001, 4, 11735}},
+        {"13510000002", {u8"å¤åˆå¼“ç¨³å®šå¹³è¡¡æ†", DA13510000002, 4, 11700}},
+        {"13520000002", {u8"æ æ†å¼æ­¥æªèœ‚é¸Ÿæ æ†", DA13520000002, 4, 9921}},
+        {"13520000003", {u8"æ æ†å¼æ­¥æªçŠ€ç‰›æ æ†", DA13520000003, 4, 9921}},
+        {"13530000001", {u8"æ æ†å¼æ­¥æªå­å¼¹è¢‹", DA13530000001, 2, 5291}},
+        {"13540000002", {u8"ARé‡å‹æ¡æŠŠç‰‡", DA13540000002, 4, 33311}},
+        {"13540000003", {u8"ARè½»è–„æ¡æŠŠç‰‡", DA13540000003, 4, 33261}},
+        {"13550000001", {u8"12 Gauge é¾™æ¯å¼¹", NULL, 4, 0}},
+        {"13550000002", {u8"12 Gauge ç‹¬å¤´ AP-20", NULL, 4, 0}},
         {"13550000003", {u8".300 BLK TIV", NULL, 4, 0}},
         {"13550000004", {u8"5.56x45mm CINDER", NULL, 4, 0}},
-        {"13560000002", {u8"HVKĞı·çÇ¿»¯µ¼Æø", DA13560000002, 4, 25671}},
-        {"13570000002", {u8"»Ò±êÓãÏß", DA13570000002, 2, 0}},
-        {"13570000003", {u8"25°õÓãÏß", DA13570000003, 3, 0}},
-        {"13570000004", {u8"40°õÓãÏß", DA13570000004, 4, 0}},
-        {"13570000005", {u8"60°÷ÓãÏß", DA13570000005, 5, 0}},
-        {"13570000006", {u8"çúçêÓãÏß", DA13570000006, 6, 0}},
-        {"13580000002", {u8"2000H¸ßËÙ·Ä³µÂÖ", DA13580000002, 2, 0}},
-        {"13580000003", {u8"2500DÇ¿É²·Ä³µÂÖ", DA13580000003, 3, 0}},
-        {"13580000004", {u8"3000XH¼«ËÙ·Ä³µÂÖ", DA13580000004, 4, 0}},
-        {"13580000005", {u8"4000DÖØÉ²·Ä³µÂÖ", DA13580000005, 5, 0}},
-        {"13990900000", {u8"RPG»ğ¼ıµ¯", NULL, 4, 1}},
+        {"13560000002", {u8"HVKæ—‹é£å¼ºåŒ–å¯¼æ°”", DA13560000002, 4, 25671}},
+        {"13570000002", {u8"ç°æ ‡é±¼çº¿", DA13570000002, 2, 0}},
+        {"13570000003", {u8"25ç£…é±¼çº¿", DA13570000003, 3, 0}},
+        {"13570000004", {u8"40ç£…é±¼çº¿", DA13570000004, 4, 0}},
+        {"13570000005", {u8"60é•‘é±¼çº¿", DA13570000005, 5, 0}},
+        {"13570000006", {u8"ç¥ç€é±¼çº¿", DA13570000006, 6, 0}},
+        {"13580000002", {u8"2000Hé«˜é€Ÿçººè½¦è½®", DA13580000002, 2, 0}},
+        {"13580000003", {u8"2500Då¼ºåˆ¹çººè½¦è½®", DA13580000003, 3, 0}},
+        {"13580000004", {u8"3000XHæé€Ÿçººè½¦è½®", DA13580000004, 4, 0}},
+        {"13580000005", {u8"4000Dé‡åˆ¹çººè½¦è½®", DA13580000005, 5, 0}},
+        {"13990900000", {u8"RPGç«ç®­å¼¹", NULL, 4, 1}},
 
-        // Ò©Æ·ÓëÏûºÄÆ·
-        {"14020000001", {u8"¼òÒ××¢ÉäÆ÷", DA14020000001, 1, 1513}},
-        {"14020000002", {u8"³µÔØ¼±¾È°ü", DA14020000002, 1, 2917}},
-        {"14020000003", {u8"Ç¿Ğ§×¢ÉäÆ÷", DA14020000003, 2, 5505}},
-        {"14020000004", {u8"Ò°Õ½¼±¾È°ü", DA14020000004, 3, 8986}},
-        {"14020000005", {u8"»§ÍâÒ½ÁÆÏä", DA14020000005, 4, 22905}},
-        {"14020000006", {u8"Õ½µØÒ½ÁÆÏä", DA14020000006, 5, 56601}},
-        {"14030000001", {u8"¼òÒ×ÊÖÊõ°ü", DA14030000001, 1, 2250}},
-        {"14030000002", {u8"Õ½Êõ¿ì²ğÊÖÊõ°ü", DA14030000002, 2, 7143}},
-        {"14030000003", {u8"DEKÒ°Õ½ÊÖÊõ°ü", DA14030000003, 4, 17500}},
-        {"14040000001", {u8"CATÖ¹Ñª´ø", DA14040000001, 1, 2400}},
-        {"14040000002", {u8"µ¯Á¦±Á´ø", DA14040000002, 1, 1000}},
-        {"14050000001", {u8"»ºÊÍÖ¹Í´Æ¬", DA14050000001, 1, 1875}},
-        {"14050000002", {u8"Æ¿×°¿¹ÉúËØ", DA14050000002, 2, 6070}},
-        {"14050000003", {u8"DVEÖ¹ÌÛÆ¬", DA14050000003, 4, 15691}},
-        {"14060000001", {u8"¾«ÃÜÍ·¿øÎ¬ĞŞ°ü", DA14060000001, 5, 65775}},
-        {"14060000002", {u8"¾«ÃÜ»¤¼×Î¬ĞŞ°ü", DA14060000002, 5, 125280}},
-        {"14060000003", {u8"¸ß¼¶Í·¿øÎ¬ĞŞ×éºÏ", DA14060000003, 6, 188200}},
-        {"14060000004", {u8"¸ß¼¶»¤¼×Î¬ĞŞ×éºÏ", DA14060000004, 6, 226600}},
-        {"14060000005", {u8"±ê×¼Í·¿øÎ¬ĞŞ°ü", DA14060000005, 4, 28900}},
-        {"14060000006", {u8"±ê×¼»¤¼×Î¬ĞŞ°ü", DA14060000006, 4, 42375}},
-        {"14060000007", {u8"×ÔÖÆÍ·¿øÎ¬ĞŞ°ü", DA14060000007, 3, 14067}},
-        {"14060000008", {u8"×ÔÖÆ»¤¼×Î¬ĞŞ°ü", DA14060000008, 3, 17730}},
-        {"14070000001", {u8"M1¼¡ÈâÇ¿»¯Õë", DA14070000001, 3, 7500}},
-        {"14070000002", {u8"±øÖÖ¼ÓËÙÕë¼Á", NULL, 4, 19039}},
-        {"14070000003", {u8"M2¼¡Èâ×¢Éä¼Á", DA14070000003, 4, 12500}},
-        {"14070000004", {u8"¸ĞÖª¼¤»îÕë", DA14070000004, 3, 9000}},
-        {"14070000005", {u8"¸ĞÖªÇ¿»¯¼Á", DA14070000005, 4, 15000}},
-        {"14070000006", {u8"ÌåÄÜ¼¤»îÕë", DA14070000006, 3, 11250}},
-        {"14070000007", {u8"ÌåÄÜÇ¿»¯¼Á", DA14070000007, 4, 24375}},
-        {"14070000008", {u8"OE2Õ½¶·ĞË·Ü¼Á", DA14070000008, 3, 9563}},
-        {"14070000009", {u8"È¥¼×ÉöÉÏÏÙËØ", DA14070000009, 3, 5500}},
-        {"14070000010", {u8"ÉñÃØÕë¼Á", DA14070000010, 6, 5500}},
-        {"14070000011", {u8"Ç¿ĞÄÕë", NULL, 3, 5500}},
-        {"14070000013", {u8"ÊµÑéĞÍÌúÄ»Éñ¾­´ß»¯¼Á", DA14070000013, 5, 15000}},
-        {"14070000014", {u8"¶ÉÑ»Ö®Ó°»ìºÏİÍÈ¡Îï", DA14070000014, 5, 15000}},
-        {"14070000015", {u8"ÊÔÖÆ·è¿ñ»¯ºÏÎï", DA14070000015, 5, 15000}},
-        {"14070000016", {u8"ÆÕÂŞÍ¸Ë¹¸ÉÈÅÆ÷", DA14070000016, 4, 24300}},
-        {"14070000017", {u8"ÌØÊâ×°±¸²¹¸ø", DA14070000017, 4, 90000}},
-        {"14070000018", {u8"¹ş·ò¿ËÄÔ»úÒº-¡°³¬Ìå¡±", DA14070000018, 5, 15000}},
-        {"14070000019", {u8"¹ş·ò¿Ë¶ËÄÔÖ¹ÌÛ¼Á", DA14070000019, 5, 15000}},
-        {"14070000020", {u8"°¢ÈøÀ­ÁÓ»¯¹ÜËğÒ©¼Á", NULL, 3, 6616}},
-        {"14110000001", {u8"ÊíÊíÅÆÑÌ»¨", DA14110000001, 5, 12800}},
-        {"14110000002", {u8"²¼ºÀµ¼µ¯", DA14110000002, 4, 8000}},
-        {"14110000003", {u8"ºÃÔË±¬ºìÑÌ»¨", DA14110000003, 5, 12800}},
-        {"14990000001", {u8"RelinkÄÔ»ú", DA14990000001, 5, 5000}},
-        {"14990000005", {u8"âñÈ»ĞÄ¶¯", DA14990000005, 5, 1000}},
-        {"14990000006", {u8"¿Õµº", DA14990000006, 5, 1000}},
-        {"14990000007", {u8"ĞÇ¹âìÚìÚ", DA14990000007, 5, 1000}},
-        {"14990000008", {u8"Âş³¤¸æ±ğ", DA14990000008, 5, 1000}},
-        {"14990000009", {u8"¿ÕÉ½ÁéÓê", DA14990000009, 5, 1000}},
-        {"14990000010", {u8"Óô½ğÏã", DA14990000010, 5, 1000}},
-        {"14990000011", {u8"¹ØÉ½ÄÑÔ½", DA14990000011, 5, 1000}},
-        {"14990000012", {u8"àË°ô", DA14990000012, 5, 1000}},
-        {"14990000013", {u8"Ò°Ãµ¹å", DA14990000013, 5, 1000}},
-        {"14990000014", {u8"ÃÔÎí³¿", DA14990000014, 5, 1000}},
-        {"14990000015", {u8"°¢ÈøÀ­·çÇé", DA14990000015, 5, 1000}},
-        {"14990000016", {u8"À×Ë¹Îè²½", DA14990000016, 5, 1000}},
-        {"14990000017", {u8"½ğÉ«ÇåË¬", DA14990000017, 4, 750}},
-        {"14990000018", {u8"Çå³¿Â¶Öé", DA14990000018, 4, 750}},
-        {"14990000019", {u8"Çå·ç", DA14990000019, 4, 750}},
-        {"14990000020", {u8"ºÍ·ç", DA14990000020, 4, 750}},
-        {"14990000021", {u8"´¼Ìğ½»Ïì", DA14990000021, 4, 750}},
-        {"14990000022", {u8"ÇåÑÅ¸ÊÂ¶", DA14990000022, 4, 750}},
-        {"14990000023", {u8"Ï¸Äå·Ò·¼", DA14990000023, 4, 750}},
-        {"14990000024", {u8"ÃÔÈË¸ÊÂ¶", DA14990000024, 4, 750}},
-        {"14990000025", {u8"ÇåÑÅÄûÔÏ", DA14990000025, 4, 750}},
-        {"14990000026", {u8"ÆøÅİÇáÓ¯", DA14990000026, 4, 750}},
-        {"14990000027", {u8"ÇåË¬´¼Òİ", DA14990000027, 4, 750}},
-        {"14990000028", {u8"´¼Åİ½»ÈÚ", DA14990000028, 4, 750}},
-        {"14990000029", {u8"¶ÅËÉÌØµ÷", DA14990000029, 3, 500}},
-        {"14990000030", {u8"¶ÅËÉÌØµ÷", DA14990000030, 3, 500}},
-        {"14990000031", {u8"¶ÅËÉÌØµ÷", DA14990000031, 3, 500}},
-        {"14990000032", {u8"¶ÅËÉÌØµ÷", DA14990000032, 3, 500}},
-        {"14990000033", {u8"¶ÅËÉÌØµ÷", DA14990000033, 3, 500}},
-        {"14990000034", {u8"¶ÅËÉÌØµ÷", DA14990000034, 3, 500}},
-        {"14990000035", {u8"¶ÅËÉÂûÔ½İ®ÌØµ÷", DA14990000035, 3, 500}},
-        {"14990000036", {u8"¶ÅËÉ³ÈÖ­ÌØµ÷", DA14990000036, 3, 500}},
-        {"14990000037", {u8"¶ÅËÉ¿ÉÀÖÌØµ÷", DA14990000037, 3, 500}},
-        {"14990000038", {u8"¶ÅËÉÂûÔ½İ®ÌØµ÷", DA14990000038, 3, 500}},
-        {"14990000039", {u8"¶ÅËÉÂûÔ½İ®ÌØµ÷", DA14990000039, 3, 500}},
-        {"14990000040", {u8"¶ÅËÉ³ÈÖ­ÌØµ÷", DA14990000040, 3, 500}},
-        {"14990000041", {u8"¶ÅËÉ³ÈÖ­ÌØµ÷", DA14990000041, 3, 500}},
-        {"14990000042", {u8"¶ÅËÉ¿ÉÀÖÌØµ÷", DA14990000042, 3, 500}},
-        {"14990000043", {u8"¶ÅËÉ¿ÉÀÖÌØµ÷", DA14990000043, 3, 500}},
-        {"14990000044", {u8"Æô³Ì", DA14990000044, 4, 750}},
-        {"14990000045", {u8"³¿êØ", DA14990000045, 4, 750}},
-        {"14990000046", {u8"ºìÉ«ÃÎ¾³", DA14990000046, 4, 750}},
-        {"14990000047", {u8"»Æ»è", DA14990000047, 4, 750}},
-        {"14990000048", {u8"´¼ºñºìÔÏ", DA14990000048, 4, 750}},
-        {"14990000049", {u8"ºìÒ¶·×·É", DA14990000049, 4, 750}},
-        {"14990000050", {u8"³àÑæ", DA14990000050, 4, 750}},
-        {"14990000051", {u8"ÓàêÍ", DA14990000051, 4, 750}},
-        {"14990000052", {u8"¸ÌéÙ³¿Â¶", DA14990000052, 4, 750}},
-        {"14990000053", {u8"ÌğÃÛÎ¢·ç", DA14990000053, 4, 750}},
-        {"14990000054", {u8"»Ã¾³", DA14990000054, 4, 750}},
-        {"14990000055", {u8"ÅİÓ°", DA14990000055, 4, 750}},
-        {"14990000056", {u8"çúçêÌØµ÷", DA14990000056, 3, 500}},
-        {"14990000057", {u8"çúçêÌØµ÷", DA14990000057, 3, 500}},
-        {"14990000058", {u8"çúçê¿ÉÀÖÌØµ÷", DA14990000058, 3, 500}},
-        {"14990000059", {u8"çúçêÂûÔ½İ®ÌØµ÷", DA14990000059, 3, 500}},
-        {"14990000060", {u8"çúçê³ÈÖ­ÌØµ÷", DA14990000060, 3, 500}},
-        {"14990000061", {u8"çúçêÄûÃÊÌØµ÷", DA14990000061, 3, 500}},
-        {"14990000062", {u8"çúçêÆøÅİÌØµ÷", DA14990000062, 3, 500}},
-        {"14990000063", {u8"çúçêÂûÔ½İ®ÌØµ÷", DA14990000063, 3, 500}},
-        {"14990000064", {u8"çúçê³ÈÖ­ÌØµ÷", DA14990000064, 3, 500}},
-        {"14990000065", {u8"çúçê¿ÉÀÖÌØµ÷", DA14990000065, 3, 500}},
-        {"14990000066", {u8"çúçê¿ÉÀÖÌØµ÷", DA14990000066, 3, 500}},
-        {"14990000067", {u8"çúçêÆøÅİÌØµ÷", DA14990000067, 3, 500}},
-        {"14990000068", {u8"çúçêÆøÅİÌØµ÷", DA14990000068, 3, 500}},
-        {"14990000069", {u8"çúçêÄûÃÊÌØµ÷", DA14990000069, 3, 500}},
-        {"14990000070", {u8"ºìÉ«¿ñ»¶", DA14990000070, 4, 750}},
-        {"14990000071", {u8"ËáÌğ½»Ö¯", DA14990000071, 4, 750}},
-        {"14990000072", {u8"ºÚÉ«÷ÈÁ¦", DA14990000072, 4, 750}},
-        {"14990000073", {u8"İ®¹ûÀÖ", DA14990000073, 4, 750}},
-        {"14990000074", {u8"·±ĞÇ", DA14990000074, 4, 750}},
-        {"14990000075", {u8"¿ÉÀÖ·ç±©", DA14990000075, 4, 750}},
-        {"14990000076", {u8"ÄûÃÊÖ®ÎÇ", DA14990000076, 4, 750}},
-        {"14990000077", {u8"ÌğÃÛĞıÂÉ", DA14990000077, 4, 750}},
-        {"14990000078", {u8"ÃÛÓï", DA14990000078, 4, 750}},
-        {"14990000079", {u8"±¡ºÉÇå³È", DA14990000079, 4, 750}},
-        {"14990000080", {u8"Ì¼Ëá¿ñ»¶", DA14990000080, 4, 750}},
-        {"14990000081", {u8"ÄûÀÖçÍ·×", DA14990000081, 4, 750}},
-        {"14990000082", {u8"ÇåÒİÌØµ÷", DA14990000082, 3, 500}},
-        {"14990000083", {u8"ÇåÒİÌØµ÷", DA14990000083, 3, 500}},
-        {"14990000084", {u8"ÇåÒİÌØµ÷", DA14990000084, 3, 500}},
-        {"14990000085", {u8"ÇåÒİÌØµ÷", DA14990000085, 3, 500}},
-        {"14990000086", {u8"ÇåÒİÌØµ÷", DA14990000086, 3, 500}},
-        {"14990000087", {u8"ÇåÒİÌØµ÷", DA14990000087, 3, 500}},
-        {"14990000088", {u8"ÇåÒİÄûÃÊÌØµ÷", DA14990000088, 3, 500}},
-        {"14990000089", {u8"ÇåÒİÄûÃÊÌØµ÷", DA14990000089, 3, 500}},
-        {"14990000090", {u8"ÇåÒİÂûÔ½İ®ÌØµ÷", DA14990000090, 3, 500}},
-        {"14990000091", {u8"ÇåÒİ³ÈÖ­ÌØµ÷", DA14990000091, 3, 500}},
-        {"14990000092", {u8"ÇåÒİ³ÈÖ­ÌØµ÷", DA14990000092, 3, 500}},
-        {"14990000093", {u8"ÇåÒİ¿ÉÀÖÌØµ÷", DA14990000093, 3, 500}},
-        {"14990000094", {u8"ÇåÒİÌÇ½¬ÌØµ÷", DA14990000094, 3, 500}},
-        {"14990000095", {u8"ÇåÒİÌÇ½¬ÌØµ÷", DA14990000095, 3, 500}},
-        {"14990000096", {u8"ÇåÒİÌÇ½¬ÌØµ÷", DA14990000096, 3, 500}},
-        {"14990000097", {u8"ÇåÒİÄûÃÊÌØµ÷", DA14990000097, 3, 500}},
-        {"14990000098", {u8"ÇåÒİÆøÅİÌØµ÷", DA14990000098, 3, 500}},
-        {"14990000099", {u8"»îÁ¦ËÄÒç", DA14990000099, 4, 750}},
-        {"14990000100", {u8"ÇåÑÅÄûÎ¶", DA14990000100, 4, 750}},
-        {"14990000101", {u8"ÇáÓ¯ÄûÏã", DA14990000101, 4, 750}},
-        {"14990000102", {u8"´¼ÏãÄûÔÏ", DA14990000102, 4, 750}},
-        {"14990000103", {u8"ÌğÃÛÊ±¹â", DA14990000103, 4, 750}},
-        {"14990000104", {u8"¾­µä½»Ïì", DA14990000104, 4, 750}},
-        {"14990000105", {u8"´¼Ïã³¿Â¶", DA14990000105, 4, 750}},
-        {"14990000106", {u8"ÌğÃÛº£ÔÏ", DA14990000106, 4, 750}},
-        {"14990000107", {u8"ÈáÇéËêÔÂ", DA14990000107, 4, 750}},
-        {"14990000108", {u8"ÄûÏãº£ÔÏ", DA14990000108, 4, 750}},
-        {"14990000109", {u8"ÏÄÔÏ", DA14990000109, 4, 750}},
-        {"14990000110", {u8"ÇåÒİ·çÇé", DA14990000110, 4, 750}},
-        {"14990000111", {u8"ÌÇÃÛÌØµ÷", DA14990000111, 3, 500}},
-        {"14990000112", {u8"ÌÇÃÛÌØµ÷", DA14990000112, 3, 500}},
-        {"14990000113", {u8"ÌÇÃÛÌØµ÷", DA14990000113, 3, 500}},
-        {"14990000114", {u8"ÌÇÃÛÌØµ÷", DA14990000114, 3, 500}},
-        {"14990000115", {u8"ÌÇÃÛÂûÔ½İ®ÌØµ÷", DA14990000115, 3, 500}},
-        {"14990000116", {u8"ÌÇÃÛ³ÈÖ­ÌØµ÷", DA14990000116, 3, 500}},
-        {"14990000117", {u8"ÌÇÃÛ¿ÉÀÖÌØµ÷", DA14990000117, 3, 500}},
-        {"14990000118", {u8"ÌÇÃÛÆøÅİÌØµ÷", DA14990000118, 3, 500}},
-        {"14990000119", {u8"ÌÇÃÛÂûÔ½İ®ÌØµ÷", DA14990000119, 3, 500}},
-        {"14990000120", {u8"ÌÇÃÛ³ÈÖ­ÌØµ÷", DA14990000120, 3, 500}},
-        {"14990000121", {u8"ÌÇÃÛ³ÈÖ­ÌØµ÷", DA14990000121, 3, 500}},
-        {"14990000122", {u8"ÌÇÃÛÆøÅİÌØµ÷", DA14990000122, 3, 500}},
-        {"14990000123", {u8"ÌÇÃÛÆøÅİÌØµ÷", DA14990000123, 3, 500}},
-        {"14990000124", {u8"ÇåÒİÄûÃÊÌØµ÷", DA14990000124, 6, 88888}},
-        {"14990000125", {u8"ÇåÒİÄûÃÊÌØµ÷", DA14990000125, 6, 88888}},
-        {"14990000126", {u8"ÇåÒİÄûÃÊÌØµ÷", DA14990000126, 6, 88888}},
-        {"14990000127", {u8"ÇåÒİÂûÔ½İ®ÌØµ÷", DA14990000127, 6, 88888}},
-        {"14990000128", {u8"ÇåÒİÂûÔ½İ®ÌØµ÷", DA14990000128, 6, 88888}},
-        {"14990000129", {u8"ÇåÒİÂûÔ½İ®ÌØµ÷", DA14990000129, 6, 88888}},
-        {"14990000130", {u8"ÇåÒİ³ÈÖ­ÌØµ÷", DA14990000130, 6, 88888}},
-        {"14990000131", {u8"ÇåÒİ³ÈÖ­ÌØµ÷", DA14990000131, 6, 88888}},
-        {"14990000132", {u8"ÇåÒİ³ÈÖ­ÌØµ÷", DA14990000132, 6, 88888}},
-        {"14990000133", {u8"ÇåÒİ¿ÉÀÖÌØµ÷", DA14990000133, 6, 88888}},
-        {"14990000134", {u8"ÇåÒİ¿ÉÀÖÌØµ÷", DA14990000134, 6, 88888}},
-        {"14990000135", {u8"ÇåÒİÌÇ½¬ÌØµ÷", DA14990000135, 6, 88888}},
-        {"14990000136", {u8"ÇåÒİÌÇ½¬ÌØµ÷", DA14990000136, 6, 88888}},
-        {"14990000137", {u8"ÇåÒİÌÇ½¬ÌØµ÷", DA14990000137, 6, 88888}},
-        {"14990000138", {u8"ÇåÒİÌÇ½¬ÌØµ÷", DA14990000138, 6, 88888}},
-        {"14990000139", {u8"ÇåÒİÄûÃÊÌØµ÷", DA14990000139, 6, 88888}},
-        {"14990000140", {u8"ÇåÒİÄûÃÊÌØµ÷", DA14990000140, 6, 88888}},
-        {"14990000141", {u8"ÇåÒİÄûÃÊÌØµ÷", DA14990000141, 6, 88888}},
-        {"14990000142", {u8"ÇåÒİÆøÅİÌØµ÷", DA14990000142, 6, 88888}},
-        {"14990000143", {u8"ÇåÒİÆøÅİÌØµ÷", DA14990000143, 6, 88888}},
-        {"14990000144", {u8"ÇåÒİÆøÅİÌØµ÷", DA14990000144, 6, 88888}},
-        {"14990000145", {u8"¶ÅËÉÂûÔ½İ®ÌØµ÷", DA14990000145, 6, 88888}},
-        {"14990000146", {u8"¶ÅËÉ³ÈÖ­ÌØµ÷", DA14990000146, 6, 88888}},
-        {"14990000147", {u8"¶ÅËÉ¿ÉÀÖÌØµ÷", DA14990000147, 6, 88888}},
-        {"14990000148", {u8"¶ÅËÉÂûÔ½İ®ÌØµ÷", DA14990000148, 6, 88888}},
-        {"14990000149", {u8"¶ÅËÉÂûÔ½İ®ÌØµ÷", DA14990000149, 6, 88888}},
-        {"14990000150", {u8"¶ÅËÉ¿ÉÀÖÌØµ÷", DA14990000150, 6, 88888}},
-        {"14990000151", {u8"¶ÅËÉÂûÔ½İ®ÌØµ÷", DA14990000151, 6, 88888}},
-        {"14990000152", {u8"¶ÅËÉÂûÔ½İ®ÌØµ÷", DA14990000152, 6, 88888}},
-        {"14990000153", {u8"¶ÅËÉÂûÔ½İ®ÌØµ÷", DA14990000153, 6, 88888}},
-        {"14990000154", {u8"¶ÅËÉÂûÔ½İ®ÌØµ÷", DA14990000154, 6, 88888}},
-        {"14990000155", {u8"¶ÅËÉÂûÔ½İ®ÌØµ÷", DA14990000155, 6, 88888}},
-        {"14990000156", {u8"¶ÅËÉ³ÈÖ­ÌØµ÷", DA14990000156, 6, 88888}},
-        {"14990000157", {u8"¶ÅËÉ³ÈÖ­ÌØµ÷", DA14990000157, 6, 88888}},
-        {"14990000158", {u8"¶ÅËÉ³ÈÖ­ÌØµ÷", DA14990000158, 6, 88888}},
-        {"14990000159", {u8"¶ÅËÉ³ÈÖ­ÌØµ÷", DA14990000159, 6, 88888}},
-        {"14990000160", {u8"¶ÅËÉ³ÈÖ­ÌØµ÷", DA14990000160, 6, 88888}},
-        {"14990000161", {u8"¶ÅËÉ¿ÉÀÖÌØµ÷", DA14990000161, 6, 88888}},
-        {"14990000162", {u8"¶ÅËÉ¿ÉÀÖÌØµ÷", DA14990000162, 6, 88888}},
-        {"14990000163", {u8"¶ÅËÉ¿ÉÀÖÌØµ÷", DA14990000163, 6, 88888}},
-        {"14990000164", {u8"¶ÅËÉ¿ÉÀÖÌØµ÷", DA14990000164, 6, 88888}},
-        {"14990000165", {u8"¶ÅËÉ¿ÉÀÖÌØµ÷", DA14990000165, 6, 88888}},
-        {"14990000166", {u8"çúçê¿ÉÀÖÌØµ÷", DA14990000166, 6, 88888}},
-        {"14990000167", {u8"çúçêÂûÔ½İ®ÌØµ÷", DA14990000167, 6, 88888}},
-        {"14990000168", {u8"çúçê³ÈÖ­ÌØµ÷", DA14990000168, 6, 88888}},
-        {"14990000169", {u8"çúçêÄûÃÊÌØµ÷", DA14990000169, 6, 88888}},
-        {"14990000170", {u8"çúçêÆøÅİÌØµ÷", DA14990000170, 6, 88888}},
-        {"14990000171", {u8"çúçêÂûÔ½İ®ÌØµ÷", DA14990000171, 6, 88888}},
-        {"14990000172", {u8"çúçêÆøÅİÌØµ÷", DA14990000172, 6, 88888}},
-        {"14990000173", {u8"çúçê³ÈÖ­ÌØµ÷", DA14990000173, 6, 88888}},
-        {"14990000174", {u8"çúçêÆøÅİÌØµ÷", DA14990000174, 6, 88888}},
-        {"14990000175", {u8"çúçê¿ÉÀÖÌØµ÷", DA14990000175, 6, 88888}},
-        {"14990000176", {u8"çúçê¿ÉÀÖÌØµ÷", DA14990000176, 6, 88888}},
-        {"14990000177", {u8"çúçê¿ÉÀÖÌØµ÷", DA14990000177, 6, 88888}},
-        {"14990000178", {u8"çúçê¿ÉÀÖÌØµ÷", DA14990000178, 6, 88888}},
-        {"14990000179", {u8"çúçê¿ÉÀÖÌØµ÷", DA14990000179, 6, 88888}},
-        {"14990000180", {u8"çúçêÄûÃÊÌØµ÷", DA14990000180, 6, 88888}},
-        {"14990000181", {u8"çúçêÆøÅİÌØµ÷", DA14990000181, 6, 88888}},
-        {"14990000182", {u8"çúçêÄûÃÊÌØµ÷", DA14990000182, 6, 88888}},
-        {"14990000183", {u8"çúçêÆøÅİÌØµ÷", DA14990000183, 6, 88888}},
-        {"14990000184", {u8"çúçêÆøÅİÌØµ÷", DA14990000184, 6, 88888}},
-        {"14990000185", {u8"çúçêÆøÅİÌØµ÷", DA14990000185, 6, 88888}},
-        {"14990000186", {u8"çúçêÆøÅİÌØµ÷", DA14990000186, 6, 88888}},
-        {"14990000187", {u8"ÌÇÃÛÂûÔ½İ®ÌØµ÷", DA14990000187, 6, 88888}},
-        {"14990000188", {u8"ÌÇÃÛ³ÈÖ­ÌØµ÷", DA14990000188, 6, 88888}},
-        {"14990000189", {u8"ÌÇÃÛÂûÔ½İ®ÌØµ÷", DA14990000189, 6, 88888}},
-        {"14990000190", {u8"ÌÇÃÛÂûÔ½İ®ÌØµ÷", DA14990000190, 6, 88888}},
-        {"14990000191", {u8"ÌÇÃÛ¿ÉÀÖÌØµ÷", DA14990000191, 6, 88888}},
-        {"14990000192", {u8"ÌÇÃÛÆøÅİÌØµ÷", DA14990000192, 6, 88888}},
-        {"14990000193", {u8"ÌÇÃÛÂûÔ½İ®ÌØµ÷", DA14990000193, 6, 88888}},
-        {"14990000194", {u8"ÌÇÃÛÂûÔ½İ®ÌØµ÷", DA14990000194, 6, 88888}},
-        {"14990000195", {u8"ÌÇÃÛÂûÔ½İ®ÌØµ÷", DA14990000195, 6, 88888}},
-        {"14990000196", {u8"ÌÇÃÛÂûÔ½İ®ÌØµ÷", DA14990000196, 6, 88888}},
-        {"14990000197", {u8"ÌÇÃÛÂûÔ½İ®ÌØµ÷", DA14990000197, 6, 88888}},
-        {"14990000198", {u8"ÌÇÃÛ³ÈÖ­ÌØµ÷", DA14990000198, 6, 88888}},
-        {"14990000199", {u8"ÌÇÃÛ³ÈÖ­ÌØµ÷", DA14990000199, 6, 88888}},
-        {"14990000200", {u8"ÌÇÃÛ³ÈÖ­ÌØµ÷", DA14990000200, 6, 88888}},
-        {"14990000201", {u8"ÌÇÃÛ³ÈÖ­ÌØµ÷", DA14990000201, 6, 88888}},
-        {"14990000202", {u8"ÌÇÃÛ³ÈÖ­ÌØµ÷", DA14990000202, 6, 88888}},
-        {"14990000203", {u8"ÌÇÃÛ¿ÉÀÖÌØµ÷", DA14990000203, 6, 88888}},
-        {"14990000204", {u8"ÌÇÃÛÆøÅİÌØµ÷", DA14990000204, 6, 88888}},
-        {"14990000205", {u8"ÌÇÃÛÆøÅİÌØµ÷", DA14990000205, 6, 88888}},
-        {"14990000206", {u8"ÌÇÃÛÆøÅİÌØµ÷", DA14990000206, 6, 88888}},
-        {"14990000207", {u8"ÌÇÃÛÆøÅİÌØµ÷", DA14990000207, 6, 88888}},
-        {"14990000208", {u8"ÇåÒİÌØµ÷", DA14990000208, 3, 500}},
-        {"14990000209", {u8"ÇåÒİÌØµ÷", DA14990000209, 3, 500}},
-        {"14990000210", {u8"ÇåÒİÌØµ÷", DA14990000210, 3, 500}},
-        {"14990000211", {u8"ÇåÒİÄûÃÊÌØµ÷", DA14990000211, 3, 500}},
-        {"14990000212", {u8"ÇåÒİÂûÔ½İ®ÌØµ÷", DA14990000212, 3, 500}},
-        {"14990000213", {u8"ÇåÒİÂûÔ½İ®ÌØµ÷", DA14990000213, 3, 500}},
-        {"14990000214", {u8"ÇåÒİ³ÈÖ­ÌØµ÷", DA14990000214, 3, 500}},
-        {"14990000215", {u8"ÇåÒİ¿ÉÀÖÌØµ÷", DA14990000215, 3, 500}},
-        {"14990000216", {u8"ÇåÒİÌÇ½¬ÌØµ÷", DA14990000216, 3, 500}},
-        {"14990000217", {u8"ÇåÒİÄûÃÊÌØµ÷", DA14990000217, 3, 500}},
-        {"14990000218", {u8"ÇåÒİÄûÃÊÌØµ÷", DA14990000218, 3, 500}},
-        {"14990000219", {u8"ÇåÒİÆøÅİÌØµ÷", DA14990000219, 3, 500}},
-        {"14990000220", {u8"ÇåÒİÆøÅİÌØµ÷", DA14990000220, 3, 500}},
-        {"14990000221", {u8"¶ÅËÉÌØµ÷", DA14990000221, 3, 500}},
-        {"14990000222", {u8"¶ÅËÉÌØµ÷", DA14990000222, 3, 500}},
-        {"14990000223", {u8"¶ÅËÉÌØµ÷", DA14990000223, 3, 500}},
-        {"14990000224", {u8"¶ÅËÉÂûÔ½İ®ÌØµ÷", DA14990000224, 3, 500}},
-        {"14990000225", {u8"¶ÅËÉÂûÔ½İ®ÌØµ÷", DA14990000225, 3, 500}},
-        {"14990000226", {u8"¶ÅËÉÂûÔ½İ®ÌØµ÷", DA14990000226, 3, 500}},
-        {"14990000227", {u8"¶ÅËÉÂûÔ½İ®ÌØµ÷", DA14990000227, 3, 500}},
-        {"14990000228", {u8"¶ÅËÉÂûÔ½İ®ÌØµ÷", DA14990000228, 3, 500}},
-        {"14990000229", {u8"¶ÅËÉ³ÈÖ­ÌØµ÷", DA14990000229, 3, 500}},
-        {"14990000230", {u8"¶ÅËÉ³ÈÖ­ÌØµ÷", DA14990000230, 3, 500}},
-        {"14990000231", {u8"¶ÅËÉ³ÈÖ­ÌØµ÷", DA14990000231, 3, 500}},
-        {"14990000232", {u8"¶ÅËÉ¿ÉÀÖÌØµ÷", DA14990000232, 3, 500}},
-        {"14990000233", {u8"¶ÅËÉ¿ÉÀÖÌØµ÷", DA14990000233, 3, 500}},
-        {"14990000234", {u8"¶ÅËÉ¿ÉÀÖÌØµ÷", DA14990000234, 3, 500}},
-        {"14990000235", {u8"¶ÅËÉ¿ÉÀÖÌØµ÷", DA14990000235, 3, 500}},
-        {"14990000236", {u8"çúçêÌØµ÷", DA14990000236, 3, 500}},
-        {"14990000237", {u8"çúçêÌØµ÷", DA14990000237, 3, 500}},
-        {"14990000238", {u8"çúçêÌØµ÷", DA14990000238, 3, 500}},
-        {"14990000239", {u8"çúçêÌØµ÷", DA14990000239, 3, 500}},
-        {"14990000240", {u8"çúçêÌØµ÷", DA14990000240, 3, 500}},
-        {"14990000241", {u8"çúçêÌØµ÷", DA14990000241, 3, 500}},
-        {"14990000242", {u8"çúçêÌØµ÷", DA14990000242, 3, 500}},
-        {"14990000243", {u8"çúçê¿ÉÀÖÌØµ÷", DA14990000243, 3, 500}},
-        {"14990000244", {u8"çúçê¿ÉÀÖÌØµ÷", DA14990000244, 3, 500}},
-        {"14990000245", {u8"çúçê¿ÉÀÖÌØµ÷", DA14990000245, 3, 500}},
-        {"14990000246", {u8"çúçêÄûÃÊÌØµ÷", DA14990000246, 3, 500}},
-        {"14990000247", {u8"çúçêÆøÅİÌØµ÷", DA14990000247, 3, 500}},
-        {"14990000248", {u8"çúçêÆøÅİÌØµ÷", DA14990000248, 3, 500}},
-        {"14990000249", {u8"çúçêÆøÅİÌØµ÷", DA14990000249, 3, 500}},
-        {"14990000250", {u8"çúçêÆøÅİÌØµ÷", DA14990000250, 3, 500}},
-        {"14990000251", {u8"çúçêÆøÅİÌØµ÷", DA14990000251, 3, 500}},
-        {"14990000252", {u8"ÌÇÃÛÌØµ÷", DA14990000252, 3, 500}},
-        {"14990000253", {u8"ÌÇÃÛÌØµ÷", DA14990000253, 3, 500}},
-        {"14990000254", {u8"ÌÇÃÛÌØµ÷", DA14990000254, 3, 500}},
-        {"14990000255", {u8"ÌÇÃÛÌØµ÷", DA14990000255, 3, 500}},
-        {"14990000256", {u8"ÌÇÃÛÌØµ÷", DA14990000256, 3, 500}},
-        {"14990000257", {u8"ÌÇÃÛ³ÈÖ­ÌØµ÷", DA14990000257, 3, 500}},
-        {"14990000258", {u8"ÌÇÃÛ¿ÉÀÖÌØµ÷", DA14990000258, 3, 500}},
-        {"14990000259", {u8"ÌÇÃÛÆøÅİÌØµ÷", DA14990000259, 3, 500}},
-        {"14990000260", {u8"ÌÇÃÛÂûÔ½İ®ÌØµ÷", DA14990000260, 3, 500}},
-        {"14990000261", {u8"ÌÇÃÛÂûÔ½İ®ÌØµ÷", DA14990000261, 3, 500}},
-        {"14990000262", {u8"ÌÇÃÛÂûÔ½İ®ÌØµ÷", DA14990000262, 3, 500}},
-        {"14990000263", {u8"ÌÇÃÛÂûÔ½İ®ÌØµ÷", DA14990000263, 3, 500}},
-        {"14990000264", {u8"ÌÇÃÛÂûÔ½İ®ÌØµ÷", DA14990000264, 3, 500}},
-        {"14990000265", {u8"ÌÇÃÛÂûÔ½İ®ÌØµ÷", DA14990000265, 3, 500}},
-        {"14990000266", {u8"ÌÇÃÛ³ÈÖ­ÌØµ÷", DA14990000266, 3, 500}},
-        {"14990000267", {u8"ÌÇÃÛ³ÈÖ­ÌØµ÷", DA14990000267, 3, 500}},
-        {"14990000268", {u8"ÌÇÃÛÆøÅİÌØµ÷", DA14990000268, 3, 500}},
-        {"14990000269", {u8"âñÈ»ĞÄ¶¯", DA14990000269, 6, 1500}},
-        {"14990000270", {u8"¿Õµº", DA14990000270, 6, 1500}},
-        {"14990000271", {u8"ĞÇ¹âìÚìÚ", DA14990000271, 6, 1500}},
-        {"14990000272", {u8"Âş³¤¸æ±ğ", DA14990000272, 6, 1500}},
-        {"14990000273", {u8"¿ÕÉ½ÁéÓê", DA14990000273, 6, 1500}},
-        {"14990000274", {u8"Óô½ğÏã", DA14990000274, 6, 1500}},
-        {"14990000275", {u8"¹ØÉ½ÄÑÔ½", DA14990000275, 6, 1500}},
-        {"14990000276", {u8"àË°ô", DA14990000276, 6, 1500}},
-        {"14990000277", {u8"Ò°Ãµ¹å", DA14990000277, 6, 1500}},
-        {"14990000278", {u8"ÃÔÎí³¿", DA14990000278, 6, 1500}},
-        {"14990000279", {u8"°¢ÈøÀ­·çÇé", DA14990000279, 6, 1500}},
-        {"14990000280", {u8"À×Ë¹Îè²½", DA14990000280, 6, 1500}},
-        {"14990000281", {u8"ÉñÃØÄÔ»ú¢ñĞÍ", DA14990000281, 5, 12500}},
-        {"14990000282", {u8"ÉñÃØÄÔ»ú¢òĞÍ", DA14990000282, 5, 5000}},
-        {"14990000283", {u8"Ìì²ÅÉÙÄê", DA14990000283, 6, 1500}},
-        {"14990000284", {u8"Ìì²ÅÉÙÄê", DA14990000284, 5, 1000}},
-        {"14990000285", {u8"ÏªÂ¶", DA14990000285, 4, 750}},
-        {"14990000286", {u8"ÒøËÉÑ©Óï", DA14990000286, 4, 750}},
-        {"14990000287", {u8"ËÉ½§ÇåÈª", DA14990000287, 4, 750}},
-        {"14990000288", {u8"³¿Â¶", DA14990000288, 4, 750}},
-        {"14990000289", {u8"°¢ÈøÀ­»úÇ¹±øÌØµ÷", DA14990000289, 3, 500}},
-        {"14990000290", {u8"°¢ÈøÀ­»úÇ¹±øÌØµ÷", DA14990000290, 3, 500}},
-        {"14990000291", {u8"°¢ÈøÀ­»úÇ¹±øÌØµ÷", DA14990000291, 3, 500}},
-        {"14990000292", {u8"°¢ÈøÀ­»úÇ¹±øÌØµ÷", DA14990000292, 3, 500}},
-        {"14990000293", {u8"°¢ÈøÀ­»úÇ¹±øÌØµ÷", DA14990000293, 3, 500}},
-        {"14990000294", {u8"°¢ÈøÀ­»úÇ¹±øÌØµ÷", DA14990000294, 3, 500}},
-        {"14990000295", {u8"°¢ÈøÀ­»úÇ¹±øÌØµ÷", DA14990000295, 3, 500}},
-        {"14990000296", {u8"°¢ÈøÀ­»úÇ¹±øÌØµ÷", DA14990000296, 3, 500}},
-        {"14990000297", {u8"°¢ÈøÀ­»úÇ¹±øÌØµ÷", DA14990000297, 3, 500}},
-        {"14990000298", {u8"°¢ÈøÀ­»úÇ¹±øÌØµ÷", DA14990000298, 3, 500}},
-        {"14990000299", {u8"²»Ğà", DA14990000299, 6, 1500}},
-        {"14990000300", {u8"²»Ğà", DA14990000300, 5, 1000}},
-        {"14990000301", {u8"½¹ÌÇ³±Ï«", DA14990000301, 4, 750}},
-        {"14990000302", {u8"Ñô¹âºÅ", DA14990000302, 4, 750}},
-        {"14990000303", {u8"¸ÊÕáÁÖ", DA14990000303, 4, 750}},
-        {"14990000304", {u8"Ï¦ÕÕÉºº÷º£", DA14990000304, 4, 750}},
-        {"14990000305", {u8"°¢ÈøÀ­¶Ü±øÌØµ÷", DA14990000305, 3, 500}},
-        {"14990000306", {u8"°¢ÈøÀ­¶Ü±øÌØµ÷", DA14990000306, 3, 500}},
-        {"14990000307", {u8"°¢ÈøÀ­¶Ü±øÌØµ÷", DA14990000307, 3, 500}},
-        {"14990000308", {u8"°¢ÈøÀ­¶Ü±øÌØµ÷", DA14990000308, 3, 500}},
-        {"14990000309", {u8"°¢ÈøÀ­¶Ü±øÌØµ÷", DA14990000309, 3, 500}},
-        {"14990000310", {u8"°¢ÈøÀ­¶Ü±øÌØµ÷", DA14990000310, 3, 500}},
-        {"14990000311", {u8"°¢ÈøÀ­¶Ü±øÌØµ÷", DA14990000311, 3, 500}},
-        {"14990000312", {u8"°¢ÈøÀ­¶Ü±øÌØµ÷", DA14990000312, 3, 500}},
-        {"14990000313", {u8"°¢ÈøÀ­¶Ü±øÌØµ÷", DA14990000313, 3, 500}},
-        {"14990000314", {u8"°¢ÈøÀ­¶Ü±øÌØµ÷", DA14990000314, 3, 500}},
-        {"14990000315", {u8"ºÃÏ·¿ª³¡", DA14990000315, 6, 1500}},
-        {"14990000316", {u8"ºÃÏ·¿ª³¡", DA14990000316, 5, 1000}},
-        {"14990000317", {u8"±±¾³¼«¹â", DA14990000317, 4, 750}},
-        {"14990000318", {u8"ÁÖ¼ä³¿ÓÔ", DA14990000318, 4, 750}},
-        {"14990000319", {u8"Ñ©ÄûĞõÓï", DA14990000319, 4, 750}},
-        {"14990000320", {u8"ç³É«Ï¼Îí", DA14990000320, 4, 750}},
-        {"14990000321", {u8"°¢ÈøÀ­Åç»ğ±øÌØµ÷", DA14990000321, 3, 500}},
-        {"14990000322", {u8"°¢ÈøÀ­Åç»ğ±øÌØµ÷", DA14990000322, 3, 500}},
-        {"14990000323", {u8"°¢ÈøÀ­Åç»ğ±øÌØµ÷", DA14990000323, 3, 500}},
-        {"14990000324", {u8"°¢ÈøÀ­Åç»ğ±øÌØµ÷", DA14990000324, 3, 500}},
-        {"14990000325", {u8"°¢ÈøÀ­Åç»ğ±øÌØµ÷", DA14990000325, 3, 500}},
-        {"14990000326", {u8"°¢ÈøÀ­Åç»ğ±øÌØµ÷", DA14990000326, 3, 500}},
-        {"14990000327", {u8"°¢ÈøÀ­Åç»ğ±øÌØµ÷", DA14990000327, 3, 500}},
-        {"14990000328", {u8"°¢ÈøÀ­Åç»ğ±øÌØµ÷", DA14990000328, 3, 500}},
-        {"14990000329", {u8"°¢ÈøÀ­Åç»ğ±øÌØµ÷", DA14990000329, 3, 500}},
-        {"14990000330", {u8"°¢ÈøÀ­Åç»ğ±øÌØµ÷", DA14990000330, 3, 500}},
-        {"14990000331", {u8"ÄºÉ«ËÄºÏ", DA14990000331, 6, 1500}},
-        {"14990000332", {u8"ÄºÉ«ËÄºÏ", DA14990000332, 5, 1000}},
-        {"14990000333", {u8"Ñ©ÁÖĞÇ³¾", DA14990000333, 4, 750}},
-        {"14990000334", {u8"ÄºÉ«ÈÛ½ğ", DA14990000334, 4, 750}},
-        {"14990000335", {u8"ËªÄûÃÛÂ¶", DA14990000335, 4, 750}},
-        {"14990000336", {u8"İ®Ô°ËªÃÛ", DA14990000336, 4, 750}},
-        {"14990000337", {u8"°¢ÈøÀ­»ğ¼ı±øÌØµ÷", DA14990000337, 3, 500}},
-        {"14990000338", {u8"°¢ÈøÀ­»ğ¼ı±øÌØµ÷", DA14990000338, 3, 500}},
-        {"14990000339", {u8"°¢ÈøÀ­»ğ¼ı±øÌØµ÷", DA14990000339, 3, 500}},
-        {"14990000340", {u8"°¢ÈøÀ­»ğ¼ı±øÌØµ÷", DA14990000340, 3, 500}},
-        {"14990000341", {u8"°¢ÈøÀ­»ğ¼ı±øÌØµ÷", DA14990000341, 3, 500}},
-        {"14990000342", {u8"°¢ÈøÀ­»ğ¼ı±øÌØµ÷", DA14990000342, 3, 500}},
-        {"14990000343", {u8"°¢ÈøÀ­»ğ¼ı±øÌØµ÷", DA14990000343, 3, 500}},
-        {"14990000344", {u8"°¢ÈøÀ­»ğ¼ı±øÌØµ÷", DA14990000344, 3, 500}},
-        {"14990000345", {u8"°¢ÈøÀ­»ğ¼ı±øÌØµ÷", DA14990000345, 3, 500}},
-        {"14990000346", {u8"°¢ÈøÀ­»ğ¼ı±øÌØµ÷", DA14990000346, 3, 500}},
-        {"14990000347", {u8"ÈºĞÇ¹éÎ»", DA14990000347, 6, 1500}},
-        {"14990000348", {u8"ÈºĞÇ¹éÎ»", DA14990000348, 5, 1000}},
-        {"14990000349", {u8"ÂäÈÕ³È¹â", DA14990000349, 4, 750}},
-        {"14990000350", {u8"±¡ºÉ³ÈÓì", DA14990000350, 4, 750}},
-        {"14990000351", {u8"½ı¹âÓÊæä", DA14990000351, 4, 750}},
-        {"14990000352", {u8"Ä«Ò¹", DA14990000352, 4, 750}},
-        {"14990000353", {u8"°¢ÈøÀ­¾Ñ»÷±øÌØµ÷", DA14990000353, 3, 500}},
-        {"14990000354", {u8"°¢ÈøÀ­¾Ñ»÷±øÌØµ÷", DA14990000354, 3, 500}},
-        {"14990000355", {u8"°¢ÈøÀ­¾Ñ»÷±øÌØµ÷", DA14990000355, 3, 500}},
-        {"14990000356", {u8"°¢ÈøÀ­¾Ñ»÷±øÌØµ÷", DA14990000356, 3, 500}},
-        {"14990000357", {u8"°¢ÈøÀ­¾Ñ»÷±øÌØµ÷", DA14990000357, 3, 500}},
-        {"14990000358", {u8"°¢ÈøÀ­¾Ñ»÷±øÌØµ÷", DA14990000358, 3, 500}},
-        {"14990000359", {u8"°¢ÈøÀ­¾Ñ»÷±øÌØµ÷", DA14990000359, 3, 500}},
-        {"14990000360", {u8"°¢ÈøÀ­¾Ñ»÷±øÌØµ÷", DA14990000360, 3, 500}},
-        {"14990000361", {u8"°¢ÈøÀ­¾Ñ»÷±øÌØµ÷", DA14990000361, 3, 500}},
-        {"14990000362", {u8"°¢ÈøÀ­¾Ñ»÷±øÌØµ÷", DA14990000362, 3, 500}},
-        {"14990000363", {u8"öùÓãÖ®Àá", DA14990000363, 6, 1500}},
-        {"14990000364", {u8"öùÓãÖ®Àá", DA14990000364, 5, 1000}},
-        {"14990000365", {u8"³Á½¸ÃØÓï", DA14990000365, 4, 750}},
-        {"14990000366", {u8"ÂÌÀËË½Óï", DA14990000366, 4, 750}},
-        {"14990000367", {u8"ÌÔ½ğ³±", DA14990000367, 4, 750}},
-        {"14990000368", {u8"µÁÃÎÁ¹ÖÛ", DA14990000368, 4, 750}},
-        {"14990000369", {u8"öùÓãÌØµ÷", DA14990000369, 3, 500}},
-        {"14990000370", {u8"öùÓãÌØµ÷", DA14990000370, 3, 500}},
-        {"14990000371", {u8"öùÓãÌØµ÷", DA14990000371, 3, 500}},
-        {"14990000372", {u8"öùÓãÌØµ÷", DA14990000372, 3, 500}},
-        {"14990000373", {u8"öùÓãÌØµ÷", DA14990000373, 3, 500}},
-        {"14990000374", {u8"öùÓãÌØµ÷", DA14990000374, 3, 500}},
-        {"14990000375", {u8"öùÓãÌØµ÷", DA14990000375, 3, 500}},
-        {"14990000376", {u8"öùÓãÌØµ÷", DA14990000376, 3, 500}},
-        {"14990000377", {u8"öùÓãÌØµ÷", DA14990000377, 3, 500}},
-        {"14990000378", {u8"öùÓãÌØµ÷", DA14990000378, 3, 500}},
-        {"14990000379", {u8"Öâ»÷¿ñ»¶", DA14990000379, 6, 1500}},
-        {"14990000380", {u8"Öâ»÷¿ñ»¶", DA14990000380, 5, 1000}},
-        {"14990000381", {u8"çúçê¶¬Çà", DA14990000381, 4, 750}},
-        {"14990000382", {u8"çúçê³¿Ëª", DA14990000382, 4, 750}},
-        {"14990000383", {u8"´ÉÒ¤ö«É«", DA14990000383, 4, 750}},
-        {"14990000384", {u8"¹Å±¤ÓàêÍ", DA14990000384, 4, 750}},
-        {"14990000385", {u8"À×Ë¹ÌØµ÷", DA14990000385, 3, 500}},
-        {"14990000386", {u8"À×Ë¹ÌØµ÷", DA14990000386, 3, 500}},
-        {"14990000387", {u8"À×Ë¹ÌØµ÷", DA14990000387, 3, 500}},
-        {"14990000388", {u8"À×Ë¹ÌØµ÷", DA14990000388, 3, 500}},
-        {"14990000389", {u8"À×Ë¹ÌØµ÷", DA14990000389, 3, 500}},
-        {"14990000390", {u8"À×Ë¹ÌØµ÷", DA14990000390, 3, 500}},
-        {"14990000391", {u8"À×Ë¹ÌØµ÷", DA14990000391, 3, 500}},
-        {"14990000392", {u8"À×Ë¹ÌØµ÷", DA14990000392, 3, 500}},
-        {"14990000393", {u8"À×Ë¹ÌØµ÷", DA14990000393, 3, 500}},
-        {"14990000394", {u8"À×Ë¹ÌØµ÷", DA14990000394, 3, 500}},
-        {"14990000395", {u8"³àèÉÖ®Îè", DA14990000395, 6, 1500}},
-        {"14990000396", {u8"³àèÉÖ®Îè", DA14990000396, 5, 1000}},
-        {"14990000397", {u8"ÇàÓìËİ¹â", DA14990000397, 4, 750}},
-        {"14990000398", {u8"ÇàÍ¥ÉØ¹â", DA14990000398, 4, 750}},
-        {"14990000399", {u8"¾ç³¡»ØÉù", DA14990000399, 4, 750}},
-        {"14990000400", {u8"Äº¹âÇéÊé", DA14990000400, 4, 750}},
-        {"14990000401", {u8"ÈûÒÁµÂÌØµ÷", DA14990000401, 3, 500}},
-        {"14990000402", {u8"ÈûÒÁµÂÌØµ÷", DA14990000402, 3, 500}},
-        {"14990000403", {u8"ÈûÒÁµÂÌØµ÷", DA14990000403, 3, 500}},
-        {"14990000404", {u8"ÈûÒÁµÂÌØµ÷", DA14990000404, 3, 500}},
-        {"14990000405", {u8"ÈûÒÁµÂÌØµ÷", DA14990000405, 3, 500}},
-        {"14990000406", {u8"ÈûÒÁµÂÌØµ÷", DA14990000406, 3, 500}},
-        {"14990000407", {u8"ÈûÒÁµÂÌØµ÷", DA14990000407, 3, 500}},
-        {"14990000408", {u8"ÈûÒÁµÂÌØµ÷", DA14990000408, 3, 500}},
-        {"14990000409", {u8"ÈûÒÁµÂÌØµ÷", DA14990000409, 3, 500}},
-        {"14990000410", {u8"ÈûÒÁµÂÌØµ÷", DA14990000410, 3, 500}},
-        {"14990000414", {u8"ÃµÓï±ùÆÇ", DA14990000414, 4, 750}},
-        {"14990000415", {u8"ÔæÌğ±¡Á¹", DA14990000415, 4, 750}},
-        {"14990000416", {u8"Ã·¶ûºÕÌØµ÷", DA14990000416, 3, 500}},
-        {"14990000417", {u8"Ã·¶ûºÕÌØµ÷", DA14990000417, 3, 500}},
-        {"14990000418", {u8"Ã·¶ûºÕÌØµ÷", DA14990000418, 3, 500}},
-        {"14990000419", {u8"Ã·¶ûºÕÌØµ÷", DA14990000419, 3, 500}},
-        {"14990000420", {u8"·÷Ïş", DA14990000420, 6, 1500}},
-        {"14990000421", {u8"·÷Ïş", DA14990000421, 6, 1500}},
-        {"14990000422", {u8"·÷Ïş", DA14990000422, 5, 1000}},
-        {"14990000423", {u8"Ò¬·çÁ¹Â¶", DA14990000423, 4, 750}},
-        {"14990000424", {u8"Äû¿àÖ®Ô¼", DA14990000424, 4, 750}},
-        {"14990000425", {u8"Ã·¶ûºÕÌØµ÷", DA14990000425, 3, 500}},
-        {"14990000426", {u8"Ã·¶ûºÕÌØµ÷", DA14990000426, 3, 500}},
-        {"14990000427", {u8"Ã·¶ûºÕÌØµ÷", DA14990000427, 3, 500}},
-        {"14990000428", {u8"Ã·¶ûºÕÌØµ÷", DA14990000428, 3, 500}},
-        {"14990000429", {u8"¿àÂÃ", DA14990000429, 6, 1500}},
-        {"14990000430", {u8"¿àÂÃ", DA14990000430, 6, 1500}},
-        {"14990000431", {u8"¿àÂÃ", DA14990000431, 5, 1000}},
-        {"14990000432", {u8"¿àÔæ¾øÏì", DA14990000432, 4, 750}},
-        {"14990000433", {u8"Ò¬¿à³Á½ğ", DA14990000433, 4, 750}},
-        {"14990000434", {u8"Ã·¶ûºÕÌØµ÷", DA14990000434, 3, 500}},
-        {"14990000435", {u8"Ã·¶ûºÕÌØµ÷", DA14990000435, 3, 500}},
-        {"14990000436", {u8"Ã·¶ûºÕÌØµ÷", DA14990000436, 3, 500}},
-        {"14990000437", {u8"Ã·¶ûºÕÌØµ÷", DA14990000437, 3, 500}},
-        {"14990000438", {u8"çúçêÖé", DA14990000438, 6, 1500}},
-        {"14990000439", {u8"çúçêÖé", DA14990000439, 6, 1500}},
-        {"14990000440", {u8"çúçêÖé", DA14990000440, 5, 1000}},
-        {"14990000441", {u8"ÄûÒ¬²®¾ô", DA14990000441, 4, 750}},
-        {"14990000442", {u8"ÃµÒ¬ĞõÓï", DA14990000442, 4, 750}},
-        {"14990000443", {u8"²®¾ôÌØµ÷", DA14990000443, 3, 500}},
-        {"14990000444", {u8"²®¾ôÌØµ÷", DA14990000444, 3, 500}},
-        {"14990000445", {u8"²®¾ôÌØµ÷", DA14990000445, 3, 500}},
-        {"14990000446", {u8"²®¾ôÌØµ÷", DA14990000446, 3, 500}},
-        {"14990000447", {u8"ÈÈ´ø¼ÙÆÚ", DA14990000447, 6, 1500}},
-        {"14990000448", {u8"ÈÈ´ø¼ÙÆÚ", DA14990000448, 6, 1500}},
-        {"14990000449", {u8"ÈÈ´ø¼ÙÆÚ", DA14990000449, 5, 1000}},
-        {"14990000450", {u8"ÔæÃµÁ÷½ğ", DA14990000450, 4, 750}},
-        {"14990000451", {u8"ÄûÔæºÍÃù", DA14990000451, 4, 750}},
-        {"14990000452", {u8"²®¾ôÌØµ÷", DA14990000452, 3, 500}},
-        {"14990000453", {u8"²®¾ôÌØµ÷", DA14990000453, 3, 500}},
-        {"14990000454", {u8"²®¾ôÌØµ÷", DA14990000454, 3, 500}},
-        {"14990000455", {u8"²®¾ôÌØµ÷", DA14990000455, 3, 500}},
-        {"14990000456", {u8"ËªÖ¬", DA14990000456, 6, 1500}},
-        {"14990000457", {u8"ËªÖ¬", DA14990000457, 6, 1500}},
-        {"14990000458", {u8"ËªÖ¬", DA14990000458, 6, 1500}},
-        {"14990000459", {u8"ËªÖ¬", DA14990000459, 5, 1000}},
-        {"14990000460", {u8"¿àÒ¬³Á¾ô", DA14990000460, 4, 750}},
-        {"14990000461", {u8"Ôæ·çĞìÀ´", DA14990000461, 4, 750}},
-        {"14990000462", {u8"²®¾ôÌØµ÷", DA14990000462, 3, 500}},
-        {"14990000463", {u8"²®¾ôÌØµ÷", DA14990000463, 3, 500}},
-        {"14990000464", {u8"²®¾ôÌØµ÷", DA14990000464, 3, 500}},
-        {"14990000465", {u8"²®¾ôÌØµ÷", DA14990000465, 3, 500}},
-        {"14990000466", {u8"°¢ÈøÀ­»¨Ô°", DA14990000466, 6, 1500}},
-        {"14990000467", {u8"°¢ÈøÀ­»¨Ô°", DA14990000467, 6, 1500}},
-        {"14990000468", {u8"°¢ÈøÀ­»¨Ô°", DA14990000468, 5, 1000}},
-        {"14990000469", {u8"Ãµ×ÏÄû¹â", DA14990000469, 4, 750}},
-        {"14990000470", {u8"×Ï±¡ÄûÓï", DA14990000470, 4, 750}},
-        {"14990000471", {u8"ÄºÉ½×ÏÌØµ÷", DA14990000471, 3, 500}},
-        {"14990000472", {u8"ÄºÉ½×ÏÌØµ÷", DA14990000472, 3, 500}},
-        {"14990000473", {u8"ÄºÉ½×ÏÌØµ÷", DA14990000473, 3, 500}},
-        {"14990000474", {u8"ÄºÉ½×ÏÌØµ÷", DA14990000474, 3, 500}},
-        {"14990000475", {u8"¶ÌÍ¾·ÉĞĞ", DA14990000475, 6, 1500}},
-        {"14990000476", {u8"¶ÌÍ¾·ÉĞĞ", DA14990000476, 6, 1500}},
-        {"14990000477", {u8"¶ÌÍ¾·ÉĞĞ", DA14990000477, 5, 1000}},
-        {"14990000478", {u8"×ÏÃµÃÛÓï", DA14990000478, 4, 750}},
-        {"14990000479", {u8"Ò¬Ôæ×ÏÂ¶", DA14990000479, 4, 750}},
-        {"14990000480", {u8"ÄºÉ½×ÏÌØµ÷", DA14990000480, 3, 500}},
-        {"14990000481", {u8"ÄºÉ½×ÏÌØµ÷", DA14990000481, 3, 500}},
-        {"14990000482", {u8"ÄºÉ½×ÏÌØµ÷", DA14990000482, 3, 500}},
-        {"14990000483", {u8"ÄºÉ½×ÏÌØµ÷", DA14990000483, 3, 500}},
-        {"14990000484", {u8"Å®ÀÉµÄÃæÉ´", DA14990000484, 6, 1500}},
-        {"14990000485", {u8"Å®ÀÉµÄÃæÉ´", DA14990000485, 6, 1500}},
-        {"14990000486", {u8"Å®ÀÉµÄÃæÉ´", DA14990000486, 5, 1000}},
-        {"14990000487", {u8"ÃµÒ¬×ÏÃÎ", DA14990000487, 4, 750}},
-        {"14990000488", {u8"×ÏÄû¿àÔÏ", DA14990000488, 4, 750}},
-        {"14990000489", {u8"ÄºÉ½×ÏÌØµ÷", DA14990000489, 3, 500}},
-        {"14990000490", {u8"ÄºÉ½×ÏÌØµ÷", DA14990000490, 3, 500}},
-        {"14990000491", {u8"ÄºÉ½×ÏÌØµ÷", DA14990000491, 3, 500}},
-        {"14990000492", {u8"ÄºÉ½×ÏÌØµ÷", DA14990000492, 3, 500}},
+        // è¯å“ä¸æ¶ˆè€—å“
+        {"14020000001", {u8"ç®€æ˜“æ³¨å°„å™¨", DA14020000001, 1, 1513}},
+        {"14020000002", {u8"è½¦è½½æ€¥æ•‘åŒ…", DA14020000002, 1, 2917}},
+        {"14020000003", {u8"å¼ºæ•ˆæ³¨å°„å™¨", DA14020000003, 2, 5505}},
+        {"14020000004", {u8"é‡æˆ˜æ€¥æ•‘åŒ…", DA14020000004, 3, 8986}},
+        {"14020000005", {u8"æˆ·å¤–åŒ»ç–—ç®±", DA14020000005, 4, 22905}},
+        {"14020000006", {u8"æˆ˜åœ°åŒ»ç–—ç®±", DA14020000006, 5, 56601}},
+        {"14030000001", {u8"ç®€æ˜“æ‰‹æœ¯åŒ…", DA14030000001, 1, 2250}},
+        {"14030000002", {u8"æˆ˜æœ¯å¿«æ‹†æ‰‹æœ¯åŒ…", DA14030000002, 2, 7143}},
+        {"14030000003", {u8"DEKé‡æˆ˜æ‰‹æœ¯åŒ…", DA14030000003, 4, 17500}},
+        {"14040000001", {u8"CATæ­¢è¡€å¸¦", DA14040000001, 1, 2400}},
+        {"14040000002", {u8"å¼¹åŠ›ç»·å¸¦", DA14040000002, 1, 1000}},
+        {"14050000001", {u8"ç¼“é‡Šæ­¢ç—›ç‰‡", DA14050000001, 1, 1875}},
+        {"14050000002", {u8"ç“¶è£…æŠ—ç”Ÿç´ ", DA14050000002, 2, 6070}},
+        {"14050000003", {u8"DVEæ­¢ç–¼ç‰‡", DA14050000003, 4, 15691}},
+        {"14060000001", {u8"ç²¾å¯†å¤´ç›”ç»´ä¿®åŒ…", DA14060000001, 5, 65775}},
+        {"14060000002", {u8"ç²¾å¯†æŠ¤ç”²ç»´ä¿®åŒ…", DA14060000002, 5, 125280}},
+        {"14060000003", {u8"é«˜çº§å¤´ç›”ç»´ä¿®ç»„åˆ", DA14060000003, 6, 188200}},
+        {"14060000004", {u8"é«˜çº§æŠ¤ç”²ç»´ä¿®ç»„åˆ", DA14060000004, 6, 226600}},
+        {"14060000005", {u8"æ ‡å‡†å¤´ç›”ç»´ä¿®åŒ…", DA14060000005, 4, 28900}},
+        {"14060000006", {u8"æ ‡å‡†æŠ¤ç”²ç»´ä¿®åŒ…", DA14060000006, 4, 42375}},
+        {"14060000007", {u8"è‡ªåˆ¶å¤´ç›”ç»´ä¿®åŒ…", DA14060000007, 3, 14067}},
+        {"14060000008", {u8"è‡ªåˆ¶æŠ¤ç”²ç»´ä¿®åŒ…", DA14060000008, 3, 17730}},
+        {"14070000001", {u8"M1è‚Œè‚‰å¼ºåŒ–é’ˆ", DA14070000001, 3, 7500}},
+        {"14070000002", {u8"å…µç§åŠ é€Ÿé’ˆå‰‚", NULL, 4, 19039}},
+        {"14070000003", {u8"M2è‚Œè‚‰æ³¨å°„å‰‚", DA14070000003, 4, 12500}},
+        {"14070000004", {u8"æ„ŸçŸ¥æ¿€æ´»é’ˆ", DA14070000004, 3, 9000}},
+        {"14070000005", {u8"æ„ŸçŸ¥å¼ºåŒ–å‰‚", DA14070000005, 4, 15000}},
+        {"14070000006", {u8"ä½“èƒ½æ¿€æ´»é’ˆ", DA14070000006, 3, 11250}},
+        {"14070000007", {u8"ä½“èƒ½å¼ºåŒ–å‰‚", DA14070000007, 4, 24375}},
+        {"14070000008", {u8"OE2æˆ˜æ–—å…´å¥‹å‰‚", DA14070000008, 3, 9563}},
+        {"14070000009", {u8"å»ç”²è‚¾ä¸Šè…ºç´ ", DA14070000009, 3, 5500}},
+        {"14070000010", {u8"ç¥ç§˜é’ˆå‰‚", DA14070000010, 6, 5500}},
+        {"14070000011", {u8"å¼ºå¿ƒé’ˆ", NULL, 3, 5500}},
+        {"14070000013", {u8"å®éªŒå‹é“å¹•ç¥ç»å‚¬åŒ–å‰‚", DA14070000013, 5, 15000}},
+        {"14070000014", {u8"æ¸¡é¸¦ä¹‹å½±æ··åˆèƒå–ç‰©", DA14070000014, 5, 15000}},
+        {"14070000015", {u8"è¯•åˆ¶ç–¯ç‹‚åŒ–åˆç‰©", DA14070000015, 5, 15000}},
+        {"14070000016", {u8"æ™®ç½—é€æ–¯å¹²æ‰°å™¨", DA14070000016, 4, 24300}},
+        {"14070000017", {u8"ç‰¹æ®Šè£…å¤‡è¡¥ç»™", DA14070000017, 4, 90000}},
+        {"14070000018", {u8"å“ˆå¤«å…‹è„‘æœºæ¶²-â€œè¶…ä½“â€", DA14070000018, 5, 15000}},
+        {"14070000019", {u8"å“ˆå¤«å…‹ç«¯è„‘æ­¢ç–¼å‰‚", DA14070000019, 5, 15000}},
+        {"14070000020", {u8"é˜¿è¨æ‹‰åŠ£åŒ–ç®¡æŸè¯å‰‚", NULL, 3, 6616}},
+        {"14110000001", {u8"è–¯è–¯ç‰ŒçƒŸèŠ±", DA14110000001, 5, 12800}},
+        {"14110000002", {u8"å¸ƒè±ªå¯¼å¼¹", DA14110000002, 4, 8000}},
+        {"14110000003", {u8"å¥½è¿çˆ†çº¢çƒŸèŠ±", DA14110000003, 5, 12800}},
+        {"14990000001", {u8"Relinkè„‘æœº", DA14990000001, 5, 5000}},
+        {"14990000005", {u8"æ€¦ç„¶å¿ƒåŠ¨", DA14990000005, 5, 1000}},
+        {"14990000006", {u8"ç©ºå²›", DA14990000006, 5, 1000}},
+        {"14990000007", {u8"æ˜Ÿå…‰ç† ç† ", DA14990000007, 5, 1000}},
+        {"14990000008", {u8"æ¼«é•¿å‘Šåˆ«", DA14990000008, 5, 1000}},
+        {"14990000009", {u8"ç©ºå±±çµé›¨", DA14990000009, 5, 1000}},
+        {"14990000010", {u8"éƒé‡‘é¦™", DA14990000010, 5, 1000}},
+        {"14990000011", {u8"å…³å±±éš¾è¶Š", DA14990000011, 5, 1000}},
+        {"14990000012", {u8"å—¨æ£’", DA14990000012, 5, 1000}},
+        {"14990000013", {u8"é‡ç«ç‘°", DA14990000013, 5, 1000}},
+        {"14990000014", {u8"è¿·é›¾æ™¨", DA14990000014, 5, 1000}},
+        {"14990000015", {u8"é˜¿è¨æ‹‰é£æƒ…", DA14990000015, 5, 1000}},
+        {"14990000016", {u8"é›·æ–¯èˆæ­¥", DA14990000016, 5, 1000}},
+        {"14990000017", {u8"é‡‘è‰²æ¸…çˆ½", DA14990000017, 4, 750}},
+        {"14990000018", {u8"æ¸…æ™¨éœ²ç ", DA14990000018, 4, 750}},
+        {"14990000019", {u8"æ¸…é£", DA14990000019, 4, 750}},
+        {"14990000020", {u8"å’Œé£", DA14990000020, 4, 750}},
+        {"14990000021", {u8"é†‡ç”œäº¤å“", DA14990000021, 4, 750}},
+        {"14990000022", {u8"æ¸…é›…ç”˜éœ²", DA14990000022, 4, 750}},
+        {"14990000023", {u8"ç»†è…»èŠ¬èŠ³", DA14990000023, 4, 750}},
+        {"14990000024", {u8"è¿·äººç”˜éœ²", DA14990000024, 4, 750}},
+        {"14990000025", {u8"æ¸…é›…æŸ éŸµ", DA14990000025, 4, 750}},
+        {"14990000026", {u8"æ°”æ³¡è½»ç›ˆ", DA14990000026, 4, 750}},
+        {"14990000027", {u8"æ¸…çˆ½é†‡é€¸", DA14990000027, 4, 750}},
+        {"14990000028", {u8"é†‡æ³¡äº¤è", DA14990000028, 4, 750}},
+        {"14990000029", {u8"æœæ¾ç‰¹è°ƒ", DA14990000029, 3, 500}},
+        {"14990000030", {u8"æœæ¾ç‰¹è°ƒ", DA14990000030, 3, 500}},
+        {"14990000031", {u8"æœæ¾ç‰¹è°ƒ", DA14990000031, 3, 500}},
+        {"14990000032", {u8"æœæ¾ç‰¹è°ƒ", DA14990000032, 3, 500}},
+        {"14990000033", {u8"æœæ¾ç‰¹è°ƒ", DA14990000033, 3, 500}},
+        {"14990000034", {u8"æœæ¾ç‰¹è°ƒ", DA14990000034, 3, 500}},
+        {"14990000035", {u8"æœæ¾è”“è¶Šè“ç‰¹è°ƒ", DA14990000035, 3, 500}},
+        {"14990000036", {u8"æœæ¾æ©™æ±ç‰¹è°ƒ", DA14990000036, 3, 500}},
+        {"14990000037", {u8"æœæ¾å¯ä¹ç‰¹è°ƒ", DA14990000037, 3, 500}},
+        {"14990000038", {u8"æœæ¾è”“è¶Šè“ç‰¹è°ƒ", DA14990000038, 3, 500}},
+        {"14990000039", {u8"æœæ¾è”“è¶Šè“ç‰¹è°ƒ", DA14990000039, 3, 500}},
+        {"14990000040", {u8"æœæ¾æ©™æ±ç‰¹è°ƒ", DA14990000040, 3, 500}},
+        {"14990000041", {u8"æœæ¾æ©™æ±ç‰¹è°ƒ", DA14990000041, 3, 500}},
+        {"14990000042", {u8"æœæ¾å¯ä¹ç‰¹è°ƒ", DA14990000042, 3, 500}},
+        {"14990000043", {u8"æœæ¾å¯ä¹ç‰¹è°ƒ", DA14990000043, 3, 500}},
+        {"14990000044", {u8"å¯ç¨‹", DA14990000044, 4, 750}},
+        {"14990000045", {u8"æ™¨æ›¦", DA14990000045, 4, 750}},
+        {"14990000046", {u8"çº¢è‰²æ¢¦å¢ƒ", DA14990000046, 4, 750}},
+        {"14990000047", {u8"é»„æ˜", DA14990000047, 4, 750}},
+        {"14990000048", {u8"é†‡åšçº¢éŸµ", DA14990000048, 4, 750}},
+        {"14990000049", {u8"çº¢å¶çº·é£", DA14990000049, 4, 750}},
+        {"14990000050", {u8"èµ¤ç„°", DA14990000050, 4, 750}},
+        {"14990000051", {u8"ä½™æ™–", DA14990000051, 4, 750}},
+        {"14990000052", {u8"æŸ‘æ©˜æ™¨éœ²", DA14990000052, 4, 750}},
+        {"14990000053", {u8"ç”œèœœå¾®é£", DA14990000053, 4, 750}},
+        {"14990000054", {u8"å¹»å¢ƒ", DA14990000054, 4, 750}},
+        {"14990000055", {u8"æ³¡å½±", DA14990000055, 4, 750}},
+        {"14990000056", {u8"ç¥ç€ç‰¹è°ƒ", DA14990000056, 3, 500}},
+        {"14990000057", {u8"ç¥ç€ç‰¹è°ƒ", DA14990000057, 3, 500}},
+        {"14990000058", {u8"ç¥ç€å¯ä¹ç‰¹è°ƒ", DA14990000058, 3, 500}},
+        {"14990000059", {u8"ç¥ç€è”“è¶Šè“ç‰¹è°ƒ", DA14990000059, 3, 500}},
+        {"14990000060", {u8"ç¥ç€æ©™æ±ç‰¹è°ƒ", DA14990000060, 3, 500}},
+        {"14990000061", {u8"ç¥ç€æŸ æª¬ç‰¹è°ƒ", DA14990000061, 3, 500}},
+        {"14990000062", {u8"ç¥ç€æ°”æ³¡ç‰¹è°ƒ", DA14990000062, 3, 500}},
+        {"14990000063", {u8"ç¥ç€è”“è¶Šè“ç‰¹è°ƒ", DA14990000063, 3, 500}},
+        {"14990000064", {u8"ç¥ç€æ©™æ±ç‰¹è°ƒ", DA14990000064, 3, 500}},
+        {"14990000065", {u8"ç¥ç€å¯ä¹ç‰¹è°ƒ", DA14990000065, 3, 500}},
+        {"14990000066", {u8"ç¥ç€å¯ä¹ç‰¹è°ƒ", DA14990000066, 3, 500}},
+        {"14990000067", {u8"ç¥ç€æ°”æ³¡ç‰¹è°ƒ", DA14990000067, 3, 500}},
+        {"14990000068", {u8"ç¥ç€æ°”æ³¡ç‰¹è°ƒ", DA14990000068, 3, 500}},
+        {"14990000069", {u8"ç¥ç€æŸ æª¬ç‰¹è°ƒ", DA14990000069, 3, 500}},
+        {"14990000070", {u8"çº¢è‰²ç‹‚æ¬¢", DA14990000070, 4, 750}},
+        {"14990000071", {u8"é…¸ç”œäº¤ç»‡", DA14990000071, 4, 750}},
+        {"14990000072", {u8"é»‘è‰²é­…åŠ›", DA14990000072, 4, 750}},
+        {"14990000073", {u8"è“æœä¹", DA14990000073, 4, 750}},
+        {"14990000074", {u8"ç¹æ˜Ÿ", DA14990000074, 4, 750}},
+        {"14990000075", {u8"å¯ä¹é£æš´", DA14990000075, 4, 750}},
+        {"14990000076", {u8"æŸ æª¬ä¹‹å»", DA14990000076, 4, 750}},
+        {"14990000077", {u8"ç”œèœœæ—‹å¾‹", DA14990000077, 4, 750}},
+        {"14990000078", {u8"èœœè¯­", DA14990000078, 4, 750}},
+        {"14990000079", {u8"è–„è·æ¸…æ©™", DA14990000079, 4, 750}},
+        {"14990000080", {u8"ç¢³é…¸ç‹‚æ¬¢", DA14990000080, 4, 750}},
+        {"14990000081", {u8"æŸ ä¹ç¼¤çº·", DA14990000081, 4, 750}},
+        {"14990000082", {u8"æ¸…é€¸ç‰¹è°ƒ", DA14990000082, 3, 500}},
+        {"14990000083", {u8"æ¸…é€¸ç‰¹è°ƒ", DA14990000083, 3, 500}},
+        {"14990000084", {u8"æ¸…é€¸ç‰¹è°ƒ", DA14990000084, 3, 500}},
+        {"14990000085", {u8"æ¸…é€¸ç‰¹è°ƒ", DA14990000085, 3, 500}},
+        {"14990000086", {u8"æ¸…é€¸ç‰¹è°ƒ", DA14990000086, 3, 500}},
+        {"14990000087", {u8"æ¸…é€¸ç‰¹è°ƒ", DA14990000087, 3, 500}},
+        {"14990000088", {u8"æ¸…é€¸æŸ æª¬ç‰¹è°ƒ", DA14990000088, 3, 500}},
+        {"14990000089", {u8"æ¸…é€¸æŸ æª¬ç‰¹è°ƒ", DA14990000089, 3, 500}},
+        {"14990000090", {u8"æ¸…é€¸è”“è¶Šè“ç‰¹è°ƒ", DA14990000090, 3, 500}},
+        {"14990000091", {u8"æ¸…é€¸æ©™æ±ç‰¹è°ƒ", DA14990000091, 3, 500}},
+        {"14990000092", {u8"æ¸…é€¸æ©™æ±ç‰¹è°ƒ", DA14990000092, 3, 500}},
+        {"14990000093", {u8"æ¸…é€¸å¯ä¹ç‰¹è°ƒ", DA14990000093, 3, 500}},
+        {"14990000094", {u8"æ¸…é€¸ç³–æµ†ç‰¹è°ƒ", DA14990000094, 3, 500}},
+        {"14990000095", {u8"æ¸…é€¸ç³–æµ†ç‰¹è°ƒ", DA14990000095, 3, 500}},
+        {"14990000096", {u8"æ¸…é€¸ç³–æµ†ç‰¹è°ƒ", DA14990000096, 3, 500}},
+        {"14990000097", {u8"æ¸…é€¸æŸ æª¬ç‰¹è°ƒ", DA14990000097, 3, 500}},
+        {"14990000098", {u8"æ¸…é€¸æ°”æ³¡ç‰¹è°ƒ", DA14990000098, 3, 500}},
+        {"14990000099", {u8"æ´»åŠ›å››æº¢", DA14990000099, 4, 750}},
+        {"14990000100", {u8"æ¸…é›…æŸ å‘³", DA14990000100, 4, 750}},
+        {"14990000101", {u8"è½»ç›ˆæŸ é¦™", DA14990000101, 4, 750}},
+        {"14990000102", {u8"é†‡é¦™æŸ éŸµ", DA14990000102, 4, 750}},
+        {"14990000103", {u8"ç”œèœœæ—¶å…‰", DA14990000103, 4, 750}},
+        {"14990000104", {u8"ç»å…¸äº¤å“", DA14990000104, 4, 750}},
+        {"14990000105", {u8"é†‡é¦™æ™¨éœ²", DA14990000105, 4, 750}},
+        {"14990000106", {u8"ç”œèœœæµ·éŸµ", DA14990000106, 4, 750}},
+        {"14990000107", {u8"æŸ”æƒ…å²æœˆ", DA14990000107, 4, 750}},
+        {"14990000108", {u8"æŸ é¦™æµ·éŸµ", DA14990000108, 4, 750}},
+        {"14990000109", {u8"å¤éŸµ", DA14990000109, 4, 750}},
+        {"14990000110", {u8"æ¸…é€¸é£æƒ…", DA14990000110, 4, 750}},
+        {"14990000111", {u8"ç³–èœœç‰¹è°ƒ", DA14990000111, 3, 500}},
+        {"14990000112", {u8"ç³–èœœç‰¹è°ƒ", DA14990000112, 3, 500}},
+        {"14990000113", {u8"ç³–èœœç‰¹è°ƒ", DA14990000113, 3, 500}},
+        {"14990000114", {u8"ç³–èœœç‰¹è°ƒ", DA14990000114, 3, 500}},
+        {"14990000115", {u8"ç³–èœœè”“è¶Šè“ç‰¹è°ƒ", DA14990000115, 3, 500}},
+        {"14990000116", {u8"ç³–èœœæ©™æ±ç‰¹è°ƒ", DA14990000116, 3, 500}},
+        {"14990000117", {u8"ç³–èœœå¯ä¹ç‰¹è°ƒ", DA14990000117, 3, 500}},
+        {"14990000118", {u8"ç³–èœœæ°”æ³¡ç‰¹è°ƒ", DA14990000118, 3, 500}},
+        {"14990000119", {u8"ç³–èœœè”“è¶Šè“ç‰¹è°ƒ", DA14990000119, 3, 500}},
+        {"14990000120", {u8"ç³–èœœæ©™æ±ç‰¹è°ƒ", DA14990000120, 3, 500}},
+        {"14990000121", {u8"ç³–èœœæ©™æ±ç‰¹è°ƒ", DA14990000121, 3, 500}},
+        {"14990000122", {u8"ç³–èœœæ°”æ³¡ç‰¹è°ƒ", DA14990000122, 3, 500}},
+        {"14990000123", {u8"ç³–èœœæ°”æ³¡ç‰¹è°ƒ", DA14990000123, 3, 500}},
+        {"14990000124", {u8"æ¸…é€¸æŸ æª¬ç‰¹è°ƒ", DA14990000124, 6, 88888}},
+        {"14990000125", {u8"æ¸…é€¸æŸ æª¬ç‰¹è°ƒ", DA14990000125, 6, 88888}},
+        {"14990000126", {u8"æ¸…é€¸æŸ æª¬ç‰¹è°ƒ", DA14990000126, 6, 88888}},
+        {"14990000127", {u8"æ¸…é€¸è”“è¶Šè“ç‰¹è°ƒ", DA14990000127, 6, 88888}},
+        {"14990000128", {u8"æ¸…é€¸è”“è¶Šè“ç‰¹è°ƒ", DA14990000128, 6, 88888}},
+        {"14990000129", {u8"æ¸…é€¸è”“è¶Šè“ç‰¹è°ƒ", DA14990000129, 6, 88888}},
+        {"14990000130", {u8"æ¸…é€¸æ©™æ±ç‰¹è°ƒ", DA14990000130, 6, 88888}},
+        {"14990000131", {u8"æ¸…é€¸æ©™æ±ç‰¹è°ƒ", DA14990000131, 6, 88888}},
+        {"14990000132", {u8"æ¸…é€¸æ©™æ±ç‰¹è°ƒ", DA14990000132, 6, 88888}},
+        {"14990000133", {u8"æ¸…é€¸å¯ä¹ç‰¹è°ƒ", DA14990000133, 6, 88888}},
+        {"14990000134", {u8"æ¸…é€¸å¯ä¹ç‰¹è°ƒ", DA14990000134, 6, 88888}},
+        {"14990000135", {u8"æ¸…é€¸ç³–æµ†ç‰¹è°ƒ", DA14990000135, 6, 88888}},
+        {"14990000136", {u8"æ¸…é€¸ç³–æµ†ç‰¹è°ƒ", DA14990000136, 6, 88888}},
+        {"14990000137", {u8"æ¸…é€¸ç³–æµ†ç‰¹è°ƒ", DA14990000137, 6, 88888}},
+        {"14990000138", {u8"æ¸…é€¸ç³–æµ†ç‰¹è°ƒ", DA14990000138, 6, 88888}},
+        {"14990000139", {u8"æ¸…é€¸æŸ æª¬ç‰¹è°ƒ", DA14990000139, 6, 88888}},
+        {"14990000140", {u8"æ¸…é€¸æŸ æª¬ç‰¹è°ƒ", DA14990000140, 6, 88888}},
+        {"14990000141", {u8"æ¸…é€¸æŸ æª¬ç‰¹è°ƒ", DA14990000141, 6, 88888}},
+        {"14990000142", {u8"æ¸…é€¸æ°”æ³¡ç‰¹è°ƒ", DA14990000142, 6, 88888}},
+        {"14990000143", {u8"æ¸…é€¸æ°”æ³¡ç‰¹è°ƒ", DA14990000143, 6, 88888}},
+        {"14990000144", {u8"æ¸…é€¸æ°”æ³¡ç‰¹è°ƒ", DA14990000144, 6, 88888}},
+        {"14990000145", {u8"æœæ¾è”“è¶Šè“ç‰¹è°ƒ", DA14990000145, 6, 88888}},
+        {"14990000146", {u8"æœæ¾æ©™æ±ç‰¹è°ƒ", DA14990000146, 6, 88888}},
+        {"14990000147", {u8"æœæ¾å¯ä¹ç‰¹è°ƒ", DA14990000147, 6, 88888}},
+        {"14990000148", {u8"æœæ¾è”“è¶Šè“ç‰¹è°ƒ", DA14990000148, 6, 88888}},
+        {"14990000149", {u8"æœæ¾è”“è¶Šè“ç‰¹è°ƒ", DA14990000149, 6, 88888}},
+        {"14990000150", {u8"æœæ¾å¯ä¹ç‰¹è°ƒ", DA14990000150, 6, 88888}},
+        {"14990000151", {u8"æœæ¾è”“è¶Šè“ç‰¹è°ƒ", DA14990000151, 6, 88888}},
+        {"14990000152", {u8"æœæ¾è”“è¶Šè“ç‰¹è°ƒ", DA14990000152, 6, 88888}},
+        {"14990000153", {u8"æœæ¾è”“è¶Šè“ç‰¹è°ƒ", DA14990000153, 6, 88888}},
+        {"14990000154", {u8"æœæ¾è”“è¶Šè“ç‰¹è°ƒ", DA14990000154, 6, 88888}},
+        {"14990000155", {u8"æœæ¾è”“è¶Šè“ç‰¹è°ƒ", DA14990000155, 6, 88888}},
+        {"14990000156", {u8"æœæ¾æ©™æ±ç‰¹è°ƒ", DA14990000156, 6, 88888}},
+        {"14990000157", {u8"æœæ¾æ©™æ±ç‰¹è°ƒ", DA14990000157, 6, 88888}},
+        {"14990000158", {u8"æœæ¾æ©™æ±ç‰¹è°ƒ", DA14990000158, 6, 88888}},
+        {"14990000159", {u8"æœæ¾æ©™æ±ç‰¹è°ƒ", DA14990000159, 6, 88888}},
+        {"14990000160", {u8"æœæ¾æ©™æ±ç‰¹è°ƒ", DA14990000160, 6, 88888}},
+        {"14990000161", {u8"æœæ¾å¯ä¹ç‰¹è°ƒ", DA14990000161, 6, 88888}},
+        {"14990000162", {u8"æœæ¾å¯ä¹ç‰¹è°ƒ", DA14990000162, 6, 88888}},
+        {"14990000163", {u8"æœæ¾å¯ä¹ç‰¹è°ƒ", DA14990000163, 6, 88888}},
+        {"14990000164", {u8"æœæ¾å¯ä¹ç‰¹è°ƒ", DA14990000164, 6, 88888}},
+        {"14990000165", {u8"æœæ¾å¯ä¹ç‰¹è°ƒ", DA14990000165, 6, 88888}},
+        {"14990000166", {u8"ç¥ç€å¯ä¹ç‰¹è°ƒ", DA14990000166, 6, 88888}},
+        {"14990000167", {u8"ç¥ç€è”“è¶Šè“ç‰¹è°ƒ", DA14990000167, 6, 88888}},
+        {"14990000168", {u8"ç¥ç€æ©™æ±ç‰¹è°ƒ", DA14990000168, 6, 88888}},
+        {"14990000169", {u8"ç¥ç€æŸ æª¬ç‰¹è°ƒ", DA14990000169, 6, 88888}},
+        {"14990000170", {u8"ç¥ç€æ°”æ³¡ç‰¹è°ƒ", DA14990000170, 6, 88888}},
+        {"14990000171", {u8"ç¥ç€è”“è¶Šè“ç‰¹è°ƒ", DA14990000171, 6, 88888}},
+        {"14990000172", {u8"ç¥ç€æ°”æ³¡ç‰¹è°ƒ", DA14990000172, 6, 88888}},
+        {"14990000173", {u8"ç¥ç€æ©™æ±ç‰¹è°ƒ", DA14990000173, 6, 88888}},
+        {"14990000174", {u8"ç¥ç€æ°”æ³¡ç‰¹è°ƒ", DA14990000174, 6, 88888}},
+        {"14990000175", {u8"ç¥ç€å¯ä¹ç‰¹è°ƒ", DA14990000175, 6, 88888}},
+        {"14990000176", {u8"ç¥ç€å¯ä¹ç‰¹è°ƒ", DA14990000176, 6, 88888}},
+        {"14990000177", {u8"ç¥ç€å¯ä¹ç‰¹è°ƒ", DA14990000177, 6, 88888}},
+        {"14990000178", {u8"ç¥ç€å¯ä¹ç‰¹è°ƒ", DA14990000178, 6, 88888}},
+        {"14990000179", {u8"ç¥ç€å¯ä¹ç‰¹è°ƒ", DA14990000179, 6, 88888}},
+        {"14990000180", {u8"ç¥ç€æŸ æª¬ç‰¹è°ƒ", DA14990000180, 6, 88888}},
+        {"14990000181", {u8"ç¥ç€æ°”æ³¡ç‰¹è°ƒ", DA14990000181, 6, 88888}},
+        {"14990000182", {u8"ç¥ç€æŸ æª¬ç‰¹è°ƒ", DA14990000182, 6, 88888}},
+        {"14990000183", {u8"ç¥ç€æ°”æ³¡ç‰¹è°ƒ", DA14990000183, 6, 88888}},
+        {"14990000184", {u8"ç¥ç€æ°”æ³¡ç‰¹è°ƒ", DA14990000184, 6, 88888}},
+        {"14990000185", {u8"ç¥ç€æ°”æ³¡ç‰¹è°ƒ", DA14990000185, 6, 88888}},
+        {"14990000186", {u8"ç¥ç€æ°”æ³¡ç‰¹è°ƒ", DA14990000186, 6, 88888}},
+        {"14990000187", {u8"ç³–èœœè”“è¶Šè“ç‰¹è°ƒ", DA14990000187, 6, 88888}},
+        {"14990000188", {u8"ç³–èœœæ©™æ±ç‰¹è°ƒ", DA14990000188, 6, 88888}},
+        {"14990000189", {u8"ç³–èœœè”“è¶Šè“ç‰¹è°ƒ", DA14990000189, 6, 88888}},
+        {"14990000190", {u8"ç³–èœœè”“è¶Šè“ç‰¹è°ƒ", DA14990000190, 6, 88888}},
+        {"14990000191", {u8"ç³–èœœå¯ä¹ç‰¹è°ƒ", DA14990000191, 6, 88888}},
+        {"14990000192", {u8"ç³–èœœæ°”æ³¡ç‰¹è°ƒ", DA14990000192, 6, 88888}},
+        {"14990000193", {u8"ç³–èœœè”“è¶Šè“ç‰¹è°ƒ", DA14990000193, 6, 88888}},
+        {"14990000194", {u8"ç³–èœœè”“è¶Šè“ç‰¹è°ƒ", DA14990000194, 6, 88888}},
+        {"14990000195", {u8"ç³–èœœè”“è¶Šè“ç‰¹è°ƒ", DA14990000195, 6, 88888}},
+        {"14990000196", {u8"ç³–èœœè”“è¶Šè“ç‰¹è°ƒ", DA14990000196, 6, 88888}},
+        {"14990000197", {u8"ç³–èœœè”“è¶Šè“ç‰¹è°ƒ", DA14990000197, 6, 88888}},
+        {"14990000198", {u8"ç³–èœœæ©™æ±ç‰¹è°ƒ", DA14990000198, 6, 88888}},
+        {"14990000199", {u8"ç³–èœœæ©™æ±ç‰¹è°ƒ", DA14990000199, 6, 88888}},
+        {"14990000200", {u8"ç³–èœœæ©™æ±ç‰¹è°ƒ", DA14990000200, 6, 88888}},
+        {"14990000201", {u8"ç³–èœœæ©™æ±ç‰¹è°ƒ", DA14990000201, 6, 88888}},
+        {"14990000202", {u8"ç³–èœœæ©™æ±ç‰¹è°ƒ", DA14990000202, 6, 88888}},
+        {"14990000203", {u8"ç³–èœœå¯ä¹ç‰¹è°ƒ", DA14990000203, 6, 88888}},
+        {"14990000204", {u8"ç³–èœœæ°”æ³¡ç‰¹è°ƒ", DA14990000204, 6, 88888}},
+        {"14990000205", {u8"ç³–èœœæ°”æ³¡ç‰¹è°ƒ", DA14990000205, 6, 88888}},
+        {"14990000206", {u8"ç³–èœœæ°”æ³¡ç‰¹è°ƒ", DA14990000206, 6, 88888}},
+        {"14990000207", {u8"ç³–èœœæ°”æ³¡ç‰¹è°ƒ", DA14990000207, 6, 88888}},
+        {"14990000208", {u8"æ¸…é€¸ç‰¹è°ƒ", DA14990000208, 3, 500}},
+        {"14990000209", {u8"æ¸…é€¸ç‰¹è°ƒ", DA14990000209, 3, 500}},
+        {"14990000210", {u8"æ¸…é€¸ç‰¹è°ƒ", DA14990000210, 3, 500}},
+        {"14990000211", {u8"æ¸…é€¸æŸ æª¬ç‰¹è°ƒ", DA14990000211, 3, 500}},
+        {"14990000212", {u8"æ¸…é€¸è”“è¶Šè“ç‰¹è°ƒ", DA14990000212, 3, 500}},
+        {"14990000213", {u8"æ¸…é€¸è”“è¶Šè“ç‰¹è°ƒ", DA14990000213, 3, 500}},
+        {"14990000214", {u8"æ¸…é€¸æ©™æ±ç‰¹è°ƒ", DA14990000214, 3, 500}},
+        {"14990000215", {u8"æ¸…é€¸å¯ä¹ç‰¹è°ƒ", DA14990000215, 3, 500}},
+        {"14990000216", {u8"æ¸…é€¸ç³–æµ†ç‰¹è°ƒ", DA14990000216, 3, 500}},
+        {"14990000217", {u8"æ¸…é€¸æŸ æª¬ç‰¹è°ƒ", DA14990000217, 3, 500}},
+        {"14990000218", {u8"æ¸…é€¸æŸ æª¬ç‰¹è°ƒ", DA14990000218, 3, 500}},
+        {"14990000219", {u8"æ¸…é€¸æ°”æ³¡ç‰¹è°ƒ", DA14990000219, 3, 500}},
+        {"14990000220", {u8"æ¸…é€¸æ°”æ³¡ç‰¹è°ƒ", DA14990000220, 3, 500}},
+        {"14990000221", {u8"æœæ¾ç‰¹è°ƒ", DA14990000221, 3, 500}},
+        {"14990000222", {u8"æœæ¾ç‰¹è°ƒ", DA14990000222, 3, 500}},
+        {"14990000223", {u8"æœæ¾ç‰¹è°ƒ", DA14990000223, 3, 500}},
+        {"14990000224", {u8"æœæ¾è”“è¶Šè“ç‰¹è°ƒ", DA14990000224, 3, 500}},
+        {"14990000225", {u8"æœæ¾è”“è¶Šè“ç‰¹è°ƒ", DA14990000225, 3, 500}},
+        {"14990000226", {u8"æœæ¾è”“è¶Šè“ç‰¹è°ƒ", DA14990000226, 3, 500}},
+        {"14990000227", {u8"æœæ¾è”“è¶Šè“ç‰¹è°ƒ", DA14990000227, 3, 500}},
+        {"14990000228", {u8"æœæ¾è”“è¶Šè“ç‰¹è°ƒ", DA14990000228, 3, 500}},
+        {"14990000229", {u8"æœæ¾æ©™æ±ç‰¹è°ƒ", DA14990000229, 3, 500}},
+        {"14990000230", {u8"æœæ¾æ©™æ±ç‰¹è°ƒ", DA14990000230, 3, 500}},
+        {"14990000231", {u8"æœæ¾æ©™æ±ç‰¹è°ƒ", DA14990000231, 3, 500}},
+        {"14990000232", {u8"æœæ¾å¯ä¹ç‰¹è°ƒ", DA14990000232, 3, 500}},
+        {"14990000233", {u8"æœæ¾å¯ä¹ç‰¹è°ƒ", DA14990000233, 3, 500}},
+        {"14990000234", {u8"æœæ¾å¯ä¹ç‰¹è°ƒ", DA14990000234, 3, 500}},
+        {"14990000235", {u8"æœæ¾å¯ä¹ç‰¹è°ƒ", DA14990000235, 3, 500}},
+        {"14990000236", {u8"ç¥ç€ç‰¹è°ƒ", DA14990000236, 3, 500}},
+        {"14990000237", {u8"ç¥ç€ç‰¹è°ƒ", DA14990000237, 3, 500}},
+        {"14990000238", {u8"ç¥ç€ç‰¹è°ƒ", DA14990000238, 3, 500}},
+        {"14990000239", {u8"ç¥ç€ç‰¹è°ƒ", DA14990000239, 3, 500}},
+        {"14990000240", {u8"ç¥ç€ç‰¹è°ƒ", DA14990000240, 3, 500}},
+        {"14990000241", {u8"ç¥ç€ç‰¹è°ƒ", DA14990000241, 3, 500}},
+        {"14990000242", {u8"ç¥ç€ç‰¹è°ƒ", DA14990000242, 3, 500}},
+        {"14990000243", {u8"ç¥ç€å¯ä¹ç‰¹è°ƒ", DA14990000243, 3, 500}},
+        {"14990000244", {u8"ç¥ç€å¯ä¹ç‰¹è°ƒ", DA14990000244, 3, 500}},
+        {"14990000245", {u8"ç¥ç€å¯ä¹ç‰¹è°ƒ", DA14990000245, 3, 500}},
+        {"14990000246", {u8"ç¥ç€æŸ æª¬ç‰¹è°ƒ", DA14990000246, 3, 500}},
+        {"14990000247", {u8"ç¥ç€æ°”æ³¡ç‰¹è°ƒ", DA14990000247, 3, 500}},
+        {"14990000248", {u8"ç¥ç€æ°”æ³¡ç‰¹è°ƒ", DA14990000248, 3, 500}},
+        {"14990000249", {u8"ç¥ç€æ°”æ³¡ç‰¹è°ƒ", DA14990000249, 3, 500}},
+        {"14990000250", {u8"ç¥ç€æ°”æ³¡ç‰¹è°ƒ", DA14990000250, 3, 500}},
+        {"14990000251", {u8"ç¥ç€æ°”æ³¡ç‰¹è°ƒ", DA14990000251, 3, 500}},
+        {"14990000252", {u8"ç³–èœœç‰¹è°ƒ", DA14990000252, 3, 500}},
+        {"14990000253", {u8"ç³–èœœç‰¹è°ƒ", DA14990000253, 3, 500}},
+        {"14990000254", {u8"ç³–èœœç‰¹è°ƒ", DA14990000254, 3, 500}},
+        {"14990000255", {u8"ç³–èœœç‰¹è°ƒ", DA14990000255, 3, 500}},
+        {"14990000256", {u8"ç³–èœœç‰¹è°ƒ", DA14990000256, 3, 500}},
+        {"14990000257", {u8"ç³–èœœæ©™æ±ç‰¹è°ƒ", DA14990000257, 3, 500}},
+        {"14990000258", {u8"ç³–èœœå¯ä¹ç‰¹è°ƒ", DA14990000258, 3, 500}},
+        {"14990000259", {u8"ç³–èœœæ°”æ³¡ç‰¹è°ƒ", DA14990000259, 3, 500}},
+        {"14990000260", {u8"ç³–èœœè”“è¶Šè“ç‰¹è°ƒ", DA14990000260, 3, 500}},
+        {"14990000261", {u8"ç³–èœœè”“è¶Šè“ç‰¹è°ƒ", DA14990000261, 3, 500}},
+        {"14990000262", {u8"ç³–èœœè”“è¶Šè“ç‰¹è°ƒ", DA14990000262, 3, 500}},
+        {"14990000263", {u8"ç³–èœœè”“è¶Šè“ç‰¹è°ƒ", DA14990000263, 3, 500}},
+        {"14990000264", {u8"ç³–èœœè”“è¶Šè“ç‰¹è°ƒ", DA14990000264, 3, 500}},
+        {"14990000265", {u8"ç³–èœœè”“è¶Šè“ç‰¹è°ƒ", DA14990000265, 3, 500}},
+        {"14990000266", {u8"ç³–èœœæ©™æ±ç‰¹è°ƒ", DA14990000266, 3, 500}},
+        {"14990000267", {u8"ç³–èœœæ©™æ±ç‰¹è°ƒ", DA14990000267, 3, 500}},
+        {"14990000268", {u8"ç³–èœœæ°”æ³¡ç‰¹è°ƒ", DA14990000268, 3, 500}},
+        {"14990000269", {u8"æ€¦ç„¶å¿ƒåŠ¨", DA14990000269, 6, 1500}},
+        {"14990000270", {u8"ç©ºå²›", DA14990000270, 6, 1500}},
+        {"14990000271", {u8"æ˜Ÿå…‰ç† ç† ", DA14990000271, 6, 1500}},
+        {"14990000272", {u8"æ¼«é•¿å‘Šåˆ«", DA14990000272, 6, 1500}},
+        {"14990000273", {u8"ç©ºå±±çµé›¨", DA14990000273, 6, 1500}},
+        {"14990000274", {u8"éƒé‡‘é¦™", DA14990000274, 6, 1500}},
+        {"14990000275", {u8"å…³å±±éš¾è¶Š", DA14990000275, 6, 1500}},
+        {"14990000276", {u8"å—¨æ£’", DA14990000276, 6, 1500}},
+        {"14990000277", {u8"é‡ç«ç‘°", DA14990000277, 6, 1500}},
+        {"14990000278", {u8"è¿·é›¾æ™¨", DA14990000278, 6, 1500}},
+        {"14990000279", {u8"é˜¿è¨æ‹‰é£æƒ…", DA14990000279, 6, 1500}},
+        {"14990000280", {u8"é›·æ–¯èˆæ­¥", DA14990000280, 6, 1500}},
+        {"14990000281", {u8"ç¥ç§˜è„‘æœºâ… å‹", DA14990000281, 5, 12500}},
+        {"14990000282", {u8"ç¥ç§˜è„‘æœºâ…¡å‹", DA14990000282, 5, 5000}},
+        {"14990000283", {u8"å¤©æ‰å°‘å¹´", DA14990000283, 6, 1500}},
+        {"14990000284", {u8"å¤©æ‰å°‘å¹´", DA14990000284, 5, 1000}},
+        {"14990000285", {u8"æºªéœ²", DA14990000285, 4, 750}},
+        {"14990000286", {u8"é“¶æ¾é›ªè¯­", DA14990000286, 4, 750}},
+        {"14990000287", {u8"æ¾æ¶§æ¸…æ³‰", DA14990000287, 4, 750}},
+        {"14990000288", {u8"æ™¨éœ²", DA14990000288, 4, 750}},
+        {"14990000289", {u8"é˜¿è¨æ‹‰æœºæªå…µç‰¹è°ƒ", DA14990000289, 3, 500}},
+        {"14990000290", {u8"é˜¿è¨æ‹‰æœºæªå…µç‰¹è°ƒ", DA14990000290, 3, 500}},
+        {"14990000291", {u8"é˜¿è¨æ‹‰æœºæªå…µç‰¹è°ƒ", DA14990000291, 3, 500}},
+        {"14990000292", {u8"é˜¿è¨æ‹‰æœºæªå…µç‰¹è°ƒ", DA14990000292, 3, 500}},
+        {"14990000293", {u8"é˜¿è¨æ‹‰æœºæªå…µç‰¹è°ƒ", DA14990000293, 3, 500}},
+        {"14990000294", {u8"é˜¿è¨æ‹‰æœºæªå…µç‰¹è°ƒ", DA14990000294, 3, 500}},
+        {"14990000295", {u8"é˜¿è¨æ‹‰æœºæªå…µç‰¹è°ƒ", DA14990000295, 3, 500}},
+        {"14990000296", {u8"é˜¿è¨æ‹‰æœºæªå…µç‰¹è°ƒ", DA14990000296, 3, 500}},
+        {"14990000297", {u8"é˜¿è¨æ‹‰æœºæªå…µç‰¹è°ƒ", DA14990000297, 3, 500}},
+        {"14990000298", {u8"é˜¿è¨æ‹‰æœºæªå…µç‰¹è°ƒ", DA14990000298, 3, 500}},
+        {"14990000299", {u8"ä¸æœ½", DA14990000299, 6, 1500}},
+        {"14990000300", {u8"ä¸æœ½", DA14990000300, 5, 1000}},
+        {"14990000301", {u8"ç„¦ç³–æ½®æ±", DA14990000301, 4, 750}},
+        {"14990000302", {u8"é˜³å…‰å·", DA14990000302, 4, 750}},
+        {"14990000303", {u8"ç”˜è”—æ—", DA14990000303, 4, 750}},
+        {"14990000304", {u8"å¤•ç…§çŠç‘šæµ·", DA14990000304, 4, 750}},
+        {"14990000305", {u8"é˜¿è¨æ‹‰ç›¾å…µç‰¹è°ƒ", DA14990000305, 3, 500}},
+        {"14990000306", {u8"é˜¿è¨æ‹‰ç›¾å…µç‰¹è°ƒ", DA14990000306, 3, 500}},
+        {"14990000307", {u8"é˜¿è¨æ‹‰ç›¾å…µç‰¹è°ƒ", DA14990000307, 3, 500}},
+        {"14990000308", {u8"é˜¿è¨æ‹‰ç›¾å…µç‰¹è°ƒ", DA14990000308, 3, 500}},
+        {"14990000309", {u8"é˜¿è¨æ‹‰ç›¾å…µç‰¹è°ƒ", DA14990000309, 3, 500}},
+        {"14990000310", {u8"é˜¿è¨æ‹‰ç›¾å…µç‰¹è°ƒ", DA14990000310, 3, 500}},
+        {"14990000311", {u8"é˜¿è¨æ‹‰ç›¾å…µç‰¹è°ƒ", DA14990000311, 3, 500}},
+        {"14990000312", {u8"é˜¿è¨æ‹‰ç›¾å…µç‰¹è°ƒ", DA14990000312, 3, 500}},
+        {"14990000313", {u8"é˜¿è¨æ‹‰ç›¾å…µç‰¹è°ƒ", DA14990000313, 3, 500}},
+        {"14990000314", {u8"é˜¿è¨æ‹‰ç›¾å…µç‰¹è°ƒ", DA14990000314, 3, 500}},
+        {"14990000315", {u8"å¥½æˆå¼€åœº", DA14990000315, 6, 1500}},
+        {"14990000316", {u8"å¥½æˆå¼€åœº", DA14990000316, 5, 1000}},
+        {"14990000317", {u8"åŒ—å¢ƒæå…‰", DA14990000317, 4, 750}},
+        {"14990000318", {u8"æ—é—´æ™¨é‡‰", DA14990000318, 4, 750}},
+        {"14990000319", {u8"é›ªæŸ çµ®è¯­", DA14990000319, 4, 750}},
+        {"14990000320", {u8"ç»¯è‰²éœé›¾", DA14990000320, 4, 750}},
+        {"14990000321", {u8"é˜¿è¨æ‹‰å–·ç«å…µç‰¹è°ƒ", DA14990000321, 3, 500}},
+        {"14990000322", {u8"é˜¿è¨æ‹‰å–·ç«å…µç‰¹è°ƒ", DA14990000322, 3, 500}},
+        {"14990000323", {u8"é˜¿è¨æ‹‰å–·ç«å…µç‰¹è°ƒ", DA14990000323, 3, 500}},
+        {"14990000324", {u8"é˜¿è¨æ‹‰å–·ç«å…µç‰¹è°ƒ", DA14990000324, 3, 500}},
+        {"14990000325", {u8"é˜¿è¨æ‹‰å–·ç«å…µç‰¹è°ƒ", DA14990000325, 3, 500}},
+        {"14990000326", {u8"é˜¿è¨æ‹‰å–·ç«å…µç‰¹è°ƒ", DA14990000326, 3, 500}},
+        {"14990000327", {u8"é˜¿è¨æ‹‰å–·ç«å…µç‰¹è°ƒ", DA14990000327, 3, 500}},
+        {"14990000328", {u8"é˜¿è¨æ‹‰å–·ç«å…µç‰¹è°ƒ", DA14990000328, 3, 500}},
+        {"14990000329", {u8"é˜¿è¨æ‹‰å–·ç«å…µç‰¹è°ƒ", DA14990000329, 3, 500}},
+        {"14990000330", {u8"é˜¿è¨æ‹‰å–·ç«å…µç‰¹è°ƒ", DA14990000330, 3, 500}},
+        {"14990000331", {u8"æš®è‰²å››åˆ", DA14990000331, 6, 1500}},
+        {"14990000332", {u8"æš®è‰²å››åˆ", DA14990000332, 5, 1000}},
+        {"14990000333", {u8"é›ªæ—æ˜Ÿå°˜", DA14990000333, 4, 750}},
+        {"14990000334", {u8"æš®è‰²ç†”é‡‘", DA14990000334, 4, 750}},
+        {"14990000335", {u8"éœœæŸ èœœéœ²", DA14990000335, 4, 750}},
+        {"14990000336", {u8"è“å›­éœœèœœ", DA14990000336, 4, 750}},
+        {"14990000337", {u8"é˜¿è¨æ‹‰ç«ç®­å…µç‰¹è°ƒ", DA14990000337, 3, 500}},
+        {"14990000338", {u8"é˜¿è¨æ‹‰ç«ç®­å…µç‰¹è°ƒ", DA14990000338, 3, 500}},
+        {"14990000339", {u8"é˜¿è¨æ‹‰ç«ç®­å…µç‰¹è°ƒ", DA14990000339, 3, 500}},
+        {"14990000340", {u8"é˜¿è¨æ‹‰ç«ç®­å…µç‰¹è°ƒ", DA14990000340, 3, 500}},
+        {"14990000341", {u8"é˜¿è¨æ‹‰ç«ç®­å…µç‰¹è°ƒ", DA14990000341, 3, 500}},
+        {"14990000342", {u8"é˜¿è¨æ‹‰ç«ç®­å…µç‰¹è°ƒ", DA14990000342, 3, 500}},
+        {"14990000343", {u8"é˜¿è¨æ‹‰ç«ç®­å…µç‰¹è°ƒ", DA14990000343, 3, 500}},
+        {"14990000344", {u8"é˜¿è¨æ‹‰ç«ç®­å…µç‰¹è°ƒ", DA14990000344, 3, 500}},
+        {"14990000345", {u8"é˜¿è¨æ‹‰ç«ç®­å…µç‰¹è°ƒ", DA14990000345, 3, 500}},
+        {"14990000346", {u8"é˜¿è¨æ‹‰ç«ç®­å…µç‰¹è°ƒ", DA14990000346, 3, 500}},
+        {"14990000347", {u8"ç¾¤æ˜Ÿå½’ä½", DA14990000347, 6, 1500}},
+        {"14990000348", {u8"ç¾¤æ˜Ÿå½’ä½", DA14990000348, 5, 1000}},
+        {"14990000349", {u8"è½æ—¥æ©™å…‰", DA14990000349, 4, 750}},
+        {"14990000350", {u8"è–„è·æ©™å±¿", DA14990000350, 4, 750}},
+        {"14990000351", {u8"çƒ¬å…‰é‚®é©¿", DA14990000351, 4, 750}},
+        {"14990000352", {u8"å¢¨å¤œ", DA14990000352, 4, 750}},
+        {"14990000353", {u8"é˜¿è¨æ‹‰ç‹™å‡»å…µç‰¹è°ƒ", DA14990000353, 3, 500}},
+        {"14990000354", {u8"é˜¿è¨æ‹‰ç‹™å‡»å…µç‰¹è°ƒ", DA14990000354, 3, 500}},
+        {"14990000355", {u8"é˜¿è¨æ‹‰ç‹™å‡»å…µç‰¹è°ƒ", DA14990000355, 3, 500}},
+        {"14990000356", {u8"é˜¿è¨æ‹‰ç‹™å‡»å…µç‰¹è°ƒ", DA14990000356, 3, 500}},
+        {"14990000357", {u8"é˜¿è¨æ‹‰ç‹™å‡»å…µç‰¹è°ƒ", DA14990000357, 3, 500}},
+        {"14990000358", {u8"é˜¿è¨æ‹‰ç‹™å‡»å…µç‰¹è°ƒ", DA14990000358, 3, 500}},
+        {"14990000359", {u8"é˜¿è¨æ‹‰ç‹™å‡»å…µç‰¹è°ƒ", DA14990000359, 3, 500}},
+        {"14990000360", {u8"é˜¿è¨æ‹‰ç‹™å‡»å…µç‰¹è°ƒ", DA14990000360, 3, 500}},
+        {"14990000361", {u8"é˜¿è¨æ‹‰ç‹™å‡»å…µç‰¹è°ƒ", DA14990000361, 3, 500}},
+        {"14990000362", {u8"é˜¿è¨æ‹‰ç‹™å‡»å…µç‰¹è°ƒ", DA14990000362, 3, 500}},
+        {"14990000363", {u8"é³„é±¼ä¹‹æ³ª", DA14990000363, 6, 1500}},
+        {"14990000364", {u8"é³„é±¼ä¹‹æ³ª", DA14990000364, 5, 1000}},
+        {"14990000365", {u8"æ²‰ç¤ç§˜è¯­", DA14990000365, 4, 750}},
+        {"14990000366", {u8"ç»¿æµªç§è¯­", DA14990000366, 4, 750}},
+        {"14990000367", {u8"æ·˜é‡‘æ½®", DA14990000367, 4, 750}},
+        {"14990000368", {u8"ç›—æ¢¦å‡‰èˆŸ", DA14990000368, 4, 750}},
+        {"14990000369", {u8"é³„é±¼ç‰¹è°ƒ", DA14990000369, 3, 500}},
+        {"14990000370", {u8"é³„é±¼ç‰¹è°ƒ", DA14990000370, 3, 500}},
+        {"14990000371", {u8"é³„é±¼ç‰¹è°ƒ", DA14990000371, 3, 500}},
+        {"14990000372", {u8"é³„é±¼ç‰¹è°ƒ", DA14990000372, 3, 500}},
+        {"14990000373", {u8"é³„é±¼ç‰¹è°ƒ", DA14990000373, 3, 500}},
+        {"14990000374", {u8"é³„é±¼ç‰¹è°ƒ", DA14990000374, 3, 500}},
+        {"14990000375", {u8"é³„é±¼ç‰¹è°ƒ", DA14990000375, 3, 500}},
+        {"14990000376", {u8"é³„é±¼ç‰¹è°ƒ", DA14990000376, 3, 500}},
+        {"14990000377", {u8"é³„é±¼ç‰¹è°ƒ", DA14990000377, 3, 500}},
+        {"14990000378", {u8"é³„é±¼ç‰¹è°ƒ", DA14990000378, 3, 500}},
+        {"14990000379", {u8"è‚˜å‡»ç‹‚æ¬¢", DA14990000379, 6, 1500}},
+        {"14990000380", {u8"è‚˜å‡»ç‹‚æ¬¢", DA14990000380, 5, 1000}},
+        {"14990000381", {u8"ç¥ç€å†¬é’", DA14990000381, 4, 750}},
+        {"14990000382", {u8"ç¥ç€æ™¨éœœ", DA14990000382, 4, 750}},
+        {"14990000383", {u8"ç“·çª‘éœè‰²", DA14990000383, 4, 750}},
+        {"14990000384", {u8"å¤å ¡ä½™æ™–", DA14990000384, 4, 750}},
+        {"14990000385", {u8"é›·æ–¯ç‰¹è°ƒ", DA14990000385, 3, 500}},
+        {"14990000386", {u8"é›·æ–¯ç‰¹è°ƒ", DA14990000386, 3, 500}},
+        {"14990000387", {u8"é›·æ–¯ç‰¹è°ƒ", DA14990000387, 3, 500}},
+        {"14990000388", {u8"é›·æ–¯ç‰¹è°ƒ", DA14990000388, 3, 500}},
+        {"14990000389", {u8"é›·æ–¯ç‰¹è°ƒ", DA14990000389, 3, 500}},
+        {"14990000390", {u8"é›·æ–¯ç‰¹è°ƒ", DA14990000390, 3, 500}},
+        {"14990000391", {u8"é›·æ–¯ç‰¹è°ƒ", DA14990000391, 3, 500}},
+        {"14990000392", {u8"é›·æ–¯ç‰¹è°ƒ", DA14990000392, 3, 500}},
+        {"14990000393", {u8"é›·æ–¯ç‰¹è°ƒ", DA14990000393, 3, 500}},
+        {"14990000394", {u8"é›·æ–¯ç‰¹è°ƒ", DA14990000394, 3, 500}},
+        {"14990000395", {u8"èµ¤æ­ä¹‹èˆ", DA14990000395, 6, 1500}},
+        {"14990000396", {u8"èµ¤æ­ä¹‹èˆ", DA14990000396, 5, 1000}},
+        {"14990000397", {u8"é’å±¿æº¯å…‰", DA14990000397, 4, 750}},
+        {"14990000398", {u8"é’åº­éŸ¶å…‰", DA14990000398, 4, 750}},
+        {"14990000399", {u8"å‰§åœºå›å£°", DA14990000399, 4, 750}},
+        {"14990000400", {u8"æš®å…‰æƒ…ä¹¦", DA14990000400, 4, 750}},
+        {"14990000401", {u8"å¡ä¼Šå¾·ç‰¹è°ƒ", DA14990000401, 3, 500}},
+        {"14990000402", {u8"å¡ä¼Šå¾·ç‰¹è°ƒ", DA14990000402, 3, 500}},
+        {"14990000403", {u8"å¡ä¼Šå¾·ç‰¹è°ƒ", DA14990000403, 3, 500}},
+        {"14990000404", {u8"å¡ä¼Šå¾·ç‰¹è°ƒ", DA14990000404, 3, 500}},
+        {"14990000405", {u8"å¡ä¼Šå¾·ç‰¹è°ƒ", DA14990000405, 3, 500}},
+        {"14990000406", {u8"å¡ä¼Šå¾·ç‰¹è°ƒ", DA14990000406, 3, 500}},
+        {"14990000407", {u8"å¡ä¼Šå¾·ç‰¹è°ƒ", DA14990000407, 3, 500}},
+        {"14990000408", {u8"å¡ä¼Šå¾·ç‰¹è°ƒ", DA14990000408, 3, 500}},
+        {"14990000409", {u8"å¡ä¼Šå¾·ç‰¹è°ƒ", DA14990000409, 3, 500}},
+        {"14990000410", {u8"å¡ä¼Šå¾·ç‰¹è°ƒ", DA14990000410, 3, 500}},
+        {"14990000414", {u8"ç«è¯­å†°é­„", DA14990000414, 4, 750}},
+        {"14990000415", {u8"æ£ç”œè–„å‡‰", DA14990000415, 4, 750}},
+        {"14990000416", {u8"æ¢…å°”èµ«ç‰¹è°ƒ", DA14990000416, 3, 500}},
+        {"14990000417", {u8"æ¢…å°”èµ«ç‰¹è°ƒ", DA14990000417, 3, 500}},
+        {"14990000418", {u8"æ¢…å°”èµ«ç‰¹è°ƒ", DA14990000418, 3, 500}},
+        {"14990000419", {u8"æ¢…å°”èµ«ç‰¹è°ƒ", DA14990000419, 3, 500}},
+        {"14990000420", {u8"æ‹‚æ™“", DA14990000420, 6, 1500}},
+        {"14990000421", {u8"æ‹‚æ™“", DA14990000421, 6, 1500}},
+        {"14990000422", {u8"æ‹‚æ™“", DA14990000422, 5, 1000}},
+        {"14990000423", {u8"æ¤°é£å‡‰éœ²", DA14990000423, 4, 750}},
+        {"14990000424", {u8"æŸ è‹¦ä¹‹çº¦", DA14990000424, 4, 750}},
+        {"14990000425", {u8"æ¢…å°”èµ«ç‰¹è°ƒ", DA14990000425, 3, 500}},
+        {"14990000426", {u8"æ¢…å°”èµ«ç‰¹è°ƒ", DA14990000426, 3, 500}},
+        {"14990000427", {u8"æ¢…å°”èµ«ç‰¹è°ƒ", DA14990000427, 3, 500}},
+        {"14990000428", {u8"æ¢…å°”èµ«ç‰¹è°ƒ", DA14990000428, 3, 500}},
+        {"14990000429", {u8"è‹¦æ—…", DA14990000429, 6, 1500}},
+        {"14990000430", {u8"è‹¦æ—…", DA14990000430, 6, 1500}},
+        {"14990000431", {u8"è‹¦æ—…", DA14990000431, 5, 1000}},
+        {"14990000432", {u8"è‹¦æ£ç»å“", DA14990000432, 4, 750}},
+        {"14990000433", {u8"æ¤°è‹¦æ²‰é‡‘", DA14990000433, 4, 750}},
+        {"14990000434", {u8"æ¢…å°”èµ«ç‰¹è°ƒ", DA14990000434, 3, 500}},
+        {"14990000435", {u8"æ¢…å°”èµ«ç‰¹è°ƒ", DA14990000435, 3, 500}},
+        {"14990000436", {u8"æ¢…å°”èµ«ç‰¹è°ƒ", DA14990000436, 3, 500}},
+        {"14990000437", {u8"æ¢…å°”èµ«ç‰¹è°ƒ", DA14990000437, 3, 500}},
+        {"14990000438", {u8"ç¥ç€ç ", DA14990000438, 6, 1500}},
+        {"14990000439", {u8"ç¥ç€ç ", DA14990000439, 6, 1500}},
+        {"14990000440", {u8"ç¥ç€ç ", DA14990000440, 5, 1000}},
+        {"14990000441", {u8"æŸ æ¤°ä¼¯çˆµ", DA14990000441, 4, 750}},
+        {"14990000442", {u8"ç«æ¤°çµ®è¯­", DA14990000442, 4, 750}},
+        {"14990000443", {u8"ä¼¯çˆµç‰¹è°ƒ", DA14990000443, 3, 500}},
+        {"14990000444", {u8"ä¼¯çˆµç‰¹è°ƒ", DA14990000444, 3, 500}},
+        {"14990000445", {u8"ä¼¯çˆµç‰¹è°ƒ", DA14990000445, 3, 500}},
+        {"14990000446", {u8"ä¼¯çˆµç‰¹è°ƒ", DA14990000446, 3, 500}},
+        {"14990000447", {u8"çƒ­å¸¦å‡æœŸ", DA14990000447, 6, 1500}},
+        {"14990000448", {u8"çƒ­å¸¦å‡æœŸ", DA14990000448, 6, 1500}},
+        {"14990000449", {u8"çƒ­å¸¦å‡æœŸ", DA14990000449, 5, 1000}},
+        {"14990000450", {u8"æ£ç«æµé‡‘", DA14990000450, 4, 750}},
+        {"14990000451", {u8"æŸ æ£å’Œé¸£", DA14990000451, 4, 750}},
+        {"14990000452", {u8"ä¼¯çˆµç‰¹è°ƒ", DA14990000452, 3, 500}},
+        {"14990000453", {u8"ä¼¯çˆµç‰¹è°ƒ", DA14990000453, 3, 500}},
+        {"14990000454", {u8"ä¼¯çˆµç‰¹è°ƒ", DA14990000454, 3, 500}},
+        {"14990000455", {u8"ä¼¯çˆµç‰¹è°ƒ", DA14990000455, 3, 500}},
+        {"14990000456", {u8"éœœè„‚", DA14990000456, 6, 1500}},
+        {"14990000457", {u8"éœœè„‚", DA14990000457, 6, 1500}},
+        {"14990000458", {u8"éœœè„‚", DA14990000458, 6, 1500}},
+        {"14990000459", {u8"éœœè„‚", DA14990000459, 5, 1000}},
+        {"14990000460", {u8"è‹¦æ¤°æ²‰çˆµ", DA14990000460, 4, 750}},
+        {"14990000461", {u8"æ£é£å¾æ¥", DA14990000461, 4, 750}},
+        {"14990000462", {u8"ä¼¯çˆµç‰¹è°ƒ", DA14990000462, 3, 500}},
+        {"14990000463", {u8"ä¼¯çˆµç‰¹è°ƒ", DA14990000463, 3, 500}},
+        {"14990000464", {u8"ä¼¯çˆµç‰¹è°ƒ", DA14990000464, 3, 500}},
+        {"14990000465", {u8"ä¼¯çˆµç‰¹è°ƒ", DA14990000465, 3, 500}},
+        {"14990000466", {u8"é˜¿è¨æ‹‰èŠ±å›­", DA14990000466, 6, 1500}},
+        {"14990000467", {u8"é˜¿è¨æ‹‰èŠ±å›­", DA14990000467, 6, 1500}},
+        {"14990000468", {u8"é˜¿è¨æ‹‰èŠ±å›­", DA14990000468, 5, 1000}},
+        {"14990000469", {u8"ç«ç´«æŸ å…‰", DA14990000469, 4, 750}},
+        {"14990000470", {u8"ç´«è–„æŸ è¯­", DA14990000470, 4, 750}},
+        {"14990000471", {u8"æš®å±±ç´«ç‰¹è°ƒ", DA14990000471, 3, 500}},
+        {"14990000472", {u8"æš®å±±ç´«ç‰¹è°ƒ", DA14990000472, 3, 500}},
+        {"14990000473", {u8"æš®å±±ç´«ç‰¹è°ƒ", DA14990000473, 3, 500}},
+        {"14990000474", {u8"æš®å±±ç´«ç‰¹è°ƒ", DA14990000474, 3, 500}},
+        {"14990000475", {u8"çŸ­é€”é£è¡Œ", DA14990000475, 6, 1500}},
+        {"14990000476", {u8"çŸ­é€”é£è¡Œ", DA14990000476, 6, 1500}},
+        {"14990000477", {u8"çŸ­é€”é£è¡Œ", DA14990000477, 5, 1000}},
+        {"14990000478", {u8"ç´«ç«èœœè¯­", DA14990000478, 4, 750}},
+        {"14990000479", {u8"æ¤°æ£ç´«éœ²", DA14990000479, 4, 750}},
+        {"14990000480", {u8"æš®å±±ç´«ç‰¹è°ƒ", DA14990000480, 3, 500}},
+        {"14990000481", {u8"æš®å±±ç´«ç‰¹è°ƒ", DA14990000481, 3, 500}},
+        {"14990000482", {u8"æš®å±±ç´«ç‰¹è°ƒ", DA14990000482, 3, 500}},
+        {"14990000483", {u8"æš®å±±ç´«ç‰¹è°ƒ", DA14990000483, 3, 500}},
+        {"14990000484", {u8"å¥³éƒçš„é¢çº±", DA14990000484, 6, 1500}},
+        {"14990000485", {u8"å¥³éƒçš„é¢çº±", DA14990000485, 6, 1500}},
+        {"14990000486", {u8"å¥³éƒçš„é¢çº±", DA14990000486, 5, 1000}},
+        {"14990000487", {u8"ç«æ¤°ç´«æ¢¦", DA14990000487, 4, 750}},
+        {"14990000488", {u8"ç´«æŸ è‹¦éŸµ", DA14990000488, 4, 750}},
+        {"14990000489", {u8"æš®å±±ç´«ç‰¹è°ƒ", DA14990000489, 3, 500}},
+        {"14990000490", {u8"æš®å±±ç´«ç‰¹è°ƒ", DA14990000490, 3, 500}},
+        {"14990000491", {u8"æš®å±±ç´«ç‰¹è°ƒ", DA14990000491, 3, 500}},
+        {"14990000492", {u8"æš®å±±ç´«ç‰¹è°ƒ", DA14990000492, 3, 500}},
 
-        // ÊÕ¼¯Æ·ÓëÔ¿³×
-        {"15010010001", {u8"Ï´ÒÂ·Û", DA15010010001, 1, 1035}},
-        {"15010010002", {u8"·ÊÔí", DA15010010002, 1, 857}},
-        {"15010010003", {u8"Ë®±­", DA15010010003, 1, 1023}},
-        {"15010010004", {u8"º¬·úÑÀ¸à", DA15010010004, 1, 2054}},
-        {"15010010005", {u8"¾»³ºÏ´·¢Ë®", DA15010010005, 2, 3578}},
-        {"15010010007", {u8"±ã½İ³éÖ½", DA15010010007, 1, 868}},
-        {"15010010008", {u8"»ğ²ñ", DA15010010008, 1, 969}},
-        {"15010010010", {u8"ÎÃÏã", DA15010010010, 1, 1054}},
-        {"15010010011", {u8"Ï´½à¾«", DA15010010011, 1, 1254}},
-        {"15010010012", {u8"»¨Â¶Ë®", DA15010010012, 2, 1871}},
-        {"15010010013", {u8"µç»ğ»ú", DA15010010013, 2, 2208}},
-        {"15010010014", {u8"²»Õ³Æ½µ×¹ø", DA15010010014, 2, 3560}},
-        {"15010010015", {u8"ÃÔÄãÇâµç³Ø", DA15010010015, 2, 2322}},
-        {"15010010017", {u8"½à²Ş¼Á", DA15010010017, 1, 2384}},
-        {"15010010018", {u8"°¢¸ÊÓÍ", DA15010010018, 2, 2208}},
-        {"15010040001", {u8"ÌêĞëµ¶", DA15010040001, 2, 3648}},
-        {"15010040003", {u8"µçË®ºø", DA15010040003, 1, 889}},
-        {"15010040004", {u8"µç¶¯ÑÀË¢", DA15010040004, 2, 3892}},
-        {"15010040005", {u8"µç´µ·ç", DA15010040005, 2, 3318}},
-        {"15010050001", {u8"»Æ½ğµÉÁç", DA15010050001, 6, 455560}},
-        {"15020010001", {u8"¾«ÃÜ¹¤¾ß×é", DA15020010001, 1, 1031}},
-        {"15020010002", {u8"·ÀË®½º²¼", DA15020010002, 1, 1022}},
-        {"15020010003", {u8"²¼»ù½º´ø", DA15020010003, 1, 1156}},
-        {"15020010004", {u8"ÓÍÆáË¢", DA15020010004, 1, 1238}},
-        {"15020010005", {u8"ÂİË¿µ¶", DA15020010005, 2, 2381}},
-        {"15020010006", {u8"¹¤¾ßµ¶", DA15020010006, 1, 2183}},
-        {"15020010007", {u8"µç¶¯±¬ÆÆ´¸", DA15020010007, 2, 3498}},
-        {"15020010008", {u8"Ô­Ä¾Ä¾°å", DA15020010008, 2, 3500}},
-        {"15020010010", {u8"Òô²¨²â¾à¾í³ß", DA15020010010, 1, 974}},
-        {"15020010012", {u8"µçÏß", DA15020010012, 2, 2062}},
-        {"15020010014", {u8"Ö±½Ç³ß", DA15020010014, 1, 2465}},
-        {"15020010015", {u8"Ò»°üË®Äà", DA15020010015, 3, 39217}},
-        {"15020010016", {u8"Ò»Í°ÓÍÆá", DA15020010016, 3, 21894}},
-        {"15020010017", {u8"±ãĞ¯ÒºÑ¹°âÊÖ", DA15020010017, 2, 2048}},
-        {"15020010018", {u8"»úĞµÆÆÕÏ´¸", DA15020010018, 3, 20090}},
-        {"15020010019", {u8"¼â×ìÇ¯", DA15020010019, 2, 2152}},
-        {"15020010020", {u8"µç±Ê", DA15020010020, 2, 2256}},
-        {"15020010021", {u8"½ÇÄ¥»ú", DA15020010021, 2, 3391}},
-        {"15020010023", {u8"¸ß¾«ÊıÏÔ¿¨³ß", DA15020010023, 3, 11248}},
-        {"15020010024", {u8"¸ß³öÁ¦·ÛËéÇ¯", DA15020010024, 4, 33223}},
-        {"15020010025", {u8"¸ß·Ö×Ó²¼ÁÏ", DA15020010025, 3, 16369}},
-        {"15020010026", {u8"²¨ÎÆÈí¹Ü", DA15020010026, 2, 2058}},
-        {"15020010027", {u8"Ä£ÄâÎÂ¶È¼Æ", DA15020010027, 2, 2184}},
-        {"15020010028", {u8"È¼ÓÍ", DA15020010028, 3, 22975}},
-        {"15020010030", {u8"ÅçÆá", DA15020010030, 2, 3244}},
-        {"15020010031", {u8"Ç¿»¯Ì¼ÏËÎ¬°å", DA15020010031, 6, 2156486}},
-        {"15020010032", {u8"LEDµÆ¹Ü", DA15020010032, 2, 2769}},
-        {"15020010033", {u8"»ğ¼ıÈ¼ÁÏ", DA15020010033, 6, 1498562}},
-        {"15020010034", {u8"µÍ¼¶È¼ÁÏ", DA15020010034, 3, 9912}},
-        {"15020010035", {u8"¸ß¼¶È¼ÁÏ", DA15020010035, 4, 29204}},
-        {"15020010036", {u8"È¼ÁÏµç³Ø", DA15020010036, 5, 389546}},
-        {"15020010037", {u8"È¼Æø¹Ş", DA15020010037, 3, 22200}},
-        {"15020040001", {u8"¹¤¾ßÏä", DA15020040001, 3, 25614}},
-        {"15020040002", {u8"·¼ÂÚÏËÎ¬", DA15020040002, 3, 16945}},
-        {"15020040003", {u8"Ñ¹Á¦¼Æ", DA15020040003, 2, 3584}},
-        {"15020040004", {u8"Ë®Æ½ÒÇ", DA15020040004, 2, 3681}},
-        {"15020050001", {u8"×ÔĞıĞÍÊÖ¾â", DA15020050001, 4, 58648}},
-        {"15020050002", {u8"ÎŞÏß±ãĞ¯µç×ê", DA15020050002, 3, 22535}},
-        {"15020050003", {u8"¾ÛÒÒÏ©ÏËÎ¬", DA15020050003, 4, 14607}},
-        {"15020050004", {u8"·Àµ¯ÌÕ´É", DA15020050004, 4, 36603}},
-        {"15020050005", {u8"ÌØÖÖ¸Ö", DA15020050005, 4, 11487}},
-        {"15020050006", {u8"îÑºÏ½ğ", DA15020050006, 4, 24073}},
-        {"15020050007", {u8"µçÈİ", DA15020050007, 2, 2399}},
-        {"15020050008", {u8"¼ÌµçÆ÷", DA15020050008, 3, 8511}},
-        {"15030010001", {u8"¾üÓÃÒÆ¶¯µçÔ´", DA15030010001, 3, 9016}},
-        {"15030010002", {u8"ÊÖ»úµç³Ø", DA15030010002, 2, 2062}},
-        {"15030010003", {u8"ÊÖ»·", DA15030010003, 2, 2335}},
-        {"15030010005", {u8"ÓÎÏ·¿¨´ø", DA15030010005, 3, 10108}},
-        {"15030010006", {u8"ºì°×»úÊÖ±ú", DA15030010006, 3, 9566}},
-        {"15030010007", {u8"DVD¹âÇı", DA15030010007, 2, 3351}},
-        {"15030010008", {u8"ÒôÆµ²¥·ÅÆ÷", DA15030010008, 3, 7923}},
-        {"15030010009", {u8"Êó±ê", DA15030010009, 1, 877}},
-        {"15030010011", {u8"µçÔ´", DA15030010011, 2, 4991}},
-        {"15030010012", {u8"ÉãÓ°»ú", DA15030010012, 6, 652598}},
-        {"15030010013", {u8"Ó¡Ë¢µçÂ·°å", DA15030010013, 2, 2156}},
-        {"15030010014", {u8"¼üÅÌ", DA15030010014, 2, 2539}},
-        {"15030010015", {u8"À¶ÑÀ¶ú»ú", DA15030010015, 2, 2206}},
-        {"15030010018", {u8"·çÀäÉ¢ÈÈÆ÷", DA15030010018, 2, 2471}},
-        {"15030010019", {u8"»úĞµÓ²ÅÌ", DA15030010019, 2, 2332}},
-        {"15030010020", {u8"À®°ÈÁã¼ş", DA15030010020, 1, 1200}},
-        {"15030040001", {u8"¾µÍ·", DA15030040001, 5, 107041}},
-        {"15030040002", {u8"ÉãÏñÍ·", DA15030040002, 3, 8848}},
+        // æ”¶é›†å“ä¸é’¥åŒ™
+        {"15010010001", {u8"æ´—è¡£ç²‰", DA15010010001, 1, 1035}},
+        {"15010010002", {u8"è‚¥çš‚", DA15010010002, 1, 857}},
+        {"15010010003", {u8"æ°´æ¯", DA15010010003, 1, 1023}},
+        {"15010010004", {u8"å«æ°Ÿç‰™è†", DA15010010004, 1, 2054}},
+        {"15010010005", {u8"å‡€æ¾ˆæ´—å‘æ°´", DA15010010005, 2, 3578}},
+        {"15010010007", {u8"ä¾¿æ·æŠ½çº¸", DA15010010007, 1, 868}},
+        {"15010010008", {u8"ç«æŸ´", DA15010010008, 1, 969}},
+        {"15010010010", {u8"èšŠé¦™", DA15010010010, 1, 1054}},
+        {"15010010011", {u8"æ´—æ´ç²¾", DA15010010011, 1, 1254}},
+        {"15010010012", {u8"èŠ±éœ²æ°´", DA15010010012, 2, 1871}},
+        {"15010010013", {u8"ç”µç«æœº", DA15010010013, 2, 2208}},
+        {"15010010014", {u8"ä¸ç²˜å¹³åº•é”…", DA15010010014, 2, 3560}},
+        {"15010010015", {u8"è¿·ä½ æ°¢ç”µæ± ", DA15010010015, 2, 2322}},
+        {"15010010017", {u8"æ´å•å‰‚", DA15010010017, 1, 2384}},
+        {"15010010018", {u8"é˜¿ç”˜æ²¹", DA15010010018, 2, 2208}},
+        {"15010040001", {u8"å‰ƒé¡»åˆ€", DA15010040001, 2, 3648}},
+        {"15010040003", {u8"ç”µæ°´å£¶", DA15010040003, 1, 889}},
+        {"15010040004", {u8"ç”µåŠ¨ç‰™åˆ·", DA15010040004, 2, 3892}},
+        {"15010040005", {u8"ç”µå¹é£", DA15010040005, 2, 3318}},
+        {"15010050001", {u8"é»„é‡‘çªç¾š", DA15010050001, 6, 455560}},
+        {"15020010001", {u8"ç²¾å¯†å·¥å…·ç»„", DA15020010001, 1, 1031}},
+        {"15020010002", {u8"é˜²æ°´èƒ¶å¸ƒ", DA15020010002, 1, 1022}},
+        {"15020010003", {u8"å¸ƒåŸºèƒ¶å¸¦", DA15020010003, 1, 1156}},
+        {"15020010004", {u8"æ²¹æ¼†åˆ·", DA15020010004, 1, 1238}},
+        {"15020010005", {u8"èºä¸åˆ€", DA15020010005, 2, 2381}},
+        {"15020010006", {u8"å·¥å…·åˆ€", DA15020010006, 1, 2183}},
+        {"15020010007", {u8"ç”µåŠ¨çˆ†ç ´é”¤", DA15020010007, 2, 3498}},
+        {"15020010008", {u8"åŸæœ¨æœ¨æ¿", DA15020010008, 2, 3500}},
+        {"15020010010", {u8"éŸ³æ³¢æµ‹è·å·å°º", DA15020010010, 1, 974}},
+        {"15020010012", {u8"ç”µçº¿", DA15020010012, 2, 2062}},
+        {"15020010014", {u8"ç›´è§’å°º", DA15020010014, 1, 2465}},
+        {"15020010015", {u8"ä¸€åŒ…æ°´æ³¥", DA15020010015, 3, 39217}},
+        {"15020010016", {u8"ä¸€æ¡¶æ²¹æ¼†", DA15020010016, 3, 21894}},
+        {"15020010017", {u8"ä¾¿æºæ¶²å‹æ‰³æ‰‹", DA15020010017, 2, 2048}},
+        {"15020010018", {u8"æœºæ¢°ç ´éšœé”¤", DA15020010018, 3, 20090}},
+        {"15020010019", {u8"å°–å˜´é’³", DA15020010019, 2, 2152}},
+        {"15020010020", {u8"ç”µç¬”", DA15020010020, 2, 2256}},
+        {"15020010021", {u8"è§’ç£¨æœº", DA15020010021, 2, 3391}},
+        {"15020010023", {u8"é«˜ç²¾æ•°æ˜¾å¡å°º", DA15020010023, 3, 11248}},
+        {"15020010024", {u8"é«˜å‡ºåŠ›ç²‰ç¢é’³", DA15020010024, 4, 33223}},
+        {"15020010025", {u8"é«˜åˆ†å­å¸ƒæ–™", DA15020010025, 3, 16369}},
+        {"15020010026", {u8"æ³¢çº¹è½¯ç®¡", DA15020010026, 2, 2058}},
+        {"15020010027", {u8"æ¨¡æ‹Ÿæ¸©åº¦è®¡", DA15020010027, 2, 2184}},
+        {"15020010028", {u8"ç‡ƒæ²¹", DA15020010028, 3, 22975}},
+        {"15020010030", {u8"å–·æ¼†", DA15020010030, 2, 3244}},
+        {"15020010031", {u8"å¼ºåŒ–ç¢³çº¤ç»´æ¿", DA15020010031, 6, 2156486}},
+        {"15020010032", {u8"LEDç¯ç®¡", DA15020010032, 2, 2769}},
+        {"15020010033", {u8"ç«ç®­ç‡ƒæ–™", DA15020010033, 6, 1498562}},
+        {"15020010034", {u8"ä½çº§ç‡ƒæ–™", DA15020010034, 3, 9912}},
+        {"15020010035", {u8"é«˜çº§ç‡ƒæ–™", DA15020010035, 4, 29204}},
+        {"15020010036", {u8"ç‡ƒæ–™ç”µæ± ", DA15020010036, 5, 389546}},
+        {"15020010037", {u8"ç‡ƒæ°”ç½", DA15020010037, 3, 22200}},
+        {"15020040001", {u8"å·¥å…·ç®±", DA15020040001, 3, 25614}},
+        {"15020040002", {u8"èŠ³çº¶çº¤ç»´", DA15020040002, 3, 16945}},
+        {"15020040003", {u8"å‹åŠ›è®¡", DA15020040003, 2, 3584}},
+        {"15020040004", {u8"æ°´å¹³ä»ª", DA15020040004, 2, 3681}},
+        {"15020050001", {u8"è‡ªæ—‹å‹æ‰‹é”¯", DA15020050001, 4, 58648}},
+        {"15020050002", {u8"æ— çº¿ä¾¿æºç”µé’»", DA15020050002, 3, 22535}},
+        {"15020050003", {u8"èšä¹™çƒ¯çº¤ç»´", DA15020050003, 4, 14607}},
+        {"15020050004", {u8"é˜²å¼¹é™¶ç“·", DA15020050004, 4, 36603}},
+        {"15020050005", {u8"ç‰¹ç§é’¢", DA15020050005, 4, 11487}},
+        {"15020050006", {u8"é’›åˆé‡‘", DA15020050006, 4, 24073}},
+        {"15020050007", {u8"ç”µå®¹", DA15020050007, 2, 2399}},
+        {"15020050008", {u8"ç»§ç”µå™¨", DA15020050008, 3, 8511}},
+        {"15030010001", {u8"å†›ç”¨ç§»åŠ¨ç”µæº", DA15030010001, 3, 9016}},
+        {"15030010002", {u8"æ‰‹æœºç”µæ± ", DA15030010002, 2, 2062}},
+        {"15030010003", {u8"æ‰‹ç¯", DA15030010003, 2, 2335}},
+        {"15030010005", {u8"æ¸¸æˆå¡å¸¦", DA15030010005, 3, 10108}},
+        {"15030010006", {u8"çº¢ç™½æœºæ‰‹æŸ„", DA15030010006, 3, 9566}},
+        {"15030010007", {u8"DVDå…‰é©±", DA15030010007, 2, 3351}},
+        {"15030010008", {u8"éŸ³é¢‘æ’­æ”¾å™¨", DA15030010008, 3, 7923}},
+        {"15030010009", {u8"é¼ æ ‡", DA15030010009, 1, 877}},
+        {"15030010011", {u8"ç”µæº", DA15030010011, 2, 4991}},
+        {"15030010012", {u8"æ‘„å½±æœº", DA15030010012, 6, 652598}},
+        {"15030010013", {u8"å°åˆ·ç”µè·¯æ¿", DA15030010013, 2, 2156}},
+        {"15030010014", {u8"é”®ç›˜", DA15030010014, 2, 2539}},
+        {"15030010015", {u8"è“ç‰™è€³æœº", DA15030010015, 2, 2206}},
+        {"15030010018", {u8"é£å†·æ•£çƒ­å™¨", DA15030010018, 2, 2471}},
+        {"15030010019", {u8"æœºæ¢°ç¡¬ç›˜", DA15030010019, 2, 2332}},
+        {"15030010020", {u8"å–‡å­é›¶ä»¶", DA15030010020, 1, 1200}},
+        {"15030040001", {u8"é•œå¤´", DA15030040001, 5, 107041}},
+        {"15030040002", {u8"æ‘„åƒå¤´", DA15030040002, 3, 8848}},
         {"15030040003", {u8"CPU", DA15030040003, 5, 68146}},
-        {"15030040004", {u8"Ë®ÀäÉ¢ÈÈÆ÷", DA15030040004, 2, 4352}},
-        {"15030040005", {u8"¹ÌÌ¬Ó²ÅÌ", DA15030040005, 4, 45648}},
-        {"15030040006", {u8"ÄÚ´æÌõ", DA15030040006, 4, 35456}},
-        {"15030040007", {u8"ASOSµçÄÔÖ÷°å", DA15030040007, 4, 50656}},
-        {"15030040008", {u8"OboxÓÎÏ·ÊÖ±ú", DA15030040008, 3, 7923}},
-        {"15030040009", {u8"µ÷ÖÆ½âµ÷Æ÷", DA15030040009, 2, 2153}},
-        {"15030040010", {u8"Òº¾§ÏÔÊ¾ÆÁ", DA15030040010, 3, 19554}},
-        {"15030040011", {u8"³¬¸ßÆµ¶Á¿¨Æ÷", DA15030040011, 2, 2437}},
-        {"15030040012", {u8"ÊÕÒô»ú", DA15030040012, 4, 32560}},
-        {"15030040013", {u8"ÊÖ»ú", DA15030040013, 5, 65064}},
-        {"15030040014", {u8"µç×Ó¸ÉÈÅÆ÷", DA15030040014, 4, 16285}},
-        {"15030050001", {u8"ÏÔ¿¨", DA15030050001, 6, 352858}},
-        {"15030050002", {u8"¾üÓÃÎŞÈË»ú", DA15030050002, 6, 551235}},
-        {"15030050003", {u8"¿É±à³Ì´¦ÀíÆ÷", DA15030050003, 5, 72219}},
-        {"15030050004", {u8"¾üÓÃµçÌ¨", DA15030050004, 6, 759856}},
-        {"15030050005", {u8"HIFIÉù¿¨", DA15030050005, 4, 33900}},
-        {"15030050006", {u8"ÊıÂëÏà»ú", DA15030050006, 5, 74682}},
-        {"15030050007", {u8"±Ê¼Ç±¾µçÄÔ", DA15030050007, 6, 1115461}},
-        {"15030050008", {u8"µ¶Æ¬·şÎñÆ÷", DA15030050008, 6, 1516045}},
-        {"15030050010", {u8"GS5 Ö÷»ú", DA15030050010, 6, 813407}},
-        {"15030050011", {u8"GS5 ÊÖ±ú", DA15030050011, 4, 38684}},
-        {"15030050012", {u8"¸ßËÙ´ÅÅÌÕóÁĞ", DA15030050012, 6, 1559329}},
-        {"15030050013", {u8"G.T.IÎÀĞÇÍ¨ĞÅÌìÏß", DA15030050013, 6, 471504}},
-        {"15030050014", {u8"·ÉĞĞ¼ÇÂ¼ÒÇ", DA15030050014, 6, 1456215}},
-        {"15030050015", {u8"Ïà¿ØÕóÀ×´ï", DA15030050015, 6, 1770215}},
-        {"15030050016", {u8"Ì«ÑôÄÜ°å", DA15030050016, 3, 25920}},
-        {"15030050017", {u8"¾üÓÃÅÚµ¯", DA15030050017, 6, 1535984}},
-        {"15030050018", {u8"¾üÓÃ¿ØÖÆÖÕ¶Ë", DA15030050018, 6, 409050}},
-        {"15030050019", {u8"¾üÓÃÕ¨Ò©", DA15030050019, 5, 135122}},
-        {"15040010002", {u8"¶à¹¦ÄÜÊı¾İÏß", DA15040010002, 1, 1150}},
-        {"15040010003", {u8"¹ÅÀÏµÄË¹·Ò¿ËË¹Ïñ", DA15040010003, 2, 4398}},
-        {"15040010004", {u8"Âé½«-çÛ¼¦", DA15040010004, 1, 855}},
-        {"15040010005", {u8"Âé½«-Îå±ı", DA15040010005, 1, 897}},
-        {"15040010006", {u8"Âé½«-°ËÍò", DA15040010006, 1, 761}},
-        {"15040010007", {u8"ÆË¿ËÅÆ-J", DA15040010007, 1, 912}},
-        {"15040010008", {u8"ÆË¿ËÅÆ-Q", DA15040010008, 1, 912}},
-        {"15040010009", {u8"ÆË¿ËÅÆ-K", DA15040010009, 1, 913}},
-        {"15040010010", {u8"¹ÈÏÊÃ¨Á¸", DA15040010010, 2, 3410}},
-        {"15040010011", {u8"Çå½àÃ¨É°", DA15040010011, 2, 2277}},
-        {"15040010012", {u8"²å×ù", DA15040010012, 2, 2068}},
-        {"15040010013", {u8"Î¢»ı·Ö¶Á±¾", DA15040010013, 1, 1384}},
-        {"15040010014", {u8"°¢ÈøÀ­·çÇéË®ºø", DA15040010014, 4, 43412}},
-        {"15040010015", {u8"¼äµı±Ê", DA15040010015, 4, 28456}},
-        {"15040010016", {u8"ÍøÏß", DA15040010016, 1, 1012}},
-        {"15040010017", {u8"»ğÒ©", DA15040010017, 3, 14085}},
-        {"15040010018", {u8"ÌìÏß", DA15040010018, 2, 3701}},
-        {"15040010019", {u8"EĞÍÂË¶¾¹Ş", DA15040010019, 5, 59271}},
-        {"15040010020", {u8"´òÓ¡Ö½", DA15040010020, 2, 3340}},
-        {"15040010021", {u8"Ç¹ĞµÁã¼ş", DA15040010021, 3, 13069}},
-        {"15040010022", {u8"×ª»»²å×ù", DA15040010022, 3, 9697}},
-        {"15040010023", {u8"ÒÆ¶¯µçÀÂ", DA15040010023, 5, 53991}},
-        {"15040040006", {u8"É²³µÅÌ", DA15040040006, 2, 6846}},
-        {"15040040007", {u8"µç¶¯³µµç³Ø", DA15040040007, 4, 90083}},
-        {"15040050002", {u8"¿ËÀÍµÏÎÚË¹°ëÉíÏñ", DA15040050002, 6, 1326548}},
-        {"15040050003", {u8"ÒÑËğ»µµÄÈÈÏñÒÇ", DA15040050003, 4, 63629}},
-        {"15050100001", {u8"Ë®Äà³§°ì¹«ÊÒ", DAÁãºÅ´ó°Ó°×¿¨, 4, 334659}},
-        {"15050100002", {u8"Ë®Äà³§ËŞÉá102", DA15050100002, 3, 200}},
-        {"15050100003", {u8"Ë®Äà³§ËŞÉá201", DAÁãºÅ´ó°Ó°×¿¨, 4, 401119}},
-        {"15050100004", {u8"¾üÓª±£¹ÜÊÒ", DAÁãºÅ´ó°Ó°×¿¨, 4, 488646}},
-        {"15050100005", {u8"ÖĞĞÄ´¢²ØÊÒ", DA15050100005, 3, 200}},
-        {"15050100006", {u8"ÊÛÆ±°ì¹«ÊÒ", DAÁãºÅ´ó°Ó°×¿¨, 4, 501037}},
-        {"15050100007", {u8"ÖĞĞÄ¹ó±öÊÒ", DAÁãºÅ´ó°Ó°×¿¨, 4, 357350}},
-        {"15050100008", {u8"±äµçÕ¾¼¼ÊõÊÒ", DAÁãºÅ´ó°Ó°×¿¨, 6, 1728867}},
-        {"15050100009", {u8"±äµçÕ¾ËŞÉá", DAÁãºÅ´ó°Ó°×¿¨, 3, 42000}},
-        {"15050100010", {u8"Î÷Â¥´¢Îï¼ä", DA15050100010, 3, 200}},
-        {"15050100011", {u8"Î÷Â¥Ò½ÎñÊÒ", DAÁãºÅ´ó°Ó°×¿¨, 3, 147000}},
-        {"15050100012", {u8"Î÷Â¥ÎäÆ÷ÊÒ", DA15050100012, 4, 200}},
-        {"15050100013", {u8"Î÷Â¥µ÷¿Ø·¿", DAÁãºÅ´ó°Ó°×¿¨, 5, 903166}},
-        {"15050100014", {u8"Î÷Â¥¼àÊÓÊÒ", DAÁãºÅ´ó°Ó°×¿¨, 5, 563424}},
-        {"15050100015", {u8"¶«Â¥µµ°¸ÊÒ", DA15050100015, 3, 200}},
-        {"15050100016", {u8"Éè±¸ÁìÓÃÊÒ", DAÁãºÅ´ó°Ó°×¿¨, 5, 467090}},
-        {"15050100017", {u8"HA570072ºÅ¼¯×°Ïä(long1)", DA15050100017, 5, 0}},
-        {"15050100018", {u8"¶«Â¥202°ì¹«ÊÒ", DA15050100018, 3, 200}},
-        {"15050100019", {u8"¶«Â¥¾­ÀíÊÒ", DAÁãºÅ´ó°Ó½ğ¿¨, 6, 2258067}},
-        {"15050100020", {u8"±äµçÕ¾¼¼ÊõÊÒ", DA15050100020, 3, 200}},
-        {"15050100021", {u8"¶«Â¥ÔÓ»õ¼ä", DA15050100021, 3, 94500}},
-        {"15050100022", {u8"µØÏÂÍ¨µÀÔ¿³×", DAÁãºÅ´ó°Ó°×¿¨, 4, 250000}},
-        {"15050100055", {u8"ÁãºÅ´ó°Ó-ÒşÃØÔ¿³×", DA15050100055, 5, 200}},
-        {"15050100056", {u8"ÁãºÅ´ó°Ó-ÒşÃØÔ¿³×1", DA15050100056, 5, 200}},
-        {"15050100057", {u8"ÁãºÅ´ó°Ó-ÒşÃØÔ¿³×2", DA15050100057, 5, 200}},
-        {"15050101001", {u8"(·ÂÖÆ)Ë®Äà³§°ì¹«ÊÒ", DA15050101001, 4, 66931}},
-        {"15050101002", {u8"(·ÂÖÆ)Ë®Äà³§ËŞÉá102", DA15050101002, 3, 200}},
-        {"15050101003", {u8"(·ÂÖÆ)Ë®Äà³§ËŞÉá201", DA15050101003, 4, 80223}},
-        {"15050101004", {u8"(·ÂÖÆ)¾üÓª±£¹ÜÊÒ", DA15050101004, 4, 97729}},
-        {"15050101005", {u8"(·ÂÖÆ)ÖĞĞÄ´¢²ØÊÒ", DA15050101005, 3, 200}},
-        {"15050101006", {u8"(·ÂÖÆ)ÊÛÆ±°ì¹«ÊÒ", DA15050101006, 4, 100207}},
-        {"15050101007", {u8"(·ÂÖÆ)ÖĞĞÄ¹ó±öÊÒ", DA15050101007, 4, 71470}},
-        {"15050101008", {u8"(·ÂÖÆ)±äµçÕ¾¼¼ÊõÊÒ", DA15050101008, 6, 345773}},
-        {"15050101009", {u8"(·ÂÖÆ)±äµçÕ¾ËŞÉá", DA15050101009, 3, 15750}},
-        {"15050101010", {u8"(·ÂÖÆ)Î÷Â¥´¢Îï¼ä", DA15050101010, 3, 200}},
-        {"15050101011", {u8"(·ÂÖÆ)Î÷Â¥Ò½ÎñÊÒ", DA15050101011, 3, 46021}},
-        {"15050101012", {u8"(·ÂÖÆ)Î÷Â¥ÎäÆ÷ÊÒ", DA15050101012, 4, 200}},
-        {"15050101013", {u8"(·ÂÖÆ)Î÷Â¥µ÷¿Ø·¿", DA15050101013, 5, 180633}},
-        {"15050101014", {u8"(·ÂÖÆ)Î÷Â¥¼àÊÓÊÒ", DA15050101014, 5, 112684}},
-        {"15050101015", {u8"(·ÂÖÆ)¶«Â¥µµ°¸ÊÒ", DA15050101015, 3, 200}},
-        {"15050101016", {u8"(·ÂÖÆ)Éè±¸ÁìÓÃÊÒ", DA15050101016, 5, 93417}},
-        {"15050101017", {u8"(·ÂÖÆ)HA570072ºÅ¼¯×°Ïä(long1)", DA15050101017, 5, 0}},
-        {"15050101018", {u8"(·ÂÖÆ)¶«Â¥202°ì¹«ÊÒ", DA15050101018, 3, 200}},
-        {"15050101019", {u8"(·ÂÖÆ)¶«Â¥¾­ÀíÊÒ", DA15050101019, 6, 451613}},
-        {"15050101020", {u8"(·ÂÖÆ)±äµçÕ¾¼¼ÊõÊÒ", DA15050101020, 3, 200}},
-        {"15050101021", {u8"(·ÂÖÆ)¶«Â¥ÔÓ»õ¼ä£¨»úÖÆ£©", DA15050101021, 3, 15000}},
-        {"15050101022", {u8"(·ÂÖÆ)µØÏÂÍ¨µÀÔ¿³×", DA15050101022, 4, 50000}},
-        {"15050200001", {u8"×Ü²ÃÊÒ»á¿ÍÌü", DAº½Ìì»ùµØ½ğ¿¨, 6, 3749050}},
-        {"15050200002", {u8"¶«ÇøµõÇÅ", DAº½Ìì»ùµØ°×¿¨, 5, 2120000}},
-        {"15050200003", {u8"À¶ÊÒÊı¾İÖĞĞÄ", DAº½Ìì»ùµØ°×¿¨, 5, 1165521}},
-        {"15050200004", {u8"ºÚÊÒ·şÎñÆ÷ÊÒ", DAº½Ìì»ùµØ°×¿¨, 6, 2091300}},
-        {"15050200005", {u8"À¶ÊÒºËĞÄ", DAº½Ìì»ùµØ°×¿¨, 6, 2040774}},
-        {"15050200006", {u8"¸¡Á¦ÊÒÒ½Îñ¼ä", DAº½Ìì»ùµØ°×¿¨, 4, 357094}},
-        {"15050200007", {u8"Î÷Çø´óÃÅ", DAº½Ìì»ùµØ°×¿¨, 4, 800000}},
-        {"15050200008", {u8"ÖĞ¿ØÊÒÈıÂ¥", DAº½Ìì»ùµØ°×¿¨, 4, 581835}},
-        {"15050200009", {u8"Ô±¹¤Í¨µÀ", DAº½Ìì»ùµØ°×¿¨, 4, 740000}},
-        {"15050200010", {u8"×é×°³µ¼ä¶şÂ¥ÊµÑéÊÒ", DAº½Ìì»ùµØ°×¿¨, 4, 868277}},
-        {"15050200011", {u8"À¶ÊÒ²£Á§·¿", DAº½Ìì»ùµØ°×¿¨, 4, 1227945}},
-        {"15050200012", {u8"3ºÅËŞÉáÀïÎİ", DAº½Ìì»ùµØ°×¿¨, 4, 688823}},
-        {"15050200013", {u8"×Ü²ÃÊÒ·ÅÓ³Ìü", DA15050200013, 6, 2310000}},
-        {"15050200014", {u8"ÍêºÃµÄA¼¶¹¤¿¨", DA15050200014, 5, 29979}},
-        {"15050201001", {u8"(·ÂÖÆ)×Ü²ÃÊÒ»á¿ÍÌü", DA15050201001, 6, 374905}},
-        {"15050201002", {u8"(·ÂÖÆ)¶«ÇøµõÇÅ", DA15050201002, 5, 212000}},
-        {"15050201003", {u8"(·ÂÖÆ)À¶ÊÒÊı¾İÖĞĞÄ", DA15050201003, 5, 116552}},
-        {"15050201004", {u8"(·ÂÖÆ)ºÚÊÒ·şÎñÆ÷ÊÒ", DA15050201004, 6, 209129}},
-        {"15050201005", {u8"(·ÂÖÆ)À¶ÊÒºËĞÄ", DA15050201005, 6, 204077}},
-        {"15050201006", {u8"(·ÂÖÆ)¸¡Á¦ÊÒÒ½Îñ¼ä", DA15050201006, 4, 35709}},
-        {"15050201007", {u8"(·ÂÖÆ)Î÷Çø´óÃÅ", DA15050201007, 4, 80000}},
-        {"15050201008", {u8"(·ÂÖÆ)ÖĞ¿ØÊÒÈıÂ¥", DA15050201008, 4, 58183}},
-        {"15050201009", {u8"(·ÂÖÆ)Ô±¹¤Í¨µÀ", DA15050201009, 4, 74000}},
-        {"15050201010", {u8"(·ÂÖÆ)×é×°³µ¼ä¶şÂ¥ÊµÑéÊÒ", DA15050201010, 4, 86827}},
-        {"15050201011", {u8"(·ÂÖÆ)À¶ÊÒ²£Á§·¿", DA15050201011, 4, 122794}},
-        {"15050201012", {u8"(·ÂÖÆ)3ºÅËŞÉáÀïÎİ", DA15050201012, 4, 68882}},
-        {"15050201013", {u8"(·ÂÖÆ)×Ü²ÃÊÒ·ÅÓ³Ìü", DA15050201013, 6, 210000}},
-        {"15050300001", {u8"¾Æµê¹úÍõ·¿", DA³¤¹­Ïª¹È½ğ¿¨, 6, 2363076}},
-        {"15050300002", {u8"´¢²ØÕ¾ÃÜÊÒ", DA15050300002, 1, 200}},
-        {"15050300003", {u8"¾ÆµêÍõºó·¿", DA15050300003, 1, 200}},
-        {"15050300004", {u8"¾Æµê»¤ÎÀ·¿", DA15050300004, 1, 200}},
-        {"15050300005", {u8"¾ÆµêÍõ×Ó·¿", DA³¤¹­Ïª¹È°×¿¨, 5, 1075773}},
-        {"15050300006", {u8"¾Æµê¹«Ö÷·¿", DA15050300006, 1, 200}},
-        {"15050300007", {u8"¾ÆµêÊ¿±ø·¿", DA15050300007, 1, 200}},
-        {"15050300008", {u8"¾ÆµêºÚÌÒ·¿", DA³¤¹­Ïª¹È°×¿¨, 5, 839468}},
-        {"15050300009", {u8"¾ÆµêºìÌÒ·¿", DA15050300009, 1, 200}},
-        {"15050300010", {u8"¾ÆµêÃ·»¨·¿", DA15050300010, 1, 200}},
-        {"15050300011", {u8"¾Æµê·½Æ¬·¿", DA³¤¹­Ïª¹È°×¿¨, 5, 676819}},
-        {"15050300012", {u8"¾ÆµêÓ¾³Ø¸üÒÂÊÒ", DA15050300012, 1, 200}},
-        {"15050300013", {u8"À×´ïÕ¾ÎŞÈË»úÆ½Ì¨", DA³¤¹­Ïª¹È½ğ¿¨, 6, 1964029}},
-        {"15050300014", {u8"À×´ïÕ¾¿ØÖÆÊÒ", DA³¤¹­Ïª¹È°×¿¨, 5, 776703}},
-        {"15050300015", {u8"À×´ïÕ¾Êı¾İÖĞĞÄ", DA³¤¹­Ïª¹È°×¿¨, 5, 941173}},
-        {"15050300016", {u8"À×´ïÕ¾Ö¸»ÓºóÌ¨", DA15050300016, 1, 200}},
-        {"15050300017", {u8"À×´ïÕ¾»áÒéÊÒ", DA³¤¹­Ïª¹È°×¿¨, 4, 491353}},
-        {"15050300018", {u8"À×´ïÕ¾»ú·¿", DA15050300018, 5, 200}},
-        {"15050300019", {u8"ÊµÑéÂ¥×ÊÁÏÊÒ", DA³¤¹­Ïª¹È°×¿¨, 5, 847528}},
-        {"15050300020", {u8"ÊµÑéÂ¥°ì¹«ÊÒ", DA³¤¹­Ïª¹È°×¿¨, 5, 772987}},
-        {"15050300021", {u8"À×´ï²àÃÅÔ¿³×", DA³¤¹­Ïª¹È°×¿¨, 3, 200000}},
-        {"15050300023", {u8"×ÛºÏÂ¥ĞİÏ¢ÊÒ", DA15050300023, 1, 200}},
-        {"15050300024", {u8"À×´ïÕ¾²Ö¿â", DA15050300024, 1, 200}},
-        {"15050300025", {u8"ÔËÊä»ú»áÒéÊÒ", DA³¤¹­Ïª¹È°×¿¨, 4, 512665}},
-        {"15050300026", {u8"Ğ¡Õò²ÍÌü", DA³¤¹­Ïª¹È°×¿¨, 4, 555841}},
-        {"15050300027", {u8"ÂëÍ·¿´ÊØ·¿", DA15050300027, 1, 200}},
-        {"15050300028", {u8"³¬ĞÇ³µÕ¾¿ØÖÆÊÒ", DA15050300028, 3, 200}},
-        {"15050300029", {u8"¼ì²éÕ¾¿â·¿", DA³¤¹­Ïª¹È°×¿¨, 3, 252000}},
-        {"15050300030", {u8"ÆÆ¾É´å×¯Ğ¡Îİ", DA15050300030, 1, 200}},
-        {"15050300031", {u8"ÄÁ³¡¹ÜÀí·¿", DA³¤¹­Ïª¹È°×¿¨, 3, 42000}},
-        {"15050300032", {u8"¾Æµê½«¾ü·¿", DA³¤¹­Ïª¹È°×¿¨, 5, 755096}},
-        {"15050300033", {u8"Ìú¼¹³µÕ¾ÊÛÆ±ÊÒ", DA³¤¹­Ïª¹È°×¿¨, 3, 42000}},
-        {"15050300034", {u8"³¤¹­Ïª¹È-ÒşÃØÔ¿³×", DA15050300034, 3, 200}},
-        {"15050300035", {u8"³¤¹­Ïª¹È-ÒşÃØÔ¿³×1", DA15050300035, 3, 200}},
-        {"15050300036", {u8"³¤¹­Ïª¹È-ÒşÃØÔ¿³×2", DA15050300036, 3, 200}},
-        {"15050301001", {u8"(·ÂÖÆ)¾Æµê¹úÍõ·¿", DA15050301001, 6, 472615}},
-        {"15050301002", {u8"(·ÂÖÆ)´¢²ØÕ¾ÃÜÊÒ", DA15050301002, 1, 200}},
-        {"15050301003", {u8"(·ÂÖÆ)¾ÆµêÍõºó·¿", DA15050301003, 1, 200}},
-        {"15050301004", {u8"(·ÂÖÆ)¾Æµê»¤ÎÀ·¿", DA15050301004, 1, 200}},
-        {"15050301005", {u8"(·ÂÖÆ)¾ÆµêÍõ×Ó·¿", DA15050301005, 5, 215154}},
-        {"15050301006", {u8"(·ÂÖÆ)¾Æµê¹«Ö÷·¿", DA15050301006, 1, 200}},
-        {"15050301007", {u8"(·ÂÖÆ)¾ÆµêÊ¿±ø·¿", DA15050301007, 1, 200}},
-        {"15050301008", {u8"(·ÂÖÆ)¾ÆµêºÚÌÒ·¿", DA15050301008, 5, 167893}},
-        {"15050301009", {u8"(·ÂÖÆ)¾ÆµêºìÌÒ·¿", DA15050301009, 1, 200}},
-        {"15050301010", {u8"(·ÂÖÆ)¾ÆµêÃ·»¨·¿", DA15050301010, 1, 200}},
-        {"15050301011", {u8"(·ÂÖÆ)¾Æµê·½Æ¬·¿", DA15050301011, 5, 135363}},
-        {"15050301012", {u8"(·ÂÖÆ)¾ÆµêÓ¾³Ø¸üÒÂÊÒ", DA15050301012, 1, 200}},
-        {"15050301013", {u8"(·ÂÖÆ)À×´ïÕ¾ÎŞÈË»úÆ½Ì¨", DA15050301013, 6, 392805}},
-        {"15050301014", {u8"(·ÂÖÆ)À×´ïÕ¾¿ØÖÆÊÒ", DA15050301014, 5, 155340}},
-        {"15050301015", {u8"(·ÂÖÆ)À×´ïÕ¾Êı¾İÖĞĞÄ", DA15050301015, 5, 188234}},
-        {"15050301016", {u8"(·ÂÖÆ)À×´ïÕ¾Ö¸»ÓºóÌ¨", DA15050301016, 1, 200}},
-        {"15050301017", {u8"(·ÂÖÆ)À×´ïÕ¾»áÒéÊÒ", DA15050301017, 4, 98270}},
-        {"15050301018", {u8"(·ÂÖÆ)À×´ïÕ¾»ú·¿", DA15050301018, 5, 200}},
-        {"15050301019", {u8"(·ÂÖÆ)ÊµÑéÂ¥×ÊÁÏÊÒ", DA15050301019, 5, 169505}},
-        {"15050301020", {u8"(·ÂÖÆ)ÊµÑéÂ¥°ì¹«ÊÒ", DA15050301020, 5, 154597}},
-        {"15050301021", {u8"(·ÂÖÆ)À×´ï²àÃÅÔ¿³×", DA15050301021, 3, 40000}},
-        {"15050301023", {u8"(·ÂÖÆ)×ÛºÏÂ¥ĞİÏ¢ÊÒ", DA15050301023, 1, 200}},
-        {"15050301024", {u8"(·ÂÖÆ)À×´ïÕ¾²Ö¿â", DA15050301024, 1, 200}},
-        {"15050301025", {u8"(·ÂÖÆ)ÔËÊä»ú»áÒéÊÒ", DA15050301025, 4, 102532}},
-        {"15050301026", {u8"(·ÂÖÆ)Ğ¡Õò²ÍÌü", DA15050301026, 4, 111168}},
-        {"15050301027", {u8"(·ÂÖÆ)ÂëÍ·¿´ÊØ·¿", DA15050301027, 1, 200}},
-        {"15050301028", {u8"(·ÂÖÆ)³¬ĞÇ³µÕ¾¿ØÖÆÊÒ", DA15050301028, 3, 200}},
-        {"15050301029", {u8"(·ÂÖÆ)¼ì²éÕ¾¿â·¿", DA15050301029, 3, 89500}},
-        {"15050301030", {u8"(·ÂÖÆ)ÆÆ¾É´å×¯Ğ¡Îİ", DA15050301030, 1, 200}},
-        {"15050301031", {u8"(·ÂÖÆ)ÄÁ³¡¹ÜÀí·¿", DA15050301031, 3, 50143}},
-        {"15050301032", {u8"(·ÂÖÆ)¾Æµê½«¾ü·¿", DA15050301032, 5, 151019}},
-        {"15050301033", {u8"(·ÂÖÆ)Ìú¼¹³µÕ¾ÊÛÆ±ÊÒ", DA15050301033, 3, 67998}},
-        {"15050400001", {u8"µØÏÂ½ğ¿â´¢²Ø¼ä", DA°Í¿ËÊ²½ğ¿¨, 6, 1866365}},
-        {"15050400002", {u8"²©Îï¹İÕ¹ÌüÌ×¼ä", DA°Í¿ËÊ²°×¿¨, 6, 976833}},
-        {"15050400003", {u8"²©Îï¹İ·ÏÆúÕ¹Ìü", DA°Í¿ËÊ²°×¿¨, 5, 852975}},
-        {"15050400004", {u8"²©Îï¹İ¼à¿ØÊÒ", DA°Í¿ËÊ²°×¿¨, 5, 352154}},
-        {"15050400005", {u8"ÀÏÔ¡³¡¹ó±öÊÒ", DA°Í¿ËÊ²°×¿¨, 6, 976684}},
-        {"15050400006", {u8"ÂÃµêÓÃ²Í¼ä", DA°Í¿ËÊ²°×¿¨, 6, 1235119}},
-        {"15050400007", {u8"ÂÃµêÔ±¹¤ĞİÏ¢ÊÒ", DA°Í¿ËÊ²°×¿¨, 4, 352394}},
-        {"15050400008", {u8"Î÷³ÇÃñÕ¬ÎÔÊÒ", DA°Í¿ËÊ²°×¿¨, 4, 244606}},
-        {"15050400009", {u8"¶«³ÇÃñÕ¬ÎÔÊÒ", DA°Í¿ËÊ²°×¿¨, 4, 348233}},
-        {"15050400010", {u8"ÀÏÔ¡³¡²ÍÌü", DA°Í¿ËÊ²°×¿¨, 4, 459088}},
-        {"15050400011", {u8"1ºÅÉóÑ¶ÊÒ", DA°Í¿ËÊ²°×¿¨, 5, 735673}},
-        {"15050400012", {u8"º£Ñó¼à²âÌü", DA°Í¿ËÊ²°×¿¨, 4, 617012}},
-        {"15050400013", {u8"×Ü²Ã»áÒéÊÒ", DA°Í¿ËÊ²°×¿¨, 6, 1774520}},
-        {"15050400014", {u8"°Í±ğËş¹©µçÈ¨ÏŞ¿¨", DA°Í¿ËÊ²°×¿¨, 5, 320000}},
-        {"15050400015", {u8"ÉúÎïÊı¾İ»ú·¿", DA°Í¿ËÊ²°×¿¨, 5, 639240}},
-        {"15050400016", {u8"RelinkÖ²ÈëÊÖÊõÊÒ", DA°Í¿ËÊ²°×¿¨, 5, 1032977}},
-        {"15050400017", {u8"Ò½ÁÆ»áÒéÊÒ", DA°Í¿ËÊ²°×¿¨, 5, 912675}},
-        {"15050400018", {u8"ÃÅÕïÊÒ", DA°Í¿ËÊ²°×¿¨, 5, 413339}},
-        {"15050401001", {u8"(·ÂÖÆ)µØÏÂ½ğ¿â´¢²Ø¼ä", DA15050401001, 6, 186636}},
-        {"15050401002", {u8"(·ÂÖÆ)²©Îï¹İÕ¹ÌüÌ×¼ä", DA15050401002, 6, 195366}},
-        {"15050401004", {u8"(·ÂÖÆ)²©Îï¹İ¼à¿ØÊÒ", DA15050401004, 5, 70430}},
-        {"15050401005", {u8"(·ÂÖÆ)ÀÏÔ¡³¡¹ó±öÊÒ", DA15050401005, 6, 195336}},
-        {"15050401006", {u8"(·ÂÖÆ)ÂÃµêÓÃ²Í¼ä", DA15050401006, 6, 247023}},
-        {"15050401007", {u8"(·ÂÖÆ)ÂÃµêÔ±¹¤ĞİÏ¢ÊÒ", DA15050401007, 4, 70478}},
-        {"15050401008", {u8"(·ÂÖÆ)Î÷³ÇÃñÕ¬ÎÔÊÒ", DA15050401008, 4, 48921}},
-        {"15050401009", {u8"(·ÂÖÆ)¶«³ÇÃñÕ¬ÎÔÊÒ", DA15050401009, 4, 69646}},
-        {"15050401010", {u8"(·ÂÖÆ)ÀÏÔ¡³¡²ÍÌü", DA15050401010, 4, 91817}},
-        {"15050401011", {u8"(·ÂÖÆ)1ºÅÉóÑ¶ÊÒ", DA15050401011, 5, 147134}},
-        {"15050401012", {u8"(·ÂÖÆ)º£Ñó¼à²âÌü", DA15050401012, 4, 123402}},
-        {"15050401013", {u8"(·ÂÖÆ)×Ü²Ã»áÒéÊÒ", DA15050401013, 6, 177452}},
-        {"15050401014", {u8"(·ÂÖÆ)°Í±ğËş¹©µçÈ¨ÏŞ¿¨", DA15050401014, 5, 64000}},
-        {"15050401015", {u8"(·ÂÖÆ)ÉúÎïÊı¾İ»ú·¿", DA15050401015, 5, 127847}},
-        {"15050401016", {u8"(·ÂÖÆ)RelinkÖ²ÈëÊÖÊõÊÒ", DA15050401016, 5, 206595}},
-        {"15050401017", {u8"(·ÂÖÆ)Ò½ÁÆ»áÒéÊÒ", DA15050401017, 5, 182535}},
-        {"15050401018", {u8"(·ÂÖÆ)ÃÅÕïÊÒ", DA15050401018, 5, 82667}},
-        {"15050500001", {u8"¼àÓüÉóÑ¶ÊÒ", DA15050500001, 5, 1857276}},
-        {"15050500002", {u8"ÉúÎïÑù±¾ÊÒ", DA15050500002, 6, 2575696}},
-        {"15050500003", {u8"¼àÓüÌå¼ìÊÒ", DA15050500003, 4, 762402}},
-        {"15050500004", {u8"µäÓü³¤ÊÕ²ØÊÒ", DA15050500004, 6, 2934984}},
-        {"15050500005", {u8"ÈËÅ¼Ó°Ó¡ÊÒ", DA15050500005, 5, 1467914}},
-        {"15050500006", {u8"¶¥²ã°ì¹«¼ä", DA15050500006, 4, 767691}},
-        {"15050500007", {u8"²Ö¿âÇø¼à¿Ø·¿", DA15050500007, 4, 792215}},
-        {"15050500008", {u8"¼àÓü·şÎñÆ÷·¿", DA15050500008, 4, 905746}},
-        {"15050500009", {u8"Ê³ÌÃÏ´Íë¼ä", DA15050500009, 4, 1400735}},
-        {"15050500010", {u8"Ë®Î»¿ØÖÆÊÒ", DA15050500010, 5, 1365434}},
-        {"15050500011", {u8"Ò»¼¶¼àÓüÈ¨ÏŞ¿¨", DA15050500011, 4, 985104}},
-        {"15050500012", {u8"¶ş¼¶¼àÓüÈ¨ÏŞ¿¨", DA15050500012, 5, 1654005}},
-        {"15050500013", {u8"Èı¼¶¼àÓüÈ¨ÏŞ¿¨", DA15050500013, 6, 2734271}},
-        {"15050500014", {u8"¸ñºÕÂŞË¹ÉóÅĞ¿¨", DA15050500014, 0, 66666}},
-        {"15050501001", {u8"(·ÂÖÆ)¼àÓüÉóÑ¶ÊÒ", DA15050501001, 5, 185727}},
-        {"15050501002", {u8"(·ÂÖÆ)ÉúÎïÑù±¾ÊÒ", DA15050501002, 6, 257569}},
-        {"15050501003", {u8"(·ÂÖÆ)¼àÓüÌå¼ìÊÒ", DA15050501003, 4, 76240}},
-        {"15050501004", {u8"(·ÂÖÆ)µäÓü³¤ÊÕ²ØÊÒ", DA15050501004, 6, 293498}},
-        {"15050501005", {u8"(·ÂÖÆ)ÈËÅ¼Ó°Ó¡ÊÒ", DA15050501005, 5, 146791}},
-        {"15050501006", {u8"(·ÂÖÆ)¶¥²ã°ì¹«¼ä", DA15050501006, 4, 76769}},
-        {"15050501007", {u8"(·ÂÖÆ)²Ö¿âÇø¼à¿Ø·¿", DA15050501007, 4, 79221}},
-        {"15050501008", {u8"(·ÂÖÆ)¼àÓü·şÎñÆ÷·¿", DA15050501008, 4, 90574}},
-        {"15050501009", {u8"(·ÂÖÆ)Ê³ÌÃÏ´Íë¼ä", DA15050501009, 4, 140073}},
-        {"15050501010", {u8"(·ÂÖÆ)Ë®Î»¿ØÖÆÊÒ", DA15050501010, 5, 136543}},
-        {"15050501011", {u8"(·ÂÖÆ)Ò»¼¶¼àÓüÈ¨ÏŞ¿¨", DA15050501011, 4, 39404}},
-        {"15050501012", {u8"(·ÂÖÆ)¶ş¼¶¼àÓüÈ¨ÏŞ¿¨", DA15050501012, 5, 66160}},
-        {"15050501013", {u8"(·ÂÖÆ)Èı¼¶¼àÓüÈ¨ÏŞ¿¨", DA15050501013, 6, 136713}},
-        {"15050501014", {u8"(·ÂÖÆ)¸ñºÕÂŞË¹ÉóÅĞ¿¨", DA15050501014, 0, 66666}},
-        {"15050600001", {u8"ÍĞ¿¨Âí¿ËÊı¾İÖĞĞÄ", DA15050600001, 4, 982010}},
-        {"15050600002", {u8"·¦È¼ÁÏ³§»ú·¿", DA15050600002, 5, 1061770}},
-        {"15050600003", {u8"·´Ó¦¶Ñ×Ü¿ØºËĞÄ", DA15050600003, 6, 3968980}},
-        {"15050600004", {u8"ÆûÂÖ»ú¿ØÖÆÊÒ", DA15050600004, 5, 1139180}},
-        {"15050600005", {u8"Ñ¹Ë®¶Ñ·şÎñÆ÷ÊÒ", DA15050600005, 4, 1021310}},
-        {"15050600006", {u8"·ÂĞÇÆ÷¿ØÖÆÊÒ", DA15050600006, 4, 891020}},
-        {"15050600007", {u8"ÌúÂ·Í¨µÀ", DA15050600007, 4, 500000}},
-        {"15050601001", {u8"(·ÂÖÆ)ÍĞ¿¨Âí¿ËÊı¾İÖĞĞÄ", DA15050601001, 4, 196402}},
-        {"15050601002", {u8"(·ÂÖÆ)·¦È¼ÁÏ³§»ú·¿", DA15050601002, 5, 212354}},
-        {"15050601003", {u8"(·ÂÖÆ)·´Ó¦¶Ñ×Ü¿ØºËĞÄ", DA15050601003, 6, 396898}},
-        {"15050601004", {u8"(·ÂÖÆ)ÆûÂÖ»ú¿ØÖÆÊÒ", DA15050601004, 5, 227836}},
-        {"15050601005", {u8"(·ÂÖÆ)Ñ¹Ë®¶Ñ·şÎñÆ÷ÊÒ", DA15050601005, 4, 204262}},
-        {"15050601006", {u8"(·ÂÖÆ)·ÂĞÇÆ÷¿ØÖÆÊÒ", DA15050601006, 4, 178204}},
-        {"15050601007", {u8"(·ÂÖÆ)ÌúÂ·Í¨µÀ", DA15050601007, 4, 100000}},
-        {"15050700001", {u8"³µ¶ÓÔ¿³×", DA15050700001, 6, 1}},
+        {"15030040004", {u8"æ°´å†·æ•£çƒ­å™¨", DA15030040004, 2, 4352}},
+        {"15030040005", {u8"å›ºæ€ç¡¬ç›˜", DA15030040005, 4, 45648}},
+        {"15030040006", {u8"å†…å­˜æ¡", DA15030040006, 4, 35456}},
+        {"15030040007", {u8"ASOSç”µè„‘ä¸»æ¿", DA15030040007, 4, 50656}},
+        {"15030040008", {u8"Oboxæ¸¸æˆæ‰‹æŸ„", DA15030040008, 3, 7923}},
+        {"15030040009", {u8"è°ƒåˆ¶è§£è°ƒå™¨", DA15030040009, 2, 2153}},
+        {"15030040010", {u8"æ¶²æ™¶æ˜¾ç¤ºå±", DA15030040010, 3, 19554}},
+        {"15030040011", {u8"è¶…é«˜é¢‘è¯»å¡å™¨", DA15030040011, 2, 2437}},
+        {"15030040012", {u8"æ”¶éŸ³æœº", DA15030040012, 4, 32560}},
+        {"15030040013", {u8"æ‰‹æœº", DA15030040013, 5, 65064}},
+        {"15030040014", {u8"ç”µå­å¹²æ‰°å™¨", DA15030040014, 4, 16285}},
+        {"15030050001", {u8"æ˜¾å¡", DA15030050001, 6, 352858}},
+        {"15030050002", {u8"å†›ç”¨æ— äººæœº", DA15030050002, 6, 551235}},
+        {"15030050003", {u8"å¯ç¼–ç¨‹å¤„ç†å™¨", DA15030050003, 5, 72219}},
+        {"15030050004", {u8"å†›ç”¨ç”µå°", DA15030050004, 6, 759856}},
+        {"15030050005", {u8"HIFIå£°å¡", DA15030050005, 4, 33900}},
+        {"15030050006", {u8"æ•°ç ç›¸æœº", DA15030050006, 5, 74682}},
+        {"15030050007", {u8"ç¬”è®°æœ¬ç”µè„‘", DA15030050007, 6, 1115461}},
+        {"15030050008", {u8"åˆ€ç‰‡æœåŠ¡å™¨", DA15030050008, 6, 1516045}},
+        {"15030050010", {u8"GS5 ä¸»æœº", DA15030050010, 6, 813407}},
+        {"15030050011", {u8"GS5 æ‰‹æŸ„", DA15030050011, 4, 38684}},
+        {"15030050012", {u8"é«˜é€Ÿç£ç›˜é˜µåˆ—", DA15030050012, 6, 1559329}},
+        {"15030050013", {u8"G.T.Iå«æ˜Ÿé€šä¿¡å¤©çº¿", DA15030050013, 6, 471504}},
+        {"15030050014", {u8"é£è¡Œè®°å½•ä»ª", DA15030050014, 6, 1456215}},
+        {"15030050015", {u8"ç›¸æ§é˜µé›·è¾¾", DA15030050015, 6, 1770215}},
+        {"15030050016", {u8"å¤ªé˜³èƒ½æ¿", DA15030050016, 3, 25920}},
+        {"15030050017", {u8"å†›ç”¨ç‚®å¼¹", DA15030050017, 6, 1535984}},
+        {"15030050018", {u8"å†›ç”¨æ§åˆ¶ç»ˆç«¯", DA15030050018, 6, 409050}},
+        {"15030050019", {u8"å†›ç”¨ç‚¸è¯", DA15030050019, 5, 135122}},
+        {"15040010002", {u8"å¤šåŠŸèƒ½æ•°æ®çº¿", DA15040010002, 1, 1150}},
+        {"15040010003", {u8"å¤è€çš„æ–¯èŠ¬å…‹æ–¯åƒ", DA15040010003, 2, 4398}},
+        {"15040010004", {u8"éº»å°†-å¹ºé¸¡", DA15040010004, 1, 855}},
+        {"15040010005", {u8"éº»å°†-äº”é¥¼", DA15040010005, 1, 897}},
+        {"15040010006", {u8"éº»å°†-å…«ä¸‡", DA15040010006, 1, 761}},
+        {"15040010007", {u8"æ‰‘å…‹ç‰Œ-J", DA15040010007, 1, 912}},
+        {"15040010008", {u8"æ‰‘å…‹ç‰Œ-Q", DA15040010008, 1, 912}},
+        {"15040010009", {u8"æ‰‘å…‹ç‰Œ-K", DA15040010009, 1, 913}},
+        {"15040010010", {u8"è°·é²œçŒ«ç²®", DA15040010010, 2, 3410}},
+        {"15040010011", {u8"æ¸…æ´çŒ«ç ‚", DA15040010011, 2, 2277}},
+        {"15040010012", {u8"æ’åº§", DA15040010012, 2, 2068}},
+        {"15040010013", {u8"å¾®ç§¯åˆ†è¯»æœ¬", DA15040010013, 1, 1384}},
+        {"15040010014", {u8"é˜¿è¨æ‹‰é£æƒ…æ°´å£¶", DA15040010014, 4, 43412}},
+        {"15040010015", {u8"é—´è°ç¬”", DA15040010015, 4, 28456}},
+        {"15040010016", {u8"ç½‘çº¿", DA15040010016, 1, 1012}},
+        {"15040010017", {u8"ç«è¯", DA15040010017, 3, 14085}},
+        {"15040010018", {u8"å¤©çº¿", DA15040010018, 2, 3701}},
+        {"15040010019", {u8"Eå‹æ»¤æ¯’ç½", DA15040010019, 5, 59271}},
+        {"15040010020", {u8"æ‰“å°çº¸", DA15040010020, 2, 3340}},
+        {"15040010021", {u8"æªæ¢°é›¶ä»¶", DA15040010021, 3, 13069}},
+        {"15040010022", {u8"è½¬æ¢æ’åº§", DA15040010022, 3, 9697}},
+        {"15040010023", {u8"ç§»åŠ¨ç”µç¼†", DA15040010023, 5, 53991}},
+        {"15040040006", {u8"åˆ¹è½¦ç›˜", DA15040040006, 2, 6846}},
+        {"15040040007", {u8"ç”µåŠ¨è½¦ç”µæ± ", DA15040040007, 4, 90083}},
+        {"15040050002", {u8"å…‹åŠ³è¿ªä¹Œæ–¯åŠèº«åƒ", DA15040050002, 6, 1326548}},
+        {"15040050003", {u8"å·²æŸåçš„çƒ­åƒä»ª", DA15040050003, 4, 63629}},
+        {"15050100001", {u8"æ°´æ³¥å‚åŠå…¬å®¤", DAé›¶å·å¤§åç™½å¡, 4, 334659}},
+        {"15050100002", {u8"æ°´æ³¥å‚å®¿èˆ102", DA15050100002, 3, 200}},
+        {"15050100003", {u8"æ°´æ³¥å‚å®¿èˆ201", DAé›¶å·å¤§åç™½å¡, 4, 401119}},
+        {"15050100004", {u8"å†›è¥ä¿ç®¡å®¤", DAé›¶å·å¤§åç™½å¡, 4, 488646}},
+        {"15050100005", {u8"ä¸­å¿ƒå‚¨è—å®¤", DA15050100005, 3, 200}},
+        {"15050100006", {u8"å”®ç¥¨åŠå…¬å®¤", DAé›¶å·å¤§åç™½å¡, 4, 501037}},
+        {"15050100007", {u8"ä¸­å¿ƒè´µå®¾å®¤", DAé›¶å·å¤§åç™½å¡, 4, 357350}},
+        {"15050100008", {u8"å˜ç”µç«™æŠ€æœ¯å®¤", DAé›¶å·å¤§åç™½å¡, 6, 1728867}},
+        {"15050100009", {u8"å˜ç”µç«™å®¿èˆ", DAé›¶å·å¤§åç™½å¡, 3, 42000}},
+        {"15050100010", {u8"è¥¿æ¥¼å‚¨ç‰©é—´", DA15050100010, 3, 200}},
+        {"15050100011", {u8"è¥¿æ¥¼åŒ»åŠ¡å®¤", DAé›¶å·å¤§åç™½å¡, 3, 147000}},
+        {"15050100012", {u8"è¥¿æ¥¼æ­¦å™¨å®¤", DA15050100012, 4, 200}},
+        {"15050100013", {u8"è¥¿æ¥¼è°ƒæ§æˆ¿", DAé›¶å·å¤§åç™½å¡, 5, 903166}},
+        {"15050100014", {u8"è¥¿æ¥¼ç›‘è§†å®¤", DAé›¶å·å¤§åç™½å¡, 5, 563424}},
+        {"15050100015", {u8"ä¸œæ¥¼æ¡£æ¡ˆå®¤", DA15050100015, 3, 200}},
+        {"15050100016", {u8"è®¾å¤‡é¢†ç”¨å®¤", DAé›¶å·å¤§åç™½å¡, 5, 467090}},
+        {"15050100017", {u8"HA570072å·é›†è£…ç®±(long1)", DA15050100017, 5, 0}},
+        {"15050100018", {u8"ä¸œæ¥¼202åŠå…¬å®¤", DA15050100018, 3, 200}},
+        {"15050100019", {u8"ä¸œæ¥¼ç»ç†å®¤", DAé›¶å·å¤§åé‡‘å¡, 6, 2258067}},
+        {"15050100020", {u8"å˜ç”µç«™æŠ€æœ¯å®¤", DA15050100020, 3, 200}},
+        {"15050100021", {u8"ä¸œæ¥¼æ‚è´§é—´", DA15050100021, 3, 94500}},
+        {"15050100022", {u8"åœ°ä¸‹é€šé“é’¥åŒ™", DAé›¶å·å¤§åç™½å¡, 4, 250000}},
+        {"15050100055", {u8"é›¶å·å¤§å-éšç§˜é’¥åŒ™", DA15050100055, 5, 200}},
+        {"15050100056", {u8"é›¶å·å¤§å-éšç§˜é’¥åŒ™1", DA15050100056, 5, 200}},
+        {"15050100057", {u8"é›¶å·å¤§å-éšç§˜é’¥åŒ™2", DA15050100057, 5, 200}},
+        {"15050101001", {u8"(ä»¿åˆ¶)æ°´æ³¥å‚åŠå…¬å®¤", DA15050101001, 4, 66931}},
+        {"15050101002", {u8"(ä»¿åˆ¶)æ°´æ³¥å‚å®¿èˆ102", DA15050101002, 3, 200}},
+        {"15050101003", {u8"(ä»¿åˆ¶)æ°´æ³¥å‚å®¿èˆ201", DA15050101003, 4, 80223}},
+        {"15050101004", {u8"(ä»¿åˆ¶)å†›è¥ä¿ç®¡å®¤", DA15050101004, 4, 97729}},
+        {"15050101005", {u8"(ä»¿åˆ¶)ä¸­å¿ƒå‚¨è—å®¤", DA15050101005, 3, 200}},
+        {"15050101006", {u8"(ä»¿åˆ¶)å”®ç¥¨åŠå…¬å®¤", DA15050101006, 4, 100207}},
+        {"15050101007", {u8"(ä»¿åˆ¶)ä¸­å¿ƒè´µå®¾å®¤", DA15050101007, 4, 71470}},
+        {"15050101008", {u8"(ä»¿åˆ¶)å˜ç”µç«™æŠ€æœ¯å®¤", DA15050101008, 6, 345773}},
+        {"15050101009", {u8"(ä»¿åˆ¶)å˜ç”µç«™å®¿èˆ", DA15050101009, 3, 15750}},
+        {"15050101010", {u8"(ä»¿åˆ¶)è¥¿æ¥¼å‚¨ç‰©é—´", DA15050101010, 3, 200}},
+        {"15050101011", {u8"(ä»¿åˆ¶)è¥¿æ¥¼åŒ»åŠ¡å®¤", DA15050101011, 3, 46021}},
+        {"15050101012", {u8"(ä»¿åˆ¶)è¥¿æ¥¼æ­¦å™¨å®¤", DA15050101012, 4, 200}},
+        {"15050101013", {u8"(ä»¿åˆ¶)è¥¿æ¥¼è°ƒæ§æˆ¿", DA15050101013, 5, 180633}},
+        {"15050101014", {u8"(ä»¿åˆ¶)è¥¿æ¥¼ç›‘è§†å®¤", DA15050101014, 5, 112684}},
+        {"15050101015", {u8"(ä»¿åˆ¶)ä¸œæ¥¼æ¡£æ¡ˆå®¤", DA15050101015, 3, 200}},
+        {"15050101016", {u8"(ä»¿åˆ¶)è®¾å¤‡é¢†ç”¨å®¤", DA15050101016, 5, 93417}},
+        {"15050101017", {u8"(ä»¿åˆ¶)HA570072å·é›†è£…ç®±(long1)", DA15050101017, 5, 0}},
+        {"15050101018", {u8"(ä»¿åˆ¶)ä¸œæ¥¼202åŠå…¬å®¤", DA15050101018, 3, 200}},
+        {"15050101019", {u8"(ä»¿åˆ¶)ä¸œæ¥¼ç»ç†å®¤", DA15050101019, 6, 451613}},
+        {"15050101020", {u8"(ä»¿åˆ¶)å˜ç”µç«™æŠ€æœ¯å®¤", DA15050101020, 3, 200}},
+        {"15050101021", {u8"(ä»¿åˆ¶)ä¸œæ¥¼æ‚è´§é—´ï¼ˆæœºåˆ¶ï¼‰", DA15050101021, 3, 15000}},
+        {"15050101022", {u8"(ä»¿åˆ¶)åœ°ä¸‹é€šé“é’¥åŒ™", DA15050101022, 4, 50000}},
+        {"15050200001", {u8"æ€»è£å®¤ä¼šå®¢å…", DAèˆªå¤©åŸºåœ°é‡‘å¡, 6, 3749050}},
+        {"15050200002", {u8"ä¸œåŒºåŠæ¡¥", DAèˆªå¤©åŸºåœ°ç™½å¡, 5, 2120000}},
+        {"15050200003", {u8"è“å®¤æ•°æ®ä¸­å¿ƒ", DAèˆªå¤©åŸºåœ°ç™½å¡, 5, 1165521}},
+        {"15050200004", {u8"é»‘å®¤æœåŠ¡å™¨å®¤", DAèˆªå¤©åŸºåœ°ç™½å¡, 6, 2091300}},
+        {"15050200005", {u8"è“å®¤æ ¸å¿ƒ", DAèˆªå¤©åŸºåœ°ç™½å¡, 6, 2040774}},
+        {"15050200006", {u8"æµ®åŠ›å®¤åŒ»åŠ¡é—´", DAèˆªå¤©åŸºåœ°ç™½å¡, 4, 357094}},
+        {"15050200007", {u8"è¥¿åŒºå¤§é—¨", DAèˆªå¤©åŸºåœ°ç™½å¡, 4, 800000}},
+        {"15050200008", {u8"ä¸­æ§å®¤ä¸‰æ¥¼", DAèˆªå¤©åŸºåœ°ç™½å¡, 4, 581835}},
+        {"15050200009", {u8"å‘˜å·¥é€šé“", DAèˆªå¤©åŸºåœ°ç™½å¡, 4, 740000}},
+        {"15050200010", {u8"ç»„è£…è½¦é—´äºŒæ¥¼å®éªŒå®¤", DAèˆªå¤©åŸºåœ°ç™½å¡, 4, 868277}},
+        {"15050200011", {u8"è“å®¤ç»ç’ƒæˆ¿", DAèˆªå¤©åŸºåœ°ç™½å¡, 4, 1227945}},
+        {"15050200012", {u8"3å·å®¿èˆé‡Œå±‹", DAèˆªå¤©åŸºåœ°ç™½å¡, 4, 688823}},
+        {"15050200013", {u8"æ€»è£å®¤æ”¾æ˜ å…", DA15050200013, 6, 2310000}},
+        {"15050200014", {u8"å®Œå¥½çš„Açº§å·¥å¡", DA15050200014, 5, 29979}},
+        {"15050201001", {u8"(ä»¿åˆ¶)æ€»è£å®¤ä¼šå®¢å…", DA15050201001, 6, 374905}},
+        {"15050201002", {u8"(ä»¿åˆ¶)ä¸œåŒºåŠæ¡¥", DA15050201002, 5, 212000}},
+        {"15050201003", {u8"(ä»¿åˆ¶)è“å®¤æ•°æ®ä¸­å¿ƒ", DA15050201003, 5, 116552}},
+        {"15050201004", {u8"(ä»¿åˆ¶)é»‘å®¤æœåŠ¡å™¨å®¤", DA15050201004, 6, 209129}},
+        {"15050201005", {u8"(ä»¿åˆ¶)è“å®¤æ ¸å¿ƒ", DA15050201005, 6, 204077}},
+        {"15050201006", {u8"(ä»¿åˆ¶)æµ®åŠ›å®¤åŒ»åŠ¡é—´", DA15050201006, 4, 35709}},
+        {"15050201007", {u8"(ä»¿åˆ¶)è¥¿åŒºå¤§é—¨", DA15050201007, 4, 80000}},
+        {"15050201008", {u8"(ä»¿åˆ¶)ä¸­æ§å®¤ä¸‰æ¥¼", DA15050201008, 4, 58183}},
+        {"15050201009", {u8"(ä»¿åˆ¶)å‘˜å·¥é€šé“", DA15050201009, 4, 74000}},
+        {"15050201010", {u8"(ä»¿åˆ¶)ç»„è£…è½¦é—´äºŒæ¥¼å®éªŒå®¤", DA15050201010, 4, 86827}},
+        {"15050201011", {u8"(ä»¿åˆ¶)è“å®¤ç»ç’ƒæˆ¿", DA15050201011, 4, 122794}},
+        {"15050201012", {u8"(ä»¿åˆ¶)3å·å®¿èˆé‡Œå±‹", DA15050201012, 4, 68882}},
+        {"15050201013", {u8"(ä»¿åˆ¶)æ€»è£å®¤æ”¾æ˜ å…", DA15050201013, 6, 210000}},
+        {"15050300001", {u8"é…’åº—å›½ç‹æˆ¿", DAé•¿å¼“æºªè°·é‡‘å¡, 6, 2363076}},
+        {"15050300002", {u8"å‚¨è—ç«™å¯†å®¤", DA15050300002, 1, 200}},
+        {"15050300003", {u8"é…’åº—ç‹åæˆ¿", DA15050300003, 1, 200}},
+        {"15050300004", {u8"é…’åº—æŠ¤å«æˆ¿", DA15050300004, 1, 200}},
+        {"15050300005", {u8"é…’åº—ç‹å­æˆ¿", DAé•¿å¼“æºªè°·ç™½å¡, 5, 1075773}},
+        {"15050300006", {u8"é…’åº—å…¬ä¸»æˆ¿", DA15050300006, 1, 200}},
+        {"15050300007", {u8"é…’åº—å£«å…µæˆ¿", DA15050300007, 1, 200}},
+        {"15050300008", {u8"é…’åº—é»‘æ¡ƒæˆ¿", DAé•¿å¼“æºªè°·ç™½å¡, 5, 839468}},
+        {"15050300009", {u8"é…’åº—çº¢æ¡ƒæˆ¿", DA15050300009, 1, 200}},
+        {"15050300010", {u8"é…’åº—æ¢…èŠ±æˆ¿", DA15050300010, 1, 200}},
+        {"15050300011", {u8"é…’åº—æ–¹ç‰‡æˆ¿", DAé•¿å¼“æºªè°·ç™½å¡, 5, 676819}},
+        {"15050300012", {u8"é…’åº—æ³³æ± æ›´è¡£å®¤", DA15050300012, 1, 200}},
+        {"15050300013", {u8"é›·è¾¾ç«™æ— äººæœºå¹³å°", DAé•¿å¼“æºªè°·é‡‘å¡, 6, 1964029}},
+        {"15050300014", {u8"é›·è¾¾ç«™æ§åˆ¶å®¤", DAé•¿å¼“æºªè°·ç™½å¡, 5, 776703}},
+        {"15050300015", {u8"é›·è¾¾ç«™æ•°æ®ä¸­å¿ƒ", DAé•¿å¼“æºªè°·ç™½å¡, 5, 941173}},
+        {"15050300016", {u8"é›·è¾¾ç«™æŒ‡æŒ¥åå°", DA15050300016, 1, 200}},
+        {"15050300017", {u8"é›·è¾¾ç«™ä¼šè®®å®¤", DAé•¿å¼“æºªè°·ç™½å¡, 4, 491353}},
+        {"15050300018", {u8"é›·è¾¾ç«™æœºæˆ¿", DA15050300018, 5, 200}},
+        {"15050300019", {u8"å®éªŒæ¥¼èµ„æ–™å®¤", DAé•¿å¼“æºªè°·ç™½å¡, 5, 847528}},
+        {"15050300020", {u8"å®éªŒæ¥¼åŠå…¬å®¤", DAé•¿å¼“æºªè°·ç™½å¡, 5, 772987}},
+        {"15050300021", {u8"é›·è¾¾ä¾§é—¨é’¥åŒ™", DAé•¿å¼“æºªè°·ç™½å¡, 3, 200000}},
+        {"15050300023", {u8"ç»¼åˆæ¥¼ä¼‘æ¯å®¤", DA15050300023, 1, 200}},
+        {"15050300024", {u8"é›·è¾¾ç«™ä»“åº“", DA15050300024, 1, 200}},
+        {"15050300025", {u8"è¿è¾“æœºä¼šè®®å®¤", DAé•¿å¼“æºªè°·ç™½å¡, 4, 512665}},
+        {"15050300026", {u8"å°é•‡é¤å…", DAé•¿å¼“æºªè°·ç™½å¡, 4, 555841}},
+        {"15050300027", {u8"ç å¤´çœ‹å®ˆæˆ¿", DA15050300027, 1, 200}},
+        {"15050300028", {u8"è¶…æ˜Ÿè½¦ç«™æ§åˆ¶å®¤", DA15050300028, 3, 200}},
+        {"15050300029", {u8"æ£€æŸ¥ç«™åº“æˆ¿", DAé•¿å¼“æºªè°·ç™½å¡, 3, 252000}},
+        {"15050300030", {u8"ç ´æ—§æ‘åº„å°å±‹", DA15050300030, 1, 200}},
+        {"15050300031", {u8"ç‰§åœºç®¡ç†æˆ¿", DAé•¿å¼“æºªè°·ç™½å¡, 3, 42000}},
+        {"15050300032", {u8"é…’åº—å°†å†›æˆ¿", DAé•¿å¼“æºªè°·ç™½å¡, 5, 755096}},
+        {"15050300033", {u8"é“è„Šè½¦ç«™å”®ç¥¨å®¤", DAé•¿å¼“æºªè°·ç™½å¡, 3, 42000}},
+        {"15050300034", {u8"é•¿å¼“æºªè°·-éšç§˜é’¥åŒ™", DA15050300034, 3, 200}},
+        {"15050300035", {u8"é•¿å¼“æºªè°·-éšç§˜é’¥åŒ™1", DA15050300035, 3, 200}},
+        {"15050300036", {u8"é•¿å¼“æºªè°·-éšç§˜é’¥åŒ™2", DA15050300036, 3, 200}},
+        {"15050301001", {u8"(ä»¿åˆ¶)é…’åº—å›½ç‹æˆ¿", DA15050301001, 6, 472615}},
+        {"15050301002", {u8"(ä»¿åˆ¶)å‚¨è—ç«™å¯†å®¤", DA15050301002, 1, 200}},
+        {"15050301003", {u8"(ä»¿åˆ¶)é…’åº—ç‹åæˆ¿", DA15050301003, 1, 200}},
+        {"15050301004", {u8"(ä»¿åˆ¶)é…’åº—æŠ¤å«æˆ¿", DA15050301004, 1, 200}},
+        {"15050301005", {u8"(ä»¿åˆ¶)é…’åº—ç‹å­æˆ¿", DA15050301005, 5, 215154}},
+        {"15050301006", {u8"(ä»¿åˆ¶)é…’åº—å…¬ä¸»æˆ¿", DA15050301006, 1, 200}},
+        {"15050301007", {u8"(ä»¿åˆ¶)é…’åº—å£«å…µæˆ¿", DA15050301007, 1, 200}},
+        {"15050301008", {u8"(ä»¿åˆ¶)é…’åº—é»‘æ¡ƒæˆ¿", DA15050301008, 5, 167893}},
+        {"15050301009", {u8"(ä»¿åˆ¶)é…’åº—çº¢æ¡ƒæˆ¿", DA15050301009, 1, 200}},
+        {"15050301010", {u8"(ä»¿åˆ¶)é…’åº—æ¢…èŠ±æˆ¿", DA15050301010, 1, 200}},
+        {"15050301011", {u8"(ä»¿åˆ¶)é…’åº—æ–¹ç‰‡æˆ¿", DA15050301011, 5, 135363}},
+        {"15050301012", {u8"(ä»¿åˆ¶)é…’åº—æ³³æ± æ›´è¡£å®¤", DA15050301012, 1, 200}},
+        {"15050301013", {u8"(ä»¿åˆ¶)é›·è¾¾ç«™æ— äººæœºå¹³å°", DA15050301013, 6, 392805}},
+        {"15050301014", {u8"(ä»¿åˆ¶)é›·è¾¾ç«™æ§åˆ¶å®¤", DA15050301014, 5, 155340}},
+        {"15050301015", {u8"(ä»¿åˆ¶)é›·è¾¾ç«™æ•°æ®ä¸­å¿ƒ", DA15050301015, 5, 188234}},
+        {"15050301016", {u8"(ä»¿åˆ¶)é›·è¾¾ç«™æŒ‡æŒ¥åå°", DA15050301016, 1, 200}},
+        {"15050301017", {u8"(ä»¿åˆ¶)é›·è¾¾ç«™ä¼šè®®å®¤", DA15050301017, 4, 98270}},
+        {"15050301018", {u8"(ä»¿åˆ¶)é›·è¾¾ç«™æœºæˆ¿", DA15050301018, 5, 200}},
+        {"15050301019", {u8"(ä»¿åˆ¶)å®éªŒæ¥¼èµ„æ–™å®¤", DA15050301019, 5, 169505}},
+        {"15050301020", {u8"(ä»¿åˆ¶)å®éªŒæ¥¼åŠå…¬å®¤", DA15050301020, 5, 154597}},
+        {"15050301021", {u8"(ä»¿åˆ¶)é›·è¾¾ä¾§é—¨é’¥åŒ™", DA15050301021, 3, 40000}},
+        {"15050301023", {u8"(ä»¿åˆ¶)ç»¼åˆæ¥¼ä¼‘æ¯å®¤", DA15050301023, 1, 200}},
+        {"15050301024", {u8"(ä»¿åˆ¶)é›·è¾¾ç«™ä»“åº“", DA15050301024, 1, 200}},
+        {"15050301025", {u8"(ä»¿åˆ¶)è¿è¾“æœºä¼šè®®å®¤", DA15050301025, 4, 102532}},
+        {"15050301026", {u8"(ä»¿åˆ¶)å°é•‡é¤å…", DA15050301026, 4, 111168}},
+        {"15050301027", {u8"(ä»¿åˆ¶)ç å¤´çœ‹å®ˆæˆ¿", DA15050301027, 1, 200}},
+        {"15050301028", {u8"(ä»¿åˆ¶)è¶…æ˜Ÿè½¦ç«™æ§åˆ¶å®¤", DA15050301028, 3, 200}},
+        {"15050301029", {u8"(ä»¿åˆ¶)æ£€æŸ¥ç«™åº“æˆ¿", DA15050301029, 3, 89500}},
+        {"15050301030", {u8"(ä»¿åˆ¶)ç ´æ—§æ‘åº„å°å±‹", DA15050301030, 1, 200}},
+        {"15050301031", {u8"(ä»¿åˆ¶)ç‰§åœºç®¡ç†æˆ¿", DA15050301031, 3, 50143}},
+        {"15050301032", {u8"(ä»¿åˆ¶)é…’åº—å°†å†›æˆ¿", DA15050301032, 5, 151019}},
+        {"15050301033", {u8"(ä»¿åˆ¶)é“è„Šè½¦ç«™å”®ç¥¨å®¤", DA15050301033, 3, 67998}},
+        {"15050400001", {u8"åœ°ä¸‹é‡‘åº“å‚¨è—é—´", DAå·´å…‹ä»€é‡‘å¡, 6, 1866365}},
+        {"15050400002", {u8"åšç‰©é¦†å±•å…å¥—é—´", DAå·´å…‹ä»€ç™½å¡, 6, 976833}},
+        {"15050400003", {u8"åšç‰©é¦†åºŸå¼ƒå±•å…", DAå·´å…‹ä»€ç™½å¡, 5, 852975}},
+        {"15050400004", {u8"åšç‰©é¦†ç›‘æ§å®¤", DAå·´å…‹ä»€ç™½å¡, 5, 352154}},
+        {"15050400005", {u8"è€æµ´åœºè´µå®¾å®¤", DAå·´å…‹ä»€ç™½å¡, 6, 976684}},
+        {"15050400006", {u8"æ—…åº—ç”¨é¤é—´", DAå·´å…‹ä»€ç™½å¡, 6, 1235119}},
+        {"15050400007", {u8"æ—…åº—å‘˜å·¥ä¼‘æ¯å®¤", DAå·´å…‹ä»€ç™½å¡, 4, 352394}},
+        {"15050400008", {u8"è¥¿åŸæ°‘å®…å§å®¤", DAå·´å…‹ä»€ç™½å¡, 4, 244606}},
+        {"15050400009", {u8"ä¸œåŸæ°‘å®…å§å®¤", DAå·´å…‹ä»€ç™½å¡, 4, 348233}},
+        {"15050400010", {u8"è€æµ´åœºé¤å…", DAå·´å…‹ä»€ç™½å¡, 4, 459088}},
+        {"15050400011", {u8"1å·å®¡è®¯å®¤", DAå·´å…‹ä»€ç™½å¡, 5, 735673}},
+        {"15050400012", {u8"æµ·æ´‹ç›‘æµ‹å…", DAå·´å…‹ä»€ç™½å¡, 4, 617012}},
+        {"15050400013", {u8"æ€»è£ä¼šè®®å®¤", DAå·´å…‹ä»€ç™½å¡, 6, 1774520}},
+        {"15050400014", {u8"å·´åˆ«å¡”ä¾›ç”µæƒé™å¡", DAå·´å…‹ä»€ç™½å¡, 5, 320000}},
+        {"15050400015", {u8"ç”Ÿç‰©æ•°æ®æœºæˆ¿", DAå·´å…‹ä»€ç™½å¡, 5, 639240}},
+        {"15050400016", {u8"Relinkæ¤å…¥æ‰‹æœ¯å®¤", DAå·´å…‹ä»€ç™½å¡, 5, 1032977}},
+        {"15050400017", {u8"åŒ»ç–—ä¼šè®®å®¤", DAå·´å…‹ä»€ç™½å¡, 5, 912675}},
+        {"15050400018", {u8"é—¨è¯Šå®¤", DAå·´å…‹ä»€ç™½å¡, 5, 413339}},
+        {"15050401001", {u8"(ä»¿åˆ¶)åœ°ä¸‹é‡‘åº“å‚¨è—é—´", DA15050401001, 6, 186636}},
+        {"15050401002", {u8"(ä»¿åˆ¶)åšç‰©é¦†å±•å…å¥—é—´", DA15050401002, 6, 195366}},
+        {"15050401004", {u8"(ä»¿åˆ¶)åšç‰©é¦†ç›‘æ§å®¤", DA15050401004, 5, 70430}},
+        {"15050401005", {u8"(ä»¿åˆ¶)è€æµ´åœºè´µå®¾å®¤", DA15050401005, 6, 195336}},
+        {"15050401006", {u8"(ä»¿åˆ¶)æ—…åº—ç”¨é¤é—´", DA15050401006, 6, 247023}},
+        {"15050401007", {u8"(ä»¿åˆ¶)æ—…åº—å‘˜å·¥ä¼‘æ¯å®¤", DA15050401007, 4, 70478}},
+        {"15050401008", {u8"(ä»¿åˆ¶)è¥¿åŸæ°‘å®…å§å®¤", DA15050401008, 4, 48921}},
+        {"15050401009", {u8"(ä»¿åˆ¶)ä¸œåŸæ°‘å®…å§å®¤", DA15050401009, 4, 69646}},
+        {"15050401010", {u8"(ä»¿åˆ¶)è€æµ´åœºé¤å…", DA15050401010, 4, 91817}},
+        {"15050401011", {u8"(ä»¿åˆ¶)1å·å®¡è®¯å®¤", DA15050401011, 5, 147134}},
+        {"15050401012", {u8"(ä»¿åˆ¶)æµ·æ´‹ç›‘æµ‹å…", DA15050401012, 4, 123402}},
+        {"15050401013", {u8"(ä»¿åˆ¶)æ€»è£ä¼šè®®å®¤", DA15050401013, 6, 177452}},
+        {"15050401014", {u8"(ä»¿åˆ¶)å·´åˆ«å¡”ä¾›ç”µæƒé™å¡", DA15050401014, 5, 64000}},
+        {"15050401015", {u8"(ä»¿åˆ¶)ç”Ÿç‰©æ•°æ®æœºæˆ¿", DA15050401015, 5, 127847}},
+        {"15050401016", {u8"(ä»¿åˆ¶)Relinkæ¤å…¥æ‰‹æœ¯å®¤", DA15050401016, 5, 206595}},
+        {"15050401017", {u8"(ä»¿åˆ¶)åŒ»ç–—ä¼šè®®å®¤", DA15050401017, 5, 182535}},
+        {"15050401018", {u8"(ä»¿åˆ¶)é—¨è¯Šå®¤", DA15050401018, 5, 82667}},
+        {"15050500001", {u8"ç›‘ç‹±å®¡è®¯å®¤", DA15050500001, 5, 1857276}},
+        {"15050500002", {u8"ç”Ÿç‰©æ ·æœ¬å®¤", DA15050500002, 6, 2575696}},
+        {"15050500003", {u8"ç›‘ç‹±ä½“æ£€å®¤", DA15050500003, 4, 762402}},
+        {"15050500004", {u8"å…¸ç‹±é•¿æ”¶è—å®¤", DA15050500004, 6, 2934984}},
+        {"15050500005", {u8"äººå¶å½±å°å®¤", DA15050500005, 5, 1467914}},
+        {"15050500006", {u8"é¡¶å±‚åŠå…¬é—´", DA15050500006, 4, 767691}},
+        {"15050500007", {u8"ä»“åº“åŒºç›‘æ§æˆ¿", DA15050500007, 4, 792215}},
+        {"15050500008", {u8"ç›‘ç‹±æœåŠ¡å™¨æˆ¿", DA15050500008, 4, 905746}},
+        {"15050500009", {u8"é£Ÿå ‚æ´—ç¢—é—´", DA15050500009, 4, 1400735}},
+        {"15050500010", {u8"æ°´ä½æ§åˆ¶å®¤", DA15050500010, 5, 1365434}},
+        {"15050500011", {u8"ä¸€çº§ç›‘ç‹±æƒé™å¡", DA15050500011, 4, 985104}},
+        {"15050500012", {u8"äºŒçº§ç›‘ç‹±æƒé™å¡", DA15050500012, 5, 1654005}},
+        {"15050500013", {u8"ä¸‰çº§ç›‘ç‹±æƒé™å¡", DA15050500013, 6, 2734271}},
+        {"15050500014", {u8"æ ¼èµ«ç½—æ–¯å®¡åˆ¤å¡", DA15050500014, 0, 66666}},
+        {"15050501001", {u8"(ä»¿åˆ¶)ç›‘ç‹±å®¡è®¯å®¤", DA15050501001, 5, 185727}},
+        {"15050501002", {u8"(ä»¿åˆ¶)ç”Ÿç‰©æ ·æœ¬å®¤", DA15050501002, 6, 257569}},
+        {"15050501003", {u8"(ä»¿åˆ¶)ç›‘ç‹±ä½“æ£€å®¤", DA15050501003, 4, 76240}},
+        {"15050501004", {u8"(ä»¿åˆ¶)å…¸ç‹±é•¿æ”¶è—å®¤", DA15050501004, 6, 293498}},
+        {"15050501005", {u8"(ä»¿åˆ¶)äººå¶å½±å°å®¤", DA15050501005, 5, 146791}},
+        {"15050501006", {u8"(ä»¿åˆ¶)é¡¶å±‚åŠå…¬é—´", DA15050501006, 4, 76769}},
+        {"15050501007", {u8"(ä»¿åˆ¶)ä»“åº“åŒºç›‘æ§æˆ¿", DA15050501007, 4, 79221}},
+        {"15050501008", {u8"(ä»¿åˆ¶)ç›‘ç‹±æœåŠ¡å™¨æˆ¿", DA15050501008, 4, 90574}},
+        {"15050501009", {u8"(ä»¿åˆ¶)é£Ÿå ‚æ´—ç¢—é—´", DA15050501009, 4, 140073}},
+        {"15050501010", {u8"(ä»¿åˆ¶)æ°´ä½æ§åˆ¶å®¤", DA15050501010, 5, 136543}},
+        {"15050501011", {u8"(ä»¿åˆ¶)ä¸€çº§ç›‘ç‹±æƒé™å¡", DA15050501011, 4, 39404}},
+        {"15050501012", {u8"(ä»¿åˆ¶)äºŒçº§ç›‘ç‹±æƒé™å¡", DA15050501012, 5, 66160}},
+        {"15050501013", {u8"(ä»¿åˆ¶)ä¸‰çº§ç›‘ç‹±æƒé™å¡", DA15050501013, 6, 136713}},
+        {"15050501014", {u8"(ä»¿åˆ¶)æ ¼èµ«ç½—æ–¯å®¡åˆ¤å¡", DA15050501014, 0, 66666}},
+        {"15050600001", {u8"æ‰˜å¡é©¬å…‹æ•°æ®ä¸­å¿ƒ", DA15050600001, 4, 982010}},
+        {"15050600002", {u8"ä¹ç‡ƒæ–™å‚æœºæˆ¿", DA15050600002, 5, 1061770}},
+        {"15050600003", {u8"ååº”å †æ€»æ§æ ¸å¿ƒ", DA15050600003, 6, 3968980}},
+        {"15050600004", {u8"æ±½è½®æœºæ§åˆ¶å®¤", DA15050600004, 5, 1139180}},
+        {"15050600005", {u8"å‹æ°´å †æœåŠ¡å™¨å®¤", DA15050600005, 4, 1021310}},
+        {"15050600006", {u8"ä»¿æ˜Ÿå™¨æ§åˆ¶å®¤", DA15050600006, 4, 891020}},
+        {"15050600007", {u8"é“è·¯é€šé“", DA15050600007, 4, 500000}},
+        {"15050601001", {u8"(ä»¿åˆ¶)æ‰˜å¡é©¬å…‹æ•°æ®ä¸­å¿ƒ", DA15050601001, 4, 196402}},
+        {"15050601002", {u8"(ä»¿åˆ¶)ä¹ç‡ƒæ–™å‚æœºæˆ¿", DA15050601002, 5, 212354}},
+        {"15050601003", {u8"(ä»¿åˆ¶)ååº”å †æ€»æ§æ ¸å¿ƒ", DA15050601003, 6, 396898}},
+        {"15050601004", {u8"(ä»¿åˆ¶)æ±½è½®æœºæ§åˆ¶å®¤", DA15050601004, 5, 227836}},
+        {"15050601005", {u8"(ä»¿åˆ¶)å‹æ°´å †æœåŠ¡å™¨å®¤", DA15050601005, 4, 204262}},
+        {"15050601006", {u8"(ä»¿åˆ¶)ä»¿æ˜Ÿå™¨æ§åˆ¶å®¤", DA15050601006, 4, 178204}},
+        {"15050601007", {u8"(ä»¿åˆ¶)é“è·¯é€šé“", DA15050601007, 4, 100000}},
+        {"15050700001", {u8"è½¦é˜Ÿé’¥åŒ™", DA15050700001, 6, 1}},
         {"15050901001", {u8"???#L1-3", NULL, 5, 6000}},
         {"15050901002", {u8"???#L2-3", NULL, 5, 6000}},
         {"15050901003", {u8"???#L3-3", NULL, 5, 6000}},
@@ -9161,1651 +9161,1651 @@ std::map<std::string, Item> initializeItem() {
         {"15050901006", {u8"???#D1-3", NULL, 5, 6000}},
         {"15050901007", {u8"???#D2-3", NULL, 5, 6000}},
         {"15050901008", {u8"???#D3-3", NULL, 5, 6000}},
-        {"15050951001", {u8"´óÎÀ·¿¼äÔ¿³×", DA15050951001, 5, 1765}},
-        {"15059900001", {u8"ÍòÄÜÔ¿³×", NULL, 6, 200000}},
-        {"15059900002", {u8"ÈüÒÁµÂºÚ¿¨", DA15059900002, 6, 50000}},
-        {"15059900003", {u8"À×Ë¹ºÚ¿¨", DA15059900003, 6, 50000}},
-        {"15059900004", {u8"°Í¿ËÊ²ÍòÄÜÔ¿³×", NULL, 6, 20000}},
-        {"15059900005", {u8"º½Ìì»ùµØÍòÄÜÔ¿³×", NULL, 6, 20000}},
-        {"15059900006", {u8"³±Ï«¼àÓüÍòÄÜÔ¿³×", NULL, 6, 20000}},
-        {"15059900007", {u8"(·é»ğÌôÕ½)ÁãºÅ´ó°ÓÍòÄÜÔ¿³×", DA15059900007, 6, 100}},
-        {"15059900008", {u8"(·é»ğÌôÕ½)°Í¿ËÊ²ÍòÄÜÔ¿³×", DA15059900008, 6, 100}},
-        {"15059900009", {u8"(·é»ğÌôÕ½)º½Ìì»ùµØÍòÄÜÔ¿³×", DA15059900009, 6, 100}},
-        {"15059900010", {u8"(·é»ğÌôÕ½)³±Ï«¼àÓüÍòÄÜÔ¿³×", DA15059900010, 6, 1}},
-        {"15059900011", {u8"(áÛ·åÈü)º½Ìì»ùµØÍòÄÜÔ¿³×", DA15059900011, 6, 1}},
-        {"15059900012", {u8"H1000ºÚ¿¨", DA15059900012, 6, 50000}},
-        {"15059900013", {u8"(áÛ·åÈü)º½Ìì»ùµØÍòÄÜÔ¿³×", DA15059900013, 6, 1}},
-        {"15059900014", {u8"AZ-3ÍòÄÜÔ¿³×", DA15059900014, 6, 1}},
-        {"15059901001", {u8"(·ÂÖÆ)ÍòÄÜÔ¿³×", DA15059901001, 6, 200000}},
-        {"15059901002", {u8"(·ÂÖÆ)ÁãºÅ´ó°ÓÍòÄÜÔ¿³×", DA15059901002, 6, 200000}},
-        {"15059901003", {u8"(·ÂÖÆ)³¤¹­Ïª¹ÈÍòÄÜÔ¿³×", DA15059901003, 6, 200000}},
-        {"15059901004", {u8"(·ÂÖÆ)°Í¿ËÊ²ÍòÄÜÔ¿³×", DA15059901004, 6, 200000}},
-        {"15059901005", {u8"(·ÂÖÆ)º½Ìì»ùµØÍòÄÜÔ¿³×", DA15059901005, 6, 200000}},
-        {"15059901006", {u8"(·ÂÖÆ)³±Ï«¼àÓüÍòÄÜÔ¿³×", DA15059901006, 6, 200000}},
-        {"15059901007", {u8"(·ÂÖÆ)AZ-3ÍòÄÜÔ¿³×", DA15059901007, 6, 200000}},
-        {"15059990002", {u8"ÈûÒÁµÂºÚ¿¨", NULL, 6, 20000}},
-        {"15059990003", {u8"À×Ë¹ºÚ¿¨", NULL, 6, 20000}},
-        {"15060010001", {u8"ÑÎÈÜÒº", DA15060010001, 2, 2048}},
-        {"15060010002", {u8"ÊÖÊõÄ÷×Ó", DA15060010002, 2, 2118}},
-        {"15060010003", {u8"Ğ¡Ò©Æ¿", DA15060010003, 2, 2252}},
-        {"15060010004", {u8"¶îÎÂÇ¹", DA15060010004, 3, 8241}},
-        {"15060010005", {u8"ÌåÎÂ¼Æ", DA15060010005, 1, 653}},
-        {"15060010006", {u8"ÌıÕïÆ÷", DA15060010006, 3, 11866}},
-        {"15060010007", {u8"Ò½ÓÃ¾Æ¾«", DA15060010007, 3, 9128}},
-        {"15060010008", {u8"ÊÖÊõ¼ôµ¶", DA15060010008, 1, 912}},
-        {"15060010009", {u8"Íâ¿ÆÊÖÌ×", DA15060010009, 1, 1065}},
-        {"15060010010", {u8"×¢ÉäÆ÷", DA15060010010, 2, 2249}},
-        {"15060010011", {u8"¿ÚÕÖ", DA15060010011, 1, 930}},
-        {"15060010012", {u8"ÊäÒº¹¤¾ß", DA15060010012, 2, 2496}},
-        {"15060040001", {u8"¾²Âö¶¨Î»Æ÷", DA15060040001, 5, 82856}},
-        {"15060040002", {u8"ÑªÑ¹ÒÇ", DA15060040002, 4, 48941}},
-        {"15060040003", {u8"ÑªÑõÒÇ", DA15060040003, 5, 63279}},
-        {"15060040004", {u8"ºôÎü»ú", DA15060040004, 6, 471166}},
-        {"15060080001", {u8"Æ»¹û", DA15060080001, 2, 2048}},
-        {"15060080002", {u8"ËáÄÌ", DA15060080002, 1, 855}},
-        {"15060080003", {u8"»ù´¡µ°°×·Û", DA15060080003, 1, 912}},
-        {"15060080004", {u8"ÎŞÌÇ»ºÊÍÄÜÁ¿°ô", DA15060080004, 2, 1837}},
-        {"15060080005", {u8"Éú½òÄûÃÊ²è", DA15060080005, 4, 20199}},
-        {"15060080006", {u8"´¿¾»Ë®", DA15060080006, 2, 1743}},
-        {"15060080007", {u8"êÄĞÇ¸É´àÃæ", DA15060080007, 1, 875}},
-        {"15060080008", {u8"ÇåĞÂéÙÎ¶ÄÜÁ¿Äı½º", DA15060080008, 4, 23456}},
-        {"15060080009", {u8"Ò°ÍâÄÜÁ¿°ô", DA15060080009, 2, 2613}},
-        {"15060080010", {u8"ÏãÅçÅç³´Ãæ", DA15060080010, 3, 9352}},
-        {"15060080011", {u8"¿ÉÀÖ", DA15060080011, 3, 9473}},
-        {"15060080012", {u8"¹ûÎ¶ÈéÇåµ°°×·Û", DA15060080012, 2, 2496}},
-        {"15060080013", {u8"¾üÓÃ¹ŞÍ·", DA15060080013, 3, 12536}},
-        {"15060080014", {u8"¿§·È", DA15060080014, 5, 72533}},
-        {"15060080015", {u8"°ÂÀòŞ±æ«ÏãéÄ", DA15060080015, 6, 358645}},
-        {"15060080016", {u8"´ó¶¹µ°°×·Û°ü", DA15060080016, 3, 9473}},
-        {"15070010001", {u8"UÅÌ", DA15070010001, 3, 9380}},
-        {"15070010002", {u8"´æ´¢¿¨", DA15070010002, 3, 7961}},
-        {"15070010003", {u8"Íâ½Ó²å¿¨¿Ú", DA15070010003, 2, 2748}},
-        {"15070010004", {u8"ÎŞ¼ÛÖµ×ÊÁÏ", DA15070010004, 2, 2177}},
-        {"15070010005", {u8"½¨ÖşÍ¼Ö½1ºÅ", DA15070010005, 2, 2702}},
-        {"15070010006", {u8"½¨ÖşÍ¼Ö½2ºÅ", DA15070010006, 2, 3435}},
-        {"15070010007", {u8"½¨ÖşÍ¼Ö½3ºÅ", DA15070010007, 2, 3395}},
-        {"15070010008", {u8"½¨ÖşÍ¼Ö½4ºÅ", DA15070010008, 2, 3485}},
-        {"15070010009", {u8"½¨ÖşÍ¼Ö½5ºÅ", DA15070010009, 2, 2748}},
-        {"15070040001", {u8"×ÊÁÏ£ºÉè¼ÆÍ¼Ö½", DA15070040001, 5, 71384}},
-        {"15070040002", {u8"×ÊÁÏ£ºÉÌÒµÎÄ¼ş", DA15070040002, 3, 7961}},
-        {"15070040003", {u8"ÊµÑéÊı¾İ", DA15070040003, 6, 240258}},
-        {"15070050001", {u8"Á¿×Ó´æ´¢", DA15070050001, 6, 291888}},
-        {"15070050002", {u8"×ÊÁÏ£º¾üÊÂÇé±¨", DA15070050002, 4, 16942}},
-        {"15070050003", {u8"Çé±¨ÎÄ¼ş", DA15070050003, 3, 11445}},
-        {"15080010001", {u8"¶ÏÁÑµÄ¹«Å£½Ç", NULL, 2, 4210}},
-        {"15080010002", {u8"¾«ÖÂ¶ú×¹", NULL, 2, 3889}},
-        {"15080010003", {u8"·ÇÖŞ¹Ä", DA15080010003, 2, 3706}},
-        {"15080010004", {u8"Ì«Ñôµú", DA15080010004, 2, 4545}},
-        {"15080040001", {u8"¼¬Áú×¦»¯Ê¯", DA15080040001, 6, 368465}},
-        {"15080040002", {u8"º£µÁÍäµ¶", DA15080040002, 4, 29047}},
-        {"15080040003", {u8"ê÷½ÇÇ½ÊÎ", DA15080040003, 4, 23148}},
-        {"15080040004", {u8"²Ğµ¯¹Ò×¹", DA15080040004, 2, 3025}},
-        {"15080040005", {u8"·ÇÖŞÄ¾µñ", DA15080040005, 2, 3626}},
-        {"15080040006", {u8"ÇàÍ­²èºø", DA15080040006, 3, 13564}},
-        {"15080050001", {u8"ºóåú¶ú»·", DA15080050001, 4, 17806}},
-        {"15080050002", {u8"´¿½ğ´ò»ğ»ú", DA15080050002, 5, 65430}},
-        {"15080050003", {u8"»¬ÌÅÇ¹Õ¹Æ·", DA15080050003, 6, 669130}},
-        {"15080050004", {u8"¹¦¼¨Ñ«ÕÂ", DA15080050004, 5, 86543}},
-        {"15080050005", {u8"Çõ³¤µÄÃæ¾ß", DA15080050005, 2, 3462}},
-        {"15080050006", {u8"·ÇÖŞÖ®ĞÄ", DA15080050006, 6, 13141314}},
-        {"15080050007", {u8"Ğâ¼£°ß°ßµÄº£µÁÍ­±Ò", DA15080050007, 2, 2326}},
-        {"15080050008", {u8"¹Å¹ÖµÄº£µÁÒø±Ò", DA15080050008, 3, 8885}},
-        {"15080050009", {u8"ÁÁÉÁÉÁµÄº£µÁ½ğ±Ò", DA15080050009, 5, 61304}},
-        {"15080050010", {u8"Íò×ã½ğÌõ", DA15080050010, 6, 351478}},
-        {"15080050011", {u8"¹ÅÀÏµÄº£µÁÍûÔ¶¾µ", DA15080050011, 3, 12125}},
-        {"15080050012", {u8"¡°ÆğÎèµÄÅ®ÀÉ¡±¹ÒÊÎ", DA15080050012, 3, 11362}},
-        {"15080050013", {u8"À×Ë¹µÄÀÖÆ×±¾", DA15080050013, 5, 86620}},
-        {"15080050014", {u8"ÈüÒÁµÂµÄ»³±í", DA15080050014, 6, 228246}},
-        {"15080050015", {u8"°¢ÈøÀ­ÌØÉ«¾Æ±­", DA15080050015, 5, 66631}},
-        {"15080050016", {u8"°¢ÈøÀ­ÌØÉ«¾Æºø", DA15080050016, 4, 33394}},
-        {"15080050017", {u8"°¢ÈøÀ­ÌØÉ«ÌÕ´É", DA15080050017, 2, 5093}},
-        {"15080050018", {u8"»Æ½ğÊÎÕÂ", DA15080050018, 4, 27580}},
-        {"15080050019", {u8"¾ÆµêĞû´«º£±¨", DA15080050019, 2, 4109}},
-        {"15080050020", {u8"°¢ÈøÀ­ĞÂÎÅÖÜ¿¯", DA15080050020, 2, 5053}},
-        {"15080050021", {u8"°¢ÈøÀ­Ê±ÉĞÖÜ¿¯", DA15080050021, 3, 17853}},
-        {"15080050022", {u8"°¢ÈøÀ­ÓéÀÖÔÂ¿¯", DA15080050022, 2, 4515}},
-        {"15080050023", {u8"³õ¼¶×Óµ¯Éú²úÁã¼ş", DA15080050023, 3, 14398}},
-        {"15080050024", {u8"ÖĞ¼¶×Óµ¯Éú²úÁã¼ş", DA15080050024, 4, 19757}},
-        {"15080050025", {u8"¸ß¼¶×Óµ¯Éú²úÁã¼ş", DA15080050025, 5, 61840}},
-        {"15080050026", {u8"Èı½ÇÖŞÌØÖÖ²¿¶Ó£ººÚÓ¥×¹Âä-Õ½¶ÓÖ®ÈĞ", DA15080050026, 3, 8362}},
-        {"15080050027", {u8"Èı½ÇÖŞÌØÖÖ²¿¶Ó£º´Ìµ¶ÌØÇ²¶Ó", DA15080050027, 3, 12145}},
-        {"15080050028", {u8"Èı½ÇÖŞÌØÖÖ²¿¶Ó£ººÚÓ¥×¹Âä", DA15080050028, 5, 61304}},
-        {"15080050029", {u8"Èı½ÇÖŞÌØÖÖ²¿¶Ó£º´óµØÓÂÊ¿", DA15080050029, 4, 18670}},
-        {"15080050030", {u8"ÂüµÂ¶û³¬Ëãµ¥Ôª", DA15080050030, 6, 2135824}},
-        {"15080050031", {u8"±ãĞ¯¾üÓÃÀ×´ï", DA15080050031, 6, 2154765}},
-        {"15080050032", {u8"¾üÓÃĞÅÏ¢ÖÕ¶Ë", DA15080050032, 6, 905135}},
-        {"15080050033", {u8"¾üÓÃÎÀĞÇÍ¨Ñ¶ÒÇ", DA15080050033, 5, 198062}},
-        {"15080050034", {u8"µ¥·´Ïà»ú", DA15080050034, 5, 132355}},
-        {"15080050035", {u8"¾üÓÃÍûÔ¶¾µ", DA15080050035, 5, 99546}},
-        {"15080050036", {u8"¾üÓÃÈÈÏñÒÇ", DA15080050036, 4, 80151}},
-        {"15080050037", {u8"¹ã½Ç¾µÍ·", DA15080050037, 4, 55437}},
-        {"15080050038", {u8"×¨ÒµÉù¿¨", DA15080050038, 4, 41281}},
-        {"15080050039", {u8"µç×ÓÎÂ¶È¼Æ", DA15080050039, 3, 13000}},
-        {"15080050040", {u8"Ö÷Õ½Ì¹¿ËÄ£ĞÍ", DA15080050040, 6, 2254864}},
-        {"15080050041", {u8"²½Õ½³µÄ£ĞÍ", DA15080050041, 6, 1386437}},
-        {"15080050042", {u8"Ãû¹ó»úĞµ±í", DA15080050042, 6, 223654}},
-        {"15080050043", {u8"ÒÇµäØ°Ê×", DA15080050043, 4, 124554}},
-        {"15080050044", {u8"¾øÃÜ·şÎñÆ÷", DA15080050044, 6, 2189874}},
-        {"15080050045", {u8"¼ÓÃÜÂ·ÓÉÆ÷", DA15080050045, 4, 48388}},
-        {"15080050046", {u8"ÆË¿ËÅÆ-10", DA15080050046, 1, 910}},
-        {"15080050047", {u8"ÆË¿ËÅÆ-9", DA15080050047, 1, 909}},
-        {"15080050048", {u8"ÆË¿ËÅÆ-8", DA15080050048, 1, 908}},
-        {"15080050049", {u8"ÆË¿ËÅÆ-7", DA15080050049, 1, 907}},
-        {"15080050050", {u8"ÆË¿ËÅÆ-6", DA15080050050, 1, 906}},
-        {"15080050051", {u8"ÆË¿ËÅÆ-5", DA15080050051, 1, 905}},
-        {"15080050052", {u8"ÆË¿ËÅÆ-4", DA15080050052, 1, 904}},
-        {"15080050053", {u8"ÆË¿ËÅÆ-3", DA15080050053, 1, 903}},
-        {"15080050054", {u8"ÆË¿ËÅÆ-2", DA15080050054, 1, 902}},
-        {"15080050055", {u8"ÆË¿ËÅÆ-A", DA15080050055, 1, 901}},
-        {"15080050056", {u8"×ÊÁÏ²ĞÒ³", DA15080050056, 1, 814}},
-        {"15080050057", {u8"ÎŞ¾ú·óÁÏ°ü", DA15080050057, 4, 10260}},
-        {"15080050058", {u8"×Ô¶¯ÌåÍâ³ı²üÆ÷", DA15080050058, 6, 1401546}},
-        {"15080050059", {u8"ÆË¿ËÅÆ-Ğ¡Íõ", DA15080050059, 1, 999}},
-        {"15080050060", {u8"ÆË¿ËÅÆ-´óÍõ", DA15080050060, 1, 1000}},
-        {"15080050061", {u8"ÔÆ´æ´¢ÕóÁĞ", DA15080050061, 6, 1389546}},
-        {"15080050062", {u8"ÕóÁĞ·şÎñÆ÷", DA15080050062, 5, 589425}},
-        {"15080050063", {u8"¹ş·ò¿Ë»úÃÜµµ°¸", DA15080050063, 5, 20423}},
-        {"15080050064", {u8"°¢ÈøÀ­ÎÀ¶Ó»úÃÜµµ°¸", DA15080050064, 4, 28632}},
-        {"15080050065", {u8"¹Ç¾â", DA15080050065, 3, 15426}},
-        {"15080050066", {u8"É¨ÍÏÒ»Ìå»úÆ÷ÈË", DA15080050066, 6, 2035478}},
-        {"15080050067", {u8"Ç¿Á¦Îü³¾Æ÷", DA15080050067, 6, 1452358}},
-        {"15080050068", {u8"½ºÄÒ¿§·È»úÌ××é", DA15080050068, 4, 52183}},
-        {"15080050069", {u8"¸ß¼¶¿§·È¶¹", DA15080050069, 6, 165834}},
-        {"15080050070", {u8"Èı½ÇÖŞÌØÖÖ²¿¶Ó£ººÚÓ¥×¹Âä£¨ºĞ×°°æ£©", DA15080050070, 4, 35842}},
-        {"15080050071", {u8"ºĞ×°¹Ò¶ú¿§·È", DA15080050071, 5, 87612}},
-        {"15080050072", {u8"Ä¦¿¨¿§·Èºø", DA15080050072, 3, 13254}},
-        {"15080050073", {u8"Î¬ÉúËØÅİÌÚÆ¬", DA15080050073, 3, 10576}},
-        {"15080050074", {u8"Ó¢Ê½´üÅİ²è", DA15080050074, 3, 10258}},
-        {"15080050075", {u8"Ä¾µñÑÌ¶·", DA15080050075, 3, 13152}},
-        {"15080050076", {u8"ÌÇÈı½Ç", DA15080050076, 3, 8958}},
-        {"15080050077", {u8"µ÷ÁÏÌ××é", DA15080050077, 2, 5894}},
-        {"15080050078", {u8"´ü×°¿§·È¶¹", DA15080050078, 2, 4658}},
-        {"15080050079", {u8"µ±µØÔÙÖÆ¿§·È", DA15080050079, 2, 2593}},
-        {"15080050080", {u8"Ç¿Á¦½º", DA15080050080, 2, 2548}},
-        {"15080050081", {u8"ºú½·Æ¿", DA15080050081, 1, 1685}},
-        {"15080050082", {u8"±¾µØÌØÉ«Ê×ÊÎ", DA15080050082, 5, 398896}},
-        {"15080050083", {u8"×ùÖÓ", DA15080050083, 5, 210497}},
-        {"15080050084", {u8"Ê¯¹¤´¸", DA15080050084, 2, 11254}},
-        {"15080050085", {u8"Ñò½Ç´¸", DA15080050085, 1, 3458}},
-        {"15080050086", {u8"Ò»ºĞ¶¤×Ó", DA15080050086, 1, 2534}},
-        {"15080050087", {u8"ÊÖ¾â", DA15080050087, 2, 10546}},
-        {"15080050088", {u8"´óĞÍµçÌ¨", DA15080050088, 5, 420452}},
-        {"15080050089", {u8"¾üÓÃµ¯µÀ¼ÆËã»ú", DA15080050089, 5, 97196}},
-        {"15080050090", {u8"¸ßËÙ¹ÌÌ¬Ó²ÅÌ", DA15080050090, 5, 79548}},
-        {"15080050091", {u8"±ãĞ¯ÒôÏì", DA15080050091, 4, 36452}},
-        {"15080050092", {u8"ÎÀ¶Ó½ğ°âÖ¸", DA15080050092, 5, 69842}},
-        {"15080050093", {u8"ÓÅĞã¹ÍÔ±½±±­", DA15080050093, 5, 68458}},
-        {"15080050094", {u8"ÈüÒÁµÂµÄÊÖåó", DA15080050094, 5, 88354}},
-        {"15080050095", {u8"ÄÔ»ú¿ØÖÆ¶Ë×Ó", DA15080050095, 5, 59954}},
-        {"15080050096", {u8"¾üÇéÂ¼Òô", DA15080050096, 3, 22025}},
-        {"15080050097", {u8"¸´ËÕºôÎü»ú", DA15080050097, 6, 2205486}},
-        {"15080050098", {u8"Î¢ĞÍ·´Ó¦Â¯", DA15080050098, 6, 2254624}},
-        {"15080050099", {u8"×°¼×³µµç³Ø", DA15080050099, 6, 1426482}},
-        {"15080050100", {u8"¶¯Á¦µç³Ø×é", DA15080050100, 6, 1502846}},
-        {"15080050101", {u8"¹ÌÌåÈ¼ÁÏ", DA15080050101, 5, 72533}},
-        {"15080050102", {u8"ĞÅºÅ°ô", DA15080050102, 4, 30809}},
-        {"15080050103", {u8"È¼ÆøÅçµÆ", DA15080050103, 4, 45252}},
-        {"15080050105", {u8"¾üÓÃÂ¶ÓªµÆ", DA15080050105, 4, 60928}},
-        {"15080050106", {u8"±ãĞ¯Éú´æÌ××é", DA15080050106, 4, 32475}},
-        {"15080050107", {u8"á÷ÁÔ»ğ²ñ", DA15080050107, 3, 9520}},
-        {"15080050108", {u8"¶àÓÃÍ¾µç³Ø", DA15080050108, 3, 9473}},
-        {"15080050109", {u8"ÇáĞÍ»§ÍâÂ¯¾ß", DA15080050109, 3, 24376}},
-        {"15080050110", {u8"³äµçµç³Ø×é", DA15080050110, 2, 3548}},
-        {"15080050111", {u8"9Vµç³Ø", DA15080050111, 2, 2613}},
-        {"15080050112", {u8"ºĞ×°À¯Öò", DA15080050112, 1, 2154}},
-        {"15080050113", {u8"Ò½ÁÆ»úĞµÈË", DA15080050113, 6, 1331651}},
-        {"15080050114", {u8"ÈË¹¤Ï¥¹Ø½Ú", DA15080050114, 4, 32584}},
-        {"15080050115", {u8"ÌåÄÚ³ı²üÆ÷", DA15080050115, 5, 61546}},
-        {"15080050116", {u8"µç×ÓÏÔÎ¢¾µ", DA15080050116, 3, 15354}},
-        {"15080050117", {u8"ÀëĞÄ»ú", DA15080050117, 4, 81564}},
-        {"15080050118", {u8"×ÏÍâÏßµÆ", DA15080050118, 5, 97634}},
-        {"15080050119", {u8"Ö²ÎïÑù±¾", DA15080050119, 4, 23845}},
-        {"15080050120", {u8"À×Ë¹µÄÁôÉù»ú", DA15080050120, 6, 1349516}},
-        {"15080050121", {u8"Íò½ğÀá¹Ú", DA15080050121, 6, 2196457}},
-        {"15080050122", {u8"¡°ÌìÔ²µØ·½¡±", DA15080050122, 6, 525843}},
-        {"15080050123", {u8"¡°×İºá¡±", DA15080050123, 6, 2216572}},
-        {"15080050124", {u8"°¢ÈøÀ­ÌØÉ«ÌáµÆ", DA15080050124, 4, 48615}},
-        {"15080050125", {u8"ÂüµÂ¶ûµ¥Ôª", DA15080050125, 5, 100000}},
-        {"15080050126", {u8"ÎÀĞÇµç»°", DA15080050126, 5, 89568}},
-        {"15080050127", {u8"Éú»¯ÅàÑøÏä", DA15080050127, 4, 75843}},
+        {"15050951001", {u8"å¤§å«æˆ¿é—´é’¥åŒ™", DA15050951001, 5, 1765}},
+        {"15059900001", {u8"ä¸‡èƒ½é’¥åŒ™", NULL, 6, 200000}},
+        {"15059900002", {u8"èµ›ä¼Šå¾·é»‘å¡", DA15059900002, 6, 50000}},
+        {"15059900003", {u8"é›·æ–¯é»‘å¡", DA15059900003, 6, 50000}},
+        {"15059900004", {u8"å·´å…‹ä»€ä¸‡èƒ½é’¥åŒ™", NULL, 6, 20000}},
+        {"15059900005", {u8"èˆªå¤©åŸºåœ°ä¸‡èƒ½é’¥åŒ™", NULL, 6, 20000}},
+        {"15059900006", {u8"æ½®æ±ç›‘ç‹±ä¸‡èƒ½é’¥åŒ™", NULL, 6, 20000}},
+        {"15059900007", {u8"(çƒ½ç«æŒ‘æˆ˜)é›¶å·å¤§åä¸‡èƒ½é’¥åŒ™", DA15059900007, 6, 100}},
+        {"15059900008", {u8"(çƒ½ç«æŒ‘æˆ˜)å·´å…‹ä»€ä¸‡èƒ½é’¥åŒ™", DA15059900008, 6, 100}},
+        {"15059900009", {u8"(çƒ½ç«æŒ‘æˆ˜)èˆªå¤©åŸºåœ°ä¸‡èƒ½é’¥åŒ™", DA15059900009, 6, 100}},
+        {"15059900010", {u8"(çƒ½ç«æŒ‘æˆ˜)æ½®æ±ç›‘ç‹±ä¸‡èƒ½é’¥åŒ™", DA15059900010, 6, 1}},
+        {"15059900011", {u8"(å·…å³°èµ›)èˆªå¤©åŸºåœ°ä¸‡èƒ½é’¥åŒ™", DA15059900011, 6, 1}},
+        {"15059900012", {u8"H1000é»‘å¡", DA15059900012, 6, 50000}},
+        {"15059900013", {u8"(å·…å³°èµ›)èˆªå¤©åŸºåœ°ä¸‡èƒ½é’¥åŒ™", DA15059900013, 6, 1}},
+        {"15059900014", {u8"AZ-3ä¸‡èƒ½é’¥åŒ™", DA15059900014, 6, 1}},
+        {"15059901001", {u8"(ä»¿åˆ¶)ä¸‡èƒ½é’¥åŒ™", DA15059901001, 6, 200000}},
+        {"15059901002", {u8"(ä»¿åˆ¶)é›¶å·å¤§åä¸‡èƒ½é’¥åŒ™", DA15059901002, 6, 200000}},
+        {"15059901003", {u8"(ä»¿åˆ¶)é•¿å¼“æºªè°·ä¸‡èƒ½é’¥åŒ™", DA15059901003, 6, 200000}},
+        {"15059901004", {u8"(ä»¿åˆ¶)å·´å…‹ä»€ä¸‡èƒ½é’¥åŒ™", DA15059901004, 6, 200000}},
+        {"15059901005", {u8"(ä»¿åˆ¶)èˆªå¤©åŸºåœ°ä¸‡èƒ½é’¥åŒ™", DA15059901005, 6, 200000}},
+        {"15059901006", {u8"(ä»¿åˆ¶)æ½®æ±ç›‘ç‹±ä¸‡èƒ½é’¥åŒ™", DA15059901006, 6, 200000}},
+        {"15059901007", {u8"(ä»¿åˆ¶)AZ-3ä¸‡èƒ½é’¥åŒ™", DA15059901007, 6, 200000}},
+        {"15059990002", {u8"å¡ä¼Šå¾·é»‘å¡", NULL, 6, 20000}},
+        {"15059990003", {u8"é›·æ–¯é»‘å¡", NULL, 6, 20000}},
+        {"15060010001", {u8"ç›æº¶æ¶²", DA15060010001, 2, 2048}},
+        {"15060010002", {u8"æ‰‹æœ¯é•Šå­", DA15060010002, 2, 2118}},
+        {"15060010003", {u8"å°è¯ç“¶", DA15060010003, 2, 2252}},
+        {"15060010004", {u8"é¢æ¸©æª", DA15060010004, 3, 8241}},
+        {"15060010005", {u8"ä½“æ¸©è®¡", DA15060010005, 1, 653}},
+        {"15060010006", {u8"å¬è¯Šå™¨", DA15060010006, 3, 11866}},
+        {"15060010007", {u8"åŒ»ç”¨é…’ç²¾", DA15060010007, 3, 9128}},
+        {"15060010008", {u8"æ‰‹æœ¯å‰ªåˆ€", DA15060010008, 1, 912}},
+        {"15060010009", {u8"å¤–ç§‘æ‰‹å¥—", DA15060010009, 1, 1065}},
+        {"15060010010", {u8"æ³¨å°„å™¨", DA15060010010, 2, 2249}},
+        {"15060010011", {u8"å£ç½©", DA15060010011, 1, 930}},
+        {"15060010012", {u8"è¾“æ¶²å·¥å…·", DA15060010012, 2, 2496}},
+        {"15060040001", {u8"é™è„‰å®šä½å™¨", DA15060040001, 5, 82856}},
+        {"15060040002", {u8"è¡€å‹ä»ª", DA15060040002, 4, 48941}},
+        {"15060040003", {u8"è¡€æ°§ä»ª", DA15060040003, 5, 63279}},
+        {"15060040004", {u8"å‘¼å¸æœº", DA15060040004, 6, 471166}},
+        {"15060080001", {u8"è‹¹æœ", DA15060080001, 2, 2048}},
+        {"15060080002", {u8"é…¸å¥¶", DA15060080002, 1, 855}},
+        {"15060080003", {u8"åŸºç¡€è›‹ç™½ç²‰", DA15060080003, 1, 912}},
+        {"15060080004", {u8"æ— ç³–ç¼“é‡Šèƒ½é‡æ£’", DA15060080004, 2, 1837}},
+        {"15060080005", {u8"ç”Ÿæ´¥æŸ æª¬èŒ¶", DA15060080005, 4, 20199}},
+        {"15060080006", {u8"çº¯å‡€æ°´", DA15060080006, 2, 1743}},
+        {"15060080007", {u8"æ˜´æ˜Ÿå¹²è„†é¢", DA15060080007, 1, 875}},
+        {"15060080008", {u8"æ¸…æ–°æ©˜å‘³èƒ½é‡å‡èƒ¶", DA15060080008, 4, 23456}},
+        {"15060080009", {u8"é‡å¤–èƒ½é‡æ£’", DA15060080009, 2, 2613}},
+        {"15060080010", {u8"é¦™å–·å–·ç‚’é¢", DA15060080010, 3, 9352}},
+        {"15060080011", {u8"å¯ä¹", DA15060080011, 3, 9473}},
+        {"15060080012", {u8"æœå‘³ä¹³æ¸…è›‹ç™½ç²‰", DA15060080012, 2, 2496}},
+        {"15060080013", {u8"å†›ç”¨ç½å¤´", DA15060080013, 3, 12536}},
+        {"15060080014", {u8"å’–å•¡", DA15060080014, 5, 72533}},
+        {"15060080015", {u8"å¥¥è‰è–‡å¨…é¦™æ§Ÿ", DA15060080015, 6, 358645}},
+        {"15060080016", {u8"å¤§è±†è›‹ç™½ç²‰åŒ…", DA15060080016, 3, 9473}},
+        {"15070010001", {u8"Uç›˜", DA15070010001, 3, 9380}},
+        {"15070010002", {u8"å­˜å‚¨å¡", DA15070010002, 3, 7961}},
+        {"15070010003", {u8"å¤–æ¥æ’å¡å£", DA15070010003, 2, 2748}},
+        {"15070010004", {u8"æ— ä»·å€¼èµ„æ–™", DA15070010004, 2, 2177}},
+        {"15070010005", {u8"å»ºç­‘å›¾çº¸1å·", DA15070010005, 2, 2702}},
+        {"15070010006", {u8"å»ºç­‘å›¾çº¸2å·", DA15070010006, 2, 3435}},
+        {"15070010007", {u8"å»ºç­‘å›¾çº¸3å·", DA15070010007, 2, 3395}},
+        {"15070010008", {u8"å»ºç­‘å›¾çº¸4å·", DA15070010008, 2, 3485}},
+        {"15070010009", {u8"å»ºç­‘å›¾çº¸5å·", DA15070010009, 2, 2748}},
+        {"15070040001", {u8"èµ„æ–™ï¼šè®¾è®¡å›¾çº¸", DA15070040001, 5, 71384}},
+        {"15070040002", {u8"èµ„æ–™ï¼šå•†ä¸šæ–‡ä»¶", DA15070040002, 3, 7961}},
+        {"15070040003", {u8"å®éªŒæ•°æ®", DA15070040003, 6, 240258}},
+        {"15070050001", {u8"é‡å­å­˜å‚¨", DA15070050001, 6, 291888}},
+        {"15070050002", {u8"èµ„æ–™ï¼šå†›äº‹æƒ…æŠ¥", DA15070050002, 4, 16942}},
+        {"15070050003", {u8"æƒ…æŠ¥æ–‡ä»¶", DA15070050003, 3, 11445}},
+        {"15080010001", {u8"æ–­è£‚çš„å…¬ç‰›è§’", NULL, 2, 4210}},
+        {"15080010002", {u8"ç²¾è‡´è€³å ", NULL, 2, 3889}},
+        {"15080010003", {u8"éæ´²é¼“", DA15080010003, 2, 3706}},
+        {"15080010004", {u8"å¤ªé˜³ç¢Ÿ", DA15080010004, 2, 4545}},
+        {"15080040001", {u8"æ£˜é¾™çˆªåŒ–çŸ³", DA15080040001, 6, 368465}},
+        {"15080040002", {u8"æµ·ç›—å¼¯åˆ€", DA15080040002, 4, 29047}},
+        {"15080040003", {u8"çŠ„è§’å¢™é¥°", DA15080040003, 4, 23148}},
+        {"15080040004", {u8"æ®‹å¼¹æŒ‚å ", DA15080040004, 2, 3025}},
+        {"15080040005", {u8"éæ´²æœ¨é›•", DA15080040005, 2, 3626}},
+        {"15080040006", {u8"é’é“œèŒ¶å£¶", DA15080040006, 3, 13564}},
+        {"15080050001", {u8"åå¦ƒè€³ç¯", DA15080050001, 4, 17806}},
+        {"15080050002", {u8"çº¯é‡‘æ‰“ç«æœº", DA15080050002, 5, 65430}},
+        {"15080050003", {u8"æ»‘è†›æªå±•å“", DA15080050003, 6, 669130}},
+        {"15080050004", {u8"åŠŸç»©å‹‹ç« ", DA15080050004, 5, 86543}},
+        {"15080050005", {u8"é…‹é•¿çš„é¢å…·", DA15080050005, 2, 3462}},
+        {"15080050006", {u8"éæ´²ä¹‹å¿ƒ", DA15080050006, 6, 13141314}},
+        {"15080050007", {u8"é”ˆè¿¹æ–‘æ–‘çš„æµ·ç›—é“œå¸", DA15080050007, 2, 2326}},
+        {"15080050008", {u8"å¤æ€ªçš„æµ·ç›—é“¶å¸", DA15080050008, 3, 8885}},
+        {"15080050009", {u8"äº®é—ªé—ªçš„æµ·ç›—é‡‘å¸", DA15080050009, 5, 61304}},
+        {"15080050010", {u8"ä¸‡è¶³é‡‘æ¡", DA15080050010, 6, 351478}},
+        {"15080050011", {u8"å¤è€çš„æµ·ç›—æœ›è¿œé•œ", DA15080050011, 3, 12125}},
+        {"15080050012", {u8"â€œèµ·èˆçš„å¥³éƒâ€æŒ‚é¥°", DA15080050012, 3, 11362}},
+        {"15080050013", {u8"é›·æ–¯çš„ä¹è°±æœ¬", DA15080050013, 5, 86620}},
+        {"15080050014", {u8"èµ›ä¼Šå¾·çš„æ€€è¡¨", DA15080050014, 6, 228246}},
+        {"15080050015", {u8"é˜¿è¨æ‹‰ç‰¹è‰²é…’æ¯", DA15080050015, 5, 66631}},
+        {"15080050016", {u8"é˜¿è¨æ‹‰ç‰¹è‰²é…’å£¶", DA15080050016, 4, 33394}},
+        {"15080050017", {u8"é˜¿è¨æ‹‰ç‰¹è‰²é™¶ç“·", DA15080050017, 2, 5093}},
+        {"15080050018", {u8"é»„é‡‘é¥°ç« ", DA15080050018, 4, 27580}},
+        {"15080050019", {u8"é…’åº—å®£ä¼ æµ·æŠ¥", DA15080050019, 2, 4109}},
+        {"15080050020", {u8"é˜¿è¨æ‹‰æ–°é—»å‘¨åˆŠ", DA15080050020, 2, 5053}},
+        {"15080050021", {u8"é˜¿è¨æ‹‰æ—¶å°šå‘¨åˆŠ", DA15080050021, 3, 17853}},
+        {"15080050022", {u8"é˜¿è¨æ‹‰å¨±ä¹æœˆåˆŠ", DA15080050022, 2, 4515}},
+        {"15080050023", {u8"åˆçº§å­å¼¹ç”Ÿäº§é›¶ä»¶", DA15080050023, 3, 14398}},
+        {"15080050024", {u8"ä¸­çº§å­å¼¹ç”Ÿäº§é›¶ä»¶", DA15080050024, 4, 19757}},
+        {"15080050025", {u8"é«˜çº§å­å¼¹ç”Ÿäº§é›¶ä»¶", DA15080050025, 5, 61840}},
+        {"15080050026", {u8"ä¸‰è§’æ´²ç‰¹ç§éƒ¨é˜Ÿï¼šé»‘é¹°å è½-æˆ˜é˜Ÿä¹‹åˆƒ", DA15080050026, 3, 8362}},
+        {"15080050027", {u8"ä¸‰è§’æ´²ç‰¹ç§éƒ¨é˜Ÿï¼šåˆºåˆ€ç‰¹é£é˜Ÿ", DA15080050027, 3, 12145}},
+        {"15080050028", {u8"ä¸‰è§’æ´²ç‰¹ç§éƒ¨é˜Ÿï¼šé»‘é¹°å è½", DA15080050028, 5, 61304}},
+        {"15080050029", {u8"ä¸‰è§’æ´²ç‰¹ç§éƒ¨é˜Ÿï¼šå¤§åœ°å‹‡å£«", DA15080050029, 4, 18670}},
+        {"15080050030", {u8"æ›¼å¾·å°”è¶…ç®—å•å…ƒ", DA15080050030, 6, 2135824}},
+        {"15080050031", {u8"ä¾¿æºå†›ç”¨é›·è¾¾", DA15080050031, 6, 2154765}},
+        {"15080050032", {u8"å†›ç”¨ä¿¡æ¯ç»ˆç«¯", DA15080050032, 6, 905135}},
+        {"15080050033", {u8"å†›ç”¨å«æ˜Ÿé€šè®¯ä»ª", DA15080050033, 5, 198062}},
+        {"15080050034", {u8"å•åç›¸æœº", DA15080050034, 5, 132355}},
+        {"15080050035", {u8"å†›ç”¨æœ›è¿œé•œ", DA15080050035, 5, 99546}},
+        {"15080050036", {u8"å†›ç”¨çƒ­åƒä»ª", DA15080050036, 4, 80151}},
+        {"15080050037", {u8"å¹¿è§’é•œå¤´", DA15080050037, 4, 55437}},
+        {"15080050038", {u8"ä¸“ä¸šå£°å¡", DA15080050038, 4, 41281}},
+        {"15080050039", {u8"ç”µå­æ¸©åº¦è®¡", DA15080050039, 3, 13000}},
+        {"15080050040", {u8"ä¸»æˆ˜å¦å…‹æ¨¡å‹", DA15080050040, 6, 2254864}},
+        {"15080050041", {u8"æ­¥æˆ˜è½¦æ¨¡å‹", DA15080050041, 6, 1386437}},
+        {"15080050042", {u8"åè´µæœºæ¢°è¡¨", DA15080050042, 6, 223654}},
+        {"15080050043", {u8"ä»ªå…¸åŒ•é¦–", DA15080050043, 4, 124554}},
+        {"15080050044", {u8"ç»å¯†æœåŠ¡å™¨", DA15080050044, 6, 2189874}},
+        {"15080050045", {u8"åŠ å¯†è·¯ç”±å™¨", DA15080050045, 4, 48388}},
+        {"15080050046", {u8"æ‰‘å…‹ç‰Œ-10", DA15080050046, 1, 910}},
+        {"15080050047", {u8"æ‰‘å…‹ç‰Œ-9", DA15080050047, 1, 909}},
+        {"15080050048", {u8"æ‰‘å…‹ç‰Œ-8", DA15080050048, 1, 908}},
+        {"15080050049", {u8"æ‰‘å…‹ç‰Œ-7", DA15080050049, 1, 907}},
+        {"15080050050", {u8"æ‰‘å…‹ç‰Œ-6", DA15080050050, 1, 906}},
+        {"15080050051", {u8"æ‰‘å…‹ç‰Œ-5", DA15080050051, 1, 905}},
+        {"15080050052", {u8"æ‰‘å…‹ç‰Œ-4", DA15080050052, 1, 904}},
+        {"15080050053", {u8"æ‰‘å…‹ç‰Œ-3", DA15080050053, 1, 903}},
+        {"15080050054", {u8"æ‰‘å…‹ç‰Œ-2", DA15080050054, 1, 902}},
+        {"15080050055", {u8"æ‰‘å…‹ç‰Œ-A", DA15080050055, 1, 901}},
+        {"15080050056", {u8"èµ„æ–™æ®‹é¡µ", DA15080050056, 1, 814}},
+        {"15080050057", {u8"æ— èŒæ•·æ–™åŒ…", DA15080050057, 4, 10260}},
+        {"15080050058", {u8"è‡ªåŠ¨ä½“å¤–é™¤é¢¤å™¨", DA15080050058, 6, 1401546}},
+        {"15080050059", {u8"æ‰‘å…‹ç‰Œ-å°ç‹", DA15080050059, 1, 999}},
+        {"15080050060", {u8"æ‰‘å…‹ç‰Œ-å¤§ç‹", DA15080050060, 1, 1000}},
+        {"15080050061", {u8"äº‘å­˜å‚¨é˜µåˆ—", DA15080050061, 6, 1389546}},
+        {"15080050062", {u8"é˜µåˆ—æœåŠ¡å™¨", DA15080050062, 5, 589425}},
+        {"15080050063", {u8"å“ˆå¤«å…‹æœºå¯†æ¡£æ¡ˆ", DA15080050063, 5, 20423}},
+        {"15080050064", {u8"é˜¿è¨æ‹‰å«é˜Ÿæœºå¯†æ¡£æ¡ˆ", DA15080050064, 4, 28632}},
+        {"15080050065", {u8"éª¨é”¯", DA15080050065, 3, 15426}},
+        {"15080050066", {u8"æ‰«æ‹–ä¸€ä½“æœºå™¨äºº", DA15080050066, 6, 2035478}},
+        {"15080050067", {u8"å¼ºåŠ›å¸å°˜å™¨", DA15080050067, 6, 1452358}},
+        {"15080050068", {u8"èƒ¶å›Šå’–å•¡æœºå¥—ç»„", DA15080050068, 4, 52183}},
+        {"15080050069", {u8"é«˜çº§å’–å•¡è±†", DA15080050069, 6, 165834}},
+        {"15080050070", {u8"ä¸‰è§’æ´²ç‰¹ç§éƒ¨é˜Ÿï¼šé»‘é¹°å è½ï¼ˆç›’è£…ç‰ˆï¼‰", DA15080050070, 4, 35842}},
+        {"15080050071", {u8"ç›’è£…æŒ‚è€³å’–å•¡", DA15080050071, 5, 87612}},
+        {"15080050072", {u8"æ‘©å¡å’–å•¡å£¶", DA15080050072, 3, 13254}},
+        {"15080050073", {u8"ç»´ç”Ÿç´ æ³¡è…¾ç‰‡", DA15080050073, 3, 10576}},
+        {"15080050074", {u8"è‹±å¼è¢‹æ³¡èŒ¶", DA15080050074, 3, 10258}},
+        {"15080050075", {u8"æœ¨é›•çƒŸæ–—", DA15080050075, 3, 13152}},
+        {"15080050076", {u8"ç³–ä¸‰è§’", DA15080050076, 3, 8958}},
+        {"15080050077", {u8"è°ƒæ–™å¥—ç»„", DA15080050077, 2, 5894}},
+        {"15080050078", {u8"è¢‹è£…å’–å•¡è±†", DA15080050078, 2, 4658}},
+        {"15080050079", {u8"å½“åœ°å†åˆ¶å’–å•¡", DA15080050079, 2, 2593}},
+        {"15080050080", {u8"å¼ºåŠ›èƒ¶", DA15080050080, 2, 2548}},
+        {"15080050081", {u8"èƒ¡æ¤’ç“¶", DA15080050081, 1, 1685}},
+        {"15080050082", {u8"æœ¬åœ°ç‰¹è‰²é¦–é¥°", DA15080050082, 5, 398896}},
+        {"15080050083", {u8"åº§é’Ÿ", DA15080050083, 5, 210497}},
+        {"15080050084", {u8"çŸ³å·¥é”¤", DA15080050084, 2, 11254}},
+        {"15080050085", {u8"ç¾Šè§’é”¤", DA15080050085, 1, 3458}},
+        {"15080050086", {u8"ä¸€ç›’é’‰å­", DA15080050086, 1, 2534}},
+        {"15080050087", {u8"æ‰‹é”¯", DA15080050087, 2, 10546}},
+        {"15080050088", {u8"å¤§å‹ç”µå°", DA15080050088, 5, 420452}},
+        {"15080050089", {u8"å†›ç”¨å¼¹é“è®¡ç®—æœº", DA15080050089, 5, 97196}},
+        {"15080050090", {u8"é«˜é€Ÿå›ºæ€ç¡¬ç›˜", DA15080050090, 5, 79548}},
+        {"15080050091", {u8"ä¾¿æºéŸ³å“", DA15080050091, 4, 36452}},
+        {"15080050092", {u8"å«é˜Ÿé‡‘æ‰³æŒ‡", DA15080050092, 5, 69842}},
+        {"15080050093", {u8"ä¼˜ç§€é›‡å‘˜å¥–æ¯", DA15080050093, 5, 68458}},
+        {"15080050094", {u8"èµ›ä¼Šå¾·çš„æ‰‹å¼©", DA15080050094, 5, 88354}},
+        {"15080050095", {u8"è„‘æœºæ§åˆ¶ç«¯å­", DA15080050095, 5, 59954}},
+        {"15080050096", {u8"å†›æƒ…å½•éŸ³", DA15080050096, 3, 22025}},
+        {"15080050097", {u8"å¤è‹å‘¼å¸æœº", DA15080050097, 6, 2205486}},
+        {"15080050098", {u8"å¾®å‹ååº”ç‚‰", DA15080050098, 6, 2254624}},
+        {"15080050099", {u8"è£…ç”²è½¦ç”µæ± ", DA15080050099, 6, 1426482}},
+        {"15080050100", {u8"åŠ¨åŠ›ç”µæ± ç»„", DA15080050100, 6, 1502846}},
+        {"15080050101", {u8"å›ºä½“ç‡ƒæ–™", DA15080050101, 5, 72533}},
+        {"15080050102", {u8"ä¿¡å·æ£’", DA15080050102, 4, 30809}},
+        {"15080050103", {u8"ç‡ƒæ°”å–·ç¯", DA15080050103, 4, 45252}},
+        {"15080050105", {u8"å†›ç”¨éœ²è¥ç¯", DA15080050105, 4, 60928}},
+        {"15080050106", {u8"ä¾¿æºç”Ÿå­˜å¥—ç»„", DA15080050106, 4, 32475}},
+        {"15080050107", {u8"ç‹©çŒç«æŸ´", DA15080050107, 3, 9520}},
+        {"15080050108", {u8"å¤šç”¨é€”ç”µæ± ", DA15080050108, 3, 9473}},
+        {"15080050109", {u8"è½»å‹æˆ·å¤–ç‚‰å…·", DA15080050109, 3, 24376}},
+        {"15080050110", {u8"å……ç”µç”µæ± ç»„", DA15080050110, 2, 3548}},
+        {"15080050111", {u8"9Vç”µæ± ", DA15080050111, 2, 2613}},
+        {"15080050112", {u8"ç›’è£…èœ¡çƒ›", DA15080050112, 1, 2154}},
+        {"15080050113", {u8"åŒ»ç–—æœºæ¢°äºº", DA15080050113, 6, 1331651}},
+        {"15080050114", {u8"äººå·¥è†å…³èŠ‚", DA15080050114, 4, 32584}},
+        {"15080050115", {u8"ä½“å†…é™¤é¢¤å™¨", DA15080050115, 5, 61546}},
+        {"15080050116", {u8"ç”µå­æ˜¾å¾®é•œ", DA15080050116, 3, 15354}},
+        {"15080050117", {u8"ç¦»å¿ƒæœº", DA15080050117, 4, 81564}},
+        {"15080050118", {u8"ç´«å¤–çº¿ç¯", DA15080050118, 5, 97634}},
+        {"15080050119", {u8"æ¤ç‰©æ ·æœ¬", DA15080050119, 4, 23845}},
+        {"15080050120", {u8"é›·æ–¯çš„ç•™å£°æœº", DA15080050120, 6, 1349516}},
+        {"15080050121", {u8"ä¸‡é‡‘æ³ªå† ", DA15080050121, 6, 2196457}},
+        {"15080050122", {u8"â€œå¤©åœ†åœ°æ–¹â€", DA15080050122, 6, 525843}},
+        {"15080050123", {u8"â€œçºµæ¨ªâ€", DA15080050123, 6, 2216572}},
+        {"15080050124", {u8"é˜¿è¨æ‹‰ç‰¹è‰²æç¯", DA15080050124, 4, 48615}},
+        {"15080050125", {u8"æ›¼å¾·å°”å•å…ƒ", DA15080050125, 5, 100000}},
+        {"15080050126", {u8"å«æ˜Ÿç”µè¯", DA15080050126, 5, 89568}},
+        {"15080050127", {u8"ç”ŸåŒ–åŸ¹å…»ç®±", DA15080050127, 4, 75843}},
         {"15080050128", {u8"ECMO", DA15080050128, 6, 2157502}},
-        {"15080050129", {u8"ĞÄÔàÖ§¼Ü", DA15080050129, 5, 81439}},
-        {"15080050130", {u8"µç¶¯Âí´ï", DA15080050130, 4, 239977}},
-        {"15080050131", {u8"¡°×êÊ¯¡±Óã×Ó½´", DA15080050131, 6, 184852}},
-        {"15080050132", {u8"¡°À¶±¦Ê¯¡±ÁúÉàÀ¼", DA15080050132, 5, 85792}},
-        {"15080050133", {u8"Öé±¦Í·¹Ú", DA15080050133, 5, 152932}},
-        {"15080050134", {u8"ÂíÈü¿ËµÆÌ¨", DA15080050134, 4, 152023}},
-        {"15080050135", {u8"ºÉÃÀ¶ûÌÕÙ¸", DA15080050135, 5, 96370}},
-        {"15080050136", {u8"öùÓãµ°", DA15080050136, 4, 30814}},
-        {"15080050137", {u8"·¢Ìõ°ËÒôºĞ", DA15080050137, 5, 62397}},
-        {"15080050138", {u8"½ğÖ¦¹ğ¹Ú", DA15080050138, 5, 90376}},
-        {"15080050139", {u8"Í¼ÌÚ¼ıÊ¸", DA15080050139, 4, 19742}},
-        {"15080050140", {u8"²ØÃØÍ²", DA15080050140, 5, 60639}},
-        {"15080050141", {u8"¸ßĞÔÄÜ»ğÒ©", DA15080050141, 5, 89452}},
-        {"15080050142", {u8"º£ÑóÖ®Àá", DA15080050142, 6, 10881088}},
-        {"15080050143", {u8"Èı½Ç°öĞ¡ÕäÖé", DA15080050143, 5, 59750}},
-        {"15080050144", {u8"¸¡Á¦²¹³¥Éè±¸", DA15080050144, 6, 1500000}},
-        {"15080050145", {u8"¼àÓüÉí·İ¿¨", DA15080050145, 5, 80000}},
-        {"15080050146", {u8"°Í¿ËÊ²¹¤×÷Ç©Ö¤", DA15080050146, 5, 80000}},
-        {"15080050147", {u8"º½Ìì»ùµØ¹¤¿¨", DA15080050147, 5, 80000}},
-        {"15080050148", {u8"³±Ï«¼àÓüµØÍ¼-1", DA15080050148, 5, 10746}},
-        {"15080050149", {u8"³±Ï«¼àÓüµØÍ¼-2", DA15080050149, 5, 31845}},
-        {"15080050150", {u8"³±Ï«¼àÓüµØÍ¼-3", DA15080050150, 5, 82381}},
-        {"15080050151", {u8"³±Ï«¼àÓüµØÍ¼-4", DA15080050151, 6, 310249}},
-        {"15080050152", {u8"RelinkÄÔ»úÊµÑéÊı¾İ-À×¶÷", NULL, 3, 7269}},
-        {"15080050153", {u8"RelinkÄÔ»úÊµÑéÊı¾İ-ÀÏÇ§", NULL, 3, 9900}},
-        {"15080050154", {u8"RelinkÄÔ»úÊµÑéÊı¾İ-°×ÀÏÍ·", NULL, 3, 8973}},
-        {"15080050155", {u8"RelinkÄÔ»úÊµÑéÊı¾İ-´¸¸ç", NULL, 4, 15735}},
-        {"15080050156", {u8"RelinkÄÔ»úÊµÑéÊı¾İ-¼ÓÎÄ", NULL, 4, 15461}},
-        {"15080050157", {u8"RelinkÄÔ»úÊµÑéÊı¾İ-°²µÏ", NULL, 4, 19575}},
-        {"15080050158", {u8"RelinkÄÔ»úÊµÑéÊı¾İ-ÄÅº°ÏÈÉú", NULL, 4, 18320}},
-        {"15080050159", {u8"Relink2.0ÄÔ»úÊµÑéÊı¾İ-°¢Ã÷³¤ÀÏ", NULL, 5, 60649}},
-        {"15080050160", {u8"Relink2.0ÄÔ»úÊµÑéÊı¾İ-×¼Éñ", NULL, 5, 55225}},
-        {"15080050161", {u8"AlphaÄÔ»úÊµÑéÊı¾İ-¶ÉÑ»", DA15080050161, 6, 185302}},
-        {"15080050162", {u8"ÓªÑøÖà¹ŞÍ·", DA15080050162, 5, 62849}},
-        {"15080050163", {u8"º£ÏÊÖà¹ŞÍ·", DA15080050163, 5, 61585}},
-        {"15080050164", {u8"¶ÉÑ»Ïî×¹", DA15080050164, 5, 63471}},
-        {"15080050165", {u8"½ğ±Ê", DA15080050165, 5, 65862}},
-        {"15080050166", {u8"Ó¡ÏóÅÉÃû»­", DA15080050166, 6, 2216389}},
-        {"15080050167", {u8"¶¨Î»½ÓÊÕÆ÷", DA15080050167, 6, 194869}},
-        {"15080050168", {u8"¾üÓÃÍøÂçÄ£¿é", DA15080050168, 5, 63570}},
-        {"15080050169", {u8"¸ßĞÔÄÜÈ¼ÓÍ", DA15080050169, 5, 153841}},
-        {"15080050170", {u8"ÒÑ·â´æÒôÔ´", DA15080050170, 6, 529743}},
-        {"15080050171", {u8"¾üÓÃµØÍ¼Ï»", DA15080050171, 5, 160027}},
-        {"15080050172", {u8"ĞäÕäÂ¼Ïñ´ø", DA15080050172, 4, 24715}},
-        {"15080050173", {u8"¡°À×Ã÷¶Ù¡±´ò×Ö»ú", DA15080050173, 6, 1620386}},
-        {"15080050174", {u8"Â½¾üÍòÓÃ±í", DA15080050174, 5, 70285}},
-        {"15080050175", {u8"µç×Ó½ÅÁÍ", DA15080050175, 6, 207683}},
-        {"15080050176", {u8"ÊÔÖÆ¾Û±ä¹©ÄÜµ¥Ôª", DA15080050176, 6, 2238921}},
-        {"15080050177", {u8"¸ßÄÜÍßË¹¹Ş", DA15080050177, 6, 554025}},
-        {"15080050178", {u8"³¬Éù²¨ÇĞ¸îµ¶", DA15080050178, 6, 210731}},
-        {"15080050179", {u8"ÒºÑ¹ÆÆÃÅÆ÷", DA15080050179, 5, 87582}},
-        {"15080050180", {u8"·ÉĞĞÔ±ÑÛ¾µ", DA15080050180, 5, 86419}},
-        {"15080050181", {u8"²ĞÈ±µÄµµ°¸", DA15080050181, 4, 31340}},
-        {"15080050182", {u8"µäÑÅ¿§·È±­", DA15080050182, 4, 20158}},
-        {"15080050183", {u8"Ğ¡ÌÇÈË½ª±ıÈË", DA15080050183, 4, 30815}},
-        {"15080050184", {u8"ÃûÒ¤´ÉÆ÷", DA15080050184, 6, 1573916}},
-        {"15080050185", {u8"»Æ½ğöùÓãÍ·µñÏñ", DA15080050185, 6, 548662}},
-        {"15080050186", {u8"ºãĞÇÃô¸ĞÆ÷", DA15080050186, 6, 192953}},
-        {"15080050187", {u8"±ãĞ¯Ê½ÉúÃüÖ§³ÖÏµÍ³", DA15080050187, 6, 682931}},
-        {"15080050188", {u8"º½Ìì²âÊÔÊı¾İ", DA15080050188, 5, 79053}},
-        {"15080050189", {u8"ÄÔ»úÍ·´÷Éè±¸", DA15080050189, 5, 217976}},
-        {"15080050190", {u8"µç×Ó·ú»¯Òº", DA15080050190, 5, 225683}},
-        {"15080050191", {u8"A×÷Õ½¼Æ»®Êé", DA15080050191, 5, 105912}},
-        {"15080050192", {u8"±ãĞ¯ÑõÆøÍ²", DA15080050192, 5, 167340}},
-        {"15080050193", {u8"Äñµñ", DA15080050193, 3, 11543}},
-        {"15080050194", {u8"Íó´ø", DA15080050194, 3, 10945}},
-        {"15080050195", {u8"Ïø´­ÎüÈëÆ÷", DA15080050195, 5, 75073}},
-        {"15080050196", {u8"°µĞÇÈ¼ÁÏµ¥Ôª", DA15080050196, 6, 1500000}},
-        {"15080050197", {u8"ÓÂÕßÖ®Ö¤", DA15080050197, 6, 1961412}},
-        {"15080050198", {u8"³àèÉµµ°¸", DA15080050198, 5, 250000}},
-        {"15080050199", {u8"ÈüÒÁµÂÄ£Ê½ÃÅÆ±-Ğ¡±ø", DA15080050199, 5, 8888}},
-        {"15080050200", {u8"ÈüÒÁµÂÄ£Ê½ÃÅÆ±-°Í¿ËÊ²»úÃÜ", DA15080050200, 5, 8888}},
-        {"15080050201", {u8"ÈüÒÁµÂÄ£Ê½ÃÅÆ±-°Í¿ËÊ²¾øÃÜ", NULL, 5, 8888}},
-        {"15080050202", {u8"º½ÌìÂëÍ·bossÃÅÆ±-½ğÉ«", DA15080050202, 5, 8888}},
-        {"15080050203", {u8"Ëğ»µµÄA¼¶¹¤¿¨", DA15080050203, 4, 29979}},
-        {"15080050204", {u8"¿Õ°×´æ´¢", DA15080050204, 6, 500000}},
-        {"15080050205", {u8"Êı¾İÃÜÔ¿", DA15080050205, 6, 500000}},
-        {"15080050206", {u8"´Å»¯µÄA¼¶¹¤¿¨", DA15080050206, 4, 29979}},
-        {"15080050207", {u8"¶ÏÁÑµÄA¼¶¹¤¿¨", DA15080050207, 4, 29979}},
-        {"15080050208", {u8"Ä¥ËğµÄB¼¶¹¤¿¨", DA15080050208, 4, 29979}},
-        {"15080050209", {u8"»®ÉËµÄB¼¶¹¤¿¨", DA15080050209, 4, 29979}},
-        {"15080050210", {u8"º½ÌìÀäÈ´¼Á", DA15080050210, 5, 92883}},
-        {"15080050211", {u8"·ÉÃë¼¤¹âÆ÷", DA15080050211, 6, 595746}},
-        {"15080050212", {u8"¼ìÑÛ¾µ", DA15080050212, 5, 118304}},
-        {"15080050213", {u8"¹¤ÅÆ", DA15080050213, 3, 8490}},
-        {"15080050214", {u8"¼±¾ÈÅçÎí", DA15080050214, 4, 20578}},
-        {"15080050215", {u8"µç¶¯ÑÀË¢", DA15080050215, 4, 21935}},
-        {"15080050216", {u8"¼ÓÃÜÊÖ¼Ç", DA15080050216, 4, 26835}},
-        {"15080050217", {u8"ÎŞÏß¶ú»ú", DA15080050217, 3, 9825}},
-        {"15080050218", {u8"±ÇÍ¨", DA15080050218, 4, 30273}},
-        {"15080050219", {u8"Ë¬Éí·Û", DA15080050219, 4, 29981}},
-        {"15080050220", {u8"²â¾àÒÇ", DA15080050220, 6, 1500000}},
-        {"15080050221", {u8"·´Ó¦¶ÑÀäÈ´ºËĞÄ", DA15080050221, 6, 2284792}},
-        {"15080050222", {u8"Å¨ËõÓËÑù±¾", DA15080050222, 6, 1558671}},
-        {"15080050223", {u8"Î¢ĞÍÈ¼ÁÏ°ô", DA15080050223, 5, 110943}},
-        {"15080050224", {u8"µÈÀë×ÓÇĞ¸î»ú", DA15080050224, 6, 387432}},
-        {"15080050225", {u8"±ãĞ¯Ê½Í¬Î»ËØÊ¶±ğÒÇ", DA15080050225, 5, 183854}},
-        {"15080050226", {u8"¾üÊÂÍ¨ĞĞÖ¤", DA15080050226, 5, 75044}},
-        {"15080050227", {u8"ÊäÒº¼ÓÎÂÆ÷", DA15080050227, 4, 29503}},
-        {"15080050228", {u8"±ãĞ¯È¼ÁÏÆ¿", DA15080050228, 3, 9958}},
-        {"15080050229", {u8"²¿¶ÓÊÎÕÂ", DA15080050229, 3, 8930}},
-        {"15080050230", {u8"×İºáÆå×Ó³µ", DA15080050230, 6, 450000}},
-        {"15080050231", {u8"×İºáÆåÖÓ", DA15080050231, 6, 1200000}},
-        {"15080050232", {u8"×İºáÆå×ÓÂí", DA15080050232, 6, 250000}},
-        {"15080050233", {u8"¹ş·ò¿ËÌØ¹¤ĞÅÏ¢×°±¸", DA15080050233, 5, 128379}},
-        {"15080050234", {u8"ºËµç³Ø", DA15080050234, 5, 53682}},
-        {"15080050235", {u8"°¢ÓÈ¶û¿§·È»ú", DA15080050235, 6, 1312358}},
-        {"15080050236", {u8"Íâ½ÓÊı¾İ¿¨", DA15080050236, 4, 18936}},
-        {"15080050237", {u8"ÖĞ×ÓÌ½²âÆ÷", DA15080050237, 6, 486824}},
-        {"15080050238", {u8"Ò½ÓÃÎÇºÏÆ÷", DA15080050238, 3, 7246}},
-        {"15080050239", {u8"ÎŞÃûÊÏÊ«¼¯", DA15080050239, 3, 9348}},
-        {"15080050240", {u8"Ö¤Îï¹âµú", DA15080050240, 3, 7324}},
-        {"15080050241", {u8"ÓãÔÂ»ÕÈ¨ÕÈÊ×", DA15080050241, 6, 1284648}},
-        {"15080050242", {u8"ÆğÎèµÄÅ®ÀÉ¹ÒÊÎ", DA15080050242, 5, 88888}},
-        {"15080050243", {u8"¡°Íõºó¡±Æå×Ó", DA15080050243, 6, 250000}},
-        {"15080090001", {u8"ÅµÎÌÃØÔ¿", NULL, 2, 3889}},
-        {"15080090002", {u8"ÅµÎÌĞ¾Æ¬", NULL, 2, 4545}},
-        {"15090010001", {u8"ÎäÆ÷»õµ¥", DA15090010001, 1, 1469}},
-        {"15090010002", {u8"»¯Ñ§·ÏÎï×ÊÁÏ", DA15090010002, 1, 1472}},
-        {"15090010003", {u8"ĞĞÕşÂ¥½¨Öş²¼¾ÖÍ¼", DA15090010003, 1, 1476}},
-        {"15090010004", {u8"¹ş·ò¿ËÃÅ½ûÃÜÔ¿", DA15090010004, 1, 1483}},
-        {"15090010005", {u8"¹ş·ò¿ËÖÂÀ×Ë¹ÏÈÉú", DA15090010005, 1, 1493}},
-        {"15090010006", {u8"ÆÆ½â°æÃÜÔ¿", DA15090010006, 1, 80000}},
-        {"15090010007", {u8"´ó°Ó¸÷²¿ÃÅĞ´¸ø¸¥ÀïÂüµÄ¸ĞĞ»ĞÅ", DA15090010007, 1, 1519}},
-        {"15090010008", {u8"Ëğ»µµÄÂüµÂ¶û×©", DA15090010008, 1, 19909}},
-        {"15090010009", {u8"ÎÀĞÇÍ¨ĞÅÌìÏß", DA15090010009, 1, 1495}},
-        {"15090010010", {u8"ÈÕ¼ÇÇé±¨", DA15090010010, 1, 1518}},
-        {"15090010011", {u8"×¹ÂäÔÚ³¤¹­Ïª¹ÈµÄ¾Ş¾¨", DA15090010011, 1, 1481}},
-        {"15090010012", {u8"¹ş·ò¿ËºÕ·ÆË¹ÍĞË¹¶¯Á¦¹«Ë¾¡ª¡ªÖÂ°¢ÈøÀ­×îÎ°´óµÄ½«¾ü", DA15090010012, 1, 1509}},
-        {"15090010013", {u8"ĞÂÀ×´ïÕ¾µÄ×î½ü±¨¸æ", DA15090010013, 1, 1477}},
-        {"15090010014", {u8"»õÎïÇåµ¥", DA15090010014, 1, 1511}},
-        {"15090010015", {u8"°¢ÈøÀ­ÎÀ¶ÓµÄÎäÆ÷½ø»õ±¨¸æ", DA15090010015, 1, 1484}},
-        {"15090010016", {u8"ÍùÊÂ", DA15090010016, 1, 1461}},
-        {"15090010017", {u8"³¤¹­Ïª¹ÈµÄÇé±¨", DA15090010017, 1, 1503}},
-        {"15090010018", {u8"¿¾Èâ·¹µÄÇëÇó", DA15090010018, 1, 1484}},
-        {"15090010019", {u8"¹ş·ò¿ËÖÂ°İÂ×Ò½Éú", DA15090010019, 1, 1469}},
-        {"15090010020", {u8"ÂüµÂ¶û×©Éè¼ÆÍ¼Ö½", DA15090010020, 5, 71384}},
-        {"15090010021", {u8"ÂüµÂ¶û×©Éè¼ÆÍ¼Ö½", DA15090010021, 5, 71384}},
-        {"15090010022", {u8"ÆÆËğ¾üÓÃµçÌ¨", DA15090010022, 5, 90000}},
-        {"15090010023", {u8"Õ÷±ø´«µ¥", DA15090010023, 1, 1468}},
-        {"15090010024", {u8"¾üÇéÕÕÆ¬", DA15090010024, 1, 1953}},
-        {"15090010025", {u8"Ó¢ĞÛ»­±¨", DA15090010025, 1, 1468}},
-        {"15090010026", {u8"ÈËÏñÕÕÆ¬", DA15090010026, 1, 1864}},
-        {"15090010027", {u8"¸¥ÀïÂüµÄÈÕ¼Ç", DA15090010027, 1, 1469}},
-        {"15090010028", {u8"¸¥ÀïÂüµÄÏãÑÌ", DA15090010028, 1, 1502}},
-        {"15090010029", {u8"¡°ñöÌıÕß¡±ÇÔÌıUÅÌ", DA15090010029, 2, 2466}},
-        {"15090010030", {u8"¹ÅÀÏµÄº£µÁÍûÔ¶¾µ", DA15090010030, 3, 2502}},
-        {"15090010031", {u8"Ğâ¼£°ß°ßµÄº£µÁ½ğ±Ò", DA15090010031, 4, 7326}},
-        {"15090010032", {u8"¡¶°²ÄİÅ®Íõ¸´³ğºÅ¡·×ÀÓÎ", DA15090010032, 3, 3798}},
-        {"15090010033", {u8"°ÂÀòŞ±æ«ÏãéÄ", DA15090010033, 3, 3761}},
-        {"15090010034", {u8"ÓÎÏ·¹âµú£ºÈı½ÇÖŞÌØÖÖ²¿¶Ó6", DA15090010034, 2, 2512}},
-        {"15090010035", {u8"ÓÎÏ·¹âµú£ºÈı½ÇÖŞÌØÖÖ²¿¶Ó4", DA15090010035, 2, 2481}},
-        {"15090010036", {u8"ÓÎÏ·¹âµú£ººÚÓ¥×¹Âä", DA15090010036, 2, 2519}},
-        {"15090010037", {u8"ÓÎÏ·¹âµú£º´óµØÓÂÊ¿", DA15090010037, 2, 2489}},
-        {"15090010038", {u8"¹ş·ò¿ËµÄÉÁ´æÅÌ", DA15090010038, 1, 1458}},
-        {"15090010039", {u8"ÒÁÜ½À¼ÑòÄÌ", DA15090010039, 1, 1486}},
-        {"15090010040", {u8"»úĞµ¹¤·äÄ£ĞÍ", DA15090010040, 5, 55278}},
-        {"15090010041", {u8"Ò½ÁÆÎŞÈË»ú", DA15090010041, 3, 26070}},
-        {"15090010042", {u8"°¢ÈøÀ­¾üÊÂÇé±¨", DA15090010042, 3, 3770}},
-        {"15090010043", {u8"À×Ë¹µÄÀÖÆ×±¾", DA15090010043, 4, 89112}},
-        {"15090010044", {u8"»³±í", DA15090010044, 4, 89210}},
-        {"15090010045", {u8"°¢ÈøÀ­ÌØÉ«¾Æ±­", DA15090010045, 4, 1493}},
-        {"15090010046", {u8"°¢ÈøÀ­ÌØÉ«¾Æºø", DA15090010046, 4, 1503}},
-        {"15090010047", {u8"°¢ÈøÀ­ÌØÉ«ÌÕ´É", DA15090010047, 2, 1473}},
-        {"15090010048", {u8"Èı½ÇÖŞÌØÉ«Ø°Ê×", DA15090010048, 4, 1468}},
-        {"15090010049", {u8"Èı½ÇÖŞÕä²ØÏîÁ´", DA15090010049, 1, 1486}},
-        {"15090010050", {u8"ºÚÓ¥Ö±Éı»úºÏ½ğÄ£ĞÍ", DA15090010050, 1, 1466}},
-        {"15090010051", {u8"É­ÁÖ¾ÆµêĞû´«º£±¨", DA15090010051, 2, 1509}},
-        {"15090010052", {u8"°¢ÈøÀ­ĞÂÎÅÖÜ¿¯", DA15090010052, 2, 1506}},
-        {"15090010053", {u8"°¢ÈøÀ­Ê±ÉĞÖÜ¿¯", DA15090010053, 2, 1506}},
-        {"15090010054", {u8"°¢ÈøÀ­ÓéÀÖÔÂ¿¯", DA15090010054, 2, 1507}},
-        {"15090010055", {u8"¡°ÈûËş¡±¡¢¡°ÎÚÄ·¡±ÉñÄñÄ£ĞÍ", DA15090010055, 3, 1511}},
-        {"15090010056", {u8"Èı½ÇÖŞÌØÖÖ²¿¶ÓÉú´æÊÖ²á", DA15090010056, 2, 1517}},
-        {"15090010057", {u8"µç×Ó¸ÉÈÅÆ÷", DA15090010057, 4, 1463}},
-        {"15090010058", {u8"ÉãÏñÍ·", DA15090010058, 4, 7326}},
-        {"15090010059", {u8"°¢ÈøÀ­ÎÀ¶Ó»Æ½ğ´ò»ğ»ú", NULL, 4, 14099}},
-        {"15090010060", {u8"0ºÅÇòÒÂ", NULL, 1, 1506}},
-        {"15090010061", {u8"ÆÆÀÃÇòĞ¬", NULL, 1, 1462}},
-        {"15090010062", {u8"·ÏÁÏ¸ÜÁå", NULL, 1, 1484}},
-        {"15090010063", {u8"·ÏÁÏÀºÇò", NULL, 1, 1508}},
-        {"15090010064", {u8"¹ş·ò¿ËµÄ±Ê¼Ç±¾µçÄÔ", NULL, 1, 1473}},
-        {"15090010065", {u8"ÂåÂ××ôµÄÑ©ÇÑ", NULL, 1, 1502}},
-        {"15090010066", {u8"²¡¶¾ÉÁ´æÅÌ", DA15090010066, 1, 1472}},
-        {"15090010067", {u8"¹Û²âÕ¾½¨Öş²¼¾ÖÍ¼", DA15090010067, 4, 7388}},
-        {"15090010068", {u8"´ó±äµçÕ¾µçÂ·Í¼", DA15090010068, 1, 1481}},
-        {"15090010070", {u8"Å®¶ùĞ´¸ø°Ö°ÖµÄĞÅ", NULL, 4, 7377}},
-        {"15090010071", {u8"Ğ¡Ö½Ìõ", NULL, 4, 7343}},
-        {"15090010072", {u8"Ò»¸ù½ğÌõ", DA15090010072, 1, 1469}},
-        {"15090010073", {u8"¾üÓÃµ¼µ¯", DA15090010073, 5, 1521}},
-        {"15090010074", {u8"Ëğ»µ°æ´ó°ÓÄÚ²¿Î¬ĞŞ¼äÔ¿³×", DA15090010074, 1, 1511}},
-        {"15090010075", {u8"»ğ³µ°à´Î±í", NULL, 1, 1504}},
-        {"15090010076", {u8"´åÃñµÄ¿ÕÑù±¾ÊÔ¹Ü", NULL, 1, 1501}},
-        {"15090010077", {u8"Ñù±¾ÊÔ¹Ü", DA15090010077, 1, 1889}},
-        {"15090010078", {u8"¼à¿ØÊÖ»ú", DA15090010078, 1, 1502}},
-        {"15090010079", {u8"ÆÆËğµÄ´ÅÅÌÕóÁĞ", DA15090010079, 1, 1507}},
-        {"15090910016", {u8"µ±µØĞ¡±¨", DA15090910016, 1, 1765}},
-        {"15090910017", {u8"Ë½ÃÜ±Ê¼Ç²¾", DA15090910017, 2, 4248}},
-        {"15090910018", {u8"°¢ÈøÀ­ÎÀ¶Ó»õÔË¼ÇÂ¼", DA15090910018, 2, 1}},
-        {"15090910019", {u8"ÎïÁ÷ĞÅÏ¢µ¥", DA15090910019, 1, 989}},
-        {"15090910020", {u8"Õş¸®¾üºÍ°¢ÈøÀ­ÎÀ¶Ó¶ÔÖÅÕÕÆ¬", DA15090910020, 2, 1}},
-        {"15090910021", {u8"±©ÂÒÕÕÆ¬", DA15090910021, 2, 1}},
-        {"15090910022", {u8"Ç©ÕÂÁªÔËµ¥", DA15090910022, 2, 3845}},
-        {"15090910023", {u8"¸öÈËĞÅ¼ã", DA15090910023, 2, 2986}},
-        {"15090910024", {u8"Î¯ÍĞĞÅ¼ã", DA15090910024, 2, 1765}},
-        {"15090910025", {u8"¶¨ÖÆĞÅÏ¢ÖÕ¶Ë", DA15090910025, 2, 75000}},
-        {"15090910026", {u8"ÒÑÅäÖÃºÃµÄÖÕ¶Ëµ÷Ğ³Æ÷", DA15090910026, 1, 1765}},
-        {"15090910027", {u8"ÆÆÃÅÉè±¸", NULL, 1, 1765}},
-        {"15090910028", {u8"ºÏ×÷ĞĞ¶¯Õ¨µ¯", NULL, 1, 1765}},
-        {"15090910029", {u8"Ò£¿ØÕ¨Ò©", DA15090910029, 2, 80000}},
-        {"15090910030", {u8"Î±ÔìµÄ±Ê¼Ç±¾µçÄÔ", DA15090910030, 2, 1765}},
-        {"15090910031", {u8"¸¥ÀïÂüµÄ±Ê¼Ç±¾µçÄÔ", DA15090910031, 2, 1765}},
-        {"15090910032", {u8"ÒÉËÆÏãéÄ", DA15090910032, 2, 1765}},
-        {"15090910033", {u8"»ğ¼ı¹¤³ÌÑù¸å", DA15090910033, 2, 1765}},
-        {"15090910034", {u8"º½Ìì²ÄÁÏÑù±¾", DA15090910034, 2, 1765}},
-        {"15090910035", {u8"Ñ¶ºÅÊÕ·¢»ú", DA15090910035, 2, 1765}},
-        {"15090910036", {u8"ÃÎÏë³¬Ëãµ¥Ôª", DA15090910036, 2, 1765}},
-        {"15090910037", {u8"ÁĞ³µÍ¨ĞĞÎÄ¼ş", DA15090910037, 2, 1765}},
-        {"15090910038", {u8"¿Õ°üÅÚµ¯¿Ç", DA15090910038, 2, 1765}},
-        {"15090910039", {u8"¾«ÃÜ´æ´¢¿¨", DA15090910039, 2, 1765}},
-        {"15090910040", {u8"»Õ¼Ç¼±¾È°ü", DA15090910040, 2, 1765}},
-        {"15090910041", {u8"Ç¿»¯µçÈİ", DA15090910041, 2, 1765}},
-        {"15090910042", {u8"Ç¿»¯¾Æ¾«", DA15090910042, 2, 1765}},
-        {"15090910043", {u8"»¯Ñ§·ÏÎï×ÊÁÏ", NULL, 2, 1765}},
-        {"15090910044", {u8"¾üÊÂÌØÇé", DA15090910044, 2, 1765}},
-        {"15090910045", {u8"ÌØÊâ¹¤¾ß×é", DA15090910045, 2, 1765}},
-        {"15090910046", {u8"»Õ¼ÇÒ½ÁÆ°ü", DA15090910046, 2, 1765}},
-        {"15090910047", {u8"»Õ¼Ç±ãĞ¯ÊÖÊõ°ü", DA15090910047, 2, 1765}},
-        {"15090910048", {u8"ĞĞÕşÂ¥½¨Öş²¼¾ÖÍ¼", NULL, 2, 1765}},
-        {"15090910049", {u8"°¢ÈøÀ­ÎÀ±øµôÂäÏä×Ó", NULL, 2, 1765}},
-        {"15090910050", {u8"ÌØÊâÍ·¿øÌ×¼ş", DA15090910050, 2, 1765}},
-        {"15090910051", {u8"ÌØÊâÏãÔí", DA15090910051, 2, 1765}},
-        {"15090910052", {u8"ÎäÆ÷»õµ¥", NULL, 2, 1765}},
-        {"15090910053", {u8"²¡¶¾ÉÁ´æÅÌ", DA15090910053, 2, 1765}},
-        {"15090910054", {u8"´ó±äµçÕ¾½¨ÖşÍ¼", DA15090910054, 2, 1765}},
-        {"15090910055", {u8"Ëğ»µ°æ´ÅÅÌÕóÁĞ", DA15090910055, 2, 1765}},
-        {"15090910056", {u8"´ó±äµçÕ¾µçÂ·Í¼", NULL, 2, 1765}},
-        {"15090910057", {u8"Ëğ»µµÄÂüµÂ¶û×©", NULL, 2, 1765}},
-        {"15090910058", {u8"»Õ¼ÇÊäÒº¹¤¾ß", DA15090910058, 2, 1765}},
-        {"15090910059", {u8"»Õ¼ÇÖ¹Í´Æ¬", DA15090910059, 2, 1765}},
-        {"15090910060", {u8"»Õ¼Ç¼ÌµçÆ÷", DA15090910060, 2, 1765}},
-        {"15090910061", {u8"¹Û²âÕ¾½¨Öş²¼¾ÖÍ¼", NULL, 2, 1765}},
-        {"15090910062", {u8"¼à¿ØÊÖ»ú", DA15090910062, 2, 1765}},
-        {"15090910063", {u8"¸Ä×°ÉãÏñÍ·", DA15090910063, 2, 1765}},
-        {"15090910064", {u8"Ç¿»¯µç×Ó¸ÉÈÅÆ÷", DA15090910064, 2, 1765}},
-        {"15090910065", {u8"Ç¿»¯È¼ÓÍ", DA15090910065, 2, 1765}},
-        {"15090910066", {u8"Ç¿»¯»ğÒ©", DA15090910066, 2, 1765}},
-        {"15090910067", {u8"»Õ¼Ç¿¹Ñ×Ò©", DA15090910067, 2, 1765}},
-        {"15090910068", {u8"¸öÈËĞÅ¼ã", DA15090910068, 2, 1765}},
-        {"15090910069", {u8"»Æ½ğË¹·Ò¿ËË¹Ïñ", DA15090910069, 2, 1765}},
-        {"15090910070", {u8"´ó°Ó¾üÓª²¿Êğ¼Æ»®", DA15090910070, 2, 1765}},
-        {"15090910071", {u8"¼Ò×åÊÎÕÂ", DA15090910071, 2, 1765}},
-        {"15090910072", {u8"µ±µØÊ³Æ·Îï×Ê°ü", DA15090910072, 2, 1765}},
-        {"15090910073", {u8"µ±µØË®ÖÊÎï×Ê°ü", DA15090910073, 2, 1765}},
-        {"15090910074", {u8"ÎÄÎïµ÷¶ÈÇåµ¥", DA15090910074, 2, 1765}},
-        {"15090910075", {u8"¹ş·ò¿Ë×ªÔË¼ÇÂ¼", DA15090910075, 2, 1765}},
-        {"15090910076", {u8"·ÅÉäĞÔ×êÊ¯", DA15090910076, 2, 1765}},
-        {"15090910077", {u8"ÑØ°¶¼à²â±¨¸æ", DA15090910077, 2, 1765}},
-        {"15090910078", {u8"Ò½ÁÆ±¨¸æ", DA15090910078, 2, 1765}},
-        {"15090910079", {u8"ÌØÊâÖ²ÎïÑù±¾", DA15090910079, 2, 1765}},
-        {"15090910080", {u8"Æ¿ÖĞĞÅÎï", DA15090910080, 2, 1765}},
-        {"15090910081", {u8"ÌØÊâÈ¼ÁÏ", DA15090910081, 2, 1765}},
-        {"15090910082", {u8"°¢ÈøÀ­ĞÅÎï", DA15090910082, 2, 1765}},
-        {"15090910083", {u8"Êı¾İÖÃ»»×°ÖÃ", DA15090910083, 2, 1765}},
-        {"15090910084", {u8"»úÃÜÏß±¨1", DA15090910084, 2, 1765}},
-        {"15090910085", {u8"¸ßÆµ±äÑ¹Æ÷", DA15090910085, 2, 1765}},
-        {"15090910086", {u8"»úÃÜÏß±¨2", DA15090910086, 2, 1765}},
-        {"15090910087", {u8"´¿¾»ÈË¹¤¾§´Ø", DA15090910087, 6, 888888}},
-        {"15090910088", {u8"Õì²ì»úÆ÷ÈË", DA15090910088, 6, 75000}},
-        {"15090910089", {u8"×ªÔË¼ÇÂ¼¸´ÖÆÆ·", DA15090910089, 4, 150000}},
-        {"15090910090", {u8"Ë¹·Ò¿ËË¹Ïñ·ÂÖÆÆ·", DA15090910090, 4, 75000}},
-        {"15090910091", {u8"ºìÍâ¼àÊÓÆ÷", DA15090910091, 5, 75000}},
-        {"15090910092", {u8"µØÏÂ¹¤³§×ªÔË¼ÇÂ¼A", DA15090910092, 4, 1765}},
-        {"15090910093", {u8"µØÏÂ¹¤³§×ªÔË¼ÇÂ¼B", DA15090910093, 4, 1765}},
-        {"15090910094", {u8"ÎäÆ÷×ªÔË¼Æ»®", DA15090910094, 4, 1765}},
-        {"15090910095", {u8"µ±µØÎï²ú·ÖÎö½áÂÛ", DA15090910095, 4, 1765}},
-        {"15090910096", {u8"¼à¿Ø¼ÇÂ¼A", DA15090910096, 4, 1765}},
-        {"15090910097", {u8"¼à¿Ø¼ÇÂ¼B", DA15090910097, 4, 1765}},
-        {"15090910098", {u8"¼à¿Ø¼ÇÂ¼C", DA15090910098, 4, 1765}},
-        {"15090910099", {u8"¡°×İºá¡±¸´ÖÆÆ·", DA15090910099, 6, 1765}},
-        {"15090910100", {u8"ÎÀĞÇµç»°¸Ä", DA15090910100, 5, 1765}},
-        {"15090910101", {u8"¸ß·Ö×ÓËÜĞÔ²ÄÁÏ", DA15090910101, 5, 1765}},
-        {"15090910102", {u8"ÅàÑøÏäÍâ¿Ç", DA15090910102, 5, 1765}},
-        {"15090910103", {u8"3D·ÂÖÆÒşÃØĞ­ÒéÏä", DA15090910103, 5, 75000}},
-        {"15090910104", {u8"¡°ÖØ·¸×ÊÁÏ¡±", DA15090910104, 5, 100000}},
-        {"15090910105", {u8"¼«¶ÈÖØ·¸µµ°¸", DA15090910105, 6, 1765}},
-        {"15090910106", {u8"ÎÀĞÇÍ¨Ñ¶ÊÖ»ú", DA15090910106, 6, 1765}},
-        {"15090910107", {u8"¸Ä×°½ğ±Ê", DA15090910107, 5, 50000}},
-        {"15090910108", {u8"¹ş·ò¿Ë¶¯Ïò¹Û²ì¼ÇÂ¼", DA15090910108, 4, 1765}},
-        {"15090910109", {u8"¹ş·ò¿ËĞÅÏ¢Ê¶±ğÃÜÔ¿", DA15090910109, 4, 1765}},
-        {"15090910110", {u8"¹ş·ò¿ËÆÁ±ÎÉè±¸À¶Í¼", DA15090910110, 4, 1765}},
-        {"15090910111", {u8"¹ş·ò¿ËÆÁ±ÎÉè±¸¿ØÖÆÆ÷", DA15090910111, 4, 1765}},
-        {"15090910112", {u8"·´¸ÉÈÅ×°ÖÃ", DA15090910112, 5, 75000}},
-        {"15090910113", {u8"Ä¥ËğµÄÊ¯¹¤´¸", DA15090910113, 4, 1765}},
-        {"15090910114", {u8"ÒÅÂäµÄ½ğ°âÖ¸", DA15090910114, 4, 1765}},
-        {"15090910115", {u8"¶ÉÑ»µÄÑûÇëº¯", DA15090910115, 4, 1765}},
-        {"15090910116", {u8"°ß²µµÄ¶ÉÑ»Ïî×¹", DA15090910116, 4, 1765}},
-        {"15090910117", {u8"¹ş·ò¿Ë¹ÍÔ±Ö¤¼ş", DA15090910117, 5, 75000}},
-        {"15090910118", {u8"Íõ×ÓµÄÀÏÕÕÆ¬", DA15090910118, 4, 1765}},
-        {"15090910119", {u8"Íõ×ÓµÄ¼ÇÊÂ±¾", DA15090910119, 4, 1765}},
-        {"15090910120", {u8"±»Í¿¸ÄµÄ¼àÓüÉí·İÖ¤", DA15090910120, 5, 1765}},
-        {"15090910121", {u8"µäÓü³¤µÄÖ¤ÕÂ", DA15090910121, 6, 1765}},
-        {"15090910122", {u8"ÍÁÖÊÒı»ğ×°ÖÃ", DA15090910122, 5, 1765}},
-        {"15090910123", {u8"ÍÁ·¨ÁÒĞÔ»ğÒ©", DA15090910123, 5, 1765}},
-        {"15090910124", {u8"ÄÔ»úÏµÁĞÊÂ¼şµ÷²é±¨¸æ", DA15090910124, 5, 1765}},
-        {"15090910125", {u8"¶¨ÖÆ³ı²üÆ÷", DA15090910125, 5, 1765}},
-        {"15090910126", {u8"±»ÌîÂúµÄÒ©¼Á°ü", DA15090910126, 5, 1765}},
-        {"15090910127", {u8"½ô¼±ÊÖÊõÈÕÖ¾", DA15090910127, 5, 1765}},
-        {"15090910128", {u8"È«ÊÓÖ®ÑÛ¶¨Î»Æ÷", DA15090910128, 5, 75000}},
-        {"15090910129", {u8"ÖÂÃ¤ÊÖÀ×µÄÄ£ĞÍ", DA15090910129, 5, 1765}},
-        {"15090910131", {u8"ÒÑÀëÏßµÄÒÆ¶¯ÖÕ¶Ë", DA15090910131, 5, 1765}},
-        {"15090910132", {u8"À×Ë¹µÄ×÷Õ½¼Æ»®Êé", DA15090910132, 5, 1765}},
-        {"15090910133", {u8"³¬¸ĞÄÔ»úÔËµ¥¸´ÖÆÆ·", DA15090910133, 5, 1765}},
-        {"15090910134", {u8"³¬¸ĞÄÔ»ú»õÔËµ¥-¼àÓü", DA15090910134, 5, 1765}},
-        {"15090910135", {u8"³¬¸ĞÄÔ»ú»õÔËµ¥-°Í¿ËÊ²", DA15090910135, 5, 1765}},
-        {"15090910136", {u8"³¬¸ĞÄÔ»ú»õÔËµ¥-º½Ìì»ùµØ", DA15090910136, 5, 1765}},
-        {"15090910137", {u8"³¬¸ĞÄÔ»úÔ­ĞÍ»ú", DA15090910137, 5, 1765}},
-        {"15090910138", {u8"³ö¿â¼ÇÂ¼£ºnc8Õ¨Ò©", DA15090910138, 5, 1765}},
-        {"15090910139", {u8"±¬Õ¨Îï£º¾üÓÃÕ¨Ò©", DA15090910139, 5, 1765}},
-        {"15090910140", {u8"±¬Õ¨Îï£ºÈ¼ÓÍÏä", DA15090910140, 5, 1765}},
-        {"15090910141", {u8"±¬Õ¨Îï£º¾üÓÃÅÚµ¯", DA15090910141, 5, 1765}},
-        {"15090910142", {u8"ÁÔ»§×ùµ÷²é¼ÇÂ¼ #1", DA15090910142, 4, 1765}},
-        {"15090910143", {u8"ÁÔ»§×ùµÄ¼äµı±Ê #1", DA15090910143, 4, 1765}},
-        {"15090910144", {u8"ÓĞ¼Ğ²ãµÄ»³±í", DA15090910144, 4, 1765}},
-        {"15090910146", {u8"ÑÅ¸÷²¼µÄÅú¸´µ¥", DA15090910146, 4, 1765}},
-        {"15090910147", {u8"ÕË»§Á÷Ë®µÄ¿½±´", DA15090910147, 4, 1765}},
-        {"15090910148", {u8"°µÍø½»Ò×¼°ÁÄÌì¼ÇÂ¼", DA15090910148, 4, 1765}},
-        {"15090910149", {u8"Ò»ÅÌ¼à¿ØÂ¼Ïñ", DA15090910149, 4, 1765}},
-        {"15090910150", {u8"ÁÔ»§×ùµ÷²é¼ÇÂ¼ #2", DA15090910150, 4, 1765}},
-        {"15090910151", {u8"¹şµÂÉ­Æó»®ÊéµÄ¿½±´", DA15090910151, 4, 1765}},
-        {"15090910152", {u8"ÌØÊâÒ»´ÎĞÔÏà»ú", DA15090910152, 5, 50000}},
-        {"15090910153", {u8"ÁÔ»§×ùµÄÍ¨Ñ¶Æ÷", DA15090910153, 5, 1765}},
-        {"15090910154", {u8"ÎŞÈË»ú¹¤¾ßÏä", DA15090910154, 4, 1765}},
-        {"15090910156", {u8"ÈÚºÏĞÍAIÒÆ¶¯ÖÕ¶Ë", DA15090910156, 4, 1765}},
-        {"15090910157", {u8"ÈüÒÁµÂµÄÊÖ¼Ç", DA15090910157, 4, 1765}},
-        {"15090910158", {u8"µäÓü³¤µÄÊÖ¼Ç", DA15090910158, 4, 1765}},
-        {"15090910159", {u8"°µĞÇÍ¼Ö½¸´ÖÆÆ·", DA15090910159, 4, 1765}},
-        {"15090910160", {u8"ÔËºÓº½Â·Í¼", DA15090910160, 4, 1765}},
-        {"15090910161", {u8"ÎÀĞÇ²¿¼ş", DA15090910161, 5, 1765}},
-        {"15090910162", {u8"¼ÒÍ¥ºÏÕÕ", DA15090910162, 4, 1765}},
-        {"15090910163", {u8"×÷Õ½¼Æ»®Êé", DA15090910163, 4, 1765}},
-        {"15090910164", {u8"Õë¿×ÉãÏñ×°ÖÃ", DA15090910164, 4, 1765}},
-        {"15090910165", {u8"ÉóÑ¶Â¼Ïñ", DA15090910165, 4, 1765}},
-        {"15090910166", {u8"°¢ÈøÀ­½±ÕÂ", DA15090910166, 5, 1765}},
-        {"15090910167", {u8"°¢ÂêÄÉ´å³åÍ»±¨µ¼", DA15090910167, 4, 1765}},
-        {"15090910168", {u8"Ä£ºıºÏÕÕ", DA15090910168, 4, 1765}},
-        {"15090910169", {u8"ÍÆÑİÈÕÖ¾", DA15090910169, 4, 1765}},
-        {"15090910170", {u8"»úÃÜÇé±¨", DA15090910170, 4, 1765}},
-        {"15090910171", {u8"»Ø´«Í¼Ïñ", DA15090910171, 3, 1765}},
-        {"15090910172", {u8"¼ÓÃÜÎïÖ¤Â¼Òô", DA15090910172, 4, 1765}},
-        {"15090910173", {u8"·ÅÓĞ½â¾ö·½°¸µÄºĞ×Ó", DA15090910173, 4, 1765}},
-        {"15090910174", {u8"ÄÔ»úÊµÑéÈÕÖ¾-Î´ÊğÃû", DA15090910174, 4, 1765}},
-        {"15090910175", {u8"ÕìÌıÄ£¿é", DA15090910175, 5, 1765}},
-        {"15090910176", {u8"¹ØÓÚÒÆ»¨½ÓÄ¾", DA15090910176, 4, 1765}},
-        {"15090910177", {u8"¹éµµĞÅ·â", DA15090910177, 4, 1765}},
-        {"15090910178", {u8"½ğÃµ¹åµÄ¸´ÖÆÆ·", DA15090910178, 5, 1765}},
-        {"15090910179", {u8"À¼µÇµÄÊÂ¼ş±¨¸æ1", DA15090910179, 4, 1765}},
-        {"15090910180", {u8"À¼µÇµÄÁôÑÔ", DA15090910180, 4, 1765}},
-        {"15090910181", {u8"ºÄ¾¡µçÁ¿µÄÎŞÈË»ú", DA15090910181, 4, 1765}},
-        {"15090910182", {u8"À¼µÇµÄÊÂ¼ş±¨¸æ2", DA15090910182, 4, 1765}},
-        {"15090910183", {u8"Õ½¶·¼ÇÂ¼Æ÷", DA15090910183, 4, 1765}},
-        {"15090910184", {u8"Â¬¿ËµÄµµ°¸", DA15090910184, 4, 1765}},
-        {"15090910185", {u8"ÉùÎÆ¼ÇÂ¼Æ÷", DA15090910185, 4, 1765}},
-        {"15090910186", {u8"ñöÑ¶±¨¸æ£ºÎÚÄ·Ë¹ÔËºÓÊÂ¼ş", DA15090910186, 4, 1765}},
-        {"15090910187", {u8"²ĞÈ±µÄµµ°¸", DA15090910187, 4, 1765}},
-        {"15090910188", {u8"ÎÀ¶Ó·µ»Ø²Õ×÷Õ½ÈÕÖ¾", DA15090910188, 4, 1765}},
-        {"15090910189", {u8"ÊÖ³Ö¼¤¹âÉè±¸", DA15090910189, 4, 1765}},
-        {"15090910190", {u8"Î´»÷·¢µÄ×óÂÖ", DA15090910190, 4, 1765}},
-        {"15090910191", {u8"ÄÔ»ú³£±¸Ò©", DA15090910191, 5, 1765}},
-        {"15090910192", {u8"ÄÔ»ú´«ÊäÉè±¸", DA15090910192, 5, 1765}},
-        {"15090910193", {u8"ÈË¹¤¾§´Ø¸´ÖÆÆ·", DA15090910193, 5, 1765}},
-        {"15090910194", {u8"È¾ÑªµÄÁôÑÔÌõ", DA15090910194, 4, 1765}},
-        {"15090910195", {u8"»¨ÉÚµÄÔ¤¸æĞÅ", DA15090910195, 4, 1765}},
-        {"15090910197", {u8"±»ÆúÖÃµÄ¾ç±¾", DA15090910197, 4, 1765}},
-        {"15090910198", {u8"Ğ´ÔÚÖÕ¶ËÉÏµÄ¸æ°×ĞÅ", DA15090910198, 4, 1765}},
-        {"15090910199", {u8"¼ÓÃÜUÅÌ", DA15090910199, 4, 1765}},
-        {"15090910200", {u8"µçÌ¨¹ã²¥¸å¼ş", DA15090910200, 4, 1765}},
-        {"15090910201", {u8"ÓĞÀ×Ë¹´Á¼ÇµÄ½ğÌõ", DA15090910201, 5, 1765}},
-        {"15090910202", {u8"ÎÒµÄÈÕ¼Ç", DA15090910202, 4, 1765}},
-        {"15090910203", {u8"²ĞÈ±µÄºËµçÕ¾Í¨Ñ¶¼ÇÂ¼", DA15090910203, 4, 1765}},
-        {"15090910204", {u8"ÒºµªµÄÊÂ¼ş¼ÇÂ¼1", DA15090910204, 4, 1765}},
-        {"15090910205", {u8"·øÉä¼à²âÖÕ¶Ë", DA15090910205, 4, 35000}},
-        {"15090910206", {u8"ÒºµªµÄÊÂ¼ş¼ÇÂ¼2", DA15090910206, 4, 1765}},
-        {"15090910207", {u8"ÒºµªµÄÊÂ¼ş¼ÇÂ¼3", DA15090910207, 4, 1765}},
-        {"15090910208", {u8"ÎŞÃûµÄ×÷Õ½¼ÇÂ¼", DA15090910208, 4, 1765}},
-        {"15090910209", {u8"¹şµÂÉ­±Ê¼Ç±¾ÉÏËºÏÂÀ´µÄÖ½", DA15090910209, 4, 1765}},
-        {"15090910210", {u8"ZoyaµÄ×¤µãÈÕ¼Ç", DA15090910210, 4, 1765}},
-        {"15090910211", {u8"ÄÔ»ú´æÈ¡ÈÕÖ¾", DA15090910211, 4, 1765}},
-        {"15090910212", {u8"ÄÔ»úÊµÑéÌå¼ÇÂ¼", DA15090910212, 4, 1765}},
-        {"15090910213", {u8"H1000µÄÄ«¾µ", DA15090910213, 4, 1765}},
-        {"15090910214", {u8"ÒºµªµÄË½ÈËĞÅ¼ş", DA15090910214, 4, 1765}},
-        {"15090910215", {u8"ÒºµªµÄÊÂ¼ş¼ÇÂ¼£ºÖÕ", DA15090910215, 4, 1765}},
-        {"15090910216", {u8"±¬Õ¨Îï´¦ÖÃÊÖ²á", DA15090910216, 4, 1765}},
-        {"15090910217", {u8"ĞĞ³µ¼ÇÂ¼ÒÇ", DA15090910217, 4, 1765}},
-        {"15090910218", {u8"ÊÖÊõÖªÇéÍ¬ÒâÊé", DA15090910218, 4, 1765}},
-        {"15090910219", {u8"°¢ÈøÀ­·ÉĞĞÈÕ¼Ç", DA15090910219, 4, 1765}},
-        {"15090910220", {u8"Õ´ÑªµÄÊÖ»ú", DA15090910220, 4, 1765}},
-        {"15090910221", {u8"ÅèÔÔÃµ¹å", DA15090910221, 4, 1765}},
-        {"15090910222", {u8"Òì±äÃµ¹å", DA15090910222, 4, 1765}},
-        {"15090910223", {u8"¿ËÀ­À­µÄ²É·ÃÉè±¸", DA15090910223, 4, 50000}},
-        {"15090910224", {u8"²É·ÃÉêÇëº¯", DA15090910224, 4, 1765}},
-        {"15090910225", {u8"¿ËÀ­À­µÄ²É·ÃÊÖ¸å", DA15090910225, 4, 1765}},
-        {"15090910226", {u8"¹ş·ò¿ËÕ½³µµ÷¶ÈÖÕ¶Ë", DA15090910226, 4, 50000}},
-        {"15090910227", {u8"Ï´Ïû³µÑ²ÂßÈÕÖ¾", DA15090910227, 4, 1765}},
-        {"15090910228", {u8"AZ3Â¼Òô´ø-01", DA15090910228, 4, 1765}},
-        {"15090910229", {u8"AZ3Â¼Òô´ø-02", DA15090910229, 4, 1765}},
-        {"15090910230", {u8"AZ3Â¼Òô´ø-03", DA15090910230, 4, 1765}},
-        {"15090910231", {u8"AZ3Â¼Òô´ø-04", DA15090910231, 4, 1765}},
-        {"15090910232", {u8"AZ3Â¼Òô´ø-05", DA15090910232, 4, 1765}},
-        {"15090910233", {u8"AZ3Â¼Òô´ø-06", DA15090910233, 4, 1765}},
-        {"15090910234", {u8"AZ3Â¼Òô´ø-07", DA15090910234, 4, 1765}},
-        {"15090910235", {u8"AZ3Â¼Òô´ø-08", DA15090910235, 4, 1765}},
-        {"15090910236", {u8"AZ3Â¼Òô´ø-09", DA15090910236, 4, 1765}},
-        {"15090910237", {u8"AZ3Â¼Òô´ø-10", DA15090910237, 4, 1765}},
-        {"15090910238", {u8"ºËµçÔ±¹¤Ö¤¼ş-1", DA15090910238, 1, 1000}},
-        {"15090910239", {u8"Ô±¹¤ÈÕ¼Ç", DA15090910239, 1, 1000}},
-        {"15090910240", {u8"ºËµçÔ±¹¤Ö¤¼ş-2", DA15090910240, 1, 1000}},
-        {"15090910241", {u8"×Ü¼àÈÕ³Ì±í", DA15090910241, 4, 1765}},
-        {"15090910242", {u8"¹Ş×°ÄÌÓÍ", DA15090910242, 4, 1765}},
-        {"15090910243", {u8"Í¥Éó¼ÇÂ¼", DA15090910243, 4, 1765}},
-        {"15090910244", {u8"Õ½³µĞ­Í¬¼ÇÂ¼", DA15090910244, 4, 1765}},
-        {"15090910245", {u8"·ÉĞĞÑ«ÕÂ", DA15090910245, 4, 1765}},
-        {"15090910246", {u8"µÂÄÂÀ¼µµ°¸", DA15090910246, 4, 1765}},
-        {"15090910247", {u8"ÊÂ¹Êµ÷²é±¨¸æ", DA15090910247, 4, 1765}},
-        {"15090910248", {u8"·â´æÂ¼Ïñ", DA15090910248, 4, 1765}},
-        {"15090910249", {u8"·ÑÀû¿ËË¹µµ°¸", DA15090910249, 4, 1765}},
-        {"15090910250", {u8"ÊµÑéÉêÇë±¨¸æ", DA15090910250, 4, 1765}},
-        {"15090910252", {u8"·ÑÀû¿ËË¹ĞÅ¼ş", DA15090910252, 4, 1765}},
-        {"15090910253", {u8"°²È«µ÷²é±¨¸æ", DA15090910253, 4, 1765}},
-        {"15090910254", {u8"¼¯ÍÅ¹«¹ØÊØÔò", DA15090910254, 3, 1765}},
-        {"15090910255", {u8"³åÀËĞ¡ÖúÊÖ", DA15090910255, 4, 1765}},
-        {"15090910256", {u8"´¦·£¾ö¶¨Êé", DA15090910256, 4, 1765}},
-        {"15090910257", {u8"ÉñÃØÖ½Ìõ", DA15090910257, 4, 1765}},
-        {"15090910258", {u8"´òÎÑÈÕÖ¾", DA15090910258, 3, 1765}},
-        {"15090910259", {u8"¾É»³±í", DA15090910259, 4, 1765}},
-        {"15090910260", {u8"¹ş·ò¿Ë°áÇ¨Í¨ëº", DA15090910260, 3, 1765}},
-        {"15090910261", {u8"ÊÖ×÷±¿åó", DA15090910261, 4, 1765}},
-        {"15090910262", {u8"á÷ÁÔ±Ê¼Ç²ĞÒ³", DA15090910262, 4, 1765}},
-        {"15090910263", {u8"Ê³Æ·²¹¸ø°ü", DA15090910263, 4, 1765}},
-        {"15090910264", {u8"ÊÖĞ´ÇúÆ×", DA15090910264, 4, 1765}},
-        {"15090910265", {u8"ÎÚÄ·ºÓÖ®¼ÒÈÕ³Ì±í", DA15090910265, 4, 1765}},
-        {"15090910266", {u8"ÍÊÉ«ÏàÆ¬", DA15090910266, 3, 1765}},
-        {"15090910267", {u8"¹Â¶ùµµ°¸", DA15090910267, 3, 1765}},
-        {"15090910268", {u8"¼Ò×å»³±í", DA15090910268, 5, 1765}},
-        {"15090910269", {u8"ÎÀ¶ÓÆìÖÄ", NULL, 4, 1765}},
-        {"15090910270", {u8"Î¯ÈÎ×´", DA15090910270, 4, 1765}},
-        {"15090910271", {u8"ºÚ³±Ãæ¾ß", DA15090910271, 5, 50000}},
-        {"15090910272", {u8"ÆÆËéÃæ¾ß", DA15090910272, 5, 1765}},
-        {"15090910273", {u8"ÈüÒÁµÂµÄÁôÑÔ", DA15090910273, 5, 1765}},
-        {"15090910274", {u8"ÄÑÃñÓª²¹³äÎï×ÊÇåµ¥", DA15090910274, 4, 1765}},
-        {"15090910275", {u8"²¡Àú±¾", DA15090910275, 4, 1765}},
-        {"15090910276", {u8"ĞÂÏÊµÄÆ»¹û", DA15090910276, 4, 1765}},
-        {"15090910277", {u8"·äÒ½µÄÄ§ÊõÊé", DA15090910277, 4, 1765}},
-        {"15090910278", {u8"Í¨Ñ¶ÉêÇëµ¥", DA15090910278, 4, 1765}},
-        {"15090910279", {u8"×·°®¼Æ»®Êé", DA15090910279, 4, 1765}},
-        {"15090910280", {u8"ÍíÑçÑûÇëº¯", DA15090910280, 4, 1765}},
-        {"15090910281", {u8"À×Ë¹µÄÌØ±ğ²Ëµ¥", DA15090910281, 4, 1765}},
-        {"15090910282", {u8"AZ3·À»ğÇ½ÈÕÖ¾", DA15090910282, 4, 1765}},
-        {"15090910283", {u8"Î´±¬µ¯", DA15090910283, 4, 1765}},
-        {"15090910284", {u8"±»Í¿Ä¨µÄ±Ê¼Ç±¾", DA15090910284, 4, 1765}},
-        {"15090910288", {u8"ËÄÒ¶µÄÔË¶¯Ïà»ú", DA15090910288, 5, 1765}},
-        {"15090910289", {u8"ÎÚÄ·ºÓ·«´¬ÈüÍ¨¸æ", DA15090910289, 4, 1765}},
-        {"15090910290", {u8"Ê®ÄêÇ°µÄ¹Ú¾ü´¬²ĞÕÂ", DA15090910290, 5, 1765}},
-        {"15090910291", {u8"ÒíĞÍÁú¹ÇÉè¼ÆÍ¼", DA15090910291, 4, 1765}},
-        {"15090910292", {u8"°¢ÈøÀ­Ö®ĞÇ·«´¬Èü¹Ú¾ü½±ÕÂ", DA15090910292, 5, 1765}},
-        {"15090910293", {u8"ºÚÊĞÄÔ»ú½»Ò×µ¥", DA15090910293, 4, 1765}},
-        {"15090910294", {u8"»¼ÕßÒ½ÁÆ¼ÇÂ¼", DA15090910294, 4, 1765}},
-        {"15090910295", {u8"Ò©Îï²É¹ºµ¥", DA15090910295, 4, 1765}},
-        {"15090910296", {u8"ÆÆËéÒ©ÎïÑù±¾", DA15090910296, 4, 1765}},
-        {"15090910297", {u8"ÑÇÄáÈÕ¼Ç-1", DA15090910297, 4, 1765}},
-        {"15090910298", {u8"ÑÇÄáÈÕ¼Ç-2", DA15090910298, 4, 1765}},
-        {"15090910299", {u8"¹ş·ò¿ËÖ¤¼ş", DA15090910299, 4, 1765}},
-        {"15090910300", {u8"ÖÓ±í½³µµ°¸", DA15090910300, 4, 1765}},
-        {"15090910301", {u8"×ÔÖÆ·À»¤ÃæÕÖ", DA15090910301, 4, 1765}},
-        {"15090910302", {u8"ÖÓ±í½³×÷Õ½ÈÕÖ¾-1", DA15090910302, 4, 1765}},
-        {"15090910303", {u8"ÑÇÄáÈÕ¼Ç-3", DA15090910303, 4, 1765}},
-        {"15090910304", {u8"Éù²¨¶¨Î»×°ÖÃ", DA15090910304, 4, 50000}},
-        {"15090910305", {u8"ÖÓ±í½³×÷Õ½ÈÕÖ¾-2", DA15090910305, 4, 1765}},
-        {"15090910306", {u8"ÂŞÃ×ĞŞË¹µÄÊÖĞ´ĞÅ", DA15090910306, 4, 1765}},
-        {"15090910307", {u8"ÖÓ±í½³×÷Õ½ÈÕÖ¾-3", DA15090910307, 4, 1765}},
-        {"15090910308", {u8"×÷Õ½Â¼Ïñ´ø", DA15090910308, 4, 1765}},
-        {"15090910309", {u8"ÍêÕûÒ©ÎïÑù±¾", DA15090910309, 4, 1765}},
-        {"15090910310", {u8"¼ÓÃÜĞÅ¼ş", DA15090910310, 4, 1765}},
-        {"15090910311", {u8"°¢¶ûÅµµÄÖÎÁÆ·½°¸", DA15090910311, 4, 100000}},
-        {"15090910312", {u8"ÊµÑéÄÔ»úĞ¾Æ¬", DA15090910312, 4, 1765}},
-        {"15090910313", {u8"ÑÇÄáµÄØ°Ê×", DA15090910313, 4, 1765}},
-        {"15090910314", {u8"¹ÖÒìºÏÕÕ", DA15090910314, 4, 1765}},
-        {"15090910315", {u8"ÊÖ¹¤µõ×¹", DA15090910315, 4, 1765}},
-        {"15090910316", {u8"¾É·çÁå", DA15090910316, 4, 1765}},
-        {"15090910317", {u8"´«Í³¿¾Èâ²Ëµ¥", DA15090910317, 4, 1765}},
-        {"15090910318", {u8"Ë½ÈË²ËÆ×", DA15090910318, 4, 1765}},
-        {"15090910319", {u8"°¢ÈøÀ­¸ÄÁ¼²Ë", DA15090910319, 4, 1765}},
-        {"15090910320", {u8"´ò¿ªµÄÅ£Èâ¹ŞÍ·", DA15090910320, 4, 1765}},
-        {"15090910321", {u8"°¢ÈøÀ­ÌØÉ«µ÷ÁÏ", DA15090910321, 4, 1765}},
-        {"15090910322", {u8"ÊÔ³Ô·İÏÚ±ı", DA15090910322, 4, 1765}},
-        {"15090910323", {u8"²ÍÌüÁôÑÔ²¾", DA15090910323, 4, 1765}},
-        {"15090910324", {u8"²«»÷Ğû´«µ¥", DA15090910324, 4, 1765}},
-        {"15090910325", {u8"¿ÕÒ©Æ¿", DA15090910325, 4, 1765}},
-        {"15090910326", {u8"¿ÉÒÉÊÕ¾İ", DA15090910326, 4, 1765}},
-        {"15090910327", {u8"008ÔËĞĞÈÕÖ¾-1", DA15090910327, 4, 1765}},
-        {"15090910328", {u8"008ÔËĞĞÈÕÖ¾-2", DA15090910328, 4, 1765}},
-        {"15090910329", {u8"¼ÓÃÜÉè±¸", DA15090910329, 4, 50000}},
-        {"15090910330", {u8"Î¢ĞÍÕ¨µ¯", DA15090910330, 4, 1765}},
-        {"15090910331", {u8"ÉñÃØÁôÑÔ", DA15090910331, 4, 1765}},
-        {"15090910332", {u8"¹Ú¾ü°âÖ¸", DA15090910332, 4, 1765}},
-        {"15090990001", {u8"ÒÅÂäµÄÓ¢ĞÛÍ·¿ø", DA15090990001, 4, 999}},
-        {"15090990002", {u8"ÒÅÂäµÄÓ¢ĞÛ»¤¼×", DA15090990002, 4, 999}},
-        {"15090990003", {u8"ÒÅÂäµÄ²½Ç¹ÎÕ°Ñ", DA15090990003, 3, 999}},
-        {"15090990004", {u8"ÒÅÂäµÄ²½Ç¹Ç¹¿Ú", DA15090990004, 3, 999}},
-        {"15090990005", {u8"ÒÅÂäµÄ²½Ç¹µ¯Ï»", DA15090990005, 3, 999}},
-        {"15090990006", {u8"ÒÅÂäµÄ²½Ç¹ºóÎÕ°Ñ", DA15090990006, 3, 999}},
-        {"15090990007", {u8"ÒÅÂäµÄ²½Ç¹Ç¹ÍĞ", DA15090990007, 3, 999}},
-        {"15090990008", {u8"ÒÅÂäµÄ²½Ç¹Ç¹¹Ü", DA15090990008, 3, 999}},
-        {"15090990009", {u8"ÒÅÂäµÄ²½Ç¹×¼¾µ", DA15090990009, 3, 999}},
-        {"15090990010", {u8"ÒÅÂäµÄÓ¢ĞÛĞØ¹Ò", DA15090990010, 4, 999}},
-        {"15090990011", {u8"ÒÅÂäµÄÓ¢ĞÛ±³°ü", DA15090990011, 4, 999}},
-        {"15090990012", {u8"Éú»îÎï×Ê-Ê³Æ·", DA15090990012, 3, 999}},
-        {"15090990013", {u8"Éú»îÎï×Ê-Ò©Æ·", DA15090990013, 3, 999}},
-        {"15090990014", {u8"Éú»îÎï×Ê-Ë®", DA15090990014, 3, 999}},
-        {"15090990015", {u8"°¢ÈøÀ­Õ½Ê¿µÄÒÅÑÔ", DA15090990015, 1, 999}},
-        {"15090990017", {u8"ÒÅÂäµÄÈ¼ÉÕÆ¿", DA15090990017, 3, 600}},
-        {"15090990018", {u8"ÒÅÂäµÄÊÎÕÂ", DA15090990018, 3, 600}},
-        {"15090990019", {u8"ÒÅÂäµÄ¹Ò×¹", DA15090990019, 3, 600}},
-        {"15090990020", {u8"ÌØÖÆ¾Û±ä¹©ÄÜµ¥Ôª", DA15090990020, 3, 600}},
-        {"15090990021", {u8"ÌØÖÆĞÅÏ¢ÖÕ¶Ë", DA15090990021, 3, 600}},
-        {"15090990022", {u8"ÌØÖÆ»ğ¼ıÈ¼ÁÏ", DA15090990022, 3, 600}},
-        {"15090990023", {u8"ÀÏÇÇµÄµöµãÊÖ¼Ç²ĞÒ³", DA15090990023, 1, 999}},
-        {"15100040001", {u8"²Ø±¦Í¼1ºÅ", NULL, 2, 1}},
-        {"15100040002", {u8"²Ø±¦Í¼2ºÅ", DA15100040002, 2, 1}},
-        {"15100040003", {u8"²Ø±¦Í¼3ºÅ", DA15100040003, 2, 1}},
-        {"15100040004", {u8"²Ø±¦Í¼4ºÅ", DA15100040004, 2, 1}},
-        {"15100040005", {u8"²Ø±¦Í¼5ºÅ", DA15100040005, 2, 1}},
-        {"15110010001", {u8"°¢ÈøÀ­ÎÀ¶Óµµ°¸´ü", DA15110010001, 3, 8000}},
-        {"15110010002", {u8"Èı½ÇÖŞµµ°¸´ü", DA15110010002, 3, 8000}},
-        {"15110010003", {u8"°¢ÈøÀ­ÎÀ¶Ó±©Í½£ºÀ×Ë¹", DA15110010003, 4, 15000}},
-        {"15110010004", {u8"¹ş·ò¿Ë»úÃÜµµ°¸", NULL, 4, 1000}},
-        {"15110010005", {u8"°¢ÈøÀ­ÎÀ¶Ó»úÃÜµµ°¸", NULL, 4, 1000}},
-        {"15110400001", {u8"ÇàÍ­Éí·İÅÆ", NULL, 3, 1500}},
-        {"15110400002", {u8"°×ÒøÉí·İÅÆ", NULL, 3, 1500}},
-        {"15110400003", {u8"»Æ½ğÉí·İÅÆ", NULL, 3, 1500}},
-        {"15110400004", {u8"²¬½ğÉí·İÅÆ", NULL, 3, 1500}},
-        {"15110400005", {u8"×êÊ¯Éí·İÅÆ", NULL, 3, 1500}},
-        {"15110400006", {u8"ºÚÓ¥Éí·İÅÆ", NULL, 3, 1500}},
-        {"15110400007", {u8"áÛ·åÉí·İÅÆ", NULL, 3, 1500}},
-        {"15110400010", {u8"³àèÉĞÅÎï", DA15110400010, 5, 100000}},
-        {"15110400011", {u8"³àèÉ»ğ¼ıÎÀ±øĞÅÎï", DA15110400011, 3, 1500}},
-        {"15110400012", {u8"³àèÉÅç»ğÎÀ±øĞÅÎï", DA15110400012, 3, 1500}},
-        {"15110400013", {u8"°¢ÄÈÒÁË¹¡¤µÂÄÂÀ¼µÄÉí·İÅÆ", DA15110400013, 5, 100000}},
-        {"15110400014", {u8"°¢ÍĞË¹¡¤Àû¶ûµÄÉí·İÅÆ", DA15110400014, 3, 1500}},
-        {"15110400015", {u8"°¢À­Ã×Ë¹¡¤°Â¸ñÒÁµÄÉí·İÅÆ", DA15110400015, 3, 1500}},
-        {"15110400050", {u8"·é»ğÌôÕ½³õ¼¶Éí·İÅÆ", DA15110400050, 3, 50000}},
-        {"15110400051", {u8"·é»ğÌôÕ½ÖĞ¼¶Éí·İÅÆ", DA15110400051, 3, 100000}},
-        {"15110400052", {u8"·é»ğÌôÕ½¸ß¼¶Éí·İÅÆ", DA15110400052, 3, 150000}},
-        {"15200000001", {u8"ÉÌÒµ»úÃÜ", DA15200000001, 4, 1062}},
-        {"15200000002", {u8"M100D³¬ËãĞ¾Æ¬", DA15200000002, 4, 1765}},
-        {"15200000003", {u8"´óÎÀÈÕ¼Ç£ºµÚ1Ò³", DA15200000003, 4, 1765}},
-        {"15200000004", {u8"´óÎÀÈÕ¼Ç£ºµÚ2Ò³", DA15200000004, 4, 1765}},
-        {"15200000005", {u8"´óÎÀÈÕ¼Ç£ºµÚ3Ò³", DA15200000005, 4, 1765}},
-        {"15200000006", {u8"´óÎÀÈÕ¼Ç£ºµÚ4Ò³", DA15200000006, 4, 1765}},
-        {"15200000007", {u8"´óÎÀÈÕ¼Ç£ºµÚ5Ò³", DA15200000007, 4, 1765}},
-        {"15200000008", {u8"´óÎÀÈÕ¼Ç£ºµÚ6Ò³", DA15200000008, 4, 1765}},
-        {"15200000009", {u8"´óÎÀÈÕ¼Ç£ºµÚ7Ò³", DA15200000009, 4, 1765}},
-        {"15200000010", {u8"´óÎÀ·¿¼äÔ¿³×", DA15200000010, 5, 1765}},
-        {"15200000011", {u8"Ëğ»µµÄ´óÎÀ·¿¼äÔ¿³×", DA15200000011, 2, 1765}},
-        {"15200000012", {u8"ÅµÎÌĞ¾Æ¬Ô­ÁÏºĞ", DA15200000012, 2, 1765}},
-        {"15200000013", {u8"ÅµÎÌĞ¾Æ¬", DA15200000013, 2, 1765}},
-        {"15200000014", {u8"ĞĞ³Ìµ¥", DA15200000014, 2, 1765}},
-        {"15200000015", {u8"ĞĞ³Ìµ¥-2", DA15200000015, 2, 1765}},
-        {"15200000016", {u8"ĞĞ³Ìµ¥-3", DA15200000016, 2, 1765}},
-        {"15200000017", {u8"ĞĞ³Ìµ¥-4", DA15200000017, 2, 1765}},
-        {"15200000018", {u8"ĞĞ³Ìµ¥-5", DA15200000018, 2, 1765}},
-        {"15200000019", {u8"¡°·ç±©Ê¹Õß¡±µÄÖ¸»ÓÊÖÁî", DA15200000019, 4, 1500}},
-        {"15200000020", {u8"¡°Ñ×Òí¡±µÄÖ¸»ÓÊÖÁî", DA15200000020, 4, 1500}},
-        {"15200000021", {u8"¡°ºìÎÚÑ»¡±µÄÖ¸»ÓÊÖÁî", DA15200000021, 4, 1500}},
-        {"15200000022", {u8"¡°Ô¶É½ÁÔÈË¡±µÄÖ¸»ÓÊÖÁî", DA15200000022, 4, 1500}},
-        {"15200000023", {u8"¡°À×öª¡±µÄÖ¸»ÓÊÖÁî", DA15200000023, 4, 1500}},
-        {"15200000024", {u8"¡°ºì±¤Àİ¡±µÄÖ¸»ÓÊÖÁî", DA15200000024, 4, 1500}},
-        {"15200000025", {u8"¡°ÌúÓê¡±µÄÖ¸»ÓÊÖÁî", DA15200000025, 4, 1500}},
-        {"15200000026", {u8"¡°»ğÑÛ¡±µÄÖ¸»ÓÊÖÁî", DA15200000026, 4, 1500}},
-        {"15200000027", {u8"ÒøğØ°Ë±¦Öà", DA15200000027, 2, 2500}},
-        {"15200000028", {u8"ÒøğØ°Ë±¦Öà£¨Ò»µÈ½±£©", DA15200000028, 4, 10000}},
-        {"15200000029", {u8"ÒøğØ°Ë±¦Öà£¨ÌØµÈ½±£©", DA15200000029, 5, 50000}},
-        {"15200000031", {u8"ÄÔ»úrelinkÒ½ÁÆ±¨¸æ", DA15200000031, 5, 143165}},
-        {"15200000032", {u8"ĞÄÁé¸ĞÓ¦.Ä§·½", DA15200000032, 5, 66751}},
-        {"15200000033", {u8"Ê¥µ®ÍŞÍŞ", DA15200000033, 5, 0}},
-        {"15200000034", {u8"ÒÒËÈĞşÎä", DA15200000034, 6, 1000000}},
-        {"15200000035", {u8"ĞÂ´º¼¯»»¿¨°ü", DA15200000035, 5, 2025}},
-        {"15200000036", {u8"¹ş·ò¿Ë¹ÍÔ±Ö¤¼ş", DA15200000036, 3, 2000}},
-        {"15200000037", {u8"°¢ÈøÀ­²¿×åĞÅÎï", DA15200000037, 3, 2000}},
-        {"15200000038", {u8"¼¤¹â²â»æÒÇ", DA15200000038, 5, 10000}},
-        {"15200000039", {u8"ĞäÕäÃÜÂëºĞ", DA15200000039, 3, 10000}},
-        {"15200000040", {u8"¾üÓÃË®ºø", DA15200000040, 1, 10000}},
-        {"15200000041", {u8"òÔÁú»úÃÜµµ°¸", DA15200000041, 4, 2025}},
-        {"15200000042", {u8"ÉùÄÅ¶¨Î»Æ÷", DA15200000042, 4, 2025}},
-        {"15200000043", {u8"ĞÂ´ººì°ü", DA15200000043, 5, 6666}},
-        {"15200000044", {u8"OLIGHT WARRIOR 3SÁªÃûÊÖµç", DA15200000044, 4, 26792}},
-        {"15200000045", {u8"\"ÃÜÄùÍß\"UÅÌ", DA15200000045, 4, 0}},
-        {"15200000046", {u8"ÍâĞÇÈË±Êµç", DA15200000046, 5, 0}},
-        {"15200000047", {u8"ÄÔ»úĞÂÌØÒ©", DA15200000047, 5, 1500}},
-        {"15200000048", {u8"ÂóĞ¡µ°", DA15200000048, 5, 100000}},
-        {"15200000049", {u8"ìÅ²ÊÂóĞ¡µ°", DA15200000049, 7, 588888}},
-        {"15200000050", {u8"Ò¹ÊÓÒÇµç³Ø", DA15200000050, 3, 2000}},
-        {"15200000051", {u8"°¢ÈøÀ­Ñ«ÕÂ", DA15200000051, 3, 2000}},
-        {"15200000052", {u8"ÑûÇëº¯", DA15200000052, 3, 2000}},
-        {"15200000053", {u8"ºÃ³ÔµÄôÕ×Ó", DA15200000053, 4, 20000}},
-        {"15200000054", {u8"»áÔ±¿¨", DA15200000054, 3, 8000}},
-        {"15200000055", {u8"¾üÊÂĞĞ¶¯ÕÕÆ¬", DA15200000055, 4, 8000}},
-        {"15200000056", {u8"Ğ¡Ã¨ÊÎÆ·", DA15200000056, 5, 66666}},
-        {"15200000057", {u8"ÍèÀ±", DA15200000057, 5, 66666}},
-        {"15200000058", {u8"ĞÒÔËÄ¾µñ", DA15200000058, 6, 1}},
-        {"15200000059", {u8"ÎâÑå×æÖ®¾µ", DA15200000059, 6, 200000}},
-        {"15200000060", {u8"öÌ½ğ¿¨ÅÆ", DA15200000060, 6, 208197}},
-        {"15200000061", {u8"öùÓãÑªÑù", DA15200000061, 4, 8000}},
-        {"15200000062", {u8"´Ö²ÚµÄôÕ×Ó", DA15200000062, 2, 2000}},
-        {"15200000063", {u8"ÆÕÍ¨µÄôÕ×Ó", DA15200000063, 3, 8000}},
-        {"15200000064", {u8"¾«Æ·µÄôÕ×Ó", DA15200000064, 5, 50000}},
-        {"15200000065", {u8"ÁãºÅ´ó°Ó²Ø±¦Í¼1ºÅ", DA15200000065, 5, 18888}},
-        {"15200000066", {u8"³¤¹­Ïª¹È²Ø±¦Í¼1ºÅ", DA15200000066, 5, 18888}},
-        {"15200000067", {u8"°Í¿ËÊ²²Ø±¦Í¼1ºÅ", DA15200000067, 5, 18888}},
-        {"15200000068", {u8"¿ËĞ¡È¦", DA15200000068, 5, 100000}},
-        {"15200000069", {u8"ìÅ²Ê¿ËĞ¡È¦", DA15200000069, 7, 588888}},
-        {"15200000070", {u8"ÊÖ°ì-°¢Ã×æ«", DA15200000070, 5, 100000}},
-        {"15200000071", {u8"ÊÖ°ì-°¢Ã×æ«£¨½üÎÀ£©", DA15200000071, 6, 588888}},
-        {"15200000072", {u8"ÖÁ´¿Ô´Ê¯", DA15200000072, 6, 228888}},
-        {"15200000073", {u8"Ô´Ê¯ËéÆ¬", DA15200000073, 3, 500}},
-        {"15200000074", {u8"Çé±¨Æ¾Ö¤", DA15200000074, 4, 18536}},
-        {"15200000075", {u8"Ã÷ÈÕ·½ÖÛOST1", DA15200000075, 5, 66666}},
-        {"15200000079", {u8"ÁãºÅ´ó°Ó²Ø±¦Í¼2ºÅ", DA15200000079, 5, 18888}},
-        {"15200000080", {u8"ÁãºÅ´ó°Ó²Ø±¦Í¼3ºÅ", DA15200000080, 5, 18888}},
-        {"15200000081", {u8"ÁãºÅ´ó°Ó²Ø±¦Í¼4ºÅ", DA15200000081, 5, 18888}},
-        {"15200000082", {u8"ÁãºÅ´ó°Ó²Ø±¦Í¼5ºÅ", DA15200000082, 5, 18888}},
-        {"15200000083", {u8"ÁãºÅ´ó°Ó²Ø±¦Í¼6ºÅ", DA15200000083, 5, 18888}},
-        {"15200000084", {u8"ÁãºÅ´ó°Ó²Ø±¦Í¼7ºÅ", DA15200000084, 5, 18888}},
-        {"15200000085", {u8"ÁãºÅ´ó°Ó²Ø±¦Í¼8ºÅ", DA15200000085, 5, 18888}},
-        {"15200000086", {u8"ÁãºÅ´ó°Ó²Ø±¦Í¼9ºÅ", DA15200000086, 5, 18888}},
-        {"15200000087", {u8"ÁãºÅ´ó°Ó²Ø±¦Í¼10ºÅ", DA15200000087, 5, 18888}},
-        {"15200000088", {u8"ÁãºÅ´ó°Ó²Ø±¦Í¼11ºÅ", DA15200000088, 5, 18888}},
-        {"15200000089", {u8"ÁãºÅ´ó°Ó²Ø±¦Í¼12ºÅ", DA15200000089, 5, 18888}},
-        {"15200000090", {u8"³¤¹­Ïª¹È²Ø±¦Í¼2ºÅ", DA15200000090, 5, 18888}},
-        {"15200000091", {u8"³¤¹­Ïª¹È²Ø±¦Í¼3ºÅ", DA15200000091, 5, 18888}},
-        {"15200000092", {u8"³¤¹­Ïª¹È²Ø±¦Í¼4ºÅ", DA15200000092, 5, 18888}},
-        {"15200000093", {u8"³¤¹­Ïª¹È²Ø±¦Í¼5ºÅ", DA15200000093, 5, 18888}},
-        {"15200000094", {u8"³¤¹­Ïª¹È²Ø±¦Í¼6ºÅ", DA15200000094, 5, 18888}},
-        {"15200000095", {u8"³¤¹­Ïª¹È²Ø±¦Í¼7ºÅ", DA15200000095, 5, 18888}},
-        {"15200000096", {u8"³¤¹­Ïª¹È²Ø±¦Í¼8ºÅ", DA15200000096, 5, 18888}},
-        {"15200000097", {u8"³¤¹­Ïª¹È²Ø±¦Í¼9ºÅ", DA15200000097, 5, 18888}},
-        {"15200000098", {u8"³¤¹­Ïª¹È²Ø±¦Í¼10ºÅ", DA15200000098, 5, 18888}},
-        {"15200000099", {u8"³¤¹­Ïª¹È²Ø±¦Í¼11ºÅ", DA15200000099, 5, 18888}},
-        {"15200000100", {u8"³¤¹­Ïª¹È²Ø±¦Í¼12ºÅ", DA15200000100, 5, 18888}},
-        {"15200000101", {u8"°Í¿ËÊ²²Ø±¦Í¼2ºÅ", DA15200000101, 5, 18888}},
-        {"15200000102", {u8"°Í¿ËÊ²²Ø±¦Í¼3ºÅ", DA15200000102, 5, 18888}},
-        {"15200000103", {u8"°Í¿ËÊ²²Ø±¦Í¼4ºÅ", DA15200000103, 5, 18888}},
-        {"15200000104", {u8"°Í¿ËÊ²²Ø±¦Í¼5ºÅ", DA15200000104, 5, 18888}},
-        {"15200000105", {u8"°Í¿ËÊ²²Ø±¦Í¼6ºÅ", DA15200000105, 5, 18888}},
-        {"15200000106", {u8"°Í¿ËÊ²²Ø±¦Í¼7ºÅ", DA15200000106, 5, 18888}},
-        {"15200000107", {u8"°Í¿ËÊ²²Ø±¦Í¼8ºÅ", DA15200000107, 5, 18888}},
-        {"15200000108", {u8"°Í¿ËÊ²²Ø±¦Í¼9ºÅ", DA15200000108, 5, 18888}},
-        {"15200000109", {u8"°Í¿ËÊ²²Ø±¦Í¼10ºÅ", DA15200000109, 5, 18888}},
-        {"15200000110", {u8"°Í¿ËÊ²²Ø±¦Í¼11ºÅ", DA15200000110, 5, 18888}},
-        {"15200000111", {u8"°Í¿ËÊ²²Ø±¦Í¼12ºÅ", DA15200000111, 5, 18888}},
-        {"15200000112", {u8"²Ø±¦Í¼ÏßË÷", DA15200000112, 4, 10000}},
-        {"15200000113", {u8"ÖÜÄêÇìÑûÇëº¯", DA15200000113, 4, 8888}},
-        {"15200000114", {u8"À¼Ğ¡µÇ", DA15200000114, 5, 100000}},
-        {"15200000115", {u8"ìÅ²ÊÀ¼Ğ¡µÇ", DA15200000115, 7, 588888}},
-        {"15200000116", {u8"ÒøğØ°Ë±¦Öà", DA15200000116, 5, 8888}},
-        {"15200000117", {u8"[Term#Term_10005_Name]ÀÇ", DA15200000117, 6, 288888}},
-        {"15200000118", {u8"¸ñºÕÂŞË¹µÄÉóÅĞ", DA15200000118, 5, 67521}},
-        {"15200000119", {u8"Èı½ÇÖŞÊ¥¾­ÊÖ»ú¡¾ÖÜÄêÇì¡¿", DA15200000119, 5, 8888}},
-        {"15200000120", {u8"SHE3-²Ø±¦Í¼-º½Ìì", DA15200000120, 5, 8888}},
-        {"15200000121", {u8"SHE3-²Ø±¦Í¼-°Í¿ËÊ²", DA15200000121, 5, 8888}},
-        {"15200000122", {u8"SHE3-²Ø±¦Í¼-´ó°Ó", DA15200000122, 5, 8888}},
-        {"15200000123", {u8"»Æ½ğÄñÎÑ", DA15200000123, 6, 2025926}},
-        {"15200000124", {u8"»Æ½ğÄñµ°", DA15200000124, 6, 288888}},
-        {"15200000125", {u8"ìÅ²ÊÄñµ°", DA15200000125, 7, 588888}},
-        {"15200000126", {u8"Ææ¹ÖµÄµ°", DA15200000126, 4, 28888}},
-        {"15200000127", {u8"¾ŞÊŞ»ú¼×Ä£ĞÍ", DA15200000127, 6, 588888}},
-        {"15200000128", {u8"AZ_5 ÑùÆ·", DA15200000128, 6, 28888}},
-        {"15200000129", {u8"¡¶ÄæÕ½£ºÎ´À´¡·OST¹âµú", DA15200000129, 5, 66666}},
-        {"15200000130", {u8"À­Ğ¡Õ¬", DA15200000130, 5, 100000}},
-        {"15200000131", {u8"ìÅ²ÊÀ­Ğ¡Õ¬", DA15200000131, 7, 588888}},
-        {"15200000132", {u8"ÊÖ°ì-ÂãÉß", DA15200000132, 6, 288888}},
-        {"15200000133", {u8"ÊÖ°ì-ÏÄÍŞ", DA15200000133, 6, 288888}},
-        {"15200000134", {u8"ºÃÖàµÀ-Á«×ÓÓñÃ×Öà", DA15200000134, 2, 3000}},
-        {"15200000135", {u8"°¢ÈøÀ­Æ½°²¹û", DA15200000135, 4, 12888}},
-        {"15200000136", {u8"ÄÔ»ú2.0-ºÉÂ³Ë¹Ö®ÑÛ»¤·û", DA15200000136, 5, 28888}},
-        {"15200000137", {u8"·é»ğÊÀ½ç±­¼ÍÄî½±±­", DA15200000137, 6, 2025921}},
-        {"15200000138", {u8"ºÃÖàµÀ-Ş²Ã×ºì¶¹Öà", DA15200000138, 2, 3000}},
-        {"15200000139", {u8"ºÃÖàµÀ-×ÏÊí×ÏÃ×Öà", DA15200000139, 3, 10000}},
-        {"15200000140", {u8"ºÃÖàµÀ-ºÚÃ×Öà", DA15200000140, 4, 20000}},
-        {"15200000141", {u8"ºÃÖàµÀ-Ò¬ÄÌÑàÂóÖà", DA15200000141, 5, 66666}},
-        {"15200000142", {u8"°¢ÈøÀ­ÓÅÆ·Æ½°²¹û", DA15200000142, 5, 38888}},
-        {"15200000143", {u8"°¢ÈøÀ­¼«Æ·Æ½°²¹û", DA15200000143, 6, 128888}},
-        {"15200000144", {u8"¶ÉÑ»µÄÂ¼ÒôÊı¾İ-1", DA15200000144, 6, 198765}},
-        {"15200000145", {u8"¶ÉÑ»µÄÂ¼ÒôÊı¾İ-2", DA15200000145, 5, 67891}},
-        {"15200000146", {u8"¶ÉÑ»µÄÂ¼ÒôÊı¾İ-3", DA15200000146, 5, 67891}},
-        {"15200000147", {u8"¶ÉÑ»µÄÂ¼ÒôÊı¾İ-4", DA15200000147, 5, 67891}},
-        {"15200000148", {u8"¶ÉÑ»µÄÂ¼ÒôÊı¾İ-5", DA15200000148, 4, 23456}},
-        {"15200000149", {u8"¶ÉÑ»µÄÂ¼ÒôÊı¾İ-6", DA15200000149, 4, 23456}},
-        {"15200000150", {u8"¶ÉÑ»µÄÃÜĞÅ", DA15200000150, 4, 25000}},
-        {"15200000151", {u8"ĞÒÔËÔ²µ°", DA15200000151, 5, 66666}},
-        {"15200000152", {u8"ÂíÉÏÆğ·É", DA15200000152, 6, 1000000}},
-        {"15200000153", {u8"ÂíÉÏ×ªÔË", DA15200000153, 6, 1000000}},
-        {"15200000154", {u8"½ğÃµ¹å", DA15200000154, 5, 66666}},
-        {"15200000155", {u8"ÍşĞ¡Áú", DA15200000155, 5, 100000}},
-        {"15200000156", {u8"ìÅ²ÊÍşĞ¡Áú", DA15200000156, 7, 588888}},
-        {"15200000157", {u8"³àĞ¡èÉ", DA15200000157, 5, 100000}},
-        {"15200000158", {u8"ÊÖåó³àĞ¡èÉ", DA15200000158, 6, 588888}},
-        {"15200000159", {u8"ÁùÌ×¸£´ü", DA15200000159, 6, 588888}},
-        {"15200000160", {u8"ĞÂ´ººì°ü2.0", DA15200000160, 5, 66666}},
-        {"15200000161", {u8"ĞÂ´ººì°ü2.0£¨Ò»µş£©", DA15200000161, 5, 66666}},
-        {"15200000162", {u8"ºÃÔË±¬ºìÑÌ»¨", DA15200000162, 5, 8888}},
-        {"15200000163", {u8"Ğ¡ºÓÀğ", DA15200000163, 3, 18888}},
-        {"15200000164", {u8"´ó·ÊÀğ", DA15200000164, 4, 38888}},
-        {"15200000165", {u8"»Æ½ğÀğ", DA15200000165, 5, 88888}},
-        {"15200000166", {u8"ºìÀğÍõ", DA15200000166, 6, 288888}},
-        {"15200000167", {u8"ÎÚĞ¡µ°", DA15200000167, 5, 100000}},
-        {"15200000168", {u8"ìÅ²ÊÎÚĞ¡µ°", DA15200000168, 7, 588888}},
-        {"15200000171", {u8"¿ÏĞ¡Í°", DA15200000171, 6, 288888}},
-        {"15200000174", {u8"´ıÆÆÒëµÄ´óºì×©", DA15200000174, 5, 666666}},
-        {"15200000175", {u8"°¢ÈøÀ­ÖÆÊ½Ñ«ÕÂ", DA15200000175, 6, 430000}},
-        {"15200000176", {u8"¹ş·ò¿ËÖÆÊ½Ñ«ÕÂ", DA15200000176, 6, 430000}},
-        {"15200000177", {u8"G.T.I.ÖÆÊ½Ñ«ÕÂ", DA15200000177, 6, 430000}},
-        {"15200000178", {u8"°¢ÈøÀ­³à³ÀÑ«ÕÂ", DA15200000178, 6, 514000}},
-        {"15200000179", {u8"¹ş·ò¿Ë¾«Ó¢Ñ«ÕÂ", DA15200000179, 6, 514000}},
-        {"15200000180", {u8"G.T.I.ÓÂÆøÑ«ÕÂ", DA15200000180, 6, 514000}},
-        {"15200000181", {u8"°²±£Îï×ÊÆ¾Ö¤", DA15200000181, 5, 8888}},
-        {"15200000182", {u8"·øÉäÌ½²âÆ÷", NULL, 5, 20000}},
-        {"15200000183", {u8"×ãÇò", DA15200000183, 4, 8888}},
-        {"15200000184", {u8"»Æ½ğ×ãÇò", DA15200000184, 5, 158888}},
-        {"15200000185", {u8"ìÅ²Ê×ãÇò", DA15200000185, 7, 588888}},
-        {"15200000186", {u8"ÑòÃûÁ¢Íò", DA15200000186, 6, 588888}},
-        {"15200000187", {u8"ºìÀ±½·", DA15200000187, 6, 200000}},
-        {"15200000188", {u8"½ğÉ«»¨Éú", DA15200000188, 5, 60000}},
-        {"15200000189", {u8"¡°Áù¡±¼¶µ¯", DA15200000189, 6, 666666}},
-        {"15200000190", {u8"AZ3ÃÜÔ¿", DA15200000190, 3, 5000}},
-        {"15200000191", {u8"AZ3ÃÜÔ¿", DA15200000191, 4, 10000}},
-        {"15200000192", {u8"AZ3ÃÜÔ¿", DA15200000192, 5, 15000}},
-        {"15200000193", {u8"AZ3ÃÜÔ¿", DA15200000193, 6, 20000}},
-        {"15200000194", {u8"ôÕ×Ó", DA15200000194, 3, 8000}},
-        {"15200000195", {u8"¡°ÓÀÔ¶µÄÏÂ°ë³¡¡±", DA15200000195, 5, 158888}},
-        {"15200000196", {u8"Â¶Ğ¡ÄÈ", DA15200000196, 5, 100000}},
-        {"15200000197", {u8"ìÅ²ÊÂ¶Ğ¡ÄÈ", DA15200000197, 7, 588888}},
-        {"15200000198", {u8"A°ü", DA15200000198, 5, 0}},
-        {"15200000200", {u8"ÊÖ°ì£ºÊØÒ¹ÈË", DA15200000200, 6, 288888}},
-        {"15200000201", {u8"ÎŞÈË»ú", DA15200000201, 6, 288888}},
-        {"15200000205", {u8"°×Àï³öºìÆ¿", DA15200000205, 6, 888888}},
-        {"15200000206", {u8"ËêËêÑ¼", DA15200000206, 6, 588888}},
-        {"15200000207", {u8"µÃ³Ô¼¦¸×±­", DA15200000207, 6, 188888}},
-        {"15200000208", {u8"´ÉÆ÷ËéÆ¬", NULL, 4, 0}},
-        {"15200000209", {u8"ìÅÂõÎŞÌÇ¿ÚÏãÌÇ", DA15200000209, 5, 66666}},
-        {"15200000212", {u8"ÇáËÉ¸ã¶¨", DA15200000212, 4, 20000}},
+        {"15080050129", {u8"å¿ƒè„æ”¯æ¶", DA15080050129, 5, 81439}},
+        {"15080050130", {u8"ç”µåŠ¨é©¬è¾¾", DA15080050130, 4, 239977}},
+        {"15080050131", {u8"â€œé’»çŸ³â€é±¼å­é…±", DA15080050131, 6, 184852}},
+        {"15080050132", {u8"â€œè“å®çŸ³â€é¾™èˆŒå…°", DA15080050132, 5, 85792}},
+        {"15080050133", {u8"ç å®å¤´å† ", DA15080050133, 5, 152932}},
+        {"15080050134", {u8"é©¬èµ›å…‹ç¯å°", DA15080050134, 4, 152023}},
+        {"15080050135", {u8"è·ç¾å°”é™¶ä¿‘", DA15080050135, 5, 96370}},
+        {"15080050136", {u8"é³„é±¼è›‹", DA15080050136, 4, 30814}},
+        {"15080050137", {u8"å‘æ¡å…«éŸ³ç›’", DA15080050137, 5, 62397}},
+        {"15080050138", {u8"é‡‘ææ¡‚å† ", DA15080050138, 5, 90376}},
+        {"15080050139", {u8"å›¾è…¾ç®­çŸ¢", DA15080050139, 4, 19742}},
+        {"15080050140", {u8"è—ç§˜ç­’", DA15080050140, 5, 60639}},
+        {"15080050141", {u8"é«˜æ€§èƒ½ç«è¯", DA15080050141, 5, 89452}},
+        {"15080050142", {u8"æµ·æ´‹ä¹‹æ³ª", DA15080050142, 6, 10881088}},
+        {"15080050143", {u8"ä¸‰è§’èšŒå°çç ", DA15080050143, 5, 59750}},
+        {"15080050144", {u8"æµ®åŠ›è¡¥å¿è®¾å¤‡", DA15080050144, 6, 1500000}},
+        {"15080050145", {u8"ç›‘ç‹±èº«ä»½å¡", DA15080050145, 5, 80000}},
+        {"15080050146", {u8"å·´å…‹ä»€å·¥ä½œç­¾è¯", DA15080050146, 5, 80000}},
+        {"15080050147", {u8"èˆªå¤©åŸºåœ°å·¥å¡", DA15080050147, 5, 80000}},
+        {"15080050148", {u8"æ½®æ±ç›‘ç‹±åœ°å›¾-1", DA15080050148, 5, 10746}},
+        {"15080050149", {u8"æ½®æ±ç›‘ç‹±åœ°å›¾-2", DA15080050149, 5, 31845}},
+        {"15080050150", {u8"æ½®æ±ç›‘ç‹±åœ°å›¾-3", DA15080050150, 5, 82381}},
+        {"15080050151", {u8"æ½®æ±ç›‘ç‹±åœ°å›¾-4", DA15080050151, 6, 310249}},
+        {"15080050152", {u8"Relinkè„‘æœºå®éªŒæ•°æ®-é›·æ©", NULL, 3, 7269}},
+        {"15080050153", {u8"Relinkè„‘æœºå®éªŒæ•°æ®-è€åƒ", NULL, 3, 9900}},
+        {"15080050154", {u8"Relinkè„‘æœºå®éªŒæ•°æ®-ç™½è€å¤´", NULL, 3, 8973}},
+        {"15080050155", {u8"Relinkè„‘æœºå®éªŒæ•°æ®-é”¤å“¥", NULL, 4, 15735}},
+        {"15080050156", {u8"Relinkè„‘æœºå®éªŒæ•°æ®-åŠ æ–‡", NULL, 4, 15461}},
+        {"15080050157", {u8"Relinkè„‘æœºå®éªŒæ•°æ®-å®‰è¿ª", NULL, 4, 19575}},
+        {"15080050158", {u8"Relinkè„‘æœºå®éªŒæ•°æ®-å‘å–Šå…ˆç”Ÿ", NULL, 4, 18320}},
+        {"15080050159", {u8"Relink2.0è„‘æœºå®éªŒæ•°æ®-é˜¿æ˜é•¿è€", NULL, 5, 60649}},
+        {"15080050160", {u8"Relink2.0è„‘æœºå®éªŒæ•°æ®-å‡†ç¥", NULL, 5, 55225}},
+        {"15080050161", {u8"Alphaè„‘æœºå®éªŒæ•°æ®-æ¸¡é¸¦", DA15080050161, 6, 185302}},
+        {"15080050162", {u8"è¥å…»ç²¥ç½å¤´", DA15080050162, 5, 62849}},
+        {"15080050163", {u8"æµ·é²œç²¥ç½å¤´", DA15080050163, 5, 61585}},
+        {"15080050164", {u8"æ¸¡é¸¦é¡¹å ", DA15080050164, 5, 63471}},
+        {"15080050165", {u8"é‡‘ç¬”", DA15080050165, 5, 65862}},
+        {"15080050166", {u8"å°è±¡æ´¾åç”»", DA15080050166, 6, 2216389}},
+        {"15080050167", {u8"å®šä½æ¥æ”¶å™¨", DA15080050167, 6, 194869}},
+        {"15080050168", {u8"å†›ç”¨ç½‘ç»œæ¨¡å—", DA15080050168, 5, 63570}},
+        {"15080050169", {u8"é«˜æ€§èƒ½ç‡ƒæ²¹", DA15080050169, 5, 153841}},
+        {"15080050170", {u8"å·²å°å­˜éŸ³æº", DA15080050170, 6, 529743}},
+        {"15080050171", {u8"å†›ç”¨åœ°å›¾åŒ£", DA15080050171, 5, 160027}},
+        {"15080050172", {u8"è¢–çå½•åƒå¸¦", DA15080050172, 4, 24715}},
+        {"15080050173", {u8"â€œé›·æ˜é¡¿â€æ‰“å­—æœº", DA15080050173, 6, 1620386}},
+        {"15080050174", {u8"é™†å†›ä¸‡ç”¨è¡¨", DA15080050174, 5, 70285}},
+        {"15080050175", {u8"ç”µå­è„šé•£", DA15080050175, 6, 207683}},
+        {"15080050176", {u8"è¯•åˆ¶èšå˜ä¾›èƒ½å•å…ƒ", DA15080050176, 6, 2238921}},
+        {"15080050177", {u8"é«˜èƒ½ç“¦æ–¯ç½", DA15080050177, 6, 554025}},
+        {"15080050178", {u8"è¶…å£°æ³¢åˆ‡å‰²åˆ€", DA15080050178, 6, 210731}},
+        {"15080050179", {u8"æ¶²å‹ç ´é—¨å™¨", DA15080050179, 5, 87582}},
+        {"15080050180", {u8"é£è¡Œå‘˜çœ¼é•œ", DA15080050180, 5, 86419}},
+        {"15080050181", {u8"æ®‹ç¼ºçš„æ¡£æ¡ˆ", DA15080050181, 4, 31340}},
+        {"15080050182", {u8"å…¸é›…å’–å•¡æ¯", DA15080050182, 4, 20158}},
+        {"15080050183", {u8"å°ç³–äººå§œé¥¼äºº", DA15080050183, 4, 30815}},
+        {"15080050184", {u8"åçª‘ç“·å™¨", DA15080050184, 6, 1573916}},
+        {"15080050185", {u8"é»„é‡‘é³„é±¼å¤´é›•åƒ", DA15080050185, 6, 548662}},
+        {"15080050186", {u8"æ’æ˜Ÿæ•æ„Ÿå™¨", DA15080050186, 6, 192953}},
+        {"15080050187", {u8"ä¾¿æºå¼ç”Ÿå‘½æ”¯æŒç³»ç»Ÿ", DA15080050187, 6, 682931}},
+        {"15080050188", {u8"èˆªå¤©æµ‹è¯•æ•°æ®", DA15080050188, 5, 79053}},
+        {"15080050189", {u8"è„‘æœºå¤´æˆ´è®¾å¤‡", DA15080050189, 5, 217976}},
+        {"15080050190", {u8"ç”µå­æ°ŸåŒ–æ¶²", DA15080050190, 5, 225683}},
+        {"15080050191", {u8"Aä½œæˆ˜è®¡åˆ’ä¹¦", DA15080050191, 5, 105912}},
+        {"15080050192", {u8"ä¾¿æºæ°§æ°”ç­’", DA15080050192, 5, 167340}},
+        {"15080050193", {u8"é¸Ÿé›•", DA15080050193, 3, 11543}},
+        {"15080050194", {u8"è…•å¸¦", DA15080050194, 3, 10945}},
+        {"15080050195", {u8"å“®å–˜å¸å…¥å™¨", DA15080050195, 5, 75073}},
+        {"15080050196", {u8"æš—æ˜Ÿç‡ƒæ–™å•å…ƒ", DA15080050196, 6, 1500000}},
+        {"15080050197", {u8"å‹‡è€…ä¹‹è¯", DA15080050197, 6, 1961412}},
+        {"15080050198", {u8"èµ¤æ­æ¡£æ¡ˆ", DA15080050198, 5, 250000}},
+        {"15080050199", {u8"èµ›ä¼Šå¾·æ¨¡å¼é—¨ç¥¨-å°å…µ", DA15080050199, 5, 8888}},
+        {"15080050200", {u8"èµ›ä¼Šå¾·æ¨¡å¼é—¨ç¥¨-å·´å…‹ä»€æœºå¯†", DA15080050200, 5, 8888}},
+        {"15080050201", {u8"èµ›ä¼Šå¾·æ¨¡å¼é—¨ç¥¨-å·´å…‹ä»€ç»å¯†", NULL, 5, 8888}},
+        {"15080050202", {u8"èˆªå¤©ç å¤´bossé—¨ç¥¨-é‡‘è‰²", DA15080050202, 5, 8888}},
+        {"15080050203", {u8"æŸåçš„Açº§å·¥å¡", DA15080050203, 4, 29979}},
+        {"15080050204", {u8"ç©ºç™½å­˜å‚¨", DA15080050204, 6, 500000}},
+        {"15080050205", {u8"æ•°æ®å¯†é’¥", DA15080050205, 6, 500000}},
+        {"15080050206", {u8"ç£åŒ–çš„Açº§å·¥å¡", DA15080050206, 4, 29979}},
+        {"15080050207", {u8"æ–­è£‚çš„Açº§å·¥å¡", DA15080050207, 4, 29979}},
+        {"15080050208", {u8"ç£¨æŸçš„Bçº§å·¥å¡", DA15080050208, 4, 29979}},
+        {"15080050209", {u8"åˆ’ä¼¤çš„Bçº§å·¥å¡", DA15080050209, 4, 29979}},
+        {"15080050210", {u8"èˆªå¤©å†·å´å‰‚", DA15080050210, 5, 92883}},
+        {"15080050211", {u8"é£ç§’æ¿€å…‰å™¨", DA15080050211, 6, 595746}},
+        {"15080050212", {u8"æ£€çœ¼é•œ", DA15080050212, 5, 118304}},
+        {"15080050213", {u8"å·¥ç‰Œ", DA15080050213, 3, 8490}},
+        {"15080050214", {u8"æ€¥æ•‘å–·é›¾", DA15080050214, 4, 20578}},
+        {"15080050215", {u8"ç”µåŠ¨ç‰™åˆ·", DA15080050215, 4, 21935}},
+        {"15080050216", {u8"åŠ å¯†æ‰‹è®°", DA15080050216, 4, 26835}},
+        {"15080050217", {u8"æ— çº¿è€³æœº", DA15080050217, 3, 9825}},
+        {"15080050218", {u8"é¼»é€š", DA15080050218, 4, 30273}},
+        {"15080050219", {u8"çˆ½èº«ç²‰", DA15080050219, 4, 29981}},
+        {"15080050220", {u8"æµ‹è·ä»ª", DA15080050220, 6, 1500000}},
+        {"15080050221", {u8"ååº”å †å†·å´æ ¸å¿ƒ", DA15080050221, 6, 2284792}},
+        {"15080050222", {u8"æµ“ç¼©é“€æ ·æœ¬", DA15080050222, 6, 1558671}},
+        {"15080050223", {u8"å¾®å‹ç‡ƒæ–™æ£’", DA15080050223, 5, 110943}},
+        {"15080050224", {u8"ç­‰ç¦»å­åˆ‡å‰²æœº", DA15080050224, 6, 387432}},
+        {"15080050225", {u8"ä¾¿æºå¼åŒä½ç´ è¯†åˆ«ä»ª", DA15080050225, 5, 183854}},
+        {"15080050226", {u8"å†›äº‹é€šè¡Œè¯", DA15080050226, 5, 75044}},
+        {"15080050227", {u8"è¾“æ¶²åŠ æ¸©å™¨", DA15080050227, 4, 29503}},
+        {"15080050228", {u8"ä¾¿æºç‡ƒæ–™ç“¶", DA15080050228, 3, 9958}},
+        {"15080050229", {u8"éƒ¨é˜Ÿé¥°ç« ", DA15080050229, 3, 8930}},
+        {"15080050230", {u8"çºµæ¨ªæ£‹å­è½¦", DA15080050230, 6, 450000}},
+        {"15080050231", {u8"çºµæ¨ªæ£‹é’Ÿ", DA15080050231, 6, 1200000}},
+        {"15080050232", {u8"çºµæ¨ªæ£‹å­é©¬", DA15080050232, 6, 250000}},
+        {"15080050233", {u8"å“ˆå¤«å…‹ç‰¹å·¥ä¿¡æ¯è£…å¤‡", DA15080050233, 5, 128379}},
+        {"15080050234", {u8"æ ¸ç”µæ± ", DA15080050234, 5, 53682}},
+        {"15080050235", {u8"é˜¿å°¤å°”å’–å•¡æœº", DA15080050235, 6, 1312358}},
+        {"15080050236", {u8"å¤–æ¥æ•°æ®å¡", DA15080050236, 4, 18936}},
+        {"15080050237", {u8"ä¸­å­æ¢æµ‹å™¨", DA15080050237, 6, 486824}},
+        {"15080050238", {u8"åŒ»ç”¨å»åˆå™¨", DA15080050238, 3, 7246}},
+        {"15080050239", {u8"æ— åæ°è¯—é›†", DA15080050239, 3, 9348}},
+        {"15080050240", {u8"è¯ç‰©å…‰ç¢Ÿ", DA15080050240, 3, 7324}},
+        {"15080050241", {u8"é±¼æœˆå¾½æƒæ–é¦–", DA15080050241, 6, 1284648}},
+        {"15080050242", {u8"èµ·èˆçš„å¥³éƒæŒ‚é¥°", DA15080050242, 5, 88888}},
+        {"15080050243", {u8"â€œç‹åâ€æ£‹å­", DA15080050243, 6, 250000}},
+        {"15080090001", {u8"è¯ºç¿ç§˜é’¥", NULL, 2, 3889}},
+        {"15080090002", {u8"è¯ºç¿èŠ¯ç‰‡", NULL, 2, 4545}},
+        {"15090010001", {u8"æ­¦å™¨è´§å•", DA15090010001, 1, 1469}},
+        {"15090010002", {u8"åŒ–å­¦åºŸç‰©èµ„æ–™", DA15090010002, 1, 1472}},
+        {"15090010003", {u8"è¡Œæ”¿æ¥¼å»ºç­‘å¸ƒå±€å›¾", DA15090010003, 1, 1476}},
+        {"15090010004", {u8"å“ˆå¤«å…‹é—¨ç¦å¯†é’¥", DA15090010004, 1, 1483}},
+        {"15090010005", {u8"å“ˆå¤«å…‹è‡´é›·æ–¯å…ˆç”Ÿ", DA15090010005, 1, 1493}},
+        {"15090010006", {u8"ç ´è§£ç‰ˆå¯†é’¥", DA15090010006, 1, 80000}},
+        {"15090010007", {u8"å¤§åå„éƒ¨é—¨å†™ç»™å¼—é‡Œæ›¼çš„æ„Ÿè°¢ä¿¡", DA15090010007, 1, 1519}},
+        {"15090010008", {u8"æŸåçš„æ›¼å¾·å°”ç –", DA15090010008, 1, 19909}},
+        {"15090010009", {u8"å«æ˜Ÿé€šä¿¡å¤©çº¿", DA15090010009, 1, 1495}},
+        {"15090010010", {u8"æ—¥è®°æƒ…æŠ¥", DA15090010010, 1, 1518}},
+        {"15090010011", {u8"å è½åœ¨é•¿å¼“æºªè°·çš„å·¨é²¸", DA15090010011, 1, 1481}},
+        {"15090010012", {u8"å“ˆå¤«å…‹èµ«è²æ–¯æ‰˜æ–¯åŠ¨åŠ›å…¬å¸â€”â€”è‡´é˜¿è¨æ‹‰æœ€ä¼Ÿå¤§çš„å°†å†›", DA15090010012, 1, 1509}},
+        {"15090010013", {u8"æ–°é›·è¾¾ç«™çš„æœ€è¿‘æŠ¥å‘Š", DA15090010013, 1, 1477}},
+        {"15090010014", {u8"è´§ç‰©æ¸…å•", DA15090010014, 1, 1511}},
+        {"15090010015", {u8"é˜¿è¨æ‹‰å«é˜Ÿçš„æ­¦å™¨è¿›è´§æŠ¥å‘Š", DA15090010015, 1, 1484}},
+        {"15090010016", {u8"å¾€äº‹", DA15090010016, 1, 1461}},
+        {"15090010017", {u8"é•¿å¼“æºªè°·çš„æƒ…æŠ¥", DA15090010017, 1, 1503}},
+        {"15090010018", {u8"çƒ¤è‚‰é¥­çš„è¯·æ±‚", DA15090010018, 1, 1484}},
+        {"15090010019", {u8"å“ˆå¤«å…‹è‡´æ‹œä¼¦åŒ»ç”Ÿ", DA15090010019, 1, 1469}},
+        {"15090010020", {u8"æ›¼å¾·å°”ç –è®¾è®¡å›¾çº¸", DA15090010020, 5, 71384}},
+        {"15090010021", {u8"æ›¼å¾·å°”ç –è®¾è®¡å›¾çº¸", DA15090010021, 5, 71384}},
+        {"15090010022", {u8"ç ´æŸå†›ç”¨ç”µå°", DA15090010022, 5, 90000}},
+        {"15090010023", {u8"å¾å…µä¼ å•", DA15090010023, 1, 1468}},
+        {"15090010024", {u8"å†›æƒ…ç…§ç‰‡", DA15090010024, 1, 1953}},
+        {"15090010025", {u8"è‹±é›„ç”»æŠ¥", DA15090010025, 1, 1468}},
+        {"15090010026", {u8"äººåƒç…§ç‰‡", DA15090010026, 1, 1864}},
+        {"15090010027", {u8"å¼—é‡Œæ›¼çš„æ—¥è®°", DA15090010027, 1, 1469}},
+        {"15090010028", {u8"å¼—é‡Œæ›¼çš„é¦™çƒŸ", DA15090010028, 1, 1502}},
+        {"15090010029", {u8"â€œè†å¬è€…â€çªƒå¬Uç›˜", DA15090010029, 2, 2466}},
+        {"15090010030", {u8"å¤è€çš„æµ·ç›—æœ›è¿œé•œ", DA15090010030, 3, 2502}},
+        {"15090010031", {u8"é”ˆè¿¹æ–‘æ–‘çš„æµ·ç›—é‡‘å¸", DA15090010031, 4, 7326}},
+        {"15090010032", {u8"ã€Šå®‰å¦®å¥³ç‹å¤ä»‡å·ã€‹æ¡Œæ¸¸", DA15090010032, 3, 3798}},
+        {"15090010033", {u8"å¥¥è‰è–‡å¨…é¦™æ§Ÿ", DA15090010033, 3, 3761}},
+        {"15090010034", {u8"æ¸¸æˆå…‰ç¢Ÿï¼šä¸‰è§’æ´²ç‰¹ç§éƒ¨é˜Ÿ6", DA15090010034, 2, 2512}},
+        {"15090010035", {u8"æ¸¸æˆå…‰ç¢Ÿï¼šä¸‰è§’æ´²ç‰¹ç§éƒ¨é˜Ÿ4", DA15090010035, 2, 2481}},
+        {"15090010036", {u8"æ¸¸æˆå…‰ç¢Ÿï¼šé»‘é¹°å è½", DA15090010036, 2, 2519}},
+        {"15090010037", {u8"æ¸¸æˆå…‰ç¢Ÿï¼šå¤§åœ°å‹‡å£«", DA15090010037, 2, 2489}},
+        {"15090010038", {u8"å“ˆå¤«å…‹çš„é—ªå­˜ç›˜", DA15090010038, 1, 1458}},
+        {"15090010039", {u8"ä¼ŠèŠ™å…°ç¾Šå¥¶", DA15090010039, 1, 1486}},
+        {"15090010040", {u8"æœºæ¢°å·¥èœ‚æ¨¡å‹", DA15090010040, 5, 55278}},
+        {"15090010041", {u8"åŒ»ç–—æ— äººæœº", DA15090010041, 3, 26070}},
+        {"15090010042", {u8"é˜¿è¨æ‹‰å†›äº‹æƒ…æŠ¥", DA15090010042, 3, 3770}},
+        {"15090010043", {u8"é›·æ–¯çš„ä¹è°±æœ¬", DA15090010043, 4, 89112}},
+        {"15090010044", {u8"æ€€è¡¨", DA15090010044, 4, 89210}},
+        {"15090010045", {u8"é˜¿è¨æ‹‰ç‰¹è‰²é…’æ¯", DA15090010045, 4, 1493}},
+        {"15090010046", {u8"é˜¿è¨æ‹‰ç‰¹è‰²é…’å£¶", DA15090010046, 4, 1503}},
+        {"15090010047", {u8"é˜¿è¨æ‹‰ç‰¹è‰²é™¶ç“·", DA15090010047, 2, 1473}},
+        {"15090010048", {u8"ä¸‰è§’æ´²ç‰¹è‰²åŒ•é¦–", DA15090010048, 4, 1468}},
+        {"15090010049", {u8"ä¸‰è§’æ´²çè—é¡¹é“¾", DA15090010049, 1, 1486}},
+        {"15090010050", {u8"é»‘é¹°ç›´å‡æœºåˆé‡‘æ¨¡å‹", DA15090010050, 1, 1466}},
+        {"15090010051", {u8"æ£®æ—é…’åº—å®£ä¼ æµ·æŠ¥", DA15090010051, 2, 1509}},
+        {"15090010052", {u8"é˜¿è¨æ‹‰æ–°é—»å‘¨åˆŠ", DA15090010052, 2, 1506}},
+        {"15090010053", {u8"é˜¿è¨æ‹‰æ—¶å°šå‘¨åˆŠ", DA15090010053, 2, 1506}},
+        {"15090010054", {u8"é˜¿è¨æ‹‰å¨±ä¹æœˆåˆŠ", DA15090010054, 2, 1507}},
+        {"15090010055", {u8"â€œå¡å¡”â€ã€â€œä¹Œå§†â€ç¥é¸Ÿæ¨¡å‹", DA15090010055, 3, 1511}},
+        {"15090010056", {u8"ä¸‰è§’æ´²ç‰¹ç§éƒ¨é˜Ÿç”Ÿå­˜æ‰‹å†Œ", DA15090010056, 2, 1517}},
+        {"15090010057", {u8"ç”µå­å¹²æ‰°å™¨", DA15090010057, 4, 1463}},
+        {"15090010058", {u8"æ‘„åƒå¤´", DA15090010058, 4, 7326}},
+        {"15090010059", {u8"é˜¿è¨æ‹‰å«é˜Ÿé»„é‡‘æ‰“ç«æœº", NULL, 4, 14099}},
+        {"15090010060", {u8"0å·çƒè¡£", NULL, 1, 1506}},
+        {"15090010061", {u8"ç ´çƒ‚çƒé‹", NULL, 1, 1462}},
+        {"15090010062", {u8"åºŸæ–™æ é“ƒ", NULL, 1, 1484}},
+        {"15090010063", {u8"åºŸæ–™ç¯®çƒ", NULL, 1, 1508}},
+        {"15090010064", {u8"å“ˆå¤«å…‹çš„ç¬”è®°æœ¬ç”µè„‘", NULL, 1, 1473}},
+        {"15090010065", {u8"æ´›ä¼¦ä½çš„é›ªèŒ„", NULL, 1, 1502}},
+        {"15090010066", {u8"ç—…æ¯’é—ªå­˜ç›˜", DA15090010066, 1, 1472}},
+        {"15090010067", {u8"è§‚æµ‹ç«™å»ºç­‘å¸ƒå±€å›¾", DA15090010067, 4, 7388}},
+        {"15090010068", {u8"å¤§å˜ç”µç«™ç”µè·¯å›¾", DA15090010068, 1, 1481}},
+        {"15090010070", {u8"å¥³å„¿å†™ç»™çˆ¸çˆ¸çš„ä¿¡", NULL, 4, 7377}},
+        {"15090010071", {u8"å°çº¸æ¡", NULL, 4, 7343}},
+        {"15090010072", {u8"ä¸€æ ¹é‡‘æ¡", DA15090010072, 1, 1469}},
+        {"15090010073", {u8"å†›ç”¨å¯¼å¼¹", DA15090010073, 5, 1521}},
+        {"15090010074", {u8"æŸåç‰ˆå¤§åå†…éƒ¨ç»´ä¿®é—´é’¥åŒ™", DA15090010074, 1, 1511}},
+        {"15090010075", {u8"ç«è½¦ç­æ¬¡è¡¨", NULL, 1, 1504}},
+        {"15090010076", {u8"æ‘æ°‘çš„ç©ºæ ·æœ¬è¯•ç®¡", NULL, 1, 1501}},
+        {"15090010077", {u8"æ ·æœ¬è¯•ç®¡", DA15090010077, 1, 1889}},
+        {"15090010078", {u8"ç›‘æ§æ‰‹æœº", DA15090010078, 1, 1502}},
+        {"15090010079", {u8"ç ´æŸçš„ç£ç›˜é˜µåˆ—", DA15090010079, 1, 1507}},
+        {"15090910016", {u8"å½“åœ°å°æŠ¥", DA15090910016, 1, 1765}},
+        {"15090910017", {u8"ç§å¯†ç¬”è®°ç°¿", DA15090910017, 2, 4248}},
+        {"15090910018", {u8"é˜¿è¨æ‹‰å«é˜Ÿè´§è¿è®°å½•", DA15090910018, 2, 1}},
+        {"15090910019", {u8"ç‰©æµä¿¡æ¯å•", DA15090910019, 1, 989}},
+        {"15090910020", {u8"æ”¿åºœå†›å’Œé˜¿è¨æ‹‰å«é˜Ÿå¯¹å³™ç…§ç‰‡", DA15090910020, 2, 1}},
+        {"15090910021", {u8"æš´ä¹±ç…§ç‰‡", DA15090910021, 2, 1}},
+        {"15090910022", {u8"ç­¾ç« è”è¿å•", DA15090910022, 2, 3845}},
+        {"15090910023", {u8"ä¸ªäººä¿¡ç¬º", DA15090910023, 2, 2986}},
+        {"15090910024", {u8"å§”æ‰˜ä¿¡ç¬º", DA15090910024, 2, 1765}},
+        {"15090910025", {u8"å®šåˆ¶ä¿¡æ¯ç»ˆç«¯", DA15090910025, 2, 75000}},
+        {"15090910026", {u8"å·²é…ç½®å¥½çš„ç»ˆç«¯è°ƒè°å™¨", DA15090910026, 1, 1765}},
+        {"15090910027", {u8"ç ´é—¨è®¾å¤‡", NULL, 1, 1765}},
+        {"15090910028", {u8"åˆä½œè¡ŒåŠ¨ç‚¸å¼¹", NULL, 1, 1765}},
+        {"15090910029", {u8"é¥æ§ç‚¸è¯", DA15090910029, 2, 80000}},
+        {"15090910030", {u8"ä¼ªé€ çš„ç¬”è®°æœ¬ç”µè„‘", DA15090910030, 2, 1765}},
+        {"15090910031", {u8"å¼—é‡Œæ›¼çš„ç¬”è®°æœ¬ç”µè„‘", DA15090910031, 2, 1765}},
+        {"15090910032", {u8"ç–‘ä¼¼é¦™æ§Ÿ", DA15090910032, 2, 1765}},
+        {"15090910033", {u8"ç«ç®­å·¥ç¨‹æ ·ç¨¿", DA15090910033, 2, 1765}},
+        {"15090910034", {u8"èˆªå¤©ææ–™æ ·æœ¬", DA15090910034, 2, 1765}},
+        {"15090910035", {u8"è®¯å·æ”¶å‘æœº", DA15090910035, 2, 1765}},
+        {"15090910036", {u8"æ¢¦æƒ³è¶…ç®—å•å…ƒ", DA15090910036, 2, 1765}},
+        {"15090910037", {u8"åˆ—è½¦é€šè¡Œæ–‡ä»¶", DA15090910037, 2, 1765}},
+        {"15090910038", {u8"ç©ºåŒ…ç‚®å¼¹å£³", DA15090910038, 2, 1765}},
+        {"15090910039", {u8"ç²¾å¯†å­˜å‚¨å¡", DA15090910039, 2, 1765}},
+        {"15090910040", {u8"å¾½è®°æ€¥æ•‘åŒ…", DA15090910040, 2, 1765}},
+        {"15090910041", {u8"å¼ºåŒ–ç”µå®¹", DA15090910041, 2, 1765}},
+        {"15090910042", {u8"å¼ºåŒ–é…’ç²¾", DA15090910042, 2, 1765}},
+        {"15090910043", {u8"åŒ–å­¦åºŸç‰©èµ„æ–™", NULL, 2, 1765}},
+        {"15090910044", {u8"å†›äº‹ç‰¹æƒ…", DA15090910044, 2, 1765}},
+        {"15090910045", {u8"ç‰¹æ®Šå·¥å…·ç»„", DA15090910045, 2, 1765}},
+        {"15090910046", {u8"å¾½è®°åŒ»ç–—åŒ…", DA15090910046, 2, 1765}},
+        {"15090910047", {u8"å¾½è®°ä¾¿æºæ‰‹æœ¯åŒ…", DA15090910047, 2, 1765}},
+        {"15090910048", {u8"è¡Œæ”¿æ¥¼å»ºç­‘å¸ƒå±€å›¾", NULL, 2, 1765}},
+        {"15090910049", {u8"é˜¿è¨æ‹‰å«å…µæ‰è½ç®±å­", NULL, 2, 1765}},
+        {"15090910050", {u8"ç‰¹æ®Šå¤´ç›”å¥—ä»¶", DA15090910050, 2, 1765}},
+        {"15090910051", {u8"ç‰¹æ®Šé¦™çš‚", DA15090910051, 2, 1765}},
+        {"15090910052", {u8"æ­¦å™¨è´§å•", NULL, 2, 1765}},
+        {"15090910053", {u8"ç—…æ¯’é—ªå­˜ç›˜", DA15090910053, 2, 1765}},
+        {"15090910054", {u8"å¤§å˜ç”µç«™å»ºç­‘å›¾", DA15090910054, 2, 1765}},
+        {"15090910055", {u8"æŸåç‰ˆç£ç›˜é˜µåˆ—", DA15090910055, 2, 1765}},
+        {"15090910056", {u8"å¤§å˜ç”µç«™ç”µè·¯å›¾", NULL, 2, 1765}},
+        {"15090910057", {u8"æŸåçš„æ›¼å¾·å°”ç –", NULL, 2, 1765}},
+        {"15090910058", {u8"å¾½è®°è¾“æ¶²å·¥å…·", DA15090910058, 2, 1765}},
+        {"15090910059", {u8"å¾½è®°æ­¢ç—›ç‰‡", DA15090910059, 2, 1765}},
+        {"15090910060", {u8"å¾½è®°ç»§ç”µå™¨", DA15090910060, 2, 1765}},
+        {"15090910061", {u8"è§‚æµ‹ç«™å»ºç­‘å¸ƒå±€å›¾", NULL, 2, 1765}},
+        {"15090910062", {u8"ç›‘æ§æ‰‹æœº", DA15090910062, 2, 1765}},
+        {"15090910063", {u8"æ”¹è£…æ‘„åƒå¤´", DA15090910063, 2, 1765}},
+        {"15090910064", {u8"å¼ºåŒ–ç”µå­å¹²æ‰°å™¨", DA15090910064, 2, 1765}},
+        {"15090910065", {u8"å¼ºåŒ–ç‡ƒæ²¹", DA15090910065, 2, 1765}},
+        {"15090910066", {u8"å¼ºåŒ–ç«è¯", DA15090910066, 2, 1765}},
+        {"15090910067", {u8"å¾½è®°æŠ—ç‚è¯", DA15090910067, 2, 1765}},
+        {"15090910068", {u8"ä¸ªäººä¿¡ç¬º", DA15090910068, 2, 1765}},
+        {"15090910069", {u8"é»„é‡‘æ–¯èŠ¬å…‹æ–¯åƒ", DA15090910069, 2, 1765}},
+        {"15090910070", {u8"å¤§åå†›è¥éƒ¨ç½²è®¡åˆ’", DA15090910070, 2, 1765}},
+        {"15090910071", {u8"å®¶æ—é¥°ç« ", DA15090910071, 2, 1765}},
+        {"15090910072", {u8"å½“åœ°é£Ÿå“ç‰©èµ„åŒ…", DA15090910072, 2, 1765}},
+        {"15090910073", {u8"å½“åœ°æ°´è´¨ç‰©èµ„åŒ…", DA15090910073, 2, 1765}},
+        {"15090910074", {u8"æ–‡ç‰©è°ƒåº¦æ¸…å•", DA15090910074, 2, 1765}},
+        {"15090910075", {u8"å“ˆå¤«å…‹è½¬è¿è®°å½•", DA15090910075, 2, 1765}},
+        {"15090910076", {u8"æ”¾å°„æ€§é’»çŸ³", DA15090910076, 2, 1765}},
+        {"15090910077", {u8"æ²¿å²¸ç›‘æµ‹æŠ¥å‘Š", DA15090910077, 2, 1765}},
+        {"15090910078", {u8"åŒ»ç–—æŠ¥å‘Š", DA15090910078, 2, 1765}},
+        {"15090910079", {u8"ç‰¹æ®Šæ¤ç‰©æ ·æœ¬", DA15090910079, 2, 1765}},
+        {"15090910080", {u8"ç“¶ä¸­ä¿¡ç‰©", DA15090910080, 2, 1765}},
+        {"15090910081", {u8"ç‰¹æ®Šç‡ƒæ–™", DA15090910081, 2, 1765}},
+        {"15090910082", {u8"é˜¿è¨æ‹‰ä¿¡ç‰©", DA15090910082, 2, 1765}},
+        {"15090910083", {u8"æ•°æ®ç½®æ¢è£…ç½®", DA15090910083, 2, 1765}},
+        {"15090910084", {u8"æœºå¯†çº¿æŠ¥1", DA15090910084, 2, 1765}},
+        {"15090910085", {u8"é«˜é¢‘å˜å‹å™¨", DA15090910085, 2, 1765}},
+        {"15090910086", {u8"æœºå¯†çº¿æŠ¥2", DA15090910086, 2, 1765}},
+        {"15090910087", {u8"çº¯å‡€äººå·¥æ™¶ç°‡", DA15090910087, 6, 888888}},
+        {"15090910088", {u8"ä¾¦å¯Ÿæœºå™¨äºº", DA15090910088, 6, 75000}},
+        {"15090910089", {u8"è½¬è¿è®°å½•å¤åˆ¶å“", DA15090910089, 4, 150000}},
+        {"15090910090", {u8"æ–¯èŠ¬å…‹æ–¯åƒä»¿åˆ¶å“", DA15090910090, 4, 75000}},
+        {"15090910091", {u8"çº¢å¤–ç›‘è§†å™¨", DA15090910091, 5, 75000}},
+        {"15090910092", {u8"åœ°ä¸‹å·¥å‚è½¬è¿è®°å½•A", DA15090910092, 4, 1765}},
+        {"15090910093", {u8"åœ°ä¸‹å·¥å‚è½¬è¿è®°å½•B", DA15090910093, 4, 1765}},
+        {"15090910094", {u8"æ­¦å™¨è½¬è¿è®¡åˆ’", DA15090910094, 4, 1765}},
+        {"15090910095", {u8"å½“åœ°ç‰©äº§åˆ†æç»“è®º", DA15090910095, 4, 1765}},
+        {"15090910096", {u8"ç›‘æ§è®°å½•A", DA15090910096, 4, 1765}},
+        {"15090910097", {u8"ç›‘æ§è®°å½•B", DA15090910097, 4, 1765}},
+        {"15090910098", {u8"ç›‘æ§è®°å½•C", DA15090910098, 4, 1765}},
+        {"15090910099", {u8"â€œçºµæ¨ªâ€å¤åˆ¶å“", DA15090910099, 6, 1765}},
+        {"15090910100", {u8"å«æ˜Ÿç”µè¯æ”¹", DA15090910100, 5, 1765}},
+        {"15090910101", {u8"é«˜åˆ†å­å¡‘æ€§ææ–™", DA15090910101, 5, 1765}},
+        {"15090910102", {u8"åŸ¹å…»ç®±å¤–å£³", DA15090910102, 5, 1765}},
+        {"15090910103", {u8"3Dä»¿åˆ¶éšç§˜åè®®ç®±", DA15090910103, 5, 75000}},
+        {"15090910104", {u8"â€œé‡çŠ¯èµ„æ–™â€", DA15090910104, 5, 100000}},
+        {"15090910105", {u8"æåº¦é‡çŠ¯æ¡£æ¡ˆ", DA15090910105, 6, 1765}},
+        {"15090910106", {u8"å«æ˜Ÿé€šè®¯æ‰‹æœº", DA15090910106, 6, 1765}},
+        {"15090910107", {u8"æ”¹è£…é‡‘ç¬”", DA15090910107, 5, 50000}},
+        {"15090910108", {u8"å“ˆå¤«å…‹åŠ¨å‘è§‚å¯Ÿè®°å½•", DA15090910108, 4, 1765}},
+        {"15090910109", {u8"å“ˆå¤«å…‹ä¿¡æ¯è¯†åˆ«å¯†é’¥", DA15090910109, 4, 1765}},
+        {"15090910110", {u8"å“ˆå¤«å…‹å±è”½è®¾å¤‡è“å›¾", DA15090910110, 4, 1765}},
+        {"15090910111", {u8"å“ˆå¤«å…‹å±è”½è®¾å¤‡æ§åˆ¶å™¨", DA15090910111, 4, 1765}},
+        {"15090910112", {u8"åå¹²æ‰°è£…ç½®", DA15090910112, 5, 75000}},
+        {"15090910113", {u8"ç£¨æŸçš„çŸ³å·¥é”¤", DA15090910113, 4, 1765}},
+        {"15090910114", {u8"é—è½çš„é‡‘æ‰³æŒ‡", DA15090910114, 4, 1765}},
+        {"15090910115", {u8"æ¸¡é¸¦çš„é‚€è¯·å‡½", DA15090910115, 4, 1765}},
+        {"15090910116", {u8"æ–‘é©³çš„æ¸¡é¸¦é¡¹å ", DA15090910116, 4, 1765}},
+        {"15090910117", {u8"å“ˆå¤«å…‹é›‡å‘˜è¯ä»¶", DA15090910117, 5, 75000}},
+        {"15090910118", {u8"ç‹å­çš„è€ç…§ç‰‡", DA15090910118, 4, 1765}},
+        {"15090910119", {u8"ç‹å­çš„è®°äº‹æœ¬", DA15090910119, 4, 1765}},
+        {"15090910120", {u8"è¢«æ¶‚æ”¹çš„ç›‘ç‹±èº«ä»½è¯", DA15090910120, 5, 1765}},
+        {"15090910121", {u8"å…¸ç‹±é•¿çš„è¯ç« ", DA15090910121, 6, 1765}},
+        {"15090910122", {u8"åœŸè´¨å¼•ç«è£…ç½®", DA15090910122, 5, 1765}},
+        {"15090910123", {u8"åœŸæ³•çƒˆæ€§ç«è¯", DA15090910123, 5, 1765}},
+        {"15090910124", {u8"è„‘æœºç³»åˆ—äº‹ä»¶è°ƒæŸ¥æŠ¥å‘Š", DA15090910124, 5, 1765}},
+        {"15090910125", {u8"å®šåˆ¶é™¤é¢¤å™¨", DA15090910125, 5, 1765}},
+        {"15090910126", {u8"è¢«å¡«æ»¡çš„è¯å‰‚åŒ…", DA15090910126, 5, 1765}},
+        {"15090910127", {u8"ç´§æ€¥æ‰‹æœ¯æ—¥å¿—", DA15090910127, 5, 1765}},
+        {"15090910128", {u8"å…¨è§†ä¹‹çœ¼å®šä½å™¨", DA15090910128, 5, 75000}},
+        {"15090910129", {u8"è‡´ç›²æ‰‹é›·çš„æ¨¡å‹", DA15090910129, 5, 1765}},
+        {"15090910131", {u8"å·²ç¦»çº¿çš„ç§»åŠ¨ç»ˆç«¯", DA15090910131, 5, 1765}},
+        {"15090910132", {u8"é›·æ–¯çš„ä½œæˆ˜è®¡åˆ’ä¹¦", DA15090910132, 5, 1765}},
+        {"15090910133", {u8"è¶…æ„Ÿè„‘æœºè¿å•å¤åˆ¶å“", DA15090910133, 5, 1765}},
+        {"15090910134", {u8"è¶…æ„Ÿè„‘æœºè´§è¿å•-ç›‘ç‹±", DA15090910134, 5, 1765}},
+        {"15090910135", {u8"è¶…æ„Ÿè„‘æœºè´§è¿å•-å·´å…‹ä»€", DA15090910135, 5, 1765}},
+        {"15090910136", {u8"è¶…æ„Ÿè„‘æœºè´§è¿å•-èˆªå¤©åŸºåœ°", DA15090910136, 5, 1765}},
+        {"15090910137", {u8"è¶…æ„Ÿè„‘æœºåŸå‹æœº", DA15090910137, 5, 1765}},
+        {"15090910138", {u8"å‡ºåº“è®°å½•ï¼šnc8ç‚¸è¯", DA15090910138, 5, 1765}},
+        {"15090910139", {u8"çˆ†ç‚¸ç‰©ï¼šå†›ç”¨ç‚¸è¯", DA15090910139, 5, 1765}},
+        {"15090910140", {u8"çˆ†ç‚¸ç‰©ï¼šç‡ƒæ²¹ç®±", DA15090910140, 5, 1765}},
+        {"15090910141", {u8"çˆ†ç‚¸ç‰©ï¼šå†›ç”¨ç‚®å¼¹", DA15090910141, 5, 1765}},
+        {"15090910142", {u8"çŒæˆ·åº§è°ƒæŸ¥è®°å½• #1", DA15090910142, 4, 1765}},
+        {"15090910143", {u8"çŒæˆ·åº§çš„é—´è°ç¬” #1", DA15090910143, 4, 1765}},
+        {"15090910144", {u8"æœ‰å¤¹å±‚çš„æ€€è¡¨", DA15090910144, 4, 1765}},
+        {"15090910146", {u8"é›…å„å¸ƒçš„æ‰¹å¤å•", DA15090910146, 4, 1765}},
+        {"15090910147", {u8"è´¦æˆ·æµæ°´çš„æ‹·è´", DA15090910147, 4, 1765}},
+        {"15090910148", {u8"æš—ç½‘äº¤æ˜“åŠèŠå¤©è®°å½•", DA15090910148, 4, 1765}},
+        {"15090910149", {u8"ä¸€ç›˜ç›‘æ§å½•åƒ", DA15090910149, 4, 1765}},
+        {"15090910150", {u8"çŒæˆ·åº§è°ƒæŸ¥è®°å½• #2", DA15090910150, 4, 1765}},
+        {"15090910151", {u8"å“ˆå¾·æ£®ä¼åˆ’ä¹¦çš„æ‹·è´", DA15090910151, 4, 1765}},
+        {"15090910152", {u8"ç‰¹æ®Šä¸€æ¬¡æ€§ç›¸æœº", DA15090910152, 5, 50000}},
+        {"15090910153", {u8"çŒæˆ·åº§çš„é€šè®¯å™¨", DA15090910153, 5, 1765}},
+        {"15090910154", {u8"æ— äººæœºå·¥å…·ç®±", DA15090910154, 4, 1765}},
+        {"15090910156", {u8"èåˆå‹AIç§»åŠ¨ç»ˆç«¯", DA15090910156, 4, 1765}},
+        {"15090910157", {u8"èµ›ä¼Šå¾·çš„æ‰‹è®°", DA15090910157, 4, 1765}},
+        {"15090910158", {u8"å…¸ç‹±é•¿çš„æ‰‹è®°", DA15090910158, 4, 1765}},
+        {"15090910159", {u8"æš—æ˜Ÿå›¾çº¸å¤åˆ¶å“", DA15090910159, 4, 1765}},
+        {"15090910160", {u8"è¿æ²³èˆªè·¯å›¾", DA15090910160, 4, 1765}},
+        {"15090910161", {u8"å«æ˜Ÿéƒ¨ä»¶", DA15090910161, 5, 1765}},
+        {"15090910162", {u8"å®¶åº­åˆç…§", DA15090910162, 4, 1765}},
+        {"15090910163", {u8"ä½œæˆ˜è®¡åˆ’ä¹¦", DA15090910163, 4, 1765}},
+        {"15090910164", {u8"é’ˆå­”æ‘„åƒè£…ç½®", DA15090910164, 4, 1765}},
+        {"15090910165", {u8"å®¡è®¯å½•åƒ", DA15090910165, 4, 1765}},
+        {"15090910166", {u8"é˜¿è¨æ‹‰å¥–ç« ", DA15090910166, 5, 1765}},
+        {"15090910167", {u8"é˜¿ç›çº³æ‘å†²çªæŠ¥å¯¼", DA15090910167, 4, 1765}},
+        {"15090910168", {u8"æ¨¡ç³Šåˆç…§", DA15090910168, 4, 1765}},
+        {"15090910169", {u8"æ¨æ¼”æ—¥å¿—", DA15090910169, 4, 1765}},
+        {"15090910170", {u8"æœºå¯†æƒ…æŠ¥", DA15090910170, 4, 1765}},
+        {"15090910171", {u8"å›ä¼ å›¾åƒ", DA15090910171, 3, 1765}},
+        {"15090910172", {u8"åŠ å¯†ç‰©è¯å½•éŸ³", DA15090910172, 4, 1765}},
+        {"15090910173", {u8"æ”¾æœ‰è§£å†³æ–¹æ¡ˆçš„ç›’å­", DA15090910173, 4, 1765}},
+        {"15090910174", {u8"è„‘æœºå®éªŒæ—¥å¿—-æœªç½²å", DA15090910174, 4, 1765}},
+        {"15090910175", {u8"ä¾¦å¬æ¨¡å—", DA15090910175, 5, 1765}},
+        {"15090910176", {u8"å…³äºç§»èŠ±æ¥æœ¨", DA15090910176, 4, 1765}},
+        {"15090910177", {u8"å½’æ¡£ä¿¡å°", DA15090910177, 4, 1765}},
+        {"15090910178", {u8"é‡‘ç«ç‘°çš„å¤åˆ¶å“", DA15090910178, 5, 1765}},
+        {"15090910179", {u8"å…°ç™»çš„äº‹ä»¶æŠ¥å‘Š1", DA15090910179, 4, 1765}},
+        {"15090910180", {u8"å…°ç™»çš„ç•™è¨€", DA15090910180, 4, 1765}},
+        {"15090910181", {u8"è€—å°½ç”µé‡çš„æ— äººæœº", DA15090910181, 4, 1765}},
+        {"15090910182", {u8"å…°ç™»çš„äº‹ä»¶æŠ¥å‘Š2", DA15090910182, 4, 1765}},
+        {"15090910183", {u8"æˆ˜æ–—è®°å½•å™¨", DA15090910183, 4, 1765}},
+        {"15090910184", {u8"å¢å…‹çš„æ¡£æ¡ˆ", DA15090910184, 4, 1765}},
+        {"15090910185", {u8"å£°çº¹è®°å½•å™¨", DA15090910185, 4, 1765}},
+        {"15090910186", {u8"è†è®¯æŠ¥å‘Šï¼šä¹Œå§†æ–¯è¿æ²³äº‹ä»¶", DA15090910186, 4, 1765}},
+        {"15090910187", {u8"æ®‹ç¼ºçš„æ¡£æ¡ˆ", DA15090910187, 4, 1765}},
+        {"15090910188", {u8"å«é˜Ÿè¿”å›èˆ±ä½œæˆ˜æ—¥å¿—", DA15090910188, 4, 1765}},
+        {"15090910189", {u8"æ‰‹æŒæ¿€å…‰è®¾å¤‡", DA15090910189, 4, 1765}},
+        {"15090910190", {u8"æœªå‡»å‘çš„å·¦è½®", DA15090910190, 4, 1765}},
+        {"15090910191", {u8"è„‘æœºå¸¸å¤‡è¯", DA15090910191, 5, 1765}},
+        {"15090910192", {u8"è„‘æœºä¼ è¾“è®¾å¤‡", DA15090910192, 5, 1765}},
+        {"15090910193", {u8"äººå·¥æ™¶ç°‡å¤åˆ¶å“", DA15090910193, 5, 1765}},
+        {"15090910194", {u8"æŸ“è¡€çš„ç•™è¨€æ¡", DA15090910194, 4, 1765}},
+        {"15090910195", {u8"èŠ±å“¨çš„é¢„å‘Šä¿¡", DA15090910195, 4, 1765}},
+        {"15090910197", {u8"è¢«å¼ƒç½®çš„å‰§æœ¬", DA15090910197, 4, 1765}},
+        {"15090910198", {u8"å†™åœ¨ç»ˆç«¯ä¸Šçš„å‘Šç™½ä¿¡", DA15090910198, 4, 1765}},
+        {"15090910199", {u8"åŠ å¯†Uç›˜", DA15090910199, 4, 1765}},
+        {"15090910200", {u8"ç”µå°å¹¿æ’­ç¨¿ä»¶", DA15090910200, 4, 1765}},
+        {"15090910201", {u8"æœ‰é›·æ–¯æˆ³è®°çš„é‡‘æ¡", DA15090910201, 5, 1765}},
+        {"15090910202", {u8"æˆ‘çš„æ—¥è®°", DA15090910202, 4, 1765}},
+        {"15090910203", {u8"æ®‹ç¼ºçš„æ ¸ç”µç«™é€šè®¯è®°å½•", DA15090910203, 4, 1765}},
+        {"15090910204", {u8"æ¶²æ°®çš„äº‹ä»¶è®°å½•1", DA15090910204, 4, 1765}},
+        {"15090910205", {u8"è¾å°„ç›‘æµ‹ç»ˆç«¯", DA15090910205, 4, 35000}},
+        {"15090910206", {u8"æ¶²æ°®çš„äº‹ä»¶è®°å½•2", DA15090910206, 4, 1765}},
+        {"15090910207", {u8"æ¶²æ°®çš„äº‹ä»¶è®°å½•3", DA15090910207, 4, 1765}},
+        {"15090910208", {u8"æ— åçš„ä½œæˆ˜è®°å½•", DA15090910208, 4, 1765}},
+        {"15090910209", {u8"å“ˆå¾·æ£®ç¬”è®°æœ¬ä¸Šæ’•ä¸‹æ¥çš„çº¸", DA15090910209, 4, 1765}},
+        {"15090910210", {u8"Zoyaçš„é©»ç‚¹æ—¥è®°", DA15090910210, 4, 1765}},
+        {"15090910211", {u8"è„‘æœºå­˜å–æ—¥å¿—", DA15090910211, 4, 1765}},
+        {"15090910212", {u8"è„‘æœºå®éªŒä½“è®°å½•", DA15090910212, 4, 1765}},
+        {"15090910213", {u8"H1000çš„å¢¨é•œ", DA15090910213, 4, 1765}},
+        {"15090910214", {u8"æ¶²æ°®çš„ç§äººä¿¡ä»¶", DA15090910214, 4, 1765}},
+        {"15090910215", {u8"æ¶²æ°®çš„äº‹ä»¶è®°å½•ï¼šç»ˆ", DA15090910215, 4, 1765}},
+        {"15090910216", {u8"çˆ†ç‚¸ç‰©å¤„ç½®æ‰‹å†Œ", DA15090910216, 4, 1765}},
+        {"15090910217", {u8"è¡Œè½¦è®°å½•ä»ª", DA15090910217, 4, 1765}},
+        {"15090910218", {u8"æ‰‹æœ¯çŸ¥æƒ…åŒæ„ä¹¦", DA15090910218, 4, 1765}},
+        {"15090910219", {u8"é˜¿è¨æ‹‰é£è¡Œæ—¥è®°", DA15090910219, 4, 1765}},
+        {"15090910220", {u8"æ²¾è¡€çš„æ‰‹æœº", DA15090910220, 4, 1765}},
+        {"15090910221", {u8"ç›†æ ½ç«ç‘°", DA15090910221, 4, 1765}},
+        {"15090910222", {u8"å¼‚å˜ç«ç‘°", DA15090910222, 4, 1765}},
+        {"15090910223", {u8"å…‹æ‹‰æ‹‰çš„é‡‡è®¿è®¾å¤‡", DA15090910223, 4, 50000}},
+        {"15090910224", {u8"é‡‡è®¿ç”³è¯·å‡½", DA15090910224, 4, 1765}},
+        {"15090910225", {u8"å…‹æ‹‰æ‹‰çš„é‡‡è®¿æ‰‹ç¨¿", DA15090910225, 4, 1765}},
+        {"15090910226", {u8"å“ˆå¤«å…‹æˆ˜è½¦è°ƒåº¦ç»ˆç«¯", DA15090910226, 4, 50000}},
+        {"15090910227", {u8"æ´—æ¶ˆè½¦å·¡é€»æ—¥å¿—", DA15090910227, 4, 1765}},
+        {"15090910228", {u8"AZ3å½•éŸ³å¸¦-01", DA15090910228, 4, 1765}},
+        {"15090910229", {u8"AZ3å½•éŸ³å¸¦-02", DA15090910229, 4, 1765}},
+        {"15090910230", {u8"AZ3å½•éŸ³å¸¦-03", DA15090910230, 4, 1765}},
+        {"15090910231", {u8"AZ3å½•éŸ³å¸¦-04", DA15090910231, 4, 1765}},
+        {"15090910232", {u8"AZ3å½•éŸ³å¸¦-05", DA15090910232, 4, 1765}},
+        {"15090910233", {u8"AZ3å½•éŸ³å¸¦-06", DA15090910233, 4, 1765}},
+        {"15090910234", {u8"AZ3å½•éŸ³å¸¦-07", DA15090910234, 4, 1765}},
+        {"15090910235", {u8"AZ3å½•éŸ³å¸¦-08", DA15090910235, 4, 1765}},
+        {"15090910236", {u8"AZ3å½•éŸ³å¸¦-09", DA15090910236, 4, 1765}},
+        {"15090910237", {u8"AZ3å½•éŸ³å¸¦-10", DA15090910237, 4, 1765}},
+        {"15090910238", {u8"æ ¸ç”µå‘˜å·¥è¯ä»¶-1", DA15090910238, 1, 1000}},
+        {"15090910239", {u8"å‘˜å·¥æ—¥è®°", DA15090910239, 1, 1000}},
+        {"15090910240", {u8"æ ¸ç”µå‘˜å·¥è¯ä»¶-2", DA15090910240, 1, 1000}},
+        {"15090910241", {u8"æ€»ç›‘æ—¥ç¨‹è¡¨", DA15090910241, 4, 1765}},
+        {"15090910242", {u8"ç½è£…å¥¶æ²¹", DA15090910242, 4, 1765}},
+        {"15090910243", {u8"åº­å®¡è®°å½•", DA15090910243, 4, 1765}},
+        {"15090910244", {u8"æˆ˜è½¦ååŒè®°å½•", DA15090910244, 4, 1765}},
+        {"15090910245", {u8"é£è¡Œå‹‹ç« ", DA15090910245, 4, 1765}},
+        {"15090910246", {u8"å¾·ç©†å…°æ¡£æ¡ˆ", DA15090910246, 4, 1765}},
+        {"15090910247", {u8"äº‹æ•…è°ƒæŸ¥æŠ¥å‘Š", DA15090910247, 4, 1765}},
+        {"15090910248", {u8"å°å­˜å½•åƒ", DA15090910248, 4, 1765}},
+        {"15090910249", {u8"è´¹åˆ©å…‹æ–¯æ¡£æ¡ˆ", DA15090910249, 4, 1765}},
+        {"15090910250", {u8"å®éªŒç”³è¯·æŠ¥å‘Š", DA15090910250, 4, 1765}},
+        {"15090910252", {u8"è´¹åˆ©å…‹æ–¯ä¿¡ä»¶", DA15090910252, 4, 1765}},
+        {"15090910253", {u8"å®‰å…¨è°ƒæŸ¥æŠ¥å‘Š", DA15090910253, 4, 1765}},
+        {"15090910254", {u8"é›†å›¢å…¬å…³å®ˆåˆ™", DA15090910254, 3, 1765}},
+        {"15090910255", {u8"å†²æµªå°åŠ©æ‰‹", DA15090910255, 4, 1765}},
+        {"15090910256", {u8"å¤„ç½šå†³å®šä¹¦", DA15090910256, 4, 1765}},
+        {"15090910257", {u8"ç¥ç§˜çº¸æ¡", DA15090910257, 4, 1765}},
+        {"15090910258", {u8"æ‰“çªæ—¥å¿—", DA15090910258, 3, 1765}},
+        {"15090910259", {u8"æ—§æ€€è¡¨", DA15090910259, 4, 1765}},
+        {"15090910260", {u8"å“ˆå¤«å…‹æ¬è¿é€šç‰’", DA15090910260, 3, 1765}},
+        {"15090910261", {u8"æ‰‹ä½œç¬¨å¼©", DA15090910261, 4, 1765}},
+        {"15090910262", {u8"ç‹©çŒç¬”è®°æ®‹é¡µ", DA15090910262, 4, 1765}},
+        {"15090910263", {u8"é£Ÿå“è¡¥ç»™åŒ…", DA15090910263, 4, 1765}},
+        {"15090910264", {u8"æ‰‹å†™æ›²è°±", DA15090910264, 4, 1765}},
+        {"15090910265", {u8"ä¹Œå§†æ²³ä¹‹å®¶æ—¥ç¨‹è¡¨", DA15090910265, 4, 1765}},
+        {"15090910266", {u8"è¤ªè‰²ç›¸ç‰‡", DA15090910266, 3, 1765}},
+        {"15090910267", {u8"å­¤å„¿æ¡£æ¡ˆ", DA15090910267, 3, 1765}},
+        {"15090910268", {u8"å®¶æ—æ€€è¡¨", DA15090910268, 5, 1765}},
+        {"15090910269", {u8"å«é˜Ÿæ——å¸œ", NULL, 4, 1765}},
+        {"15090910270", {u8"å§”ä»»çŠ¶", DA15090910270, 4, 1765}},
+        {"15090910271", {u8"é»‘æ½®é¢å…·", DA15090910271, 5, 50000}},
+        {"15090910272", {u8"ç ´ç¢é¢å…·", DA15090910272, 5, 1765}},
+        {"15090910273", {u8"èµ›ä¼Šå¾·çš„ç•™è¨€", DA15090910273, 5, 1765}},
+        {"15090910274", {u8"éš¾æ°‘è¥è¡¥å……ç‰©èµ„æ¸…å•", DA15090910274, 4, 1765}},
+        {"15090910275", {u8"ç—…å†æœ¬", DA15090910275, 4, 1765}},
+        {"15090910276", {u8"æ–°é²œçš„è‹¹æœ", DA15090910276, 4, 1765}},
+        {"15090910277", {u8"èœ‚åŒ»çš„é­”æœ¯ä¹¦", DA15090910277, 4, 1765}},
+        {"15090910278", {u8"é€šè®¯ç”³è¯·å•", DA15090910278, 4, 1765}},
+        {"15090910279", {u8"è¿½çˆ±è®¡åˆ’ä¹¦", DA15090910279, 4, 1765}},
+        {"15090910280", {u8"æ™šå®´é‚€è¯·å‡½", DA15090910280, 4, 1765}},
+        {"15090910281", {u8"é›·æ–¯çš„ç‰¹åˆ«èœå•", DA15090910281, 4, 1765}},
+        {"15090910282", {u8"AZ3é˜²ç«å¢™æ—¥å¿—", DA15090910282, 4, 1765}},
+        {"15090910283", {u8"æœªçˆ†å¼¹", DA15090910283, 4, 1765}},
+        {"15090910284", {u8"è¢«æ¶‚æŠ¹çš„ç¬”è®°æœ¬", DA15090910284, 4, 1765}},
+        {"15090910288", {u8"å››å¶çš„è¿åŠ¨ç›¸æœº", DA15090910288, 5, 1765}},
+        {"15090910289", {u8"ä¹Œå§†æ²³å¸†èˆ¹èµ›é€šå‘Š", DA15090910289, 4, 1765}},
+        {"15090910290", {u8"åå¹´å‰çš„å† å†›èˆ¹æ®‹ç« ", DA15090910290, 5, 1765}},
+        {"15090910291", {u8"ç¿¼å‹é¾™éª¨è®¾è®¡å›¾", DA15090910291, 4, 1765}},
+        {"15090910292", {u8"é˜¿è¨æ‹‰ä¹‹æ˜Ÿå¸†èˆ¹èµ›å† å†›å¥–ç« ", DA15090910292, 5, 1765}},
+        {"15090910293", {u8"é»‘å¸‚è„‘æœºäº¤æ˜“å•", DA15090910293, 4, 1765}},
+        {"15090910294", {u8"æ‚£è€…åŒ»ç–—è®°å½•", DA15090910294, 4, 1765}},
+        {"15090910295", {u8"è¯ç‰©é‡‡è´­å•", DA15090910295, 4, 1765}},
+        {"15090910296", {u8"ç ´ç¢è¯ç‰©æ ·æœ¬", DA15090910296, 4, 1765}},
+        {"15090910297", {u8"äºšå°¼æ—¥è®°-1", DA15090910297, 4, 1765}},
+        {"15090910298", {u8"äºšå°¼æ—¥è®°-2", DA15090910298, 4, 1765}},
+        {"15090910299", {u8"å“ˆå¤«å…‹è¯ä»¶", DA15090910299, 4, 1765}},
+        {"15090910300", {u8"é’Ÿè¡¨åŒ æ¡£æ¡ˆ", DA15090910300, 4, 1765}},
+        {"15090910301", {u8"è‡ªåˆ¶é˜²æŠ¤é¢ç½©", DA15090910301, 4, 1765}},
+        {"15090910302", {u8"é’Ÿè¡¨åŒ ä½œæˆ˜æ—¥å¿—-1", DA15090910302, 4, 1765}},
+        {"15090910303", {u8"äºšå°¼æ—¥è®°-3", DA15090910303, 4, 1765}},
+        {"15090910304", {u8"å£°æ³¢å®šä½è£…ç½®", DA15090910304, 4, 50000}},
+        {"15090910305", {u8"é’Ÿè¡¨åŒ ä½œæˆ˜æ—¥å¿—-2", DA15090910305, 4, 1765}},
+        {"15090910306", {u8"ç½—ç±³ä¿®æ–¯çš„æ‰‹å†™ä¿¡", DA15090910306, 4, 1765}},
+        {"15090910307", {u8"é’Ÿè¡¨åŒ ä½œæˆ˜æ—¥å¿—-3", DA15090910307, 4, 1765}},
+        {"15090910308", {u8"ä½œæˆ˜å½•åƒå¸¦", DA15090910308, 4, 1765}},
+        {"15090910309", {u8"å®Œæ•´è¯ç‰©æ ·æœ¬", DA15090910309, 4, 1765}},
+        {"15090910310", {u8"åŠ å¯†ä¿¡ä»¶", DA15090910310, 4, 1765}},
+        {"15090910311", {u8"é˜¿å°”è¯ºçš„æ²»ç–—æ–¹æ¡ˆ", DA15090910311, 4, 100000}},
+        {"15090910312", {u8"å®éªŒè„‘æœºèŠ¯ç‰‡", DA15090910312, 4, 1765}},
+        {"15090910313", {u8"äºšå°¼çš„åŒ•é¦–", DA15090910313, 4, 1765}},
+        {"15090910314", {u8"æ€ªå¼‚åˆç…§", DA15090910314, 4, 1765}},
+        {"15090910315", {u8"æ‰‹å·¥åŠå ", DA15090910315, 4, 1765}},
+        {"15090910316", {u8"æ—§é£é“ƒ", DA15090910316, 4, 1765}},
+        {"15090910317", {u8"ä¼ ç»Ÿçƒ¤è‚‰èœå•", DA15090910317, 4, 1765}},
+        {"15090910318", {u8"ç§äººèœè°±", DA15090910318, 4, 1765}},
+        {"15090910319", {u8"é˜¿è¨æ‹‰æ”¹è‰¯èœ", DA15090910319, 4, 1765}},
+        {"15090910320", {u8"æ‰“å¼€çš„ç‰›è‚‰ç½å¤´", DA15090910320, 4, 1765}},
+        {"15090910321", {u8"é˜¿è¨æ‹‰ç‰¹è‰²è°ƒæ–™", DA15090910321, 4, 1765}},
+        {"15090910322", {u8"è¯•åƒä»½é¦…é¥¼", DA15090910322, 4, 1765}},
+        {"15090910323", {u8"é¤å…ç•™è¨€ç°¿", DA15090910323, 4, 1765}},
+        {"15090910324", {u8"æå‡»å®£ä¼ å•", DA15090910324, 4, 1765}},
+        {"15090910325", {u8"ç©ºè¯ç“¶", DA15090910325, 4, 1765}},
+        {"15090910326", {u8"å¯ç–‘æ”¶æ®", DA15090910326, 4, 1765}},
+        {"15090910327", {u8"008è¿è¡Œæ—¥å¿—-1", DA15090910327, 4, 1765}},
+        {"15090910328", {u8"008è¿è¡Œæ—¥å¿—-2", DA15090910328, 4, 1765}},
+        {"15090910329", {u8"åŠ å¯†è®¾å¤‡", DA15090910329, 4, 50000}},
+        {"15090910330", {u8"å¾®å‹ç‚¸å¼¹", DA15090910330, 4, 1765}},
+        {"15090910331", {u8"ç¥ç§˜ç•™è¨€", DA15090910331, 4, 1765}},
+        {"15090910332", {u8"å† å†›æ‰³æŒ‡", DA15090910332, 4, 1765}},
+        {"15090990001", {u8"é—è½çš„è‹±é›„å¤´ç›”", DA15090990001, 4, 999}},
+        {"15090990002", {u8"é—è½çš„è‹±é›„æŠ¤ç”²", DA15090990002, 4, 999}},
+        {"15090990003", {u8"é—è½çš„æ­¥æªæ¡æŠŠ", DA15090990003, 3, 999}},
+        {"15090990004", {u8"é—è½çš„æ­¥æªæªå£", DA15090990004, 3, 999}},
+        {"15090990005", {u8"é—è½çš„æ­¥æªå¼¹åŒ£", DA15090990005, 3, 999}},
+        {"15090990006", {u8"é—è½çš„æ­¥æªåæ¡æŠŠ", DA15090990006, 3, 999}},
+        {"15090990007", {u8"é—è½çš„æ­¥æªæªæ‰˜", DA15090990007, 3, 999}},
+        {"15090990008", {u8"é—è½çš„æ­¥æªæªç®¡", DA15090990008, 3, 999}},
+        {"15090990009", {u8"é—è½çš„æ­¥æªå‡†é•œ", DA15090990009, 3, 999}},
+        {"15090990010", {u8"é—è½çš„è‹±é›„èƒ¸æŒ‚", DA15090990010, 4, 999}},
+        {"15090990011", {u8"é—è½çš„è‹±é›„èƒŒåŒ…", DA15090990011, 4, 999}},
+        {"15090990012", {u8"ç”Ÿæ´»ç‰©èµ„-é£Ÿå“", DA15090990012, 3, 999}},
+        {"15090990013", {u8"ç”Ÿæ´»ç‰©èµ„-è¯å“", DA15090990013, 3, 999}},
+        {"15090990014", {u8"ç”Ÿæ´»ç‰©èµ„-æ°´", DA15090990014, 3, 999}},
+        {"15090990015", {u8"é˜¿è¨æ‹‰æˆ˜å£«çš„é—è¨€", DA15090990015, 1, 999}},
+        {"15090990017", {u8"é—è½çš„ç‡ƒçƒ§ç“¶", DA15090990017, 3, 600}},
+        {"15090990018", {u8"é—è½çš„é¥°ç« ", DA15090990018, 3, 600}},
+        {"15090990019", {u8"é—è½çš„æŒ‚å ", DA15090990019, 3, 600}},
+        {"15090990020", {u8"ç‰¹åˆ¶èšå˜ä¾›èƒ½å•å…ƒ", DA15090990020, 3, 600}},
+        {"15090990021", {u8"ç‰¹åˆ¶ä¿¡æ¯ç»ˆç«¯", DA15090990021, 3, 600}},
+        {"15090990022", {u8"ç‰¹åˆ¶ç«ç®­ç‡ƒæ–™", DA15090990022, 3, 600}},
+        {"15090990023", {u8"è€ä¹”çš„é’“ç‚¹æ‰‹è®°æ®‹é¡µ", DA15090990023, 1, 999}},
+        {"15100040001", {u8"è—å®å›¾1å·", NULL, 2, 1}},
+        {"15100040002", {u8"è—å®å›¾2å·", DA15100040002, 2, 1}},
+        {"15100040003", {u8"è—å®å›¾3å·", DA15100040003, 2, 1}},
+        {"15100040004", {u8"è—å®å›¾4å·", DA15100040004, 2, 1}},
+        {"15100040005", {u8"è—å®å›¾5å·", DA15100040005, 2, 1}},
+        {"15110010001", {u8"é˜¿è¨æ‹‰å«é˜Ÿæ¡£æ¡ˆè¢‹", DA15110010001, 3, 8000}},
+        {"15110010002", {u8"ä¸‰è§’æ´²æ¡£æ¡ˆè¢‹", DA15110010002, 3, 8000}},
+        {"15110010003", {u8"é˜¿è¨æ‹‰å«é˜Ÿæš´å¾’ï¼šé›·æ–¯", DA15110010003, 4, 15000}},
+        {"15110010004", {u8"å“ˆå¤«å…‹æœºå¯†æ¡£æ¡ˆ", NULL, 4, 1000}},
+        {"15110010005", {u8"é˜¿è¨æ‹‰å«é˜Ÿæœºå¯†æ¡£æ¡ˆ", NULL, 4, 1000}},
+        {"15110400001", {u8"é’é“œèº«ä»½ç‰Œ", NULL, 3, 1500}},
+        {"15110400002", {u8"ç™½é“¶èº«ä»½ç‰Œ", NULL, 3, 1500}},
+        {"15110400003", {u8"é»„é‡‘èº«ä»½ç‰Œ", NULL, 3, 1500}},
+        {"15110400004", {u8"é“‚é‡‘èº«ä»½ç‰Œ", NULL, 3, 1500}},
+        {"15110400005", {u8"é’»çŸ³èº«ä»½ç‰Œ", NULL, 3, 1500}},
+        {"15110400006", {u8"é»‘é¹°èº«ä»½ç‰Œ", NULL, 3, 1500}},
+        {"15110400007", {u8"å·…å³°èº«ä»½ç‰Œ", NULL, 3, 1500}},
+        {"15110400010", {u8"èµ¤æ­ä¿¡ç‰©", DA15110400010, 5, 100000}},
+        {"15110400011", {u8"èµ¤æ­ç«ç®­å«å…µä¿¡ç‰©", DA15110400011, 3, 1500}},
+        {"15110400012", {u8"èµ¤æ­å–·ç«å«å…µä¿¡ç‰©", DA15110400012, 3, 1500}},
+        {"15110400013", {u8"é˜¿å¨œä¼Šæ–¯Â·å¾·ç©†å…°çš„èº«ä»½ç‰Œ", DA15110400013, 5, 100000}},
+        {"15110400014", {u8"é˜¿æ‰˜æ–¯Â·åˆ©å°”çš„èº«ä»½ç‰Œ", DA15110400014, 3, 1500}},
+        {"15110400015", {u8"é˜¿æ‹‰ç±³æ–¯Â·å¥¥æ ¼ä¼Šçš„èº«ä»½ç‰Œ", DA15110400015, 3, 1500}},
+        {"15110400050", {u8"çƒ½ç«æŒ‘æˆ˜åˆçº§èº«ä»½ç‰Œ", DA15110400050, 3, 50000}},
+        {"15110400051", {u8"çƒ½ç«æŒ‘æˆ˜ä¸­çº§èº«ä»½ç‰Œ", DA15110400051, 3, 100000}},
+        {"15110400052", {u8"çƒ½ç«æŒ‘æˆ˜é«˜çº§èº«ä»½ç‰Œ", DA15110400052, 3, 150000}},
+        {"15200000001", {u8"å•†ä¸šæœºå¯†", DA15200000001, 4, 1062}},
+        {"15200000002", {u8"M100Dè¶…ç®—èŠ¯ç‰‡", DA15200000002, 4, 1765}},
+        {"15200000003", {u8"å¤§å«æ—¥è®°ï¼šç¬¬1é¡µ", DA15200000003, 4, 1765}},
+        {"15200000004", {u8"å¤§å«æ—¥è®°ï¼šç¬¬2é¡µ", DA15200000004, 4, 1765}},
+        {"15200000005", {u8"å¤§å«æ—¥è®°ï¼šç¬¬3é¡µ", DA15200000005, 4, 1765}},
+        {"15200000006", {u8"å¤§å«æ—¥è®°ï¼šç¬¬4é¡µ", DA15200000006, 4, 1765}},
+        {"15200000007", {u8"å¤§å«æ—¥è®°ï¼šç¬¬5é¡µ", DA15200000007, 4, 1765}},
+        {"15200000008", {u8"å¤§å«æ—¥è®°ï¼šç¬¬6é¡µ", DA15200000008, 4, 1765}},
+        {"15200000009", {u8"å¤§å«æ—¥è®°ï¼šç¬¬7é¡µ", DA15200000009, 4, 1765}},
+        {"15200000010", {u8"å¤§å«æˆ¿é—´é’¥åŒ™", DA15200000010, 5, 1765}},
+        {"15200000011", {u8"æŸåçš„å¤§å«æˆ¿é—´é’¥åŒ™", DA15200000011, 2, 1765}},
+        {"15200000012", {u8"è¯ºç¿èŠ¯ç‰‡åŸæ–™ç›’", DA15200000012, 2, 1765}},
+        {"15200000013", {u8"è¯ºç¿èŠ¯ç‰‡", DA15200000013, 2, 1765}},
+        {"15200000014", {u8"è¡Œç¨‹å•", DA15200000014, 2, 1765}},
+        {"15200000015", {u8"è¡Œç¨‹å•-2", DA15200000015, 2, 1765}},
+        {"15200000016", {u8"è¡Œç¨‹å•-3", DA15200000016, 2, 1765}},
+        {"15200000017", {u8"è¡Œç¨‹å•-4", DA15200000017, 2, 1765}},
+        {"15200000018", {u8"è¡Œç¨‹å•-5", DA15200000018, 2, 1765}},
+        {"15200000019", {u8"â€œé£æš´ä½¿è€…â€çš„æŒ‡æŒ¥æ‰‹ä»¤", DA15200000019, 4, 1500}},
+        {"15200000020", {u8"â€œç‚ç¿¼â€çš„æŒ‡æŒ¥æ‰‹ä»¤", DA15200000020, 4, 1500}},
+        {"15200000021", {u8"â€œçº¢ä¹Œé¸¦â€çš„æŒ‡æŒ¥æ‰‹ä»¤", DA15200000021, 4, 1500}},
+        {"15200000022", {u8"â€œè¿œå±±çŒäººâ€çš„æŒ‡æŒ¥æ‰‹ä»¤", DA15200000022, 4, 1500}},
+        {"15200000023", {u8"â€œé›·éœ†â€çš„æŒ‡æŒ¥æ‰‹ä»¤", DA15200000023, 4, 1500}},
+        {"15200000024", {u8"â€œçº¢å ¡å’â€çš„æŒ‡æŒ¥æ‰‹ä»¤", DA15200000024, 4, 1500}},
+        {"15200000025", {u8"â€œé“é›¨â€çš„æŒ‡æŒ¥æ‰‹ä»¤", DA15200000025, 4, 1500}},
+        {"15200000026", {u8"â€œç«çœ¼â€çš„æŒ‡æŒ¥æ‰‹ä»¤", DA15200000026, 4, 1500}},
+        {"15200000027", {u8"é“¶é¹­å…«å®ç²¥", DA15200000027, 2, 2500}},
+        {"15200000028", {u8"é“¶é¹­å…«å®ç²¥ï¼ˆä¸€ç­‰å¥–ï¼‰", DA15200000028, 4, 10000}},
+        {"15200000029", {u8"é“¶é¹­å…«å®ç²¥ï¼ˆç‰¹ç­‰å¥–ï¼‰", DA15200000029, 5, 50000}},
+        {"15200000031", {u8"è„‘æœºrelinkåŒ»ç–—æŠ¥å‘Š", DA15200000031, 5, 143165}},
+        {"15200000032", {u8"å¿ƒçµæ„Ÿåº”.é­”æ–¹", DA15200000032, 5, 66751}},
+        {"15200000033", {u8"åœ£è¯å¨ƒå¨ƒ", DA15200000033, 5, 0}},
+        {"15200000034", {u8"ä¹™å·³ç„æ­¦", DA15200000034, 6, 1000000}},
+        {"15200000035", {u8"æ–°æ˜¥é›†æ¢å¡åŒ…", DA15200000035, 5, 2025}},
+        {"15200000036", {u8"å“ˆå¤«å…‹é›‡å‘˜è¯ä»¶", DA15200000036, 3, 2000}},
+        {"15200000037", {u8"é˜¿è¨æ‹‰éƒ¨æ—ä¿¡ç‰©", DA15200000037, 3, 2000}},
+        {"15200000038", {u8"æ¿€å…‰æµ‹ç»˜ä»ª", DA15200000038, 5, 10000}},
+        {"15200000039", {u8"è¢–çå¯†ç ç›’", DA15200000039, 3, 10000}},
+        {"15200000040", {u8"å†›ç”¨æ°´å£¶", DA15200000040, 1, 10000}},
+        {"15200000041", {u8"è›Ÿé¾™æœºå¯†æ¡£æ¡ˆ", DA15200000041, 4, 2025}},
+        {"15200000042", {u8"å£°å‘å®šä½å™¨", DA15200000042, 4, 2025}},
+        {"15200000043", {u8"æ–°æ˜¥çº¢åŒ…", DA15200000043, 5, 6666}},
+        {"15200000044", {u8"OLIGHT WARRIOR 3Sè”åæ‰‹ç”µ", DA15200000044, 4, 26792}},
+        {"15200000045", {u8"\"å¯†æ¶…ç“¦\"Uç›˜", DA15200000045, 4, 0}},
+        {"15200000046", {u8"å¤–æ˜Ÿäººç¬”ç”µ", DA15200000046, 5, 0}},
+        {"15200000047", {u8"è„‘æœºæ–°ç‰¹è¯", DA15200000047, 5, 1500}},
+        {"15200000048", {u8"éº¦å°è›‹", DA15200000048, 5, 100000}},
+        {"15200000049", {u8"ç‚«å½©éº¦å°è›‹", DA15200000049, 7, 588888}},
+        {"15200000050", {u8"å¤œè§†ä»ªç”µæ± ", DA15200000050, 3, 2000}},
+        {"15200000051", {u8"é˜¿è¨æ‹‰å‹‹ç« ", DA15200000051, 3, 2000}},
+        {"15200000052", {u8"é‚€è¯·å‡½", DA15200000052, 3, 2000}},
+        {"15200000053", {u8"å¥½åƒçš„ç²½å­", DA15200000053, 4, 20000}},
+        {"15200000054", {u8"ä¼šå‘˜å¡", DA15200000054, 3, 8000}},
+        {"15200000055", {u8"å†›äº‹è¡ŒåŠ¨ç…§ç‰‡", DA15200000055, 4, 8000}},
+        {"15200000056", {u8"å°çŒ«é¥°å“", DA15200000056, 5, 66666}},
+        {"15200000057", {u8"ä¸¸è¾£", DA15200000057, 5, 66666}},
+        {"15200000058", {u8"å¹¸è¿æœ¨é›•", DA15200000058, 6, 1}},
+        {"15200000059", {u8"å´å½¦ç¥–ä¹‹é•œ", DA15200000059, 6, 200000}},
+        {"15200000060", {u8"éé‡‘å¡ç‰Œ", DA15200000060, 6, 208197}},
+        {"15200000061", {u8"é³„é±¼è¡€æ ·", DA15200000061, 4, 8000}},
+        {"15200000062", {u8"ç²—ç³™çš„ç²½å­", DA15200000062, 2, 2000}},
+        {"15200000063", {u8"æ™®é€šçš„ç²½å­", DA15200000063, 3, 8000}},
+        {"15200000064", {u8"ç²¾å“çš„ç²½å­", DA15200000064, 5, 50000}},
+        {"15200000065", {u8"é›¶å·å¤§åè—å®å›¾1å·", DA15200000065, 5, 18888}},
+        {"15200000066", {u8"é•¿å¼“æºªè°·è—å®å›¾1å·", DA15200000066, 5, 18888}},
+        {"15200000067", {u8"å·´å…‹ä»€è—å®å›¾1å·", DA15200000067, 5, 18888}},
+        {"15200000068", {u8"å…‹å°åœˆ", DA15200000068, 5, 100000}},
+        {"15200000069", {u8"ç‚«å½©å…‹å°åœˆ", DA15200000069, 7, 588888}},
+        {"15200000070", {u8"æ‰‹åŠ-é˜¿ç±³å¨…", DA15200000070, 5, 100000}},
+        {"15200000071", {u8"æ‰‹åŠ-é˜¿ç±³å¨…ï¼ˆè¿‘å«ï¼‰", DA15200000071, 6, 588888}},
+        {"15200000072", {u8"è‡³çº¯æºçŸ³", DA15200000072, 6, 228888}},
+        {"15200000073", {u8"æºçŸ³ç¢ç‰‡", DA15200000073, 3, 500}},
+        {"15200000074", {u8"æƒ…æŠ¥å‡­è¯", DA15200000074, 4, 18536}},
+        {"15200000075", {u8"æ˜æ—¥æ–¹èˆŸOST1", DA15200000075, 5, 66666}},
+        {"15200000079", {u8"é›¶å·å¤§åè—å®å›¾2å·", DA15200000079, 5, 18888}},
+        {"15200000080", {u8"é›¶å·å¤§åè—å®å›¾3å·", DA15200000080, 5, 18888}},
+        {"15200000081", {u8"é›¶å·å¤§åè—å®å›¾4å·", DA15200000081, 5, 18888}},
+        {"15200000082", {u8"é›¶å·å¤§åè—å®å›¾5å·", DA15200000082, 5, 18888}},
+        {"15200000083", {u8"é›¶å·å¤§åè—å®å›¾6å·", DA15200000083, 5, 18888}},
+        {"15200000084", {u8"é›¶å·å¤§åè—å®å›¾7å·", DA15200000084, 5, 18888}},
+        {"15200000085", {u8"é›¶å·å¤§åè—å®å›¾8å·", DA15200000085, 5, 18888}},
+        {"15200000086", {u8"é›¶å·å¤§åè—å®å›¾9å·", DA15200000086, 5, 18888}},
+        {"15200000087", {u8"é›¶å·å¤§åè—å®å›¾10å·", DA15200000087, 5, 18888}},
+        {"15200000088", {u8"é›¶å·å¤§åè—å®å›¾11å·", DA15200000088, 5, 18888}},
+        {"15200000089", {u8"é›¶å·å¤§åè—å®å›¾12å·", DA15200000089, 5, 18888}},
+        {"15200000090", {u8"é•¿å¼“æºªè°·è—å®å›¾2å·", DA15200000090, 5, 18888}},
+        {"15200000091", {u8"é•¿å¼“æºªè°·è—å®å›¾3å·", DA15200000091, 5, 18888}},
+        {"15200000092", {u8"é•¿å¼“æºªè°·è—å®å›¾4å·", DA15200000092, 5, 18888}},
+        {"15200000093", {u8"é•¿å¼“æºªè°·è—å®å›¾5å·", DA15200000093, 5, 18888}},
+        {"15200000094", {u8"é•¿å¼“æºªè°·è—å®å›¾6å·", DA15200000094, 5, 18888}},
+        {"15200000095", {u8"é•¿å¼“æºªè°·è—å®å›¾7å·", DA15200000095, 5, 18888}},
+        {"15200000096", {u8"é•¿å¼“æºªè°·è—å®å›¾8å·", DA15200000096, 5, 18888}},
+        {"15200000097", {u8"é•¿å¼“æºªè°·è—å®å›¾9å·", DA15200000097, 5, 18888}},
+        {"15200000098", {u8"é•¿å¼“æºªè°·è—å®å›¾10å·", DA15200000098, 5, 18888}},
+        {"15200000099", {u8"é•¿å¼“æºªè°·è—å®å›¾11å·", DA15200000099, 5, 18888}},
+        {"15200000100", {u8"é•¿å¼“æºªè°·è—å®å›¾12å·", DA15200000100, 5, 18888}},
+        {"15200000101", {u8"å·´å…‹ä»€è—å®å›¾2å·", DA15200000101, 5, 18888}},
+        {"15200000102", {u8"å·´å…‹ä»€è—å®å›¾3å·", DA15200000102, 5, 18888}},
+        {"15200000103", {u8"å·´å…‹ä»€è—å®å›¾4å·", DA15200000103, 5, 18888}},
+        {"15200000104", {u8"å·´å…‹ä»€è—å®å›¾5å·", DA15200000104, 5, 18888}},
+        {"15200000105", {u8"å·´å…‹ä»€è—å®å›¾6å·", DA15200000105, 5, 18888}},
+        {"15200000106", {u8"å·´å…‹ä»€è—å®å›¾7å·", DA15200000106, 5, 18888}},
+        {"15200000107", {u8"å·´å…‹ä»€è—å®å›¾8å·", DA15200000107, 5, 18888}},
+        {"15200000108", {u8"å·´å…‹ä»€è—å®å›¾9å·", DA15200000108, 5, 18888}},
+        {"15200000109", {u8"å·´å…‹ä»€è—å®å›¾10å·", DA15200000109, 5, 18888}},
+        {"15200000110", {u8"å·´å…‹ä»€è—å®å›¾11å·", DA15200000110, 5, 18888}},
+        {"15200000111", {u8"å·´å…‹ä»€è—å®å›¾12å·", DA15200000111, 5, 18888}},
+        {"15200000112", {u8"è—å®å›¾çº¿ç´¢", DA15200000112, 4, 10000}},
+        {"15200000113", {u8"å‘¨å¹´åº†é‚€è¯·å‡½", DA15200000113, 4, 8888}},
+        {"15200000114", {u8"å…°å°ç™»", DA15200000114, 5, 100000}},
+        {"15200000115", {u8"ç‚«å½©å…°å°ç™»", DA15200000115, 7, 588888}},
+        {"15200000116", {u8"é“¶é¹­å…«å®ç²¥", DA15200000116, 5, 8888}},
+        {"15200000117", {u8"[Term#Term_10005_Name]ç‹¼", DA15200000117, 6, 288888}},
+        {"15200000118", {u8"æ ¼èµ«ç½—æ–¯çš„å®¡åˆ¤", DA15200000118, 5, 67521}},
+        {"15200000119", {u8"ä¸‰è§’æ´²åœ£ç»æ‰‹æœºã€å‘¨å¹´åº†ã€‘", DA15200000119, 5, 8888}},
+        {"15200000120", {u8"SHE3-è—å®å›¾-èˆªå¤©", DA15200000120, 5, 8888}},
+        {"15200000121", {u8"SHE3-è—å®å›¾-å·´å…‹ä»€", DA15200000121, 5, 8888}},
+        {"15200000122", {u8"SHE3-è—å®å›¾-å¤§å", DA15200000122, 5, 8888}},
+        {"15200000123", {u8"é»„é‡‘é¸Ÿçª", DA15200000123, 6, 2025926}},
+        {"15200000124", {u8"é»„é‡‘é¸Ÿè›‹", DA15200000124, 6, 288888}},
+        {"15200000125", {u8"ç‚«å½©é¸Ÿè›‹", DA15200000125, 7, 588888}},
+        {"15200000126", {u8"å¥‡æ€ªçš„è›‹", DA15200000126, 4, 28888}},
+        {"15200000127", {u8"å·¨å…½æœºç”²æ¨¡å‹", DA15200000127, 6, 588888}},
+        {"15200000128", {u8"AZ_5 æ ·å“", DA15200000128, 6, 28888}},
+        {"15200000129", {u8"ã€Šé€†æˆ˜ï¼šæœªæ¥ã€‹OSTå…‰ç¢Ÿ", DA15200000129, 5, 66666}},
+        {"15200000130", {u8"æ‹‰å°å®…", DA15200000130, 5, 100000}},
+        {"15200000131", {u8"ç‚«å½©æ‹‰å°å®…", DA15200000131, 7, 588888}},
+        {"15200000132", {u8"æ‰‹åŠ-è£¸è›‡", DA15200000132, 6, 288888}},
+        {"15200000133", {u8"æ‰‹åŠ-å¤å¨ƒ", DA15200000133, 6, 288888}},
+        {"15200000134", {u8"å¥½ç²¥é“-è²å­ç‰ç±³ç²¥", DA15200000134, 2, 3000}},
+        {"15200000135", {u8"é˜¿è¨æ‹‰å¹³å®‰æœ", DA15200000135, 4, 12888}},
+        {"15200000136", {u8"è„‘æœº2.0-è·é²æ–¯ä¹‹çœ¼æŠ¤ç¬¦", DA15200000136, 5, 28888}},
+        {"15200000137", {u8"çƒ½ç«ä¸–ç•Œæ¯çºªå¿µå¥–æ¯", DA15200000137, 6, 2025921}},
+        {"15200000138", {u8"å¥½ç²¥é“-è–ç±³çº¢è±†ç²¥", DA15200000138, 2, 3000}},
+        {"15200000139", {u8"å¥½ç²¥é“-ç´«è–¯ç´«ç±³ç²¥", DA15200000139, 3, 10000}},
+        {"15200000140", {u8"å¥½ç²¥é“-é»‘ç±³ç²¥", DA15200000140, 4, 20000}},
+        {"15200000141", {u8"å¥½ç²¥é“-æ¤°å¥¶ç‡•éº¦ç²¥", DA15200000141, 5, 66666}},
+        {"15200000142", {u8"é˜¿è¨æ‹‰ä¼˜å“å¹³å®‰æœ", DA15200000142, 5, 38888}},
+        {"15200000143", {u8"é˜¿è¨æ‹‰æå“å¹³å®‰æœ", DA15200000143, 6, 128888}},
+        {"15200000144", {u8"æ¸¡é¸¦çš„å½•éŸ³æ•°æ®-1", DA15200000144, 6, 198765}},
+        {"15200000145", {u8"æ¸¡é¸¦çš„å½•éŸ³æ•°æ®-2", DA15200000145, 5, 67891}},
+        {"15200000146", {u8"æ¸¡é¸¦çš„å½•éŸ³æ•°æ®-3", DA15200000146, 5, 67891}},
+        {"15200000147", {u8"æ¸¡é¸¦çš„å½•éŸ³æ•°æ®-4", DA15200000147, 5, 67891}},
+        {"15200000148", {u8"æ¸¡é¸¦çš„å½•éŸ³æ•°æ®-5", DA15200000148, 4, 23456}},
+        {"15200000149", {u8"æ¸¡é¸¦çš„å½•éŸ³æ•°æ®-6", DA15200000149, 4, 23456}},
+        {"15200000150", {u8"æ¸¡é¸¦çš„å¯†ä¿¡", DA15200000150, 4, 25000}},
+        {"15200000151", {u8"å¹¸è¿åœ†è›‹", DA15200000151, 5, 66666}},
+        {"15200000152", {u8"é©¬ä¸Šèµ·é£", DA15200000152, 6, 1000000}},
+        {"15200000153", {u8"é©¬ä¸Šè½¬è¿", DA15200000153, 6, 1000000}},
+        {"15200000154", {u8"é‡‘ç«ç‘°", DA15200000154, 5, 66666}},
+        {"15200000155", {u8"å¨å°é¾™", DA15200000155, 5, 100000}},
+        {"15200000156", {u8"ç‚«å½©å¨å°é¾™", DA15200000156, 7, 588888}},
+        {"15200000157", {u8"èµ¤å°æ­", DA15200000157, 5, 100000}},
+        {"15200000158", {u8"æ‰‹å¼©èµ¤å°æ­", DA15200000158, 6, 588888}},
+        {"15200000159", {u8"å…­å¥—ç¦è¢‹", DA15200000159, 6, 588888}},
+        {"15200000160", {u8"æ–°æ˜¥çº¢åŒ…2.0", DA15200000160, 5, 66666}},
+        {"15200000161", {u8"æ–°æ˜¥çº¢åŒ…2.0ï¼ˆä¸€å ï¼‰", DA15200000161, 5, 66666}},
+        {"15200000162", {u8"å¥½è¿çˆ†çº¢çƒŸèŠ±", DA15200000162, 5, 8888}},
+        {"15200000163", {u8"å°æ²³é²¤", DA15200000163, 3, 18888}},
+        {"15200000164", {u8"å¤§è‚¥é²¤", DA15200000164, 4, 38888}},
+        {"15200000165", {u8"é»„é‡‘é²¤", DA15200000165, 5, 88888}},
+        {"15200000166", {u8"çº¢é²¤ç‹", DA15200000166, 6, 288888}},
+        {"15200000167", {u8"ä¹Œå°è›‹", DA15200000167, 5, 100000}},
+        {"15200000168", {u8"ç‚«å½©ä¹Œå°è›‹", DA15200000168, 7, 588888}},
+        {"15200000171", {u8"è‚¯å°æ¡¶", DA15200000171, 6, 288888}},
+        {"15200000174", {u8"å¾…ç ´è¯‘çš„å¤§çº¢ç –", DA15200000174, 5, 666666}},
+        {"15200000175", {u8"é˜¿è¨æ‹‰åˆ¶å¼å‹‹ç« ", DA15200000175, 6, 430000}},
+        {"15200000176", {u8"å“ˆå¤«å…‹åˆ¶å¼å‹‹ç« ", DA15200000176, 6, 430000}},
+        {"15200000177", {u8"G.T.I.åˆ¶å¼å‹‹ç« ", DA15200000177, 6, 430000}},
+        {"15200000178", {u8"é˜¿è¨æ‹‰èµ¤å¿±å‹‹ç« ", DA15200000178, 6, 514000}},
+        {"15200000179", {u8"å“ˆå¤«å…‹ç²¾è‹±å‹‹ç« ", DA15200000179, 6, 514000}},
+        {"15200000180", {u8"G.T.I.å‹‡æ°”å‹‹ç« ", DA15200000180, 6, 514000}},
+        {"15200000181", {u8"å®‰ä¿ç‰©èµ„å‡­è¯", DA15200000181, 5, 8888}},
+        {"15200000182", {u8"è¾å°„æ¢æµ‹å™¨", NULL, 5, 20000}},
+        {"15200000183", {u8"è¶³çƒ", DA15200000183, 4, 8888}},
+        {"15200000184", {u8"é»„é‡‘è¶³çƒ", DA15200000184, 5, 158888}},
+        {"15200000185", {u8"ç‚«å½©è¶³çƒ", DA15200000185, 7, 588888}},
+        {"15200000186", {u8"ç¾Šåç«‹ä¸‡", DA15200000186, 6, 588888}},
+        {"15200000187", {u8"çº¢è¾£æ¤’", DA15200000187, 6, 200000}},
+        {"15200000188", {u8"é‡‘è‰²èŠ±ç”Ÿ", DA15200000188, 5, 60000}},
+        {"15200000189", {u8"â€œå…­â€çº§å¼¹", DA15200000189, 6, 666666}},
+        {"15200000190", {u8"AZ3å¯†é’¥", DA15200000190, 3, 5000}},
+        {"15200000191", {u8"AZ3å¯†é’¥", DA15200000191, 4, 10000}},
+        {"15200000192", {u8"AZ3å¯†é’¥", DA15200000192, 5, 15000}},
+        {"15200000193", {u8"AZ3å¯†é’¥", DA15200000193, 6, 20000}},
+        {"15200000194", {u8"ç²½å­", DA15200000194, 3, 8000}},
+        {"15200000195", {u8"â€œæ°¸è¿œçš„ä¸‹åŠåœºâ€", DA15200000195, 5, 158888}},
+        {"15200000196", {u8"éœ²å°å¨œ", DA15200000196, 5, 100000}},
+        {"15200000197", {u8"ç‚«å½©éœ²å°å¨œ", DA15200000197, 7, 588888}},
+        {"15200000198", {u8"AåŒ…", DA15200000198, 5, 0}},
+        {"15200000200", {u8"æ‰‹åŠï¼šå®ˆå¤œäºº", DA15200000200, 6, 288888}},
+        {"15200000201", {u8"æ— äººæœº", DA15200000201, 6, 288888}},
+        {"15200000205", {u8"ç™½é‡Œå‡ºçº¢ç“¶", DA15200000205, 6, 888888}},
+        {"15200000206", {u8"å²å²é¸­", DA15200000206, 6, 588888}},
+        {"15200000207", {u8"å¾—åƒé¸¡ç¼¸æ¯", DA15200000207, 6, 188888}},
+        {"15200000208", {u8"ç“·å™¨ç¢ç‰‡", NULL, 4, 0}},
+        {"15200000209", {u8"ç‚«è¿ˆæ— ç³–å£é¦™ç³–", DA15200000209, 5, 66666}},
+        {"15200000212", {u8"è½»æ¾æå®š", DA15200000212, 4, 20000}},
         {"15200000213", {u8"Absolute Cinema", DA15200000213, 6, 388888}},
-        {"15200000217", {u8"ÅÜ¿á´óÊ¦µÄÁôÑÔÖ½Ìõ", DA15200000217, 6, 1000}},
-        {"15200000218", {u8"ÁãºÅ´ó°Ó²Ø±¦Í¼1ºÅ", DA15200000218, 5, 18888}},
-        {"15200000219", {u8"ÁãºÅ´ó°Ó²Ø±¦Í¼2ºÅ", DA15200000219, 5, 18888}},
-        {"15200000220", {u8"ÁãºÅ´ó°Ó²Ø±¦Í¼3ºÅ", DA15200000220, 5, 18888}},
-        {"15200000221", {u8"ÁãºÅ´ó°Ó²Ø±¦Í¼4ºÅ", DA15200000221, 5, 18888}},
-        {"15200000222", {u8"ÁãºÅ´ó°Ó²Ø±¦Í¼5ºÅ", DA15200000222, 5, 18888}},
-        {"15200000223", {u8"ÁãºÅ´ó°Ó²Ø±¦Í¼6ºÅ", DA15200000223, 5, 18888}},
-        {"15200000224", {u8"ÁãºÅ´ó°Ó²Ø±¦Í¼7ºÅ", DA15200000224, 5, 18888}},
-        {"15200000225", {u8"ÁãºÅ´ó°Ó²Ø±¦Í¼9ºÅ", DA15200000225, 5, 18888}},
-        {"15200000226", {u8"ÁãºÅ´ó°Ó²Ø±¦Í¼10ºÅ", DA15200000226, 5, 18888}},
-        {"15200000227", {u8"ÁãºÅ´ó°Ó²Ø±¦Í¼11ºÅ", DA15200000227, 5, 18888}},
-        {"15200000228", {u8"ÁãºÅ´ó°Ó²Ø±¦Í¼8ºÅ", DA15200000228, 5, 18888}},
-        {"15200000229", {u8"ÁãºÅ´ó°Ó²Ø±¦Í¼8ºÅ", DA15200000229, 5, 18888}},
-        {"15200000230", {u8"³¤¹­Ïª¹È²Ø±¦Í¼1ºÅ", DA15200000230, 5, 18888}},
-        {"15200000231", {u8"³¤¹­Ïª¹È²Ø±¦Í¼2ºÅ", DA15200000231, 5, 18888}},
-        {"15200000232", {u8"³¤¹­Ïª¹È²Ø±¦Í¼3ºÅ", DA15200000232, 5, 18888}},
-        {"15200000233", {u8"³¤¹­Ïª¹È²Ø±¦Í¼4ºÅ", DA15200000233, 5, 18888}},
-        {"15200000234", {u8"³¤¹­Ïª¹È²Ø±¦Í¼5ºÅ", DA15200000234, 5, 18888}},
-        {"15200000235", {u8"³¤¹­Ïª¹È²Ø±¦Í¼6ºÅ", DA15200000235, 5, 18888}},
-        {"15200000236", {u8"³¤¹­Ïª¹È²Ø±¦Í¼7ºÅ", DA15200000236, 5, 18888}},
-        {"15200000237", {u8"³¤¹­Ïª¹È²Ø±¦Í¼9ºÅ", DA15200000237, 5, 18888}},
-        {"15200000238", {u8"³¤¹­Ïª¹È²Ø±¦Í¼10ºÅ", DA15200000238, 5, 18888}},
-        {"15200000239", {u8"³¤¹­Ïª¹È²Ø±¦Í¼11ºÅ", DA15200000239, 5, 18888}},
-        {"15200000240", {u8"³¤¹­Ïª¹È²Ø±¦Í¼8ºÅ", DA15200000240, 5, 18888}},
-        {"15200000241", {u8"³¤¹­Ïª¹È²Ø±¦Í¼8ºÅ", DA15200000241, 5, 18888}},
-        {"15200000242", {u8"°Í¿ËÊ²²Ø±¦Í¼1ºÅ", DA15200000242, 5, 18888}},
-        {"15200000243", {u8"°Í¿ËÊ²²Ø±¦Í¼2ºÅ", DA15200000243, 5, 18888}},
-        {"15200000244", {u8"°Í¿ËÊ²²Ø±¦Í¼3ºÅ", DA15200000244, 5, 18888}},
-        {"15200000245", {u8"°Í¿ËÊ²²Ø±¦Í¼4ºÅ", DA15200000245, 5, 18888}},
-        {"15200000246", {u8"°Í¿ËÊ²²Ø±¦Í¼5ºÅ", DA15200000246, 5, 18888}},
-        {"15200000247", {u8"°Í¿ËÊ²²Ø±¦Í¼6ºÅ", DA15200000247, 5, 18888}},
-        {"15200000248", {u8"°Í¿ËÊ²²Ø±¦Í¼7ºÅ", DA15200000248, 5, 18888}},
-        {"15200000249", {u8"°Í¿ËÊ²²Ø±¦Í¼9ºÅ", DA15200000249, 5, 18888}},
-        {"15200000250", {u8"°Í¿ËÊ²²Ø±¦Í¼10ºÅ", DA15200000250, 5, 18888}},
-        {"15200000251", {u8"°Í¿ËÊ²²Ø±¦Í¼11ºÅ", DA15200000251, 5, 18888}},
-        {"15200000252", {u8"°Í¿ËÊ²²Ø±¦Í¼8ºÅ", DA15200000252, 5, 18888}},
-        {"15200000253", {u8"°Í¿ËÊ²²Ø±¦Í¼8ºÅ", DA15200000253, 5, 18888}},
-        {"15200000254", {u8"AZ3²Ø±¦Í¼1ºÅ", DA15200000254, 5, 18888}},
-        {"15200000255", {u8"AZ3²Ø±¦Í¼2ºÅ", DA15200000255, 5, 18888}},
-        {"15200000256", {u8"AZ3²Ø±¦Í¼3ºÅ", DA15200000256, 5, 18888}},
-        {"15200000257", {u8"AZ3²Ø±¦Í¼4ºÅ", DA15200000257, 5, 18888}},
-        {"15200000258", {u8"AZ3²Ø±¦Í¼5ºÅ", DA15200000258, 5, 18888}},
-        {"15200000259", {u8"AZ3²Ø±¦Í¼6ºÅ", DA15200000259, 5, 18888}},
-        {"15200000260", {u8"AZ3²Ø±¦Í¼7ºÅ", DA15200000260, 5, 18888}},
-        {"15200000261", {u8"AZ3²Ø±¦Í¼9ºÅ", DA15200000261, 5, 18888}},
-        {"15200000262", {u8"AZ3²Ø±¦Í¼10ºÅ", DA15200000262, 5, 18888}},
-        {"15200000263", {u8"AZ3²Ø±¦Í¼11ºÅ", DA15200000263, 5, 18888}},
-        {"15200000264", {u8"AZ3²Ø±¦Í¼8ºÅ", DA15200000264, 5, 18888}},
-        {"15200000265", {u8"AZ3²Ø±¦Í¼8ºÅ", DA15200000265, 5, 18888}},
-        {"15200000266", {u8"º½Ìì»ùµØ²Ø±¦Í¼1ºÅ", DA15200000266, 5, 18888}},
-        {"15200000267", {u8"º½Ìì»ùµØ²Ø±¦Í¼2ºÅ", DA15200000267, 5, 18888}},
-        {"15200000268", {u8"º½Ìì»ùµØ²Ø±¦Í¼3ºÅ", DA15200000268, 5, 18888}},
-        {"15200000269", {u8"º½Ìì»ùµØ²Ø±¦Í¼4ºÅ", DA15200000269, 5, 18888}},
-        {"15200000270", {u8"º½Ìì»ùµØ²Ø±¦Í¼5ºÅ", DA15200000270, 5, 18888}},
-        {"15200000271", {u8"º½Ìì»ùµØ²Ø±¦Í¼6ºÅ", DA15200000271, 5, 18888}},
-        {"15200000272", {u8"º½Ìì»ùµØ²Ø±¦Í¼7ºÅ", DA15200000272, 5, 18888}},
-        {"15200000273", {u8"º½Ìì»ùµØ²Ø±¦Í¼9ºÅ", DA15200000273, 5, 18888}},
-        {"15200000274", {u8"º½Ìì»ùµØ²Ø±¦Í¼10ºÅ", DA15200000274, 5, 18888}},
-        {"15200000275", {u8"º½Ìì»ùµØ²Ø±¦Í¼11ºÅ", DA15200000275, 5, 18888}},
-        {"15200000276", {u8"º½Ìì»ùµØ²Ø±¦Í¼8ºÅ", DA15200000276, 5, 18888}},
-        {"15200000277", {u8"º½Ìì»ùµØ²Ø±¦Í¼8ºÅ", DA15200000277, 5, 18888}},
-        {"15200000278", {u8"ÆÆËğµÄÄÔ»ú", DA15200000278, 3, 5888}},
-        {"15200000279", {u8"ÊµÑéĞÍAZ3ÃÜÔ¿", DA15200000279, 6, 20000}},
-        {"15200000280", {u8"¡¶Ê¢ÊÀÌìÏÂ¡·ÓÎÏ·¹âµú", DA15200000280, 5, 66666}},
-        {"15200000281", {u8"»¨Ğ¡µû", DA15200000281, 5, 100000}},
-        {"15200000282", {u8"ìÅ²Ê»¨Ğ¡µû", DA15200000282, 7, 588888}},
-        {"15200000283", {u8"µÂĞ¡À¼", DA15200000283, 6, 288888}},
-        {"15200000284", {u8"»ÒöëöèÄ£ĞÍ", DA15200000284, 6, 288888}},
-        {"15200000285", {u8"µÂĞ¡À¼¡¤»ÒöëöèÄ£ĞÍ", DA15200000285, 6, 688888}},
-        {"15200000287", {u8"°²È«×Ü¼à¹¤¿¨", DA15200000287, 5, 250000}},
-        {"15200000288", {u8"°¢ÈøÀ­ÍÃÙ¸", DA15200000288, 6, 288888}},
-        {"15200000291", {u8"×İºáÆå×Ó±ø", DA15200000291, 5, 100000}},
-        {"15200000292", {u8"×İºáÆå×ÓÏó", DA15200000292, 6, 688888}},
-        {"15200000293", {u8"×İºáÆå×ÓÍõ", DA15200000293, 6, 688888}},
-        {"15200000294", {u8"ÒôÀÖºĞÄñÎÑ", DA15200000294, 6, 2026926}},
-        {"15200000295", {u8"Ò»¸ùÊ÷Ö¦", DA15200000295, 1, 924}},
-        {"15200000296", {u8"¿ÉÀÖ»ğ¼ı", DA15200000296, 6, 888888}},
-        {"15200000297", {u8"¸¡Ä¾", DA15200000297, 3, 8888}},
-        {"15200000298", {u8"Ä¾µñ", DA15200000298, 2, 8888}},
-        {"15200000299", {u8"ÌØÒû²ÄÁÏ°ü", DA15200000299, 4, 8888}},
-        {"15200000300", {u8"°¢ÈøÀ­µÄÇé±¨ÏßË÷", DA15200000300, 4, 10000}},
-        {"15200000301", {u8"Ä¦ÍĞÍ§Ô¿³×", DA15200000301, 6, 1500}},
-        {"15200000302", {u8"ÃñÓÃ°æ°µĞÇÈ¼ÁÏµ¥Ôª", DA15200000302, 5, 150000}},
-        {"15200000303", {u8"½ô¼±Í¨ĞĞ¿¨", DA15200000303, 5, 8888}},
-        {"15200000304", {u8"¡°°¢ÈøÀ­Ò»ºÅ¡±", DA15200000304, 6, 1500000}},
-        {"15200000320", {u8"°Í¿ËÊ²°¢ÈøÀ­1¼¶¹Ò×¹", DA15200000320, 3, 8888}},
-        {"15200000321", {u8"°Í¿ËÊ²°¢ÈøÀ­2¼¶¹Ò×¹", DA15200000321, 4, 500000}},
-        {"15200000322", {u8"°Í¿ËÊ²°¢ÈøÀ­3¼¶¹Ò×¹", DA15200000322, 6, 1315555}},
-        {"15200000323", {u8"°Í¿ËÊ²¹ş·ò¿Ë1¼¶¹¤¿¨", DA15200000323, 3, 8888}},
-        {"15200000324", {u8"°Í¿ËÊ²¹ş·ò¿Ë2¼¶¹¤¿¨", DA15200000324, 4, 500000}},
-        {"15200000325", {u8"°Í¿ËÊ²¹ş·ò¿Ë3¼¶¹¤¿¨", DA15200000325, 6, 1297477}},
-        {"15200000326", {u8"°¢ÈøÀ­ÅÚÊÖ", DA15200000326, 6, 22027}},
-        {"15200000335", {u8"ÄÔ»ú¿ìµİºĞ", DA15200000335, 5, 375000}},
-        {"15200000336", {u8"°¢ÈøÀ­µÄÆìÖÄ", DA15200000336, 5, 750000}},
-        {"15200000337", {u8"¹üºÃÆìÖÄµÄÆì¸Ë", DA15200000337, 5, 750000}},
-        {"15200000338", {u8"×ôĞ¡æ«", DA15200000338, 5, 100000}},
-        {"15200000339", {u8"ìÅ²Ê×ôĞ¡æ«", DA15200000339, 7, 588888}},
-        {"15200000348", {u8"¼«Æ·Ğ¦Á³Æ½°²¹û", DA15200000348, 6, 128888}},
-        {"15200000349", {u8"ÆæÓöÑ©»¨Æ½°²¹û", DA15200000349, 6, 888}},
-        {"15200000350", {u8"ÆæÓöÑÌ»¨Æ½°²¹û", DA15200000350, 6, 888}},
-        {"15200000351", {u8"ÄÔ»ú¿ìµİºĞ", DA15200000351, 5, 750000}},
-        {"15200000352", {u8"ÄÔ»ú¿ìµİºĞ", DA15200000352, 5, 1125000}},
-        {"15200000353", {u8"°¢ÈøÀ­µÄÆìÖÄ", DA15200000353, 5, 1500000}},
-        {"15200000354", {u8"°¢ÈøÀ­µÄÆìÖÄ", DA15200000354, 5, 2250000}},
-        {"15200000355", {u8"¹üºÃÆìÖÄµÄÆì¸Ë", DA15200000355, 5, 1500000}},
-        {"15200000356", {u8"¹üºÃÆìÖÄµÄÆì¸Ë", DA15200000356, 5, 2250000}},
-        {"15200000357", {u8"°¢ÈøÀ­Æ½°²¹û", DA15200000357, 4, 12888}},
-        {"15200000358", {u8"°¢ÈøÀ­ÓÅÆ·Æ½°²¹û", DA15200000358, 5, 38888}},
-        {"15200000359", {u8"°¢ÈøÀ­¼«Æ·Æ½°²¹û", DA15200000359, 6, 128888}},
-        {"15209100001", {u8"ìÅ²Ê°¢ÈøÀ­ÅÆ-ºÚÌÒA", DA15209100001, 7, 50000}},
-        {"15209100002", {u8"ìÅ²Ê°¢ÈøÀ­ÅÆ-ºìÌÒA", DA15209100002, 7, 50000}},
-        {"15209100003", {u8"ìÅ²Ê°¢ÈøÀ­ÅÆ-Ã·»¨A", DA15209100003, 7, 50000}},
-        {"15209100004", {u8"ìÅ²Ê°¢ÈøÀ­ÅÆ-·½Æ¬A", DA15209100004, 7, 50000}},
-        {"15209100005", {u8"ìÅ²Ê°¢ÈøÀ­ÅÆ-ºÚÌÒ2", DA15209100005, 7, 50000}},
-        {"15209100006", {u8"ìÅ²Ê°¢ÈøÀ­ÅÆ-ºìÌÒ2", DA15209100006, 7, 50000}},
-        {"15209100007", {u8"ìÅ²Ê°¢ÈøÀ­ÅÆ-Ã·»¨2", DA15209100007, 7, 50000}},
-        {"15209100008", {u8"ìÅ²Ê°¢ÈøÀ­ÅÆ-·½Æ¬2", DA15209100008, 7, 50000}},
-        {"15209100009", {u8"ìÅ²Ê°¢ÈøÀ­ÅÆ-ºÚÌÒ3", DA15209100009, 7, 50000}},
-        {"15209100010", {u8"ìÅ²Ê°¢ÈøÀ­ÅÆ-ºìÌÒ3", DA15209100010, 7, 50000}},
-        {"15209100011", {u8"ìÅ²Ê°¢ÈøÀ­ÅÆ-Ã·»¨3", DA15209100011, 7, 50000}},
-        {"15209100012", {u8"ìÅ²Ê°¢ÈøÀ­ÅÆ-·½Æ¬3", DA15209100012, 7, 50000}},
-        {"15209100013", {u8"ìÅ²Ê°¢ÈøÀ­ÅÆ-ºÚÌÒ4", DA15209100013, 7, 50000}},
-        {"15209100014", {u8"ìÅ²Ê°¢ÈøÀ­ÅÆ-ºìÌÒ4", DA15209100014, 7, 50000}},
-        {"15209100015", {u8"ìÅ²Ê°¢ÈøÀ­ÅÆ-Ã·»¨4", DA15209100015, 7, 50000}},
-        {"15209100016", {u8"ìÅ²Ê°¢ÈøÀ­ÅÆ-·½Æ¬4", DA15209100016, 7, 50000}},
-        {"15209100017", {u8"ìÅ²Ê°¢ÈøÀ­ÅÆ-ºÚÌÒ5", DA15209100017, 7, 50000}},
-        {"15209100018", {u8"ìÅ²Ê°¢ÈøÀ­ÅÆ-ºìÌÒ5", DA15209100018, 7, 50000}},
-        {"15209100019", {u8"ìÅ²Ê°¢ÈøÀ­ÅÆ-Ã·»¨5", DA15209100019, 7, 50000}},
-        {"15209100020", {u8"ìÅ²Ê°¢ÈøÀ­ÅÆ-·½Æ¬5", DA15209100020, 7, 50000}},
-        {"15209100021", {u8"ìÅ²Ê°¢ÈøÀ­ÅÆ-ºÚÌÒ6", DA15209100021, 7, 50000}},
-        {"15209100022", {u8"ìÅ²Ê°¢ÈøÀ­ÅÆ-ºìÌÒ6", DA15209100022, 7, 50000}},
-        {"15209100023", {u8"ìÅ²Ê°¢ÈøÀ­ÅÆ-Ã·»¨6", DA15209100023, 7, 50000}},
-        {"15209100024", {u8"ìÅ²Ê°¢ÈøÀ­ÅÆ-·½Æ¬6", DA15209100024, 7, 50000}},
-        {"15209100025", {u8"ìÅ²Ê°¢ÈøÀ­ÅÆ-ºÚÌÒ7", DA15209100025, 7, 50000}},
-        {"15209100026", {u8"ìÅ²Ê°¢ÈøÀ­ÅÆ-ºìÌÒ7", DA15209100026, 7, 50000}},
-        {"15209100027", {u8"ìÅ²Ê°¢ÈøÀ­ÅÆ-Ã·»¨7", DA15209100027, 7, 50000}},
-        {"15209100028", {u8"ìÅ²Ê°¢ÈøÀ­ÅÆ-·½Æ¬7", DA15209100028, 7, 50000}},
-        {"15209100029", {u8"ìÅ²Ê°¢ÈøÀ­ÅÆ-ºÚÌÒ8", DA15209100029, 7, 50000}},
-        {"15209100030", {u8"ìÅ²Ê°¢ÈøÀ­ÅÆ-ºìÌÒ8", DA15209100030, 7, 50000}},
-        {"15209100031", {u8"ìÅ²Ê°¢ÈøÀ­ÅÆ-Ã·»¨8", DA15209100031, 7, 50000}},
-        {"15209100032", {u8"ìÅ²Ê°¢ÈøÀ­ÅÆ-·½Æ¬8", DA15209100032, 7, 50000}},
-        {"15209100033", {u8"ìÅ²Ê°¢ÈøÀ­ÅÆ-ºÚÌÒ9", DA15209100033, 7, 50000}},
-        {"15209100034", {u8"ìÅ²Ê°¢ÈøÀ­ÅÆ-ºìÌÒ9", DA15209100034, 7, 50000}},
-        {"15209100035", {u8"ìÅ²Ê°¢ÈøÀ­ÅÆ-Ã·»¨9", DA15209100035, 7, 50000}},
-        {"15209100036", {u8"ìÅ²Ê°¢ÈøÀ­ÅÆ-·½Æ¬9", DA15209100036, 7, 50000}},
-        {"15209100037", {u8"ìÅ²Ê°¢ÈøÀ­ÅÆ-ºÚÌÒ10", DA15209100037, 7, 50000}},
-        {"15209100038", {u8"ìÅ²Ê°¢ÈøÀ­ÅÆ-ºìÌÒ10", DA15209100038, 7, 50000}},
-        {"15209100039", {u8"ìÅ²Ê°¢ÈøÀ­ÅÆ-Ã·»¨10", DA15209100039, 7, 50000}},
-        {"15209100040", {u8"ìÅ²Ê°¢ÈøÀ­ÅÆ-·½Æ¬10", DA15209100040, 7, 50000}},
-        {"15209100041", {u8"ìÅ²Ê°¢ÈøÀ­ÅÆ-ºÚÌÒJ", DA15209100041, 7, 50000}},
-        {"15209100042", {u8"ìÅ²Ê°¢ÈøÀ­ÅÆ-ºìÌÒJ", DA15209100042, 7, 50000}},
-        {"15209100043", {u8"ìÅ²Ê°¢ÈøÀ­ÅÆ-Ã·»¨J", DA15209100043, 7, 50000}},
-        {"15209100044", {u8"ìÅ²Ê°¢ÈøÀ­ÅÆ-·½Æ¬J", DA15209100044, 7, 50000}},
-        {"15209100045", {u8"ìÅ²Ê°¢ÈøÀ­ÅÆ-ºÚÌÒQ", DA15209100045, 7, 50000}},
-        {"15209100046", {u8"ìÅ²Ê°¢ÈøÀ­ÅÆ-ºìÌÒQ", DA15209100046, 7, 50000}},
-        {"15209100047", {u8"ìÅ²Ê°¢ÈøÀ­ÅÆ-Ã·»¨Q", DA15209100047, 7, 50000}},
-        {"15209100048", {u8"ìÅ²Ê°¢ÈøÀ­ÅÆ-·½Æ¬Q", DA15209100048, 7, 50000}},
-        {"15209100049", {u8"ìÅ²Ê°¢ÈøÀ­ÅÆ-ºÚÌÒK", DA15209100049, 7, 50000}},
-        {"15209100050", {u8"ìÅ²Ê°¢ÈøÀ­ÅÆ-ºìÌÒK", DA15209100050, 7, 50000}},
-        {"15209100051", {u8"ìÅ²Ê°¢ÈøÀ­ÅÆ-Ã·»¨K", DA15209100051, 7, 50000}},
-        {"15209100052", {u8"ìÅ²Ê°¢ÈøÀ­ÅÆ-·½Æ¬K", DA15209100052, 7, 50000}},
-        {"15209100053", {u8"ìÅ²Ê°¢ÈøÀ­ÅÆ-Ğ¡Íõ", DA15209100053, 7, 100000}},
-        {"15209100054", {u8"ìÅ²Ê°¢ÈøÀ­ÅÆ-´óÍõ", DA15209100054, 7, 1000000}},
-        {"15209100055", {u8"ìÅ²Ê°¢ÈøÀ­ÅÆ-ÅÆºĞ", DA15209100055, 7, 188000}},
-        {"15209215115", {u8"¶÷ÊÏ¶à÷¢Óã", DA15209215115, 5, 4000}},
-        {"15209222006", {u8"ÇàÓã", DA15209222006, 2, 4000}},
-        {"15209222007", {u8"ÌõÎÆöÔ", DA15209222007, 2, 4000}},
-        {"15209222008", {u8"ööÓã", DA15209222008, 2, 4000}},
-        {"15209222009", {u8"ËóöÔ", DA15209222009, 2, 4000}},
-        {"15209223006", {u8"ÇàÓã", DA15209223006, 3, 4000}},
-        {"15209223007", {u8"ÌõÎÆöÔ", DA15209223007, 3, 4000}},
-        {"15209223008", {u8"ööÓã", DA15209223008, 3, 4000}},
-        {"15209223009", {u8"ËóöÔ", DA15209223009, 3, 4000}},
-        {"15209223013", {u8"ÇÌ×ì÷ˆ", DA15209223013, 3, 4000}},
-        {"15209223014", {u8"³¤¾±Â¹öó", DA15209223014, 3, 4000}},
-        {"15209223101", {u8"ÂŞ·ÇÓã", DA15209223101, 3, 4000}},
-        {"15209224016", {u8"¾µÀğ", DA15209224016, 4, 4000}},
-        {"15209224017", {u8"¹·Óã", DA15209224017, 4, 4000}},
-        {"15209224104", {u8"ºìÎ²Óã", DA15209224104, 4, 4000}},
-        {"15209224111", {u8"¶ÌÎÇ¶à÷¢Óã", DA15209224111, 4, 4000}},
-        {"15209225023", {u8"¾ŞĞÍºÖ÷®", DA15209225023, 5, 4000}},
-        {"15209225026", {u8"»¢Óã", DA15209225026, 5, 4000}},
-        {"15209226022", {u8"²¬½ğÒøÁúÓã", DA15209226022, 6, 4000}},
-        {"15209234019", {u8"±±·Çºú×Óöó", DA15209234019, 4, 4000}},
-        {"15209234020", {u8"·øÉäÊ¯°ßÓã", DA15209234020, 4, 4000}},
-        {"15209234106", {u8"ÇàÓã", DA15209234106, 4, 4000}},
-        {"15209234107", {u8"ÌõÎÆöÔ", DA15209234107, 4, 4000}},
-        {"15209234108", {u8"ööÓã", DA15209234108, 4, 4000}},
-        {"15209234109", {u8"ËóöÔ", DA15209234109, 4, 4000}},
-        {"15209234113", {u8"ÇÌ×ì÷ˆ", DA15209234113, 4, 4000}},
-        {"15209234114", {u8"³¤¾±Â¹öó", DA15209234114, 4, 4000}},
-        {"15209235024", {u8"Ó×öè", DA15209235024, 5, 4000}},
-        {"15209235025", {u8"´óÎ÷ÑóöÙ", DA15209235025, 5, 4000}},
-        {"15209235116", {u8"¾µÀğ", DA15209235116, 5, 4000}},
-        {"15209235117", {u8"¹·Óã", DA15209235117, 5, 4000}},
-        {"15209235119", {u8"±±·Çºú×Óöó", DA15209235119, 5, 4000}},
-        {"15209235120", {u8"·øÉäÊ¯°ßÓã", DA15209235120, 5, 4000}},
-        {"15209236027", {u8"´óÑÛº£öã", DA15209236027, 6, 4000}},
-        {"15209236122", {u8"²¬½ğÒøÁúÓã", DA15209236122, 6, 4000}},
-        {"15209236123", {u8"¾ŞĞÍºÖ÷®", DA15209236123, 6, 4000}},
-        {"15209236124", {u8"Ó×öè", DA15209236124, 6, 4000}},
-        {"15209236125", {u8"´óÎ÷ÑóöÙ", DA15209236125, 6, 4000}},
-        {"15209236126", {u8"»¢Óã", DA15209236126, 6, 4000}},
-        {"15209236127", {u8"´óÑÛº£öã", DA15209236127, 6, 4000}},
-        {"15209311001", {u8"ÂŞ·ÇÓã", DA15209311001, 1, 4000}},
-        {"15209312001", {u8"ÂŞ·ÇÓã", DA15209312001, 2, 4000}},
-        {"15209312004", {u8"ºìÎ²Óã", DA15209312004, 2, 4000}},
-        {"15209313004", {u8"ºìÎ²Óã", DA15209313004, 3, 4000}},
-        {"15209313011", {u8"¶ÌÎÇ¶à÷¢Óã", DA15209313011, 3, 4000}},
-        {"15209314015", {u8"¶÷ÊÏ¶à÷¢Óã", DA15209314015, 4, 4000}},
-        {"15209411002", {u8"°×ÌõÓã", DA15209411002, 1, 4000}},
-        {"15209412002", {u8"°×ÌõÓã", DA15209412002, 2, 4000}},
-        {"15209412003", {u8"ºáÎÆÓã", DA15209412003, 2, 4000}},
-        {"15209413003", {u8"ºáÎÆÓã", DA15209413003, 3, 4000}},
-        {"15209414010", {u8"ºì±¦Ê¯Óã", DA15209414010, 4, 4000}},
-        {"15209414012", {u8"³¤ÎÇÏó±ÇÓã", DA15209414012, 4, 4000}},
-        {"15209414018", {u8"·ÇÖŞºûµûÓã", DA15209414018, 4, 4000}},
-        {"15209415010", {u8"ºì±¦Ê¯Óã", DA15209415010, 5, 4000}},
-        {"15209415012", {u8"³¤ÎÇÏó±ÇÓã", DA15209415012, 5, 4000}},
-        {"15209415018", {u8"·ÇÖŞºûµûÓã", DA15209415018, 5, 4000}},
-        {"15209416021", {u8"À¶±¦Ê¯À×ÁúÓã", DA15209416021, 6, 4000}},
-        {"15209416028", {u8"°¢ÈøÀ­À¶Ğäöô", DA15209416028, 6, 4000}},
-        {"15209422005", {u8"»¨öãÓã", DA15209422005, 2, 4000}},
-        {"15209423005", {u8"»¨öãÓã", DA15209423005, 3, 4000}},
-        {"15209500001", {u8"°¢ÈøÀ­ÅÆ-ºÚÌÒA", DA15209500001, 4, 25000}},
-        {"15209500002", {u8"°¢ÈøÀ­ÅÆ-ºìÌÒA", DA15209500002, 4, 25000}},
-        {"15209500003", {u8"°¢ÈøÀ­ÅÆ-Ã·»¨A", DA15209500003, 4, 25000}},
-        {"15209500004", {u8"°¢ÈøÀ­ÅÆ-·½Æ¬A", DA15209500004, 4, 25000}},
-        {"15209500005", {u8"°¢ÈøÀ­ÅÆ-ºÚÌÒ2", DA15209500005, 2, 1000}},
-        {"15209500006", {u8"°¢ÈøÀ­ÅÆ-ºìÌÒ2", DA15209500006, 2, 1000}},
-        {"15209500007", {u8"°¢ÈøÀ­ÅÆ-Ã·»¨2", DA15209500007, 2, 1000}},
-        {"15209500008", {u8"°¢ÈøÀ­ÅÆ-·½Æ¬2", DA15209500008, 2, 1000}},
-        {"15209500009", {u8"°¢ÈøÀ­ÅÆ-ºÚÌÒ3", DA15209500009, 2, 1000}},
-        {"15209500010", {u8"°¢ÈøÀ­ÅÆ-ºìÌÒ3", DA15209500010, 2, 1000}},
-        {"15209500011", {u8"°¢ÈøÀ­ÅÆ-Ã·»¨3", DA15209500011, 2, 1000}},
-        {"15209500012", {u8"°¢ÈøÀ­ÅÆ-·½Æ¬3", DA15209500012, 2, 1000}},
-        {"15209500013", {u8"°¢ÈøÀ­ÅÆ-ºÚÌÒ4", DA15209500013, 2, 1500}},
-        {"15209500014", {u8"°¢ÈøÀ­ÅÆ-ºìÌÒ4", DA15209500014, 2, 1500}},
-        {"15209500015", {u8"°¢ÈøÀ­ÅÆ-Ã·»¨4", DA15209500015, 2, 1500}},
-        {"15209500016", {u8"°¢ÈøÀ­ÅÆ-·½Æ¬4", DA15209500016, 2, 1500}},
-        {"15209500017", {u8"°¢ÈøÀ­ÅÆ-ºÚÌÒ5", DA15209500017, 2, 1500}},
-        {"15209500018", {u8"°¢ÈøÀ­ÅÆ-ºìÌÒ5", DA15209500018, 2, 1500}},
-        {"15209500019", {u8"°¢ÈøÀ­ÅÆ-Ã·»¨5", DA15209500019, 2, 1500}},
-        {"15209500020", {u8"°¢ÈøÀ­ÅÆ-·½Æ¬5", DA15209500020, 2, 1500}},
-        {"15209500021", {u8"°¢ÈøÀ­ÅÆ-ºÚÌÒ6", DA15209500021, 2, 2000}},
-        {"15209500022", {u8"°¢ÈøÀ­ÅÆ-ºìÌÒ6", DA15209500022, 2, 2000}},
-        {"15209500023", {u8"°¢ÈøÀ­ÅÆ-Ã·»¨6", DA15209500023, 2, 2000}},
-        {"15209500024", {u8"°¢ÈøÀ­ÅÆ-·½Æ¬6", DA15209500024, 2, 2000}},
-        {"15209500025", {u8"°¢ÈøÀ­ÅÆ-ºÚÌÒ7", DA15209500025, 2, 2500}},
-        {"15209500026", {u8"°¢ÈøÀ­ÅÆ-ºìÌÒ7", DA15209500026, 2, 2500}},
-        {"15209500027", {u8"°¢ÈøÀ­ÅÆ-Ã·»¨7", DA15209500027, 2, 2500}},
-        {"15209500028", {u8"°¢ÈøÀ­ÅÆ-·½Æ¬7", DA15209500028, 2, 2500}},
-        {"15209500029", {u8"°¢ÈøÀ­ÅÆ-ºÚÌÒ8", DA15209500029, 2, 3000}},
-        {"15209500030", {u8"°¢ÈøÀ­ÅÆ-ºìÌÒ8", DA15209500030, 2, 3000}},
-        {"15209500031", {u8"°¢ÈøÀ­ÅÆ-Ã·»¨8", DA15209500031, 2, 3000}},
-        {"15209500032", {u8"°¢ÈøÀ­ÅÆ-·½Æ¬8", DA15209500032, 2, 3000}},
-        {"15209500033", {u8"°¢ÈøÀ­ÅÆ-ºÚÌÒ9", DA15209500033, 2, 3500}},
-        {"15209500034", {u8"°¢ÈøÀ­ÅÆ-ºìÌÒ9", DA15209500034, 2, 3500}},
-        {"15209500035", {u8"°¢ÈøÀ­ÅÆ-Ã·»¨9", DA15209500035, 2, 3500}},
-        {"15209500036", {u8"°¢ÈøÀ­ÅÆ-·½Æ¬9", DA15209500036, 2, 3500}},
-        {"15209500037", {u8"°¢ÈøÀ­ÅÆ-ºÚÌÒ10", DA15209500037, 2, 4000}},
-        {"15209500038", {u8"°¢ÈøÀ­ÅÆ-ºìÌÒ10", DA15209500038, 2, 4000}},
-        {"15209500039", {u8"°¢ÈøÀ­ÅÆ-Ã·»¨10", DA15209500039, 2, 4000}},
-        {"15209500040", {u8"°¢ÈøÀ­ÅÆ-·½Æ¬10", DA15209500040, 2, 4000}},
-        {"15209500041", {u8"°¢ÈøÀ­ÅÆ-ºÚÌÒJ", DA15209500041, 3, 10000}},
-        {"15209500042", {u8"°¢ÈøÀ­ÅÆ-ºìÌÒJ", DA15209500042, 3, 10000}},
-        {"15209500043", {u8"°¢ÈøÀ­ÅÆ-Ã·»¨J", DA15209500043, 3, 10000}},
-        {"15209500044", {u8"°¢ÈøÀ­ÅÆ-·½Æ¬J", DA15209500044, 3, 10000}},
-        {"15209500045", {u8"°¢ÈøÀ­ÅÆ-ºÚÌÒQ", DA15209500045, 3, 11000}},
-        {"15209500046", {u8"°¢ÈøÀ­ÅÆ-ºìÌÒQ", DA15209500046, 3, 11000}},
-        {"15209500047", {u8"°¢ÈøÀ­ÅÆ-Ã·»¨Q", DA15209500047, 3, 11000}},
-        {"15209500048", {u8"°¢ÈøÀ­ÅÆ-·½Æ¬Q", DA15209500048, 3, 11000}},
-        {"15209500049", {u8"°¢ÈøÀ­ÅÆ-ºÚÌÒK", DA15209500049, 3, 12000}},
-        {"15209500050", {u8"°¢ÈøÀ­ÅÆ-ºìÌÒK", DA15209500050, 3, 12000}},
-        {"15209500051", {u8"°¢ÈøÀ­ÅÆ-Ã·»¨K", DA15209500051, 3, 12000}},
-        {"15209500052", {u8"°¢ÈøÀ­ÅÆ-·½Æ¬K", DA15209500052, 3, 12000}},
-        {"15209500053", {u8"°¢ÈøÀ­ÅÆ-Ğ¡Íõ", DA15209500053, 5, 100000}},
-        {"15209500054", {u8"°¢ÈøÀ­ÅÆ-´óÍõ", DA15209500054, 6, 888888}},
-        {"15209500055", {u8"°¢ÈøÀ­ÅÆ-ÅÆºĞ", DA15209500055, 6, 188000}},
-        {"15209600001", {u8"ÆõÔ¼Ö®Ô¿", DA15209600001, 6, 20000}},
-        {"15209600002", {u8"³à³ÏÖ®Ô¿", DA15209600002, 5, 12000}},
-        {"15209600003", {u8"ÓÂÒãÖ®Ô¿", DA15209600003, 5, 12000}},
-        {"15209600004", {u8"ÎşÉüÖ®Ô¿", DA15209600004, 5, 12000}},
-        {"15209600005", {u8"Ï£ÍûÖ®Ô¿", DA15209600005, 4, 8000}},
-        {"15209600006", {u8"ÈÊÃõÖ®Ô¿", DA15209600006, 4, 8000}},
-        {"15209600007", {u8"ÖÇ»ÛÖ®Ô¿", DA15209600007, 4, 8000}},
-        {"15209600020", {u8"´ıÆÆÒëµÄ´óºì×©", DA15209600020, 5, 366666}},
-        {"15209600021", {u8"´ıÆÆÒëµÄ´óºì×©", DA15209600021, 5, 166666}},
-        {"15209600022", {u8"Í·¿ø¶Ò»»È¯", DA15209600022, 4, 100000}},
-        {"15209600023", {u8"»¤¼×¶Ò»»È¯", DA15209600023, 4, 100000}},
-        {"15209700001", {u8"Ñ¶Ï¢Ö½Ìõ", DA15209700001, 6, 1000}},
-        {"15209700002", {u8"Ñ¶Ï¢Ö½Ìõ", DA15209700002, 5, 1000}},
-        {"15209700003", {u8"Ñ¶Ï¢Ö½Ìõ", DA15209700003, 4, 1000}},
-        {"15209700004", {u8"Ñ¶Ï¢Ö½Ìõ", DA15209700004, 3, 1000}},
-        {"15209700005", {u8"Ñ¶Ï¢Ö½Ìõ", DA15209700005, 2, 1000}},
-        {"15209700006", {u8"Ñ¶Ï¢Ö½Ìõ", DA15209700006, 1, 1000}},
-        {"15209800001", {u8"Ìì½µºì°ü", DA15209800001, 3, 5000}},
-        {"15209800002", {u8"Ìì½µºì°ü", DA15209800002, 4, 50000}},
-        {"15209800003", {u8"Ìì½µºì°ü", DA15209800003, 5, 88888}},
-        {"15209800004", {u8"Ìì½µºì°ü", DA15209800004, 6, 188888}},
-        {"15209800005", {u8"Ìì½µºì°ü", DA15209800005, 6, 888888}},
-        {"15209800006", {u8"ĞÄÒâºì°ü", DA15209800006, 1, 1}},
-        {"15209800007", {u8"ĞÄÒâºì°ü", DA15209800007, 2, 3001}},
-        {"15209800008", {u8"ĞÄÒâºì°ü", DA15209800008, 3, 5001}},
-        {"15209800009", {u8"ĞÄÒâºì°ü", DA15209800009, 4, 10001}},
-        {"15209800010", {u8"ĞÄÒâºì°ü", DA15209800010, 5, 50001}},
-        {"15209800011", {u8"ĞÄÒâºì°ü", DA15209800011, 6, 150001}},
-        {"15209800012", {u8"ĞÄÒâºì°ü", DA15209800012, 6, 500001}},
-        {"15209800101", {u8"¿ª½ğÏ²Àñ", DA15209800101, 6, 1}},
-        {"15209800102", {u8"¿ª½ğÏ²Àñ", DA15209800102, 6, 1}},
-        {"15209800103", {u8"¿ª½ğÏ²Àñ", DA15209800103, 6, 1}},
-        {"15209800104", {u8"¿ª½ğÏ²Àñ", DA15209800104, 6, 1}},
-        {"15209800105", {u8"¿ª½ğÏ²Àñ", DA15209800105, 6, 1}},
-        {"15209800106", {u8"½ÓºìÔËÀñ", DA15209800106, 6, 1}},
-        {"15209800107", {u8"½ÓºìÔËÀñ", DA15209800107, 6, 1}},
-        {"15209800108", {u8"½ÓºìÔËÀñ", DA15209800108, 6, 1}},
-        {"15209800109", {u8"½ÓºìÔËÀñ", DA15209800109, 6, 1}},
-        {"15209800110", {u8"½ÓºìÔËÀñ", DA15209800110, 6, 1}},
-        {"15209800111", {u8"¿ª½ğÏ²Àñ", DA15209800111, 6, 1}},
-        {"15209800112", {u8"¿ª½ğÏ²Àñ", DA15209800112, 6, 1}},
-        {"15209800113", {u8"¿ª½ğÏ²Àñ", DA15209800113, 6, 1}},
-        {"15209800114", {u8"¿ª½ğÏ²Àñ", DA15209800114, 6, 1}},
-        {"15209800115", {u8"¿ª½ğÏ²Àñ", DA15209800115, 6, 1}},
-        {"15209800116", {u8"½ÓºìÔËÀñ", DA15209800116, 6, 1}},
-        {"15209800117", {u8"½ÓºìÔËÀñ", DA15209800117, 6, 1}},
-        {"15209800118", {u8"½ÓºìÔËÀñ", DA15209800118, 6, 1}},
-        {"15209800119", {u8"½ÓºìÔËÀñ", DA15209800119, 6, 1}},
-        {"15209800120", {u8"½ÓºìÔËÀñ", DA15209800120, 6, 1}},
-        {"15209800121", {u8"ÌÆ¼ªÔùÀñ", DA15209800121, 6, 1}},
-        {"15209900001", {u8"Æ´ÊÖÆøºì°ü", DA15209900001, 4, 1}},
-        {"15209900002", {u8"Æ´ÊÖÆøºì°ü", DA15209900002, 5, 1}},
-        {"15209900003", {u8"Æ´ÊÖÆøºì°ü", DA15209900003, 6, 1}},
-        {"15209900004", {u8"Æ´ÊÖÆøºì°ü", DA15209900004, 5, 1}},
-        {"15209900005", {u8"Æ´ÊÖÆøºì°ü", DA15209900005, 6, 1}},
-        {"15209900006", {u8"Æ´ÊÖÆøºì°ü", DA15209900006, 6, 1}},
-        {"15209900007", {u8"Æ´ÊÖÆøºì°ü", DA15209900007, 4, 1}},
-        {"15209900008", {u8"Æ´ÊÖÆøºì°ü", DA15209900008, 4, 1}},
-        {"15209900009", {u8"Æ´ÊÖÆøºì°ü", DA15209900009, 5, 1}},
-        {"15209900010", {u8"Æ´ÊÖÆøºì°ü", DA15209900010, 6, 1}},
-        {"15209900021", {u8"¿ª½ğÏ²Àñ", DA15209900021, 6, 1}},
-        {"15209900022", {u8"½ÓºìÔËÀñ", DA15209900022, 6, 1}},
-        {"15209900023", {u8"¿ª½ğÏ²Àñ", DA15209900023, 6, 1}},
-        {"15209900024", {u8"½ÓºìÔËÀñ", DA15209900024, 6, 1}},
-        {"15300900010", {u8"ĞÂÖÆ¿ÚÇÙ", NULL, 6, 288888}},
-        {"15300900011", {u8"ÊØÒ¹ÈË¿ÚÇÙ", DA15300900011, 6, 288888}},
+        {"15200000217", {u8"è·‘é…·å¤§å¸ˆçš„ç•™è¨€çº¸æ¡", DA15200000217, 6, 1000}},
+        {"15200000218", {u8"é›¶å·å¤§åè—å®å›¾1å·", DA15200000218, 5, 18888}},
+        {"15200000219", {u8"é›¶å·å¤§åè—å®å›¾2å·", DA15200000219, 5, 18888}},
+        {"15200000220", {u8"é›¶å·å¤§åè—å®å›¾3å·", DA15200000220, 5, 18888}},
+        {"15200000221", {u8"é›¶å·å¤§åè—å®å›¾4å·", DA15200000221, 5, 18888}},
+        {"15200000222", {u8"é›¶å·å¤§åè—å®å›¾5å·", DA15200000222, 5, 18888}},
+        {"15200000223", {u8"é›¶å·å¤§åè—å®å›¾6å·", DA15200000223, 5, 18888}},
+        {"15200000224", {u8"é›¶å·å¤§åè—å®å›¾7å·", DA15200000224, 5, 18888}},
+        {"15200000225", {u8"é›¶å·å¤§åè—å®å›¾9å·", DA15200000225, 5, 18888}},
+        {"15200000226", {u8"é›¶å·å¤§åè—å®å›¾10å·", DA15200000226, 5, 18888}},
+        {"15200000227", {u8"é›¶å·å¤§åè—å®å›¾11å·", DA15200000227, 5, 18888}},
+        {"15200000228", {u8"é›¶å·å¤§åè—å®å›¾8å·", DA15200000228, 5, 18888}},
+        {"15200000229", {u8"é›¶å·å¤§åè—å®å›¾8å·", DA15200000229, 5, 18888}},
+        {"15200000230", {u8"é•¿å¼“æºªè°·è—å®å›¾1å·", DA15200000230, 5, 18888}},
+        {"15200000231", {u8"é•¿å¼“æºªè°·è—å®å›¾2å·", DA15200000231, 5, 18888}},
+        {"15200000232", {u8"é•¿å¼“æºªè°·è—å®å›¾3å·", DA15200000232, 5, 18888}},
+        {"15200000233", {u8"é•¿å¼“æºªè°·è—å®å›¾4å·", DA15200000233, 5, 18888}},
+        {"15200000234", {u8"é•¿å¼“æºªè°·è—å®å›¾5å·", DA15200000234, 5, 18888}},
+        {"15200000235", {u8"é•¿å¼“æºªè°·è—å®å›¾6å·", DA15200000235, 5, 18888}},
+        {"15200000236", {u8"é•¿å¼“æºªè°·è—å®å›¾7å·", DA15200000236, 5, 18888}},
+        {"15200000237", {u8"é•¿å¼“æºªè°·è—å®å›¾9å·", DA15200000237, 5, 18888}},
+        {"15200000238", {u8"é•¿å¼“æºªè°·è—å®å›¾10å·", DA15200000238, 5, 18888}},
+        {"15200000239", {u8"é•¿å¼“æºªè°·è—å®å›¾11å·", DA15200000239, 5, 18888}},
+        {"15200000240", {u8"é•¿å¼“æºªè°·è—å®å›¾8å·", DA15200000240, 5, 18888}},
+        {"15200000241", {u8"é•¿å¼“æºªè°·è—å®å›¾8å·", DA15200000241, 5, 18888}},
+        {"15200000242", {u8"å·´å…‹ä»€è—å®å›¾1å·", DA15200000242, 5, 18888}},
+        {"15200000243", {u8"å·´å…‹ä»€è—å®å›¾2å·", DA15200000243, 5, 18888}},
+        {"15200000244", {u8"å·´å…‹ä»€è—å®å›¾3å·", DA15200000244, 5, 18888}},
+        {"15200000245", {u8"å·´å…‹ä»€è—å®å›¾4å·", DA15200000245, 5, 18888}},
+        {"15200000246", {u8"å·´å…‹ä»€è—å®å›¾5å·", DA15200000246, 5, 18888}},
+        {"15200000247", {u8"å·´å…‹ä»€è—å®å›¾6å·", DA15200000247, 5, 18888}},
+        {"15200000248", {u8"å·´å…‹ä»€è—å®å›¾7å·", DA15200000248, 5, 18888}},
+        {"15200000249", {u8"å·´å…‹ä»€è—å®å›¾9å·", DA15200000249, 5, 18888}},
+        {"15200000250", {u8"å·´å…‹ä»€è—å®å›¾10å·", DA15200000250, 5, 18888}},
+        {"15200000251", {u8"å·´å…‹ä»€è—å®å›¾11å·", DA15200000251, 5, 18888}},
+        {"15200000252", {u8"å·´å…‹ä»€è—å®å›¾8å·", DA15200000252, 5, 18888}},
+        {"15200000253", {u8"å·´å…‹ä»€è—å®å›¾8å·", DA15200000253, 5, 18888}},
+        {"15200000254", {u8"AZ3è—å®å›¾1å·", DA15200000254, 5, 18888}},
+        {"15200000255", {u8"AZ3è—å®å›¾2å·", DA15200000255, 5, 18888}},
+        {"15200000256", {u8"AZ3è—å®å›¾3å·", DA15200000256, 5, 18888}},
+        {"15200000257", {u8"AZ3è—å®å›¾4å·", DA15200000257, 5, 18888}},
+        {"15200000258", {u8"AZ3è—å®å›¾5å·", DA15200000258, 5, 18888}},
+        {"15200000259", {u8"AZ3è—å®å›¾6å·", DA15200000259, 5, 18888}},
+        {"15200000260", {u8"AZ3è—å®å›¾7å·", DA15200000260, 5, 18888}},
+        {"15200000261", {u8"AZ3è—å®å›¾9å·", DA15200000261, 5, 18888}},
+        {"15200000262", {u8"AZ3è—å®å›¾10å·", DA15200000262, 5, 18888}},
+        {"15200000263", {u8"AZ3è—å®å›¾11å·", DA15200000263, 5, 18888}},
+        {"15200000264", {u8"AZ3è—å®å›¾8å·", DA15200000264, 5, 18888}},
+        {"15200000265", {u8"AZ3è—å®å›¾8å·", DA15200000265, 5, 18888}},
+        {"15200000266", {u8"èˆªå¤©åŸºåœ°è—å®å›¾1å·", DA15200000266, 5, 18888}},
+        {"15200000267", {u8"èˆªå¤©åŸºåœ°è—å®å›¾2å·", DA15200000267, 5, 18888}},
+        {"15200000268", {u8"èˆªå¤©åŸºåœ°è—å®å›¾3å·", DA15200000268, 5, 18888}},
+        {"15200000269", {u8"èˆªå¤©åŸºåœ°è—å®å›¾4å·", DA15200000269, 5, 18888}},
+        {"15200000270", {u8"èˆªå¤©åŸºåœ°è—å®å›¾5å·", DA15200000270, 5, 18888}},
+        {"15200000271", {u8"èˆªå¤©åŸºåœ°è—å®å›¾6å·", DA15200000271, 5, 18888}},
+        {"15200000272", {u8"èˆªå¤©åŸºåœ°è—å®å›¾7å·", DA15200000272, 5, 18888}},
+        {"15200000273", {u8"èˆªå¤©åŸºåœ°è—å®å›¾9å·", DA15200000273, 5, 18888}},
+        {"15200000274", {u8"èˆªå¤©åŸºåœ°è—å®å›¾10å·", DA15200000274, 5, 18888}},
+        {"15200000275", {u8"èˆªå¤©åŸºåœ°è—å®å›¾11å·", DA15200000275, 5, 18888}},
+        {"15200000276", {u8"èˆªå¤©åŸºåœ°è—å®å›¾8å·", DA15200000276, 5, 18888}},
+        {"15200000277", {u8"èˆªå¤©åŸºåœ°è—å®å›¾8å·", DA15200000277, 5, 18888}},
+        {"15200000278", {u8"ç ´æŸçš„è„‘æœº", DA15200000278, 3, 5888}},
+        {"15200000279", {u8"å®éªŒå‹AZ3å¯†é’¥", DA15200000279, 6, 20000}},
+        {"15200000280", {u8"ã€Šç››ä¸–å¤©ä¸‹ã€‹æ¸¸æˆå…‰ç¢Ÿ", DA15200000280, 5, 66666}},
+        {"15200000281", {u8"èŠ±å°è¶", DA15200000281, 5, 100000}},
+        {"15200000282", {u8"ç‚«å½©èŠ±å°è¶", DA15200000282, 7, 588888}},
+        {"15200000283", {u8"å¾·å°å…°", DA15200000283, 6, 288888}},
+        {"15200000284", {u8"ç°é²­é²¨æ¨¡å‹", DA15200000284, 6, 288888}},
+        {"15200000285", {u8"å¾·å°å…°Â·ç°é²­é²¨æ¨¡å‹", DA15200000285, 6, 688888}},
+        {"15200000287", {u8"å®‰å…¨æ€»ç›‘å·¥å¡", DA15200000287, 5, 250000}},
+        {"15200000288", {u8"é˜¿è¨æ‹‰å…”ä¿‘", DA15200000288, 6, 288888}},
+        {"15200000291", {u8"çºµæ¨ªæ£‹å­å…µ", DA15200000291, 5, 100000}},
+        {"15200000292", {u8"çºµæ¨ªæ£‹å­è±¡", DA15200000292, 6, 688888}},
+        {"15200000293", {u8"çºµæ¨ªæ£‹å­ç‹", DA15200000293, 6, 688888}},
+        {"15200000294", {u8"éŸ³ä¹ç›’é¸Ÿçª", DA15200000294, 6, 2026926}},
+        {"15200000295", {u8"ä¸€æ ¹æ ‘æ", DA15200000295, 1, 924}},
+        {"15200000296", {u8"å¯ä¹ç«ç®­", DA15200000296, 6, 888888}},
+        {"15200000297", {u8"æµ®æœ¨", DA15200000297, 3, 8888}},
+        {"15200000298", {u8"æœ¨é›•", DA15200000298, 2, 8888}},
+        {"15200000299", {u8"ç‰¹é¥®ææ–™åŒ…", DA15200000299, 4, 8888}},
+        {"15200000300", {u8"é˜¿è¨æ‹‰çš„æƒ…æŠ¥çº¿ç´¢", DA15200000300, 4, 10000}},
+        {"15200000301", {u8"æ‘©æ‰˜è‰‡é’¥åŒ™", DA15200000301, 6, 1500}},
+        {"15200000302", {u8"æ°‘ç”¨ç‰ˆæš—æ˜Ÿç‡ƒæ–™å•å…ƒ", DA15200000302, 5, 150000}},
+        {"15200000303", {u8"ç´§æ€¥é€šè¡Œå¡", DA15200000303, 5, 8888}},
+        {"15200000304", {u8"â€œé˜¿è¨æ‹‰ä¸€å·â€", DA15200000304, 6, 1500000}},
+        {"15200000320", {u8"å·´å…‹ä»€é˜¿è¨æ‹‰1çº§æŒ‚å ", DA15200000320, 3, 8888}},
+        {"15200000321", {u8"å·´å…‹ä»€é˜¿è¨æ‹‰2çº§æŒ‚å ", DA15200000321, 4, 500000}},
+        {"15200000322", {u8"å·´å…‹ä»€é˜¿è¨æ‹‰3çº§æŒ‚å ", DA15200000322, 6, 1315555}},
+        {"15200000323", {u8"å·´å…‹ä»€å“ˆå¤«å…‹1çº§å·¥å¡", DA15200000323, 3, 8888}},
+        {"15200000324", {u8"å·´å…‹ä»€å“ˆå¤«å…‹2çº§å·¥å¡", DA15200000324, 4, 500000}},
+        {"15200000325", {u8"å·´å…‹ä»€å“ˆå¤«å…‹3çº§å·¥å¡", DA15200000325, 6, 1297477}},
+        {"15200000326", {u8"é˜¿è¨æ‹‰ç‚®æ‰‹", DA15200000326, 6, 22027}},
+        {"15200000335", {u8"è„‘æœºå¿«é€’ç›’", DA15200000335, 5, 375000}},
+        {"15200000336", {u8"é˜¿è¨æ‹‰çš„æ——å¸œ", DA15200000336, 5, 750000}},
+        {"15200000337", {u8"è£¹å¥½æ——å¸œçš„æ——æ†", DA15200000337, 5, 750000}},
+        {"15200000338", {u8"ä½å°å¨…", DA15200000338, 5, 100000}},
+        {"15200000339", {u8"ç‚«å½©ä½å°å¨…", DA15200000339, 7, 588888}},
+        {"15200000348", {u8"æå“ç¬‘è„¸å¹³å®‰æœ", DA15200000348, 6, 128888}},
+        {"15200000349", {u8"å¥‡é‡é›ªèŠ±å¹³å®‰æœ", DA15200000349, 6, 888}},
+        {"15200000350", {u8"å¥‡é‡çƒŸèŠ±å¹³å®‰æœ", DA15200000350, 6, 888}},
+        {"15200000351", {u8"è„‘æœºå¿«é€’ç›’", DA15200000351, 5, 750000}},
+        {"15200000352", {u8"è„‘æœºå¿«é€’ç›’", DA15200000352, 5, 1125000}},
+        {"15200000353", {u8"é˜¿è¨æ‹‰çš„æ——å¸œ", DA15200000353, 5, 1500000}},
+        {"15200000354", {u8"é˜¿è¨æ‹‰çš„æ——å¸œ", DA15200000354, 5, 2250000}},
+        {"15200000355", {u8"è£¹å¥½æ——å¸œçš„æ——æ†", DA15200000355, 5, 1500000}},
+        {"15200000356", {u8"è£¹å¥½æ——å¸œçš„æ——æ†", DA15200000356, 5, 2250000}},
+        {"15200000357", {u8"é˜¿è¨æ‹‰å¹³å®‰æœ", DA15200000357, 4, 12888}},
+        {"15200000358", {u8"é˜¿è¨æ‹‰ä¼˜å“å¹³å®‰æœ", DA15200000358, 5, 38888}},
+        {"15200000359", {u8"é˜¿è¨æ‹‰æå“å¹³å®‰æœ", DA15200000359, 6, 128888}},
+        {"15209100001", {u8"ç‚«å½©é˜¿è¨æ‹‰ç‰Œ-é»‘æ¡ƒA", DA15209100001, 7, 50000}},
+        {"15209100002", {u8"ç‚«å½©é˜¿è¨æ‹‰ç‰Œ-çº¢æ¡ƒA", DA15209100002, 7, 50000}},
+        {"15209100003", {u8"ç‚«å½©é˜¿è¨æ‹‰ç‰Œ-æ¢…èŠ±A", DA15209100003, 7, 50000}},
+        {"15209100004", {u8"ç‚«å½©é˜¿è¨æ‹‰ç‰Œ-æ–¹ç‰‡A", DA15209100004, 7, 50000}},
+        {"15209100005", {u8"ç‚«å½©é˜¿è¨æ‹‰ç‰Œ-é»‘æ¡ƒ2", DA15209100005, 7, 50000}},
+        {"15209100006", {u8"ç‚«å½©é˜¿è¨æ‹‰ç‰Œ-çº¢æ¡ƒ2", DA15209100006, 7, 50000}},
+        {"15209100007", {u8"ç‚«å½©é˜¿è¨æ‹‰ç‰Œ-æ¢…èŠ±2", DA15209100007, 7, 50000}},
+        {"15209100008", {u8"ç‚«å½©é˜¿è¨æ‹‰ç‰Œ-æ–¹ç‰‡2", DA15209100008, 7, 50000}},
+        {"15209100009", {u8"ç‚«å½©é˜¿è¨æ‹‰ç‰Œ-é»‘æ¡ƒ3", DA15209100009, 7, 50000}},
+        {"15209100010", {u8"ç‚«å½©é˜¿è¨æ‹‰ç‰Œ-çº¢æ¡ƒ3", DA15209100010, 7, 50000}},
+        {"15209100011", {u8"ç‚«å½©é˜¿è¨æ‹‰ç‰Œ-æ¢…èŠ±3", DA15209100011, 7, 50000}},
+        {"15209100012", {u8"ç‚«å½©é˜¿è¨æ‹‰ç‰Œ-æ–¹ç‰‡3", DA15209100012, 7, 50000}},
+        {"15209100013", {u8"ç‚«å½©é˜¿è¨æ‹‰ç‰Œ-é»‘æ¡ƒ4", DA15209100013, 7, 50000}},
+        {"15209100014", {u8"ç‚«å½©é˜¿è¨æ‹‰ç‰Œ-çº¢æ¡ƒ4", DA15209100014, 7, 50000}},
+        {"15209100015", {u8"ç‚«å½©é˜¿è¨æ‹‰ç‰Œ-æ¢…èŠ±4", DA15209100015, 7, 50000}},
+        {"15209100016", {u8"ç‚«å½©é˜¿è¨æ‹‰ç‰Œ-æ–¹ç‰‡4", DA15209100016, 7, 50000}},
+        {"15209100017", {u8"ç‚«å½©é˜¿è¨æ‹‰ç‰Œ-é»‘æ¡ƒ5", DA15209100017, 7, 50000}},
+        {"15209100018", {u8"ç‚«å½©é˜¿è¨æ‹‰ç‰Œ-çº¢æ¡ƒ5", DA15209100018, 7, 50000}},
+        {"15209100019", {u8"ç‚«å½©é˜¿è¨æ‹‰ç‰Œ-æ¢…èŠ±5", DA15209100019, 7, 50000}},
+        {"15209100020", {u8"ç‚«å½©é˜¿è¨æ‹‰ç‰Œ-æ–¹ç‰‡5", DA15209100020, 7, 50000}},
+        {"15209100021", {u8"ç‚«å½©é˜¿è¨æ‹‰ç‰Œ-é»‘æ¡ƒ6", DA15209100021, 7, 50000}},
+        {"15209100022", {u8"ç‚«å½©é˜¿è¨æ‹‰ç‰Œ-çº¢æ¡ƒ6", DA15209100022, 7, 50000}},
+        {"15209100023", {u8"ç‚«å½©é˜¿è¨æ‹‰ç‰Œ-æ¢…èŠ±6", DA15209100023, 7, 50000}},
+        {"15209100024", {u8"ç‚«å½©é˜¿è¨æ‹‰ç‰Œ-æ–¹ç‰‡6", DA15209100024, 7, 50000}},
+        {"15209100025", {u8"ç‚«å½©é˜¿è¨æ‹‰ç‰Œ-é»‘æ¡ƒ7", DA15209100025, 7, 50000}},
+        {"15209100026", {u8"ç‚«å½©é˜¿è¨æ‹‰ç‰Œ-çº¢æ¡ƒ7", DA15209100026, 7, 50000}},
+        {"15209100027", {u8"ç‚«å½©é˜¿è¨æ‹‰ç‰Œ-æ¢…èŠ±7", DA15209100027, 7, 50000}},
+        {"15209100028", {u8"ç‚«å½©é˜¿è¨æ‹‰ç‰Œ-æ–¹ç‰‡7", DA15209100028, 7, 50000}},
+        {"15209100029", {u8"ç‚«å½©é˜¿è¨æ‹‰ç‰Œ-é»‘æ¡ƒ8", DA15209100029, 7, 50000}},
+        {"15209100030", {u8"ç‚«å½©é˜¿è¨æ‹‰ç‰Œ-çº¢æ¡ƒ8", DA15209100030, 7, 50000}},
+        {"15209100031", {u8"ç‚«å½©é˜¿è¨æ‹‰ç‰Œ-æ¢…èŠ±8", DA15209100031, 7, 50000}},
+        {"15209100032", {u8"ç‚«å½©é˜¿è¨æ‹‰ç‰Œ-æ–¹ç‰‡8", DA15209100032, 7, 50000}},
+        {"15209100033", {u8"ç‚«å½©é˜¿è¨æ‹‰ç‰Œ-é»‘æ¡ƒ9", DA15209100033, 7, 50000}},
+        {"15209100034", {u8"ç‚«å½©é˜¿è¨æ‹‰ç‰Œ-çº¢æ¡ƒ9", DA15209100034, 7, 50000}},
+        {"15209100035", {u8"ç‚«å½©é˜¿è¨æ‹‰ç‰Œ-æ¢…èŠ±9", DA15209100035, 7, 50000}},
+        {"15209100036", {u8"ç‚«å½©é˜¿è¨æ‹‰ç‰Œ-æ–¹ç‰‡9", DA15209100036, 7, 50000}},
+        {"15209100037", {u8"ç‚«å½©é˜¿è¨æ‹‰ç‰Œ-é»‘æ¡ƒ10", DA15209100037, 7, 50000}},
+        {"15209100038", {u8"ç‚«å½©é˜¿è¨æ‹‰ç‰Œ-çº¢æ¡ƒ10", DA15209100038, 7, 50000}},
+        {"15209100039", {u8"ç‚«å½©é˜¿è¨æ‹‰ç‰Œ-æ¢…èŠ±10", DA15209100039, 7, 50000}},
+        {"15209100040", {u8"ç‚«å½©é˜¿è¨æ‹‰ç‰Œ-æ–¹ç‰‡10", DA15209100040, 7, 50000}},
+        {"15209100041", {u8"ç‚«å½©é˜¿è¨æ‹‰ç‰Œ-é»‘æ¡ƒJ", DA15209100041, 7, 50000}},
+        {"15209100042", {u8"ç‚«å½©é˜¿è¨æ‹‰ç‰Œ-çº¢æ¡ƒJ", DA15209100042, 7, 50000}},
+        {"15209100043", {u8"ç‚«å½©é˜¿è¨æ‹‰ç‰Œ-æ¢…èŠ±J", DA15209100043, 7, 50000}},
+        {"15209100044", {u8"ç‚«å½©é˜¿è¨æ‹‰ç‰Œ-æ–¹ç‰‡J", DA15209100044, 7, 50000}},
+        {"15209100045", {u8"ç‚«å½©é˜¿è¨æ‹‰ç‰Œ-é»‘æ¡ƒQ", DA15209100045, 7, 50000}},
+        {"15209100046", {u8"ç‚«å½©é˜¿è¨æ‹‰ç‰Œ-çº¢æ¡ƒQ", DA15209100046, 7, 50000}},
+        {"15209100047", {u8"ç‚«å½©é˜¿è¨æ‹‰ç‰Œ-æ¢…èŠ±Q", DA15209100047, 7, 50000}},
+        {"15209100048", {u8"ç‚«å½©é˜¿è¨æ‹‰ç‰Œ-æ–¹ç‰‡Q", DA15209100048, 7, 50000}},
+        {"15209100049", {u8"ç‚«å½©é˜¿è¨æ‹‰ç‰Œ-é»‘æ¡ƒK", DA15209100049, 7, 50000}},
+        {"15209100050", {u8"ç‚«å½©é˜¿è¨æ‹‰ç‰Œ-çº¢æ¡ƒK", DA15209100050, 7, 50000}},
+        {"15209100051", {u8"ç‚«å½©é˜¿è¨æ‹‰ç‰Œ-æ¢…èŠ±K", DA15209100051, 7, 50000}},
+        {"15209100052", {u8"ç‚«å½©é˜¿è¨æ‹‰ç‰Œ-æ–¹ç‰‡K", DA15209100052, 7, 50000}},
+        {"15209100053", {u8"ç‚«å½©é˜¿è¨æ‹‰ç‰Œ-å°ç‹", DA15209100053, 7, 100000}},
+        {"15209100054", {u8"ç‚«å½©é˜¿è¨æ‹‰ç‰Œ-å¤§ç‹", DA15209100054, 7, 1000000}},
+        {"15209100055", {u8"ç‚«å½©é˜¿è¨æ‹‰ç‰Œ-ç‰Œç›’", DA15209100055, 7, 188000}},
+        {"15209215115", {u8"æ©æ°å¤šé³é±¼", DA15209215115, 5, 4000}},
+        {"15209222006", {u8"é’é±¼", DA15209222006, 2, 4000}},
+        {"15209222007", {u8"æ¡çº¹é²ˆ", DA15209222007, 2, 4000}},
+        {"15209222008", {u8"é²»é±¼", DA15209222008, 2, 4000}},
+        {"15209222009", {u8"æ¢­é²ˆ", DA15209222009, 2, 4000}},
+        {"15209223006", {u8"é’é±¼", DA15209223006, 3, 4000}},
+        {"15209223007", {u8"æ¡çº¹é²ˆ", DA15209223007, 3, 4000}},
+        {"15209223008", {u8"é²»é±¼", DA15209223008, 3, 4000}},
+        {"15209223009", {u8"æ¢­é²ˆ", DA15209223009, 3, 4000}},
+        {"15209223013", {u8"ç¿˜å˜´é²Œ", DA15209223013, 3, 4000}},
+        {"15209223014", {u8"é•¿é¢ˆé¹¿é²¶", DA15209223014, 3, 4000}},
+        {"15209223101", {u8"ç½—éé±¼", DA15209223101, 3, 4000}},
+        {"15209224016", {u8"é•œé²¤", DA15209224016, 4, 4000}},
+        {"15209224017", {u8"ç‹—é±¼", DA15209224017, 4, 4000}},
+        {"15209224104", {u8"çº¢å°¾é±¼", DA15209224104, 4, 4000}},
+        {"15209224111", {u8"çŸ­å»å¤šé³é±¼", DA15209224111, 4, 4000}},
+        {"15209225023", {u8"å·¨å‹è¤é³Ÿ", DA15209225023, 5, 4000}},
+        {"15209225026", {u8"è™é±¼", DA15209225026, 5, 4000}},
+        {"15209226022", {u8"é“‚é‡‘é“¶é¾™é±¼", DA15209226022, 6, 4000}},
+        {"15209234019", {u8"åŒ—éèƒ¡å­é²¶", DA15209234019, 4, 4000}},
+        {"15209234020", {u8"è¾å°„çŸ³æ–‘é±¼", DA15209234020, 4, 4000}},
+        {"15209234106", {u8"é’é±¼", DA15209234106, 4, 4000}},
+        {"15209234107", {u8"æ¡çº¹é²ˆ", DA15209234107, 4, 4000}},
+        {"15209234108", {u8"é²»é±¼", DA15209234108, 4, 4000}},
+        {"15209234109", {u8"æ¢­é²ˆ", DA15209234109, 4, 4000}},
+        {"15209234113", {u8"ç¿˜å˜´é²Œ", DA15209234113, 4, 4000}},
+        {"15209234114", {u8"é•¿é¢ˆé¹¿é²¶", DA15209234114, 4, 4000}},
+        {"15209235024", {u8"å¹¼é²¨", DA15209235024, 5, 4000}},
+        {"15209235025", {u8"å¤§è¥¿æ´‹é²‘", DA15209235025, 5, 4000}},
+        {"15209235116", {u8"é•œé²¤", DA15209235116, 5, 4000}},
+        {"15209235117", {u8"ç‹—é±¼", DA15209235117, 5, 4000}},
+        {"15209235119", {u8"åŒ—éèƒ¡å­é²¶", DA15209235119, 5, 4000}},
+        {"15209235120", {u8"è¾å°„çŸ³æ–‘é±¼", DA15209235120, 5, 4000}},
+        {"15209236027", {u8"å¤§çœ¼æµ·é²¢", DA15209236027, 6, 4000}},
+        {"15209236122", {u8"é“‚é‡‘é“¶é¾™é±¼", DA15209236122, 6, 4000}},
+        {"15209236123", {u8"å·¨å‹è¤é³Ÿ", DA15209236123, 6, 4000}},
+        {"15209236124", {u8"å¹¼é²¨", DA15209236124, 6, 4000}},
+        {"15209236125", {u8"å¤§è¥¿æ´‹é²‘", DA15209236125, 6, 4000}},
+        {"15209236126", {u8"è™é±¼", DA15209236126, 6, 4000}},
+        {"15209236127", {u8"å¤§çœ¼æµ·é²¢", DA15209236127, 6, 4000}},
+        {"15209311001", {u8"ç½—éé±¼", DA15209311001, 1, 4000}},
+        {"15209312001", {u8"ç½—éé±¼", DA15209312001, 2, 4000}},
+        {"15209312004", {u8"çº¢å°¾é±¼", DA15209312004, 2, 4000}},
+        {"15209313004", {u8"çº¢å°¾é±¼", DA15209313004, 3, 4000}},
+        {"15209313011", {u8"çŸ­å»å¤šé³é±¼", DA15209313011, 3, 4000}},
+        {"15209314015", {u8"æ©æ°å¤šé³é±¼", DA15209314015, 4, 4000}},
+        {"15209411002", {u8"ç™½æ¡é±¼", DA15209411002, 1, 4000}},
+        {"15209412002", {u8"ç™½æ¡é±¼", DA15209412002, 2, 4000}},
+        {"15209412003", {u8"æ¨ªçº¹é±¼", DA15209412003, 2, 4000}},
+        {"15209413003", {u8"æ¨ªçº¹é±¼", DA15209413003, 3, 4000}},
+        {"15209414010", {u8"çº¢å®çŸ³é±¼", DA15209414010, 4, 4000}},
+        {"15209414012", {u8"é•¿å»è±¡é¼»é±¼", DA15209414012, 4, 4000}},
+        {"15209414018", {u8"éæ´²è´è¶é±¼", DA15209414018, 4, 4000}},
+        {"15209415010", {u8"çº¢å®çŸ³é±¼", DA15209415010, 5, 4000}},
+        {"15209415012", {u8"é•¿å»è±¡é¼»é±¼", DA15209415012, 5, 4000}},
+        {"15209415018", {u8"éæ´²è´è¶é±¼", DA15209415018, 5, 4000}},
+        {"15209416021", {u8"è“å®çŸ³é›·é¾™é±¼", DA15209416021, 6, 4000}},
+        {"15209416028", {u8"é˜¿è¨æ‹‰è“è¢–é²·", DA15209416028, 6, 4000}},
+        {"15209422005", {u8"èŠ±é²¢é±¼", DA15209422005, 2, 4000}},
+        {"15209423005", {u8"èŠ±é²¢é±¼", DA15209423005, 3, 4000}},
+        {"15209500001", {u8"é˜¿è¨æ‹‰ç‰Œ-é»‘æ¡ƒA", DA15209500001, 4, 25000}},
+        {"15209500002", {u8"é˜¿è¨æ‹‰ç‰Œ-çº¢æ¡ƒA", DA15209500002, 4, 25000}},
+        {"15209500003", {u8"é˜¿è¨æ‹‰ç‰Œ-æ¢…èŠ±A", DA15209500003, 4, 25000}},
+        {"15209500004", {u8"é˜¿è¨æ‹‰ç‰Œ-æ–¹ç‰‡A", DA15209500004, 4, 25000}},
+        {"15209500005", {u8"é˜¿è¨æ‹‰ç‰Œ-é»‘æ¡ƒ2", DA15209500005, 2, 1000}},
+        {"15209500006", {u8"é˜¿è¨æ‹‰ç‰Œ-çº¢æ¡ƒ2", DA15209500006, 2, 1000}},
+        {"15209500007", {u8"é˜¿è¨æ‹‰ç‰Œ-æ¢…èŠ±2", DA15209500007, 2, 1000}},
+        {"15209500008", {u8"é˜¿è¨æ‹‰ç‰Œ-æ–¹ç‰‡2", DA15209500008, 2, 1000}},
+        {"15209500009", {u8"é˜¿è¨æ‹‰ç‰Œ-é»‘æ¡ƒ3", DA15209500009, 2, 1000}},
+        {"15209500010", {u8"é˜¿è¨æ‹‰ç‰Œ-çº¢æ¡ƒ3", DA15209500010, 2, 1000}},
+        {"15209500011", {u8"é˜¿è¨æ‹‰ç‰Œ-æ¢…èŠ±3", DA15209500011, 2, 1000}},
+        {"15209500012", {u8"é˜¿è¨æ‹‰ç‰Œ-æ–¹ç‰‡3", DA15209500012, 2, 1000}},
+        {"15209500013", {u8"é˜¿è¨æ‹‰ç‰Œ-é»‘æ¡ƒ4", DA15209500013, 2, 1500}},
+        {"15209500014", {u8"é˜¿è¨æ‹‰ç‰Œ-çº¢æ¡ƒ4", DA15209500014, 2, 1500}},
+        {"15209500015", {u8"é˜¿è¨æ‹‰ç‰Œ-æ¢…èŠ±4", DA15209500015, 2, 1500}},
+        {"15209500016", {u8"é˜¿è¨æ‹‰ç‰Œ-æ–¹ç‰‡4", DA15209500016, 2, 1500}},
+        {"15209500017", {u8"é˜¿è¨æ‹‰ç‰Œ-é»‘æ¡ƒ5", DA15209500017, 2, 1500}},
+        {"15209500018", {u8"é˜¿è¨æ‹‰ç‰Œ-çº¢æ¡ƒ5", DA15209500018, 2, 1500}},
+        {"15209500019", {u8"é˜¿è¨æ‹‰ç‰Œ-æ¢…èŠ±5", DA15209500019, 2, 1500}},
+        {"15209500020", {u8"é˜¿è¨æ‹‰ç‰Œ-æ–¹ç‰‡5", DA15209500020, 2, 1500}},
+        {"15209500021", {u8"é˜¿è¨æ‹‰ç‰Œ-é»‘æ¡ƒ6", DA15209500021, 2, 2000}},
+        {"15209500022", {u8"é˜¿è¨æ‹‰ç‰Œ-çº¢æ¡ƒ6", DA15209500022, 2, 2000}},
+        {"15209500023", {u8"é˜¿è¨æ‹‰ç‰Œ-æ¢…èŠ±6", DA15209500023, 2, 2000}},
+        {"15209500024", {u8"é˜¿è¨æ‹‰ç‰Œ-æ–¹ç‰‡6", DA15209500024, 2, 2000}},
+        {"15209500025", {u8"é˜¿è¨æ‹‰ç‰Œ-é»‘æ¡ƒ7", DA15209500025, 2, 2500}},
+        {"15209500026", {u8"é˜¿è¨æ‹‰ç‰Œ-çº¢æ¡ƒ7", DA15209500026, 2, 2500}},
+        {"15209500027", {u8"é˜¿è¨æ‹‰ç‰Œ-æ¢…èŠ±7", DA15209500027, 2, 2500}},
+        {"15209500028", {u8"é˜¿è¨æ‹‰ç‰Œ-æ–¹ç‰‡7", DA15209500028, 2, 2500}},
+        {"15209500029", {u8"é˜¿è¨æ‹‰ç‰Œ-é»‘æ¡ƒ8", DA15209500029, 2, 3000}},
+        {"15209500030", {u8"é˜¿è¨æ‹‰ç‰Œ-çº¢æ¡ƒ8", DA15209500030, 2, 3000}},
+        {"15209500031", {u8"é˜¿è¨æ‹‰ç‰Œ-æ¢…èŠ±8", DA15209500031, 2, 3000}},
+        {"15209500032", {u8"é˜¿è¨æ‹‰ç‰Œ-æ–¹ç‰‡8", DA15209500032, 2, 3000}},
+        {"15209500033", {u8"é˜¿è¨æ‹‰ç‰Œ-é»‘æ¡ƒ9", DA15209500033, 2, 3500}},
+        {"15209500034", {u8"é˜¿è¨æ‹‰ç‰Œ-çº¢æ¡ƒ9", DA15209500034, 2, 3500}},
+        {"15209500035", {u8"é˜¿è¨æ‹‰ç‰Œ-æ¢…èŠ±9", DA15209500035, 2, 3500}},
+        {"15209500036", {u8"é˜¿è¨æ‹‰ç‰Œ-æ–¹ç‰‡9", DA15209500036, 2, 3500}},
+        {"15209500037", {u8"é˜¿è¨æ‹‰ç‰Œ-é»‘æ¡ƒ10", DA15209500037, 2, 4000}},
+        {"15209500038", {u8"é˜¿è¨æ‹‰ç‰Œ-çº¢æ¡ƒ10", DA15209500038, 2, 4000}},
+        {"15209500039", {u8"é˜¿è¨æ‹‰ç‰Œ-æ¢…èŠ±10", DA15209500039, 2, 4000}},
+        {"15209500040", {u8"é˜¿è¨æ‹‰ç‰Œ-æ–¹ç‰‡10", DA15209500040, 2, 4000}},
+        {"15209500041", {u8"é˜¿è¨æ‹‰ç‰Œ-é»‘æ¡ƒJ", DA15209500041, 3, 10000}},
+        {"15209500042", {u8"é˜¿è¨æ‹‰ç‰Œ-çº¢æ¡ƒJ", DA15209500042, 3, 10000}},
+        {"15209500043", {u8"é˜¿è¨æ‹‰ç‰Œ-æ¢…èŠ±J", DA15209500043, 3, 10000}},
+        {"15209500044", {u8"é˜¿è¨æ‹‰ç‰Œ-æ–¹ç‰‡J", DA15209500044, 3, 10000}},
+        {"15209500045", {u8"é˜¿è¨æ‹‰ç‰Œ-é»‘æ¡ƒQ", DA15209500045, 3, 11000}},
+        {"15209500046", {u8"é˜¿è¨æ‹‰ç‰Œ-çº¢æ¡ƒQ", DA15209500046, 3, 11000}},
+        {"15209500047", {u8"é˜¿è¨æ‹‰ç‰Œ-æ¢…èŠ±Q", DA15209500047, 3, 11000}},
+        {"15209500048", {u8"é˜¿è¨æ‹‰ç‰Œ-æ–¹ç‰‡Q", DA15209500048, 3, 11000}},
+        {"15209500049", {u8"é˜¿è¨æ‹‰ç‰Œ-é»‘æ¡ƒK", DA15209500049, 3, 12000}},
+        {"15209500050", {u8"é˜¿è¨æ‹‰ç‰Œ-çº¢æ¡ƒK", DA15209500050, 3, 12000}},
+        {"15209500051", {u8"é˜¿è¨æ‹‰ç‰Œ-æ¢…èŠ±K", DA15209500051, 3, 12000}},
+        {"15209500052", {u8"é˜¿è¨æ‹‰ç‰Œ-æ–¹ç‰‡K", DA15209500052, 3, 12000}},
+        {"15209500053", {u8"é˜¿è¨æ‹‰ç‰Œ-å°ç‹", DA15209500053, 5, 100000}},
+        {"15209500054", {u8"é˜¿è¨æ‹‰ç‰Œ-å¤§ç‹", DA15209500054, 6, 888888}},
+        {"15209500055", {u8"é˜¿è¨æ‹‰ç‰Œ-ç‰Œç›’", DA15209500055, 6, 188000}},
+        {"15209600001", {u8"å¥‘çº¦ä¹‹é’¥", DA15209600001, 6, 20000}},
+        {"15209600002", {u8"èµ¤è¯šä¹‹é’¥", DA15209600002, 5, 12000}},
+        {"15209600003", {u8"å‹‡æ¯…ä¹‹é’¥", DA15209600003, 5, 12000}},
+        {"15209600004", {u8"ç‰ºç‰²ä¹‹é’¥", DA15209600004, 5, 12000}},
+        {"15209600005", {u8"å¸Œæœ›ä¹‹é’¥", DA15209600005, 4, 8000}},
+        {"15209600006", {u8"ä»æ‚¯ä¹‹é’¥", DA15209600006, 4, 8000}},
+        {"15209600007", {u8"æ™ºæ…§ä¹‹é’¥", DA15209600007, 4, 8000}},
+        {"15209600020", {u8"å¾…ç ´è¯‘çš„å¤§çº¢ç –", DA15209600020, 5, 366666}},
+        {"15209600021", {u8"å¾…ç ´è¯‘çš„å¤§çº¢ç –", DA15209600021, 5, 166666}},
+        {"15209600022", {u8"å¤´ç›”å…‘æ¢åˆ¸", DA15209600022, 4, 100000}},
+        {"15209600023", {u8"æŠ¤ç”²å…‘æ¢åˆ¸", DA15209600023, 4, 100000}},
+        {"15209700001", {u8"è®¯æ¯çº¸æ¡", DA15209700001, 6, 1000}},
+        {"15209700002", {u8"è®¯æ¯çº¸æ¡", DA15209700002, 5, 1000}},
+        {"15209700003", {u8"è®¯æ¯çº¸æ¡", DA15209700003, 4, 1000}},
+        {"15209700004", {u8"è®¯æ¯çº¸æ¡", DA15209700004, 3, 1000}},
+        {"15209700005", {u8"è®¯æ¯çº¸æ¡", DA15209700005, 2, 1000}},
+        {"15209700006", {u8"è®¯æ¯çº¸æ¡", DA15209700006, 1, 1000}},
+        {"15209800001", {u8"å¤©é™çº¢åŒ…", DA15209800001, 3, 5000}},
+        {"15209800002", {u8"å¤©é™çº¢åŒ…", DA15209800002, 4, 50000}},
+        {"15209800003", {u8"å¤©é™çº¢åŒ…", DA15209800003, 5, 88888}},
+        {"15209800004", {u8"å¤©é™çº¢åŒ…", DA15209800004, 6, 188888}},
+        {"15209800005", {u8"å¤©é™çº¢åŒ…", DA15209800005, 6, 888888}},
+        {"15209800006", {u8"å¿ƒæ„çº¢åŒ…", DA15209800006, 1, 1}},
+        {"15209800007", {u8"å¿ƒæ„çº¢åŒ…", DA15209800007, 2, 3001}},
+        {"15209800008", {u8"å¿ƒæ„çº¢åŒ…", DA15209800008, 3, 5001}},
+        {"15209800009", {u8"å¿ƒæ„çº¢åŒ…", DA15209800009, 4, 10001}},
+        {"15209800010", {u8"å¿ƒæ„çº¢åŒ…", DA15209800010, 5, 50001}},
+        {"15209800011", {u8"å¿ƒæ„çº¢åŒ…", DA15209800011, 6, 150001}},
+        {"15209800012", {u8"å¿ƒæ„çº¢åŒ…", DA15209800012, 6, 500001}},
+        {"15209800101", {u8"å¼€é‡‘å–œç¤¼", DA15209800101, 6, 1}},
+        {"15209800102", {u8"å¼€é‡‘å–œç¤¼", DA15209800102, 6, 1}},
+        {"15209800103", {u8"å¼€é‡‘å–œç¤¼", DA15209800103, 6, 1}},
+        {"15209800104", {u8"å¼€é‡‘å–œç¤¼", DA15209800104, 6, 1}},
+        {"15209800105", {u8"å¼€é‡‘å–œç¤¼", DA15209800105, 6, 1}},
+        {"15209800106", {u8"æ¥çº¢è¿ç¤¼", DA15209800106, 6, 1}},
+        {"15209800107", {u8"æ¥çº¢è¿ç¤¼", DA15209800107, 6, 1}},
+        {"15209800108", {u8"æ¥çº¢è¿ç¤¼", DA15209800108, 6, 1}},
+        {"15209800109", {u8"æ¥çº¢è¿ç¤¼", DA15209800109, 6, 1}},
+        {"15209800110", {u8"æ¥çº¢è¿ç¤¼", DA15209800110, 6, 1}},
+        {"15209800111", {u8"å¼€é‡‘å–œç¤¼", DA15209800111, 6, 1}},
+        {"15209800112", {u8"å¼€é‡‘å–œç¤¼", DA15209800112, 6, 1}},
+        {"15209800113", {u8"å¼€é‡‘å–œç¤¼", DA15209800113, 6, 1}},
+        {"15209800114", {u8"å¼€é‡‘å–œç¤¼", DA15209800114, 6, 1}},
+        {"15209800115", {u8"å¼€é‡‘å–œç¤¼", DA15209800115, 6, 1}},
+        {"15209800116", {u8"æ¥çº¢è¿ç¤¼", DA15209800116, 6, 1}},
+        {"15209800117", {u8"æ¥çº¢è¿ç¤¼", DA15209800117, 6, 1}},
+        {"15209800118", {u8"æ¥çº¢è¿ç¤¼", DA15209800118, 6, 1}},
+        {"15209800119", {u8"æ¥çº¢è¿ç¤¼", DA15209800119, 6, 1}},
+        {"15209800120", {u8"æ¥çº¢è¿ç¤¼", DA15209800120, 6, 1}},
+        {"15209800121", {u8"å”å‰èµ ç¤¼", DA15209800121, 6, 1}},
+        {"15209900001", {u8"æ‹¼æ‰‹æ°”çº¢åŒ…", DA15209900001, 4, 1}},
+        {"15209900002", {u8"æ‹¼æ‰‹æ°”çº¢åŒ…", DA15209900002, 5, 1}},
+        {"15209900003", {u8"æ‹¼æ‰‹æ°”çº¢åŒ…", DA15209900003, 6, 1}},
+        {"15209900004", {u8"æ‹¼æ‰‹æ°”çº¢åŒ…", DA15209900004, 5, 1}},
+        {"15209900005", {u8"æ‹¼æ‰‹æ°”çº¢åŒ…", DA15209900005, 6, 1}},
+        {"15209900006", {u8"æ‹¼æ‰‹æ°”çº¢åŒ…", DA15209900006, 6, 1}},
+        {"15209900007", {u8"æ‹¼æ‰‹æ°”çº¢åŒ…", DA15209900007, 4, 1}},
+        {"15209900008", {u8"æ‹¼æ‰‹æ°”çº¢åŒ…", DA15209900008, 4, 1}},
+        {"15209900009", {u8"æ‹¼æ‰‹æ°”çº¢åŒ…", DA15209900009, 5, 1}},
+        {"15209900010", {u8"æ‹¼æ‰‹æ°”çº¢åŒ…", DA15209900010, 6, 1}},
+        {"15209900021", {u8"å¼€é‡‘å–œç¤¼", DA15209900021, 6, 1}},
+        {"15209900022", {u8"æ¥çº¢è¿ç¤¼", DA15209900022, 6, 1}},
+        {"15209900023", {u8"å¼€é‡‘å–œç¤¼", DA15209900023, 6, 1}},
+        {"15209900024", {u8"æ¥çº¢è¿ç¤¼", DA15209900024, 6, 1}},
+        {"15300900010", {u8"æ–°åˆ¶å£ç´", NULL, 6, 288888}},
+        {"15300900011", {u8"å®ˆå¤œäººå£ç´", DA15300900011, 6, 288888}},
 
-        // Îï×ÊÏäÓë×©
-        {"16110000001", {u8"´ó°Ó»ú¹ØºĞ", DA16110000001, 3, 0}},
-        {"16110000002", {u8"ÂüµÂ¶û×©ÁãºÅ»ú", DA16110000002, 6, 0}},
-        {"16110000003", {u8"ÂüµÂ¶û×©³õºÅ»ú", DA16110000003, 6, 0}},
-        {"16110000004", {u8"ÂüµÂ¶û×©¶şºÅ»ú", DA16110000004, 5, 0}},
-        {"16110000005", {u8"ÃÔÄãÂüµÂ¶û×©-Ì¼ÏËÎ¬", DA16110000005, 3, 0}},
-        {"16110000006", {u8"±ê×¼ÂüµÂ¶û×©-°¢ÈøÀ­·çÇé", DA16110000006, 4, 0}},
-        {"16110000013", {u8"ÂüµÂ¶û×©-Í»Î§ĞĞ¶¯", DA16110000013, 5, 0}},
-        {"16110000014", {u8"ÂüµÂ¶û×©-Àâ¾µ¹¥ÊÆ", DA16110000014, 5, 0}},
-        {"16110000015", {u8"ÂüµÂ¶û×©-Í»Î§ĞĞ¶¯", DA16110000015, 5, 0}},
-        {"16110000017", {u8"ÂüµÂ¶û×©-ÃÀ¶ÅÉ¯", DA16110000014, 5, 0}},
-        {"16110000018", {u8"ÂüµÂ¶û×©-µçÍæ¸ßÊÖ", DA16110000014, 5, 0}},
-        {"16110000019", {u8"ÂüµÂ¶û×©-ÃüÔËÍõÅÆ", DA16110000019, 5, 0}},
-        {"16110000020", {u8"ÂüµÂ¶û×©-ÆøÏó¸ĞÓ¦", DA16110000020, 5, 0}},
-        {"16110000021", {u8"ÂüµÂ¶û×©-Àâ¾µ¹¥ÊÆS2", DA16110000021, 5, 0}},
-        {"16110000022", {u8"ÂüµÂ¶û×©-ĞüÉÍÁî", DA16110000022, 5, 0}},
-        {"16110000023", {u8"ÂüµÂ¶û×©-µçÍæ¸ßÊÖS2", DA16110000023, 5, 0}},
-        {"16110000024", {u8"ÂüµÂ¶û×©-ÔìÎï¼ÍÔª", DA16110000024, 5, 0}},
-        {"16110000025", {u8"ÂüµÂ¶û×©-ÈºĞÇ", DA16110000025, 5, 0}},
-        {"16110000026", {u8"ÂüµÂ¶û×©-¼²¹â÷ÈÓ°", DA16110000026, 5, 0}},
-        {"16110000027", {u8"ÂüµÂ¶û×©-ÍõÕßÖ®½£", DA16110000027, 5, 0}},
-        {"16110001001", {u8"Í¼Áé×©-º§×¦µÄÍæ¾ßºĞ", DA16110001001, 5, 100000}},
-        {"16110001002", {u8"Í¼Áé×©-ÖàÖàÀÖ¶Ó", DA16110001002, 5, 100000}},
-        {"16110001003", {u8"Í¼Áé×©-°¢ÈøÀ­»ÃÏë", DA16110001003, 5, 100000}},
-        {"16110001005", {u8"Í¼Áé×©-´ÔÁÖÅÉ¶Ô", DA16110001005, 5, 100000}},
-        {"16110001006", {u8"Í¼Áé×©-ÏéÈğËÍ¸£", DA16110001006, 5, 100000}},
-        {"16110001007", {u8"Í¼Áé×©-ËşÂŞÅÆ", DA16110001007, 5, 100000}},
-        {"16110001008", {u8"Í¼Áé×©-Ê±Ö®ÂÉ", DA16110001008, 5, 100000}},
-        {"16110001009", {u8"Í¼Áé×©-ÖŞÄêºØÀñ", DA16110001009, 5, 100000}},
-        {"16110001010", {u8"Í¼Áé×©-ÉñÓòÒäÕÂ", DA16110001010, 5, 100000}},
-        {"16110003001", {u8"ÂüµÂ¶ûµ¥Ôª", DA16110003001, 5, 10000}},
-        {"16110900002", {u8"À×Ë¹ÈÏÖ¤Ïä", DA16110900002, 5, 5000}},
-        {"16110900003", {u8"ÒşÃØĞ­ÒéÏä#L4", NULL, 5, 5000}},
-        {"16110900004", {u8"ÒşÃØĞ­ÒéÏä#L1", NULL, 5, 5000}},
-        {"16110900005", {u8"ÒşÃØĞ­ÒéÏä#L2", NULL, 5, 5000}},
-        {"16110900006", {u8"ÒşÃØĞ­ÒéÏä#L3", NULL, 5, 5000}},
-        {"16110900007", {u8"ÈüÒÁµÂÈÏÖ¤Ïä", DA16110900007, 5, 5000}},
-        {"16110900008", {u8"ÒşÃØĞ­ÒéÏä#D4", NULL, 5, 5000}},
-        {"16110900009", {u8"ÒşÃØĞ­ÒéÏä#D1", NULL, 5, 5000}},
-        {"16110900010", {u8"ÒşÃØĞ­ÒéÏä#D2", NULL, 5, 5000}},
-        {"16110900011", {u8"ÒşÃØĞ­ÒéÏä#D3", NULL, 5, 5000}},
-        {"16110900012", {u8"ÒşÃØĞ­ÒéÏä#D5", NULL, 5, 5000}},
-        {"16110900013", {u8"ÒşÃØĞ­ÒéÏä#L5", NULL, 5, 5000}},
-        {"16110900014", {u8"ÒşÃØĞ­ÒéÏä#S1", NULL, 5, 5000}},
-        {"16110900015", {u8"ÒşÃØĞ­ÒéÏä#S2", NULL, 5, 5000}},
-        {"16110900016", {u8"ÒşÃØĞ­ÒéÏä#S3", NULL, 5, 5000}},
-        {"16110900017", {u8"ÒşÃØĞ­ÒéÏä#L6", NULL, 5, 5000}},
-        {"16110900018", {u8"µÂÄÂÀ¼ÈÏÖ¤Ïä", DA16110900018, 5, 5000}},
-        {"16110900019", {u8"ÒşÃØĞ­ÒéÏä#B1", NULL, 5, 5000}},
-        {"16110900020", {u8"ÒşÃØĞ­ÒéÏä#B2", NULL, 5, 5000}},
-        {"16110900021", {u8"ÒşÃØĞ­ÒéÏä#B3", NULL, 5, 5000}},
-        {"16110900022", {u8"¡¾À¶Ó¥¡¿HAAVK-64ÈÏÖ¤Ïä", DA16110900022, 5, 5000}},
-        {"16110900023", {u8"ÒşÃØĞ­ÒéÏä#D6", NULL, 5, 5000}},
-        {"16110900024", {u8"ÅµÎÌ¼Æ»®Îï×ÊÏä", DA16110900024, 4, 5000}},
-        {"16110900025", {u8"G.T.I.¶¬ÈÕÃ¤ºĞ", DA16110900025, 5, 10000}},
-        {"16110900026", {u8"ÒşÃØĞ­ÒéÏä#B4", NULL, 5, 5000}},
-        {"16110900027", {u8"ÒşÃØĞ­ÒéÏä#X1", NULL, 5, 5000}},
-        {"16110900028", {u8"ÒşÃØĞ­ÒéÏä#X2", NULL, 5, 5000}},
-        {"16110900029", {u8"ÒşÃØĞ­ÒéÏä#X3", NULL, 5, 5000}},
-        {"16110900030", {u8"ÒşÃØĞ­ÒéÏä#X4", NULL, 5, 5000}},
-        {"16110900031", {u8"ÒşÃØĞ­ÒéÏä#B5", NULL, 5, 5000}},
-        {"16110900032", {u8"ĞÂ´ººì°ü", DA16110900032, 5, 8888}},
-        {"16110900033", {u8"ÒşÃØĞ­ÒéÏä#L7", NULL, 5, 5000}},
-        {"16110900034", {u8"ÒşÃØĞ­ÒéÏä#D7", NULL, 5, 5000}},
-        {"16110900035", {u8"ÒşÃØĞ­ÒéÏä#S4", NULL, 5, 5000}},
-        {"16110900036", {u8"ÒşÃØĞ­ÒéÏä#B6", NULL, 5, 5000}},
-        {"16110900037", {u8"ÒşÃØĞ­ÒéÏä#D8", NULL, 5, 5000}},
-        {"16110900038", {u8"ÒşÃØĞ­ÒéÏä#T1", NULL, 5, 5000}},
-        {"16110900039", {u8"ÒşÃØĞ­ÒéÏä#T2", NULL, 5, 5000}},
-        {"16110900040", {u8"ÒşÃØĞ­ÒéÏä#T3", NULL, 5, 5000}},
-        {"16110900041", {u8"ÒşÃØĞ­ÒéÏä#T4", NULL, 5, 5000}},
-        {"16110900042", {u8"´ó°ÓÆÕÍ¨²Ø±¦Ïä", DA16110900042, 6, 8888}},
-        {"16110900043", {u8"´ó°Ó¹ó×åÓÅÆ·±¦²Ø", DA16110900043, 6, 18888}},
-        {"16110900044", {u8"´ó°Ó¹ó×å¼«Æ·±¦²Ø", DA16110900044, 6, 18888}},
-        {"16110900045", {u8"´ó°ÓÍõÊÒÓÅÆ·±¦²Ø", DA16110900045, 6, 18888}},
-        {"16110900046", {u8"´ó°ÓÍõÊÒ¼«Æ·±¦²Ø", DA16110900046, 6, 18888}},
-        {"16110900047", {u8"°Í¿ËÊ²ÆÕÍ¨±¦²Ø", DA16110900047, 6, 8888}},
-        {"16110900048", {u8"°Í¿ËÊ²¹ó×åÓÅÆ·±¦²Ø", DA16110900048, 6, 18888}},
-        {"16110900049", {u8"°Í¿ËÊ²¹ó×å¼«Æ·±¦²Ø", DA16110900049, 6, 18888}},
-        {"16110900050", {u8"°Í¿ËÊ²ÍõÊÒÓÅÆ·±¦²Ø", DA16110900050, 6, 18888}},
-        {"16110900051", {u8"ÒşÃØĞ­ÒéÏä#D9", NULL, 5, 5000}},
-        {"16110900052", {u8"ÒşÃØĞ­ÒéÏä#D10", NULL, 5, 5000}},
-        {"16110900053", {u8"ÒşÃØĞ­ÒéÏä#D11", NULL, 5, 5000}},
-        {"16110900054", {u8"ÒşÃØĞ­ÒéÏä#D12", NULL, 5, 5000}},
-        {"16110900055", {u8"ÒşÃØĞ­ÒéÏä#D13", NULL, 5, 5000}},
-        {"16110900056", {u8"°Í¿ËÊ²ÍõÊÒ¼«Æ·±¦²Ø", DA16110900056, 6, 18888}},
-        {"16110900057", {u8"³¤¹­Ïª¹ÈÆÕÍ¨±¦²Ø", DA16110900057, 6, 8888}},
-        {"16110900058", {u8"³¤¹­Ïª¹È¹ó×åÓÅÆ·±¦²Ø", DA16110900058, 6, 18888}},
-        {"16110900059", {u8"³¤¹­Ïª¹È¹ó×å¼«Æ·±¦²Ø", DA16110900059, 6, 18888}},
-        {"16110900060", {u8"³¤¹­Ïª¹ÈÍõÊÒÓÅÆ·±¦²Ø", DA16110900060, 6, 18888}},
-        {"16110900061", {u8"³¤¹­Ïª¹ÈÍõÊÒ¼«Æ·±¦²Ø", DA16110900061, 6, 18888}},
-        {"16110900062", {u8"ÒşÃØĞ­ÒéÏä#D14", DA16110900062, 5, 5000}},
-        {"16110900063", {u8"ÒşÃØĞ­ÒéÏä#D15", DA16110900063, 5, 5000}},
-        {"16110900064", {u8"ÒşÃØĞ­ÒéÏä#D16", DA16110900064, 5, 5000}},
-        {"16110900065", {u8"¶ÉÑ»Ö®ÑÛ¢ñ", DA16110900065, 6, 80000}},
-        {"16110900066", {u8"¶ÉÑ»Ö®ÑÛ¢ò", DA16110900066, 6, 150000}},
-        {"16110900067", {u8"¶ÉÑ»Ö®ÑÛ¢ó", DA16110900067, 6, 250000}},
-        {"16110900068", {u8"ºìÔË¸£´ü", DA16110900068, 4, 38888}},
-        {"16110900069", {u8"±©·çÉÙÄêÎï×ÊÏä", DA16110900069, 6, 250000}},
-        {"16110900070", {u8"ÁùÌ×¸£´ü", DA16110900070, 6, 66666}},
-        {"16110900071", {u8"º£µ×ÀÌ°ö", DA16110900071, 6, 66666}},
-        {"16110900072", {u8"Æ´ÊÖÆøºì°üÎï×ÊÏä", DA16110900072, 6, 100000}},
-        {"16110900073", {u8"´óºì×©¢ñ", DA16110900073, 6, 50000}},
-        {"16110900074", {u8"´óºì×©¢ò", DA16110900074, 6, 100000}},
-        {"16110900075", {u8"´óºì×©¢ó", DA16110900075, 6, 170000}},
-        {"16110900076", {u8"ÒşÃØĞ­ÒéÏä#A1", DA16110900076, 5, 5000}},
-        {"16110900077", {u8"ÒşÃØĞ­ÒéÏä#A2", DA16110900077, 5, 5000}},
-        {"16110900078", {u8"ÒşÃØĞ­ÒéÏä#A3", DA16110900078, 5, 5000}},
-        {"16110900079", {u8"ÒşÃØĞ­ÒéÏä#A4", DA16110900079, 5, 5000}},
-        {"16110900080", {u8"ÒşÃØĞ­ÒéÏä#A5", DA16110900080, 5, 5000}},
-        {"16110900081", {u8"ÒşÃØĞ­ÒéÏä#A6", DA16110900081, 5, 5000}},
-        {"16110900082", {u8"ÒşÃØĞ­ÒéÏä#A7", DA16110900082, 5, 5000}},
-        {"16110900083", {u8"ÒşÃØĞ­ÒéÏä#A8", DA16110900083, 5, 5000}},
-        {"16110900084", {u8"ÒşÃØĞ­ÒéÏä#A9", DA16110900084, 5, 5000}},
-        {"16110900085", {u8"H1000Ïä×Ó", DA16110900085, 5, 5000}},
-        {"16110900086", {u8"´óºì×©¢ñ", DA16110900086, 6, 50000}},
-        {"16110900087", {u8"´óºì×©¢ò", DA16110900087, 6, 100000}},
-        {"16110900088", {u8"´óºì×©¢ó", DA16110900088, 6, 170000}},
-        {"16111000004", {u8"ÎŞ·¨ÆÆÒëµÄÂüµÂ¶û×©", DA16111000004, 4, 20000}},
-        {"16111000005", {u8"ÎŞ·¨ÆÆÒëµÄÂüµÂ¶û×©", DA16111000005, 2, 20000}},
-        {"16111000006", {u8"ÎŞ·¨ÆÆÒëµÄÂüµÂ¶û×©", DA16111000006, 3, 20000}},
-        {"16111000007", {u8"ÎŞ·¨ÆÆÒëµÄÂüµÂ¶û×©", DA16111000007, 4, 20000}},
-        {"16111000013", {u8"ÎŞ·¨ÆÆÒëµÄÂüµÂ¶û×©", DA16111000013, 4, 20000}},
-        {"16111000014", {u8"ÎŞ·¨ÆÆÒëµÄÂüµÂ¶û×©", DA16111000014, 4, 20000}},
-        {"16111000015", {u8"ÎŞ·¨ÆÆÒëµÄÂüµÂ¶û×©", NULL, 4, 20000}},
-        {"16111000017", {u8"ÎŞ·¨ÆÆÒëµÄÂüµÂ¶û×©", DA16111000017, 4, 20000}},
-        {"16111000018", {u8"ÎŞ·¨ÆÆÒëµÄÂüµÂ¶û×©", DA16111000018, 4, 20000}},
-        {"16111000019", {u8"ÎŞ·¨ÆÆÒëµÄÂüµÂ¶û×©", DA16111000019, 4, 20000}},
-        {"16111000020", {u8"ÎŞ·¨ÆÆÒëµÄÂüµÂ¶û×©", DA16111000020, 4, 20000}},
-        {"16111000021", {u8"ÎŞ·¨ÆÆÒëµÄÂüµÂ¶û×©", DA16111000021, 4, 20000}},
-        {"16111000022", {u8"ÎŞ·¨ÆÆÒëµÄÂüµÂ¶û×©", DA16111000022, 4, 20000}},
-        {"16111000023", {u8"ÎŞ·¨ÆÆÒëµÄÂüµÂ¶û×©", DA16111000023, 4, 20000}},
-        {"16111000024", {u8"ÎŞ·¨ÆÆÒëµÄÂüµÂ¶û×©", DA16111000024, 4, 20000}},
-        {"16111000025", {u8"ÎŞ·¨ÆÆÒëµÄÂüµÂ¶û×©", DA16111000025, 4, 20000}},
-        {"16111000026", {u8"ÎŞ·¨ÆÆÒëµÄÂüµÂ¶û×©", DA16111000026, 4, 20000}},
-        {"16111000027", {u8"ÎŞ·¨ÆÆÒëµÄÂüµÂ¶û×©", DA16111000027, 4, 20000}},
-        {"16112000004", {u8"´ıÆÆÒëµÄÂüµÂ¶û×©", DA16112000004, 5, 0}},
-        {"16112000005", {u8"´ıÆÆÒëµÄÂüµÂ¶û×©", DA16112000005, 3, 0}},
-        {"16112000006", {u8"´ıÆÆÒëµÄÂüµÂ¶û×©", DA16112000006, 4, 0}},
-        {"16112000007", {u8"´ıÆÆÒëµÄÂüµÂ¶û×©", DA16112000007, 5, 0}},
-        {"16112000013", {u8"´ıÆÆÒëµÄÂüµÂ¶û×©", DA16112000013, 5, 0}},
-        {"16112000014", {u8"´ıÆÆÒëµÄÂüµÂ¶û×©", DA16112000014, 5, 0}},
-        {"16112000015", {u8"´ıÆÆÒëµÄÂüµÂ¶û×©", DA16112000015, 5, 0}},
-        {"16112000017", {u8"´ıÆÆÒëµÄÂüµÂ¶û×©", DA16112000017, 5, 0}},
-        {"16112000018", {u8"´ıÆÆÒëµÄÂüµÂ¶û×©", DA16112000018, 5, 0}},
-        {"16112000019", {u8"´ıÆÆÒëµÄÂüµÂ¶û×©", DA16112000019, 5, 0}},
-        {"16112000020", {u8"´ıÆÆÒëµÄÂüµÂ¶û×©", DA16112000020, 5, 0}},
-        {"16112000021", {u8"´ıÆÆÒëµÄÂüµÂ¶û×©", DA16112000021, 5, 0}},
-        {"16112000022", {u8"´ıÆÆÒëµÄÂüµÂ¶û×©", DA16112000022, 5, 0}},
-        {"16112000023", {u8"´ıÆÆÒëµÄÂüµÂ¶û×©", DA16112000023, 5, 0}},
-        {"16112000024", {u8"´ıÆÆÒëµÄÂüµÂ¶û×©", DA16112000024, 5, 0}},
-        {"16112000025", {u8"´ıÆÆÒëµÄÂüµÂ¶û×©", DA16112000025, 5, 0}},
-        {"16112000026", {u8"´ıÆÆÒëµÄÂüµÂ¶û×©", DA16112000026, 5, 0}},
-        {"16112000027", {u8"´ıÆÆÒëµÄÂüµÂ¶û×©", DA16112000027, 5, 0}},
-        {"16112003001", {u8"·é»ğÌôÕ½×©", DA16112003001, 5, 0}},
-        {"16113003001", {u8"ÂüµÂ¶ûµ¥Ôª", DA16113003001, 5, 10000}},
+        // ç‰©èµ„ç®±ä¸ç –
+        {"16110000001", {u8"å¤§åæœºå…³ç›’", DA16110000001, 3, 0}},
+        {"16110000002", {u8"æ›¼å¾·å°”ç –é›¶å·æœº", DA16110000002, 6, 0}},
+        {"16110000003", {u8"æ›¼å¾·å°”ç –åˆå·æœº", DA16110000003, 6, 0}},
+        {"16110000004", {u8"æ›¼å¾·å°”ç –äºŒå·æœº", DA16110000004, 5, 0}},
+        {"16110000005", {u8"è¿·ä½ æ›¼å¾·å°”ç –-ç¢³çº¤ç»´", DA16110000005, 3, 0}},
+        {"16110000006", {u8"æ ‡å‡†æ›¼å¾·å°”ç –-é˜¿è¨æ‹‰é£æƒ…", DA16110000006, 4, 0}},
+        {"16110000013", {u8"æ›¼å¾·å°”ç –-çªå›´è¡ŒåŠ¨", DA16110000013, 5, 0}},
+        {"16110000014", {u8"æ›¼å¾·å°”ç –-æ£±é•œæ”»åŠ¿", DA16110000014, 5, 0}},
+        {"16110000015", {u8"æ›¼å¾·å°”ç –-çªå›´è¡ŒåŠ¨", DA16110000015, 5, 0}},
+        {"16110000017", {u8"æ›¼å¾·å°”ç –-ç¾æœè", DA16110000014, 5, 0}},
+        {"16110000018", {u8"æ›¼å¾·å°”ç –-ç”µç©é«˜æ‰‹", DA16110000014, 5, 0}},
+        {"16110000019", {u8"æ›¼å¾·å°”ç –-å‘½è¿ç‹ç‰Œ", DA16110000019, 5, 0}},
+        {"16110000020", {u8"æ›¼å¾·å°”ç –-æ°”è±¡æ„Ÿåº”", DA16110000020, 5, 0}},
+        {"16110000021", {u8"æ›¼å¾·å°”ç –-æ£±é•œæ”»åŠ¿S2", DA16110000021, 5, 0}},
+        {"16110000022", {u8"æ›¼å¾·å°”ç –-æ‚¬èµä»¤", DA16110000022, 5, 0}},
+        {"16110000023", {u8"æ›¼å¾·å°”ç –-ç”µç©é«˜æ‰‹S2", DA16110000023, 5, 0}},
+        {"16110000024", {u8"æ›¼å¾·å°”ç –-é€ ç‰©çºªå…ƒ", DA16110000024, 5, 0}},
+        {"16110000025", {u8"æ›¼å¾·å°”ç –-ç¾¤æ˜Ÿ", DA16110000025, 5, 0}},
+        {"16110000026", {u8"æ›¼å¾·å°”ç –-ç–¾å…‰é­…å½±", DA16110000026, 5, 0}},
+        {"16110000027", {u8"æ›¼å¾·å°”ç –-ç‹è€…ä¹‹å‰‘", DA16110000027, 5, 0}},
+        {"16110001001", {u8"å›¾çµç –-éª‡çˆªçš„ç©å…·ç›’", DA16110001001, 5, 100000}},
+        {"16110001002", {u8"å›¾çµç –-ç²¥ç²¥ä¹é˜Ÿ", DA16110001002, 5, 100000}},
+        {"16110001003", {u8"å›¾çµç –-é˜¿è¨æ‹‰å¹»æƒ³", DA16110001003, 5, 100000}},
+        {"16110001005", {u8"å›¾çµç –-ä¸›æ—æ´¾å¯¹", DA16110001005, 5, 100000}},
+        {"16110001006", {u8"å›¾çµç –-ç¥¥ç‘é€ç¦", DA16110001006, 5, 100000}},
+        {"16110001007", {u8"å›¾çµç –-å¡”ç½—ç‰Œ", DA16110001007, 5, 100000}},
+        {"16110001008", {u8"å›¾çµç –-æ—¶ä¹‹å¾‹", DA16110001008, 5, 100000}},
+        {"16110001009", {u8"å›¾çµç –-æ´²å¹´è´ºç¤¼", DA16110001009, 5, 100000}},
+        {"16110001010", {u8"å›¾çµç –-ç¥åŸŸå¿†ç« ", DA16110001010, 5, 100000}},
+        {"16110003001", {u8"æ›¼å¾·å°”å•å…ƒ", DA16110003001, 5, 10000}},
+        {"16110900002", {u8"é›·æ–¯è®¤è¯ç®±", DA16110900002, 5, 5000}},
+        {"16110900003", {u8"éšç§˜åè®®ç®±#L4", NULL, 5, 5000}},
+        {"16110900004", {u8"éšç§˜åè®®ç®±#L1", NULL, 5, 5000}},
+        {"16110900005", {u8"éšç§˜åè®®ç®±#L2", NULL, 5, 5000}},
+        {"16110900006", {u8"éšç§˜åè®®ç®±#L3", NULL, 5, 5000}},
+        {"16110900007", {u8"èµ›ä¼Šå¾·è®¤è¯ç®±", DA16110900007, 5, 5000}},
+        {"16110900008", {u8"éšç§˜åè®®ç®±#D4", NULL, 5, 5000}},
+        {"16110900009", {u8"éšç§˜åè®®ç®±#D1", NULL, 5, 5000}},
+        {"16110900010", {u8"éšç§˜åè®®ç®±#D2", NULL, 5, 5000}},
+        {"16110900011", {u8"éšç§˜åè®®ç®±#D3", NULL, 5, 5000}},
+        {"16110900012", {u8"éšç§˜åè®®ç®±#D5", NULL, 5, 5000}},
+        {"16110900013", {u8"éšç§˜åè®®ç®±#L5", NULL, 5, 5000}},
+        {"16110900014", {u8"éšç§˜åè®®ç®±#S1", NULL, 5, 5000}},
+        {"16110900015", {u8"éšç§˜åè®®ç®±#S2", NULL, 5, 5000}},
+        {"16110900016", {u8"éšç§˜åè®®ç®±#S3", NULL, 5, 5000}},
+        {"16110900017", {u8"éšç§˜åè®®ç®±#L6", NULL, 5, 5000}},
+        {"16110900018", {u8"å¾·ç©†å…°è®¤è¯ç®±", DA16110900018, 5, 5000}},
+        {"16110900019", {u8"éšç§˜åè®®ç®±#B1", NULL, 5, 5000}},
+        {"16110900020", {u8"éšç§˜åè®®ç®±#B2", NULL, 5, 5000}},
+        {"16110900021", {u8"éšç§˜åè®®ç®±#B3", NULL, 5, 5000}},
+        {"16110900022", {u8"ã€è“é¹°ã€‘HAAVK-64è®¤è¯ç®±", DA16110900022, 5, 5000}},
+        {"16110900023", {u8"éšç§˜åè®®ç®±#D6", NULL, 5, 5000}},
+        {"16110900024", {u8"è¯ºç¿è®¡åˆ’ç‰©èµ„ç®±", DA16110900024, 4, 5000}},
+        {"16110900025", {u8"G.T.I.å†¬æ—¥ç›²ç›’", DA16110900025, 5, 10000}},
+        {"16110900026", {u8"éšç§˜åè®®ç®±#B4", NULL, 5, 5000}},
+        {"16110900027", {u8"éšç§˜åè®®ç®±#X1", NULL, 5, 5000}},
+        {"16110900028", {u8"éšç§˜åè®®ç®±#X2", NULL, 5, 5000}},
+        {"16110900029", {u8"éšç§˜åè®®ç®±#X3", NULL, 5, 5000}},
+        {"16110900030", {u8"éšç§˜åè®®ç®±#X4", NULL, 5, 5000}},
+        {"16110900031", {u8"éšç§˜åè®®ç®±#B5", NULL, 5, 5000}},
+        {"16110900032", {u8"æ–°æ˜¥çº¢åŒ…", DA16110900032, 5, 8888}},
+        {"16110900033", {u8"éšç§˜åè®®ç®±#L7", NULL, 5, 5000}},
+        {"16110900034", {u8"éšç§˜åè®®ç®±#D7", NULL, 5, 5000}},
+        {"16110900035", {u8"éšç§˜åè®®ç®±#S4", NULL, 5, 5000}},
+        {"16110900036", {u8"éšç§˜åè®®ç®±#B6", NULL, 5, 5000}},
+        {"16110900037", {u8"éšç§˜åè®®ç®±#D8", NULL, 5, 5000}},
+        {"16110900038", {u8"éšç§˜åè®®ç®±#T1", NULL, 5, 5000}},
+        {"16110900039", {u8"éšç§˜åè®®ç®±#T2", NULL, 5, 5000}},
+        {"16110900040", {u8"éšç§˜åè®®ç®±#T3", NULL, 5, 5000}},
+        {"16110900041", {u8"éšç§˜åè®®ç®±#T4", NULL, 5, 5000}},
+        {"16110900042", {u8"å¤§åæ™®é€šè—å®ç®±", DA16110900042, 6, 8888}},
+        {"16110900043", {u8"å¤§åè´µæ—ä¼˜å“å®è—", DA16110900043, 6, 18888}},
+        {"16110900044", {u8"å¤§åè´µæ—æå“å®è—", DA16110900044, 6, 18888}},
+        {"16110900045", {u8"å¤§åç‹å®¤ä¼˜å“å®è—", DA16110900045, 6, 18888}},
+        {"16110900046", {u8"å¤§åç‹å®¤æå“å®è—", DA16110900046, 6, 18888}},
+        {"16110900047", {u8"å·´å…‹ä»€æ™®é€šå®è—", DA16110900047, 6, 8888}},
+        {"16110900048", {u8"å·´å…‹ä»€è´µæ—ä¼˜å“å®è—", DA16110900048, 6, 18888}},
+        {"16110900049", {u8"å·´å…‹ä»€è´µæ—æå“å®è—", DA16110900049, 6, 18888}},
+        {"16110900050", {u8"å·´å…‹ä»€ç‹å®¤ä¼˜å“å®è—", DA16110900050, 6, 18888}},
+        {"16110900051", {u8"éšç§˜åè®®ç®±#D9", NULL, 5, 5000}},
+        {"16110900052", {u8"éšç§˜åè®®ç®±#D10", NULL, 5, 5000}},
+        {"16110900053", {u8"éšç§˜åè®®ç®±#D11", NULL, 5, 5000}},
+        {"16110900054", {u8"éšç§˜åè®®ç®±#D12", NULL, 5, 5000}},
+        {"16110900055", {u8"éšç§˜åè®®ç®±#D13", NULL, 5, 5000}},
+        {"16110900056", {u8"å·´å…‹ä»€ç‹å®¤æå“å®è—", DA16110900056, 6, 18888}},
+        {"16110900057", {u8"é•¿å¼“æºªè°·æ™®é€šå®è—", DA16110900057, 6, 8888}},
+        {"16110900058", {u8"é•¿å¼“æºªè°·è´µæ—ä¼˜å“å®è—", DA16110900058, 6, 18888}},
+        {"16110900059", {u8"é•¿å¼“æºªè°·è´µæ—æå“å®è—", DA16110900059, 6, 18888}},
+        {"16110900060", {u8"é•¿å¼“æºªè°·ç‹å®¤ä¼˜å“å®è—", DA16110900060, 6, 18888}},
+        {"16110900061", {u8"é•¿å¼“æºªè°·ç‹å®¤æå“å®è—", DA16110900061, 6, 18888}},
+        {"16110900062", {u8"éšç§˜åè®®ç®±#D14", DA16110900062, 5, 5000}},
+        {"16110900063", {u8"éšç§˜åè®®ç®±#D15", DA16110900063, 5, 5000}},
+        {"16110900064", {u8"éšç§˜åè®®ç®±#D16", DA16110900064, 5, 5000}},
+        {"16110900065", {u8"æ¸¡é¸¦ä¹‹çœ¼â… ", DA16110900065, 6, 80000}},
+        {"16110900066", {u8"æ¸¡é¸¦ä¹‹çœ¼â…¡", DA16110900066, 6, 150000}},
+        {"16110900067", {u8"æ¸¡é¸¦ä¹‹çœ¼â…¢", DA16110900067, 6, 250000}},
+        {"16110900068", {u8"çº¢è¿ç¦è¢‹", DA16110900068, 4, 38888}},
+        {"16110900069", {u8"æš´é£å°‘å¹´ç‰©èµ„ç®±", DA16110900069, 6, 250000}},
+        {"16110900070", {u8"å…­å¥—ç¦è¢‹", DA16110900070, 6, 66666}},
+        {"16110900071", {u8"æµ·åº•æèšŒ", DA16110900071, 6, 66666}},
+        {"16110900072", {u8"æ‹¼æ‰‹æ°”çº¢åŒ…ç‰©èµ„ç®±", DA16110900072, 6, 100000}},
+        {"16110900073", {u8"å¤§çº¢ç –â… ", DA16110900073, 6, 50000}},
+        {"16110900074", {u8"å¤§çº¢ç –â…¡", DA16110900074, 6, 100000}},
+        {"16110900075", {u8"å¤§çº¢ç –â…¢", DA16110900075, 6, 170000}},
+        {"16110900076", {u8"éšç§˜åè®®ç®±#A1", DA16110900076, 5, 5000}},
+        {"16110900077", {u8"éšç§˜åè®®ç®±#A2", DA16110900077, 5, 5000}},
+        {"16110900078", {u8"éšç§˜åè®®ç®±#A3", DA16110900078, 5, 5000}},
+        {"16110900079", {u8"éšç§˜åè®®ç®±#A4", DA16110900079, 5, 5000}},
+        {"16110900080", {u8"éšç§˜åè®®ç®±#A5", DA16110900080, 5, 5000}},
+        {"16110900081", {u8"éšç§˜åè®®ç®±#A6", DA16110900081, 5, 5000}},
+        {"16110900082", {u8"éšç§˜åè®®ç®±#A7", DA16110900082, 5, 5000}},
+        {"16110900083", {u8"éšç§˜åè®®ç®±#A8", DA16110900083, 5, 5000}},
+        {"16110900084", {u8"éšç§˜åè®®ç®±#A9", DA16110900084, 5, 5000}},
+        {"16110900085", {u8"H1000ç®±å­", DA16110900085, 5, 5000}},
+        {"16110900086", {u8"å¤§çº¢ç –â… ", DA16110900086, 6, 50000}},
+        {"16110900087", {u8"å¤§çº¢ç –â…¡", DA16110900087, 6, 100000}},
+        {"16110900088", {u8"å¤§çº¢ç –â…¢", DA16110900088, 6, 170000}},
+        {"16111000004", {u8"æ— æ³•ç ´è¯‘çš„æ›¼å¾·å°”ç –", DA16111000004, 4, 20000}},
+        {"16111000005", {u8"æ— æ³•ç ´è¯‘çš„æ›¼å¾·å°”ç –", DA16111000005, 2, 20000}},
+        {"16111000006", {u8"æ— æ³•ç ´è¯‘çš„æ›¼å¾·å°”ç –", DA16111000006, 3, 20000}},
+        {"16111000007", {u8"æ— æ³•ç ´è¯‘çš„æ›¼å¾·å°”ç –", DA16111000007, 4, 20000}},
+        {"16111000013", {u8"æ— æ³•ç ´è¯‘çš„æ›¼å¾·å°”ç –", DA16111000013, 4, 20000}},
+        {"16111000014", {u8"æ— æ³•ç ´è¯‘çš„æ›¼å¾·å°”ç –", DA16111000014, 4, 20000}},
+        {"16111000015", {u8"æ— æ³•ç ´è¯‘çš„æ›¼å¾·å°”ç –", NULL, 4, 20000}},
+        {"16111000017", {u8"æ— æ³•ç ´è¯‘çš„æ›¼å¾·å°”ç –", DA16111000017, 4, 20000}},
+        {"16111000018", {u8"æ— æ³•ç ´è¯‘çš„æ›¼å¾·å°”ç –", DA16111000018, 4, 20000}},
+        {"16111000019", {u8"æ— æ³•ç ´è¯‘çš„æ›¼å¾·å°”ç –", DA16111000019, 4, 20000}},
+        {"16111000020", {u8"æ— æ³•ç ´è¯‘çš„æ›¼å¾·å°”ç –", DA16111000020, 4, 20000}},
+        {"16111000021", {u8"æ— æ³•ç ´è¯‘çš„æ›¼å¾·å°”ç –", DA16111000021, 4, 20000}},
+        {"16111000022", {u8"æ— æ³•ç ´è¯‘çš„æ›¼å¾·å°”ç –", DA16111000022, 4, 20000}},
+        {"16111000023", {u8"æ— æ³•ç ´è¯‘çš„æ›¼å¾·å°”ç –", DA16111000023, 4, 20000}},
+        {"16111000024", {u8"æ— æ³•ç ´è¯‘çš„æ›¼å¾·å°”ç –", DA16111000024, 4, 20000}},
+        {"16111000025", {u8"æ— æ³•ç ´è¯‘çš„æ›¼å¾·å°”ç –", DA16111000025, 4, 20000}},
+        {"16111000026", {u8"æ— æ³•ç ´è¯‘çš„æ›¼å¾·å°”ç –", DA16111000026, 4, 20000}},
+        {"16111000027", {u8"æ— æ³•ç ´è¯‘çš„æ›¼å¾·å°”ç –", DA16111000027, 4, 20000}},
+        {"16112000004", {u8"å¾…ç ´è¯‘çš„æ›¼å¾·å°”ç –", DA16112000004, 5, 0}},
+        {"16112000005", {u8"å¾…ç ´è¯‘çš„æ›¼å¾·å°”ç –", DA16112000005, 3, 0}},
+        {"16112000006", {u8"å¾…ç ´è¯‘çš„æ›¼å¾·å°”ç –", DA16112000006, 4, 0}},
+        {"16112000007", {u8"å¾…ç ´è¯‘çš„æ›¼å¾·å°”ç –", DA16112000007, 5, 0}},
+        {"16112000013", {u8"å¾…ç ´è¯‘çš„æ›¼å¾·å°”ç –", DA16112000013, 5, 0}},
+        {"16112000014", {u8"å¾…ç ´è¯‘çš„æ›¼å¾·å°”ç –", DA16112000014, 5, 0}},
+        {"16112000015", {u8"å¾…ç ´è¯‘çš„æ›¼å¾·å°”ç –", DA16112000015, 5, 0}},
+        {"16112000017", {u8"å¾…ç ´è¯‘çš„æ›¼å¾·å°”ç –", DA16112000017, 5, 0}},
+        {"16112000018", {u8"å¾…ç ´è¯‘çš„æ›¼å¾·å°”ç –", DA16112000018, 5, 0}},
+        {"16112000019", {u8"å¾…ç ´è¯‘çš„æ›¼å¾·å°”ç –", DA16112000019, 5, 0}},
+        {"16112000020", {u8"å¾…ç ´è¯‘çš„æ›¼å¾·å°”ç –", DA16112000020, 5, 0}},
+        {"16112000021", {u8"å¾…ç ´è¯‘çš„æ›¼å¾·å°”ç –", DA16112000021, 5, 0}},
+        {"16112000022", {u8"å¾…ç ´è¯‘çš„æ›¼å¾·å°”ç –", DA16112000022, 5, 0}},
+        {"16112000023", {u8"å¾…ç ´è¯‘çš„æ›¼å¾·å°”ç –", DA16112000023, 5, 0}},
+        {"16112000024", {u8"å¾…ç ´è¯‘çš„æ›¼å¾·å°”ç –", DA16112000024, 5, 0}},
+        {"16112000025", {u8"å¾…ç ´è¯‘çš„æ›¼å¾·å°”ç –", DA16112000025, 5, 0}},
+        {"16112000026", {u8"å¾…ç ´è¯‘çš„æ›¼å¾·å°”ç –", DA16112000026, 5, 0}},
+        {"16112000027", {u8"å¾…ç ´è¯‘çš„æ›¼å¾·å°”ç –", DA16112000027, 5, 0}},
+        {"16112003001", {u8"çƒ½ç«æŒ‘æˆ˜ç –", DA16112003001, 5, 0}},
+        {"16113003001", {u8"æ›¼å¾·å°”å•å…ƒ", DA16113003001, 5, 10000}},
 
-        // ÎäÆ÷
-        {"18010000001", {u8"M4A1Í»»÷²½Ç¹", DA18010000001, 0, 61863}},
-        {"18010000006", {u8"AKMÍ»»÷²½Ç¹", DA18010000006, 0, 60077}},
-        {"18010000008", {u8"QBZ95-1Í»»÷²½Ç¹", DA18010000008, 0, 31068}},
-        {"18010000010", {u8"AKS-74UÍ»»÷²½Ç¹", DA18010000010, 0, 10048}},
-        {"18010000011", {u8"QBZ-17Í»»÷²½Ç¹", DA18010000011, 0, 2}},
-        {"18010000012", {u8"ASh-12Õ½¶·²½Ç¹", DA18010000012, 0, 106631}},
-        {"18010000013", {u8"K416Í»»÷²½Ç¹", DA18010000013, 0, 106104}},
-        {"18010000014", {u8"M16A4Í»»÷²½Ç¹", DA18010000014, 0, 10235}},
-        {"18010000015", {u8"AUGÍ»»÷²½Ç¹", DA18010000015, 0, 61114}},
-        {"18010000016", {u8"M7Õ½¶·²½Ç¹", DA18010000016, 0, 106804}},
-        {"18010000017", {u8"SG552Í»»÷²½Ç¹", DA18010000017, 0, 31234}},
-        {"18010000018", {u8"AK-12Í»»÷²½Ç¹", DA18010000018, 0, 60252}},
-        {"18010000020", {u8"³ÈÉ«AK", DA18010000020, 0, 2}},
-        {"18010000021", {u8"SCAR-HÕ½¶·²½Ç¹", DA18010000021, 0, 60190}},
+        // æ­¦å™¨
+        {"18010000001", {u8"M4A1çªå‡»æ­¥æª", DA18010000001, 0, 61863}},
+        {"18010000006", {u8"AKMçªå‡»æ­¥æª", DA18010000006, 0, 60077}},
+        {"18010000008", {u8"QBZ95-1çªå‡»æ­¥æª", DA18010000008, 0, 31068}},
+        {"18010000010", {u8"AKS-74Uçªå‡»æ­¥æª", DA18010000010, 0, 10048}},
+        {"18010000011", {u8"QBZ-17çªå‡»æ­¥æª", DA18010000011, 0, 2}},
+        {"18010000012", {u8"ASh-12æˆ˜æ–—æ­¥æª", DA18010000012, 0, 106631}},
+        {"18010000013", {u8"K416çªå‡»æ­¥æª", DA18010000013, 0, 106104}},
+        {"18010000014", {u8"M16A4çªå‡»æ­¥æª", DA18010000014, 0, 10235}},
+        {"18010000015", {u8"AUGçªå‡»æ­¥æª", DA18010000015, 0, 61114}},
+        {"18010000016", {u8"M7æˆ˜æ–—æ­¥æª", DA18010000016, 0, 106804}},
+        {"18010000017", {u8"SG552çªå‡»æ­¥æª", DA18010000017, 0, 31234}},
+        {"18010000018", {u8"AK-12çªå‡»æ­¥æª", DA18010000018, 0, 60252}},
+        {"18010000020", {u8"æ©™è‰²AK", DA18010000020, 0, 2}},
+        {"18010000021", {u8"SCAR-Hæˆ˜æ–—æ­¥æª", DA18010000021, 0, 60190}},
         {"18010000022", {u8"CZ805", DA18010000022, 0, 2}},
-        {"18010000023", {u8"G3Õ½¶·²½Ç¹", DA18010000023, 0, 31232}},
-        {"18010000024", {u8"PTR-32Í»»÷²½Ç¹", DA18010000024, 0, 30578}},
-        {"18010000025", {u8"K33Í»»÷²½Ç¹", DA18010000025, 0, 0}},
-        {"18010000031", {u8"CAR-15Í»»÷²½Ç¹", DA18010000031, 0, 10253}},
-        {"18010000037", {u8"AS ValÍ»»÷²½Ç¹", DA18010000037, 0, 104751}},
-        {"18010000038", {u8"ÌÚÁúÍ»»÷²½Ç¹", DA18010000038, 1, 60077}},
-        {"18010000039", {u8"AKS74U »úÏ»", NULL, 1, 0}},
-        {"18010000040", {u8"K437Í»»÷²½Ç¹", DA18010000040, 0, 106804}},
-        {"18010000041", {u8"ASh-12Õ½¶·²½Ç¹", DA18010000041, 0, 0}},
-        {"18010000042", {u8"KC17Í»»÷²½Ç¹", DA18010000042, 0, 104751}},
-        {"18010000043", {u8"MK47Í»»÷²½Ç¹", DA18010000043, 0, 106631}},
-        {"18010000044", {u8"MCX LTÍ»»÷²½Ç¹", DA18010000044, 0, 61114}},
-        {"18010000045", {u8"AR57Í»»÷²½Ç¹", DA18010000045, 0, 106631}},
-        {"18010000046", {u8"M4A1Í»»÷²½Ç¹", DA18010000046, 0, 61863}},
-        {"18010000047", {u8"CAR-15Í»»÷²½Ç¹", DA18010000047, 0, 10253}},
-        {"18010000048", {u8"SCAR-HÕ½¶·²½Ç¹", DA18010000048, 0, 60190}},
-        {"18010000049", {u8"RM277Í»»÷²½Ç¹", DA18010000049, 0, 60490}},
-        {"18010000051", {u8"MDRÍ»»÷²½Ç¹", DA18010000051, 0, 104063}},
-        {"18010000052", {u8"AN94Í»»÷²½Ç¹", DA18010000052, 0, 60252}},
-        {"18010000053", {u8"VSH-M Í»»÷²½Ç¹", NULL, 0, 0}},
-        {"18020000001", {u8"MP5³å·æÇ¹", DA18020000001, 0, 30732}},
-        {"18020000002", {u8"P90³å·æÇ¹", DA18020000002, 0, 60955}},
-        {"18020000003", {u8"Vector³å·æÇ¹", DA18020000003, 0, 104290}},
-        {"18020000004", {u8"UZI³å·æÇ¹", DA18020000004, 0, 10046}},
-        {"18020000005", {u8"Ò°Å£³å·æÇ¹", DA18020000005, 0, 10084}},
-        {"18020000006", {u8"SMG-45³å·æÇ¹", DA18020000006, 0, 30456}},
-        {"18020000008", {u8"SR-3M½ô´ÕÍ»»÷²½Ç¹", DA18020000008, 0, 60543}},
-        {"18020000009", {u8"ÓÂÊ¿³å·æÇ¹", DA18020000009, 0, 30410}},
-        {"18020000010", {u8"MP7³å·æÇ¹", DA18020000010, 0, 104290}},
-        {"18020000011", {u8"QCQ171³å·æÇ¹", DA18020000011, 0, 60543}},
-        {"18020000012", {u8"MK4³å·æÇ¹", DA18020000012, 0, 104063}},
-        {"18020000046", {u8"ÌÀÄ·Ñ·³å·æÇ¹", DA18020000046, 0, 30375}},
-        {"18030000001", {u8"M1014ö±µ¯Ç¹", DA18030000001, 0, 21263}},
-        {"18030000002", {u8"S12Kö±µ¯Ç¹", DA18030000002, 0, 25515}},
-        {"18030000003", {u8"S12Kö±µ¯Ç¹", NULL, 0, 2}},
-        {"18030000004", {u8"M870ö±µ¯Ç¹", DA18030000004, 0, 4000}},
-        {"18030000005", {u8"725Ë«¹Üö±µ¯Ç¹", DA18030000005, 0, 25515}},
-        {"18030000006", {u8"FS-12ö±µ¯Ç¹", DA18030000006, 0, 37800}},
-        {"18040000001", {u8"PKMÍ¨ÓÃ»úÇ¹", DA18040000001, 0, 60793}},
-        {"18040000002", {u8"M249Çá»úÇ¹", DA18040000002, 0, 60918}},
-        {"18040000003", {u8"M250Í¨ÓÃ»úÇ¹", DA18040000003, 0, 106804}},
-        {"18040000004", {u8"QJB201Çá»úÇ¹", DA18040000004, 0, 60793}},
-        {"18040000007", {u8"M135×ªÂÖ»úÇ¹", DA18040000007, 0, 2}},
-        {"18040000008", {u8"M135×ªÂÖ»úÇ¹", NULL, 0, 2}},
-        {"18040000020", {u8"M3Í¨ÓÃ»úÇ¹", DA18040000020, 0, 0}},
-        {"18050000002", {u8"Mini-14ÉäÊÖ²½Ç¹", DA18050000002, 0, 27338}},
-        {"18050000003", {u8"VSSÉäÊÖ²½Ç¹", DA18050000003, 0, 33413}},
-        {"18050000004", {u8"SVD¾Ñ»÷²½Ç¹", DA18050000004, 0, 54000}},
-        {"18050000005", {u8"M14ÉäÊÖ²½Ç¹", DA18050000005, 0, 105475}},
-        {"18050000006", {u8"SKSÉäÊÖ²½Ç¹", DA18050000006, 0, 19800}},
-        {"18050000007", {u8"SR-25ÉäÊÖ²½Ç¹", DA18050000007, 0, 104063}},
-        {"18050000008", {u8"SR9ÉäÊÖ²½Ç¹", DA18050000008, 0, 9000}},
-        {"18050000031", {u8"PSG-1ÉäÊÖ²½Ç¹", DA18050000031, 1, 54000}},
-        {"18050000032", {u8"¸Ü¸ËÊ½²½Ç¹", DA18050000032, 0, 30375}},
-        {"18050000033", {u8"SVCH¾«È·ÉäÊÖ²½Ç¹", DA18050000033, 0, 104063}},
-        {"18060000001", {u8"CS/LR5¾Ñ»÷Ç¹", DA18060000001, 0, 2}},
-        {"18060000007", {u8"SV-98¾Ñ»÷²½Ç¹", DA18060000007, 0, 60000}},
-        {"18060000008", {u8"R93¾Ñ»÷²½Ç¹", DA18060000008, 0, 60000}},
-        {"18060000009", {u8"M700¾Ñ»÷²½Ç¹", DA18060000009, 0, 60000}},
-        {"18060000011", {u8"AWM¾Ñ»÷²½Ç¹", DA18060000011, 0, 148359}},
-        {"18060000030", {u8"µç´Å±¬Õ¨¾Ñ»÷Ç¹", DA18060000030, 0, 2}},
-        {"18060000031", {u8"CSLR5£¨BOSSÎäÆ÷£©", DA18060000031, 0, 2}},
-        {"18060000032", {u8"M700¾Ñ»÷²½Ç¹", NULL, 0, 66000}},
-        {"18060000033", {u8"M82¾Ñ»÷²½Ç¹", DA18060000033, 0, 148359}},
-        {"18060000034", {u8"ÆøÎíÕë¼ÁÇ¹", NULL, 0, 0}},
+        {"18010000023", {u8"G3æˆ˜æ–—æ­¥æª", DA18010000023, 0, 31232}},
+        {"18010000024", {u8"PTR-32çªå‡»æ­¥æª", DA18010000024, 0, 30578}},
+        {"18010000025", {u8"K33çªå‡»æ­¥æª", DA18010000025, 0, 0}},
+        {"18010000031", {u8"CAR-15çªå‡»æ­¥æª", DA18010000031, 0, 10253}},
+        {"18010000037", {u8"AS Valçªå‡»æ­¥æª", DA18010000037, 0, 104751}},
+        {"18010000038", {u8"è…¾é¾™çªå‡»æ­¥æª", DA18010000038, 1, 60077}},
+        {"18010000039", {u8"AKS74U æœºåŒ£", NULL, 1, 0}},
+        {"18010000040", {u8"K437çªå‡»æ­¥æª", DA18010000040, 0, 106804}},
+        {"18010000041", {u8"ASh-12æˆ˜æ–—æ­¥æª", DA18010000041, 0, 0}},
+        {"18010000042", {u8"KC17çªå‡»æ­¥æª", DA18010000042, 0, 104751}},
+        {"18010000043", {u8"MK47çªå‡»æ­¥æª", DA18010000043, 0, 106631}},
+        {"18010000044", {u8"MCX LTçªå‡»æ­¥æª", DA18010000044, 0, 61114}},
+        {"18010000045", {u8"AR57çªå‡»æ­¥æª", DA18010000045, 0, 106631}},
+        {"18010000046", {u8"M4A1çªå‡»æ­¥æª", DA18010000046, 0, 61863}},
+        {"18010000047", {u8"CAR-15çªå‡»æ­¥æª", DA18010000047, 0, 10253}},
+        {"18010000048", {u8"SCAR-Hæˆ˜æ–—æ­¥æª", DA18010000048, 0, 60190}},
+        {"18010000049", {u8"RM277çªå‡»æ­¥æª", DA18010000049, 0, 60490}},
+        {"18010000051", {u8"MDRçªå‡»æ­¥æª", DA18010000051, 0, 104063}},
+        {"18010000052", {u8"AN94çªå‡»æ­¥æª", DA18010000052, 0, 60252}},
+        {"18010000053", {u8"VSH-M çªå‡»æ­¥æª", NULL, 0, 0}},
+        {"18020000001", {u8"MP5å†²é”‹æª", DA18020000001, 0, 30732}},
+        {"18020000002", {u8"P90å†²é”‹æª", DA18020000002, 0, 60955}},
+        {"18020000003", {u8"Vectorå†²é”‹æª", DA18020000003, 0, 104290}},
+        {"18020000004", {u8"UZIå†²é”‹æª", DA18020000004, 0, 10046}},
+        {"18020000005", {u8"é‡ç‰›å†²é”‹æª", DA18020000005, 0, 10084}},
+        {"18020000006", {u8"SMG-45å†²é”‹æª", DA18020000006, 0, 30456}},
+        {"18020000008", {u8"SR-3Mç´§å‡‘çªå‡»æ­¥æª", DA18020000008, 0, 60543}},
+        {"18020000009", {u8"å‹‡å£«å†²é”‹æª", DA18020000009, 0, 30410}},
+        {"18020000010", {u8"MP7å†²é”‹æª", DA18020000010, 0, 104290}},
+        {"18020000011", {u8"QCQ171å†²é”‹æª", DA18020000011, 0, 60543}},
+        {"18020000012", {u8"MK4å†²é”‹æª", DA18020000012, 0, 104063}},
+        {"18020000046", {u8"æ±¤å§†é€Šå†²é”‹æª", DA18020000046, 0, 30375}},
+        {"18030000001", {u8"M1014éœ°å¼¹æª", DA18030000001, 0, 21263}},
+        {"18030000002", {u8"S12Kéœ°å¼¹æª", DA18030000002, 0, 25515}},
+        {"18030000003", {u8"S12Kéœ°å¼¹æª", NULL, 0, 2}},
+        {"18030000004", {u8"M870éœ°å¼¹æª", DA18030000004, 0, 4000}},
+        {"18030000005", {u8"725åŒç®¡éœ°å¼¹æª", DA18030000005, 0, 25515}},
+        {"18030000006", {u8"FS-12éœ°å¼¹æª", DA18030000006, 0, 37800}},
+        {"18040000001", {u8"PKMé€šç”¨æœºæª", DA18040000001, 0, 60793}},
+        {"18040000002", {u8"M249è½»æœºæª", DA18040000002, 0, 60918}},
+        {"18040000003", {u8"M250é€šç”¨æœºæª", DA18040000003, 0, 106804}},
+        {"18040000004", {u8"QJB201è½»æœºæª", DA18040000004, 0, 60793}},
+        {"18040000007", {u8"M135è½¬è½®æœºæª", DA18040000007, 0, 2}},
+        {"18040000008", {u8"M135è½¬è½®æœºæª", NULL, 0, 2}},
+        {"18040000020", {u8"M3é€šç”¨æœºæª", DA18040000020, 0, 0}},
+        {"18050000002", {u8"Mini-14å°„æ‰‹æ­¥æª", DA18050000002, 0, 27338}},
+        {"18050000003", {u8"VSSå°„æ‰‹æ­¥æª", DA18050000003, 0, 33413}},
+        {"18050000004", {u8"SVDç‹™å‡»æ­¥æª", DA18050000004, 0, 54000}},
+        {"18050000005", {u8"M14å°„æ‰‹æ­¥æª", DA18050000005, 0, 105475}},
+        {"18050000006", {u8"SKSå°„æ‰‹æ­¥æª", DA18050000006, 0, 19800}},
+        {"18050000007", {u8"SR-25å°„æ‰‹æ­¥æª", DA18050000007, 0, 104063}},
+        {"18050000008", {u8"SR9å°„æ‰‹æ­¥æª", DA18050000008, 0, 9000}},
+        {"18050000031", {u8"PSG-1å°„æ‰‹æ­¥æª", DA18050000031, 1, 54000}},
+        {"18050000032", {u8"æ æ†å¼æ­¥æª", DA18050000032, 0, 30375}},
+        {"18050000033", {u8"SVCHç²¾ç¡®å°„æ‰‹æ­¥æª", DA18050000033, 0, 104063}},
+        {"18060000001", {u8"CS/LR5ç‹™å‡»æª", DA18060000001, 0, 2}},
+        {"18060000007", {u8"SV-98ç‹™å‡»æ­¥æª", DA18060000007, 0, 60000}},
+        {"18060000008", {u8"R93ç‹™å‡»æ­¥æª", DA18060000008, 0, 60000}},
+        {"18060000009", {u8"M700ç‹™å‡»æ­¥æª", DA18060000009, 0, 60000}},
+        {"18060000011", {u8"AWMç‹™å‡»æ­¥æª", DA18060000011, 0, 148359}},
+        {"18060000030", {u8"ç”µç£çˆ†ç‚¸ç‹™å‡»æª", DA18060000030, 0, 2}},
+        {"18060000031", {u8"CSLR5ï¼ˆBOSSæ­¦å™¨ï¼‰", DA18060000031, 0, 2}},
+        {"18060000032", {u8"M700ç‹™å‡»æ­¥æª", NULL, 0, 66000}},
+        {"18060000033", {u8"M82ç‹™å‡»æ­¥æª", DA18060000033, 0, 148359}},
+        {"18060000034", {u8"æ°”é›¾é’ˆå‰‚æª", NULL, 0, 0}},
         {"18070000002", {u8"QSZ92G", DA18070000002, 0, 4000}},
-        {"18070000003", {u8".357×óÂÖ", DA18070000003, 0, 9720}},
-        {"18070000004", {u8"É³Ä®Ö®Ó¥", DA18070000004, 0, 12150}},
+        {"18070000003", {u8".357å·¦è½®", DA18070000003, 0, 9720}},
+        {"18070000004", {u8"æ²™æ¼ ä¹‹é¹°", DA18070000004, 0, 12150}},
         {"18070000005", {u8"G18", DA18070000005, 0, 13365}},
         {"18070000006", {u8"93R", DA18070000006, 0, 10935}},
         {"18070000007", {u8"QSZ92G", NULL, 0, 2}},
         {"18070000008", {u8"1911", NULL, 0, 2}},
         {"18070000009", {u8"FN57", NULL, 0, 2}},
         {"18070000010", {u8"G17", DA18070000010, 0, 4000}},
-        {"18070000030", {u8"¼¤ËØÇ¹", NULL, 0, 2}},
-        {"18070000031", {u8"µ¯Ò©°ü", NULL, 0, 2}},
-        {"18070000032", {u8"Ò½ÁÆ°ü", NULL, 0, 2}},
+        {"18070000030", {u8"æ¿€ç´ æª", NULL, 0, 2}},
+        {"18070000031", {u8"å¼¹è¯åŒ…", NULL, 0, 2}},
+        {"18070000032", {u8"åŒ»ç–—åŒ…", NULL, 0, 2}},
         {"18070000033", {u8"M1911", DA18070000033, 1, 12150}},
-        {"18070000034", {u8".357×óÂÖ", NULL, 0, 0}},
-        {"18070000035", {u8"ÑÌ»¨·¢ÉäÆ÷", NULL, 0, 0}},
-        {"18070000036", {u8"É³Ä®Ö®Ó¥", DA18070000036, 0, 12150}},
-        {"18070000037", {u8"É³Ä®Ö®Ó¥", DA18070000037, 0, 12150}},
+        {"18070000034", {u8".357å·¦è½®", NULL, 0, 0}},
+        {"18070000035", {u8"çƒŸèŠ±å‘å°„å™¨", NULL, 0, 0}},
+        {"18070000036", {u8"æ²™æ¼ ä¹‹é¹°", DA18070000036, 0, 12150}},
+        {"18070000037", {u8"æ²™æ¼ ä¹‹é¹°", DA18070000037, 0, 12150}},
         {"18080000001", {u8"RPG-7", NULL, 1, 0}},
         {"18080000002", {u8"PVE-RPG-7", NULL, 0, 2}},
-        {"18080000003", {u8"AT-4·¢ÉäÆ÷", NULL, 0, 2}},
-        {"18080000004", {u8"ÑÌÎí·¢ÉäÆ÷", NULL, 1, 0}},
-        {"18080000005", {u8"¶¾´Ì·¢ÉäÆ÷", NULL, 0, 2}},
-        {"18080000008", {u8"ÀØÉäÖ¸Ê¾Æ÷", DA18080000008, 0, 2}},
-        {"18080000009", {u8"Ñ²·Éµ¯·¢ÉäÆ÷", NULL, 0, 2}},
-        {"18080000010", {u8"Í»»÷±øÊÖÅÚ", NULL, 0, 2}},
-        {"18080000011", {u8"»¢¶×ÅÚ", NULL, 0, 2}},
-        {"18080000012", {u8"·´ÈËÔ±Áñµ¯", NULL, 0, 2}},
-        {"18080000013", {u8"EMPÁñµ¯", NULL, 0, 2}},
-        {"18080000014", {u8"±êÇ¹·¢ÉäÆ÷", NULL, 0, 2}},
-        {"18080000016", {u8"AT-4·¢ÉäÆ÷", NULL, 0, 2}},
-        {"18080000017", {u8"¶à¹¦ÄÜ¹³×¦Ç¹", NULL, 0, 2}},
-        {"18080000018", {u8"Åç»ğÆ÷", NULL, 0, 2}},
-        {"18080000019", {u8"¸ß±¬Áñµ¯·¢ÉäÆ÷", NULL, 0, 2}},
-        {"18080000020", {u8"ÑÌÎíÁñµ¯·¢ÉäÆ÷", NULL, 0, 2}},
-        {"18080000021", {u8"Ïß¿Øµ¼µ¯·¢ÉäÆ÷", NULL, 0, 0}},
-        {"18080000026", {u8"°¢ÈøÀ­Ïß¿Ø»ğ¼ı", NULL, 0, 0}},
-        {"18080000029", {u8"ÉÁ¹âÁñµ¯·¢ÉäÆ÷", NULL, 0, 2}},
-        {"18080000030", {u8"°¢ÈøÀ­Åç»ğÆ÷", NULL, 0, 2}},
-        {"18100000001", {u8"ÅçÇ¹", NULL, 2, 4401}},
-        {"18100000002", {u8"Õ½ÊõØ°Ê×", NULL, 0, 0}},
-        {"18100000003", {u8"¶à¹¦ÄÜÎ¬ĞŞ¹¤¾ß", NULL, 1, 1}},
-        {"18100000004", {u8"³ı²üÒÇ", NULL, 1, 1}},
-        {"18100000006", {u8"Î¬ĞŞ´¸", NULL, 1, 1}},
-        {"18100000008", {u8"³àèÉ", NULL, 0, 0}},
-        {"18100000009", {u8"ºÚÓ¥", NULL, 0, 0}},
-        {"18100000010", {u8"Á¯Ãõ", NULL, 0, 0}},
-        {"18100000012", {u8"Ó°·æ", NULL, 0, 0}},
-        {"18100000013", {u8"Õ½ÊõØ°Ê×", NULL, 1, 0}},
-        {"18100000014", {u8"ºÚº£", NULL, 0, 0}},
-        {"18100000015", {u8"±±¼«ĞÇ", NULL, 0, 0}},
-        {"18100000018", {u8"È­Í·", DA18100000018, 0, 0}},
-        {"18100000019", {u8"ÁúÑÀ", NULL, 0, 0}},
-        {"18100000020", {u8"ĞÅÌõ", NULL, 0, 0}},
-        {"18100000021", {u8"´¦ĞÌÕß", NULL, 0, 0}},
-        {"18100000022", {u8"´¦ĞÌÕß", NULL, 0, 0}},
-        {"18100000023", {u8"´¦ĞÌÕß", NULL, 0, 0}},
-        {"18100000024", {u8"´¦ĞÌÕß", NULL, 0, 0}},
-        {"18100000025", {u8"°µĞÇ", NULL, 0, 0}},
-        {"18100000026", {u8"×¹ĞÇÕß", NULL, 0, 0}},
-        {"18100000027", {u8"Íì¸è", NULL, 0, 0}},
-        {"18100000029", {u8"ÖØËÜ", NULL, 0, 0}},
-        {"18100000030", {u8"ºÚÉË", NULL, 0, 0}},
-        {"18120000001", {u8"7.62mmÇá»úÇ¹", NULL, 1, 0}},
-        {"18120000002", {u8"»ğ¼ıµ¯", NULL, 1, 0}},
-        {"18120000003", {u8"40mm»úÅÚ", NULL, 1, 0}},
-        {"18120000004", {u8"25mm»úÅÚ", NULL, 1, 0}},
-        {"18120000005", {u8"30mm»úÅÚ", NULL, 1, 0}},
-        {"18120000006", {u8"¿Õ¶ÔµØµ¼µ¯", NULL, 1, 0}},
-        {"18120000007", {u8"·À¿Õµ¼µ¯", NULL, 1, 0}},
-        {"18120000008", {u8"120mmÅÚ", NULL, 1, 0}},
-        {"18120000009", {u8"Çá»úÇ¹", NULL, 1, 0}},
-        {"18120000010", {u8"Áñµ¯·¢ÉäÆ÷", NULL, 1, 0}},
-        {"18120000011", {u8"µ¯Ä»»ğ¼ı", NULL, 1, 0}},
-        {"18120000012", {u8"ö±µ¯·¢ÉäÆ÷", NULL, 1, 0}},
-        {"18120000013", {u8"ÆÈ»÷ÅÚ", NULL, 1, 0}},
-        {"18120000014", {u8"»ğ¼ıÎäÆ÷²Õ", NULL, 1, 0}},
-        {"18120000015", {u8"30mm»úÅÚ", NULL, 1, 0}},
-        {"18120000058", {u8"105mm¶àÓÃÍ¾µ¯", NULL, 1, 0}},
-        {"18120000059", {u8"105mmÅÚÉäµ¼µ¯", NULL, 1, 0}},
-        {"18120000060", {u8"Í¬ÖáÇá»úÇ¹", NULL, 1, 0}},
-        {"18120000061", {u8"Í¬ÖáÖØ»úÇ¹", NULL, 1, 0}},
-        {"18120000062", {u8"¸´ºÏÎäÆ÷Õ¾-²¢ÁĞ»úÇ¹", NULL, 1, 0}},
-        {"18120000063", {u8"¸´ºÏÎäÆ÷Õ¾-Áñµ¯·¢ÉäÆ÷", NULL, 1, 0}},
-        {"18120000082", {u8"Õ½³µ»úÇ¹Ëş", NULL, 1, 0}},
-        {"18120000083", {u8"Õ½³µÁñµ¯·¢ÉäÆ÷", NULL, 1, 0}},
-        {"18120000091", {u8"30mm»úÅÚ", NULL, 1, 0}},
-        {"18120000107", {u8"30mm»úÅÚ", NULL, 1, 0}},
-        {"18130000001", {u8"µç»÷¼ı", NULL, 0, 2}},
-        {"18130000002", {u8"Õì²ì¼ı", NULL, 0, 2}},
-        {"18130000004", {u8"ÆøÎíÕë¼ÁÇ¹", NULL, 0, 0}},
-        {"18140000001", {u8"ÅçÇ¹", NULL, 0, 2}},
-        {"18150000001", {u8"¸´ºÏ¹­", DA18150000001, 0, 60000}},
-        {"18300000001", {u8"²£¸ÖÂ·ÑÇ¸Í", DA18300000001, 0, 0}},
-        {"18300000002", {u8"½ğÊôÂ·ÑÇ¸Í", DA18300000002, 0, 0}},
-        {"18300000003", {u8"¸ßÌ¼Â·ÑÇ¸Í", DA18300000003, 0, 0}},
-        {"18300000004", {u8"ÈëÃÅÌ¨µö¸Í", DA18300000004, 0, 100000}},
-        {"18300000005", {u8"×ÚÊ¦Öñ¸Í", DA18300000005, 0, 0}},
-        {"18990000003", {u8"¹Ì¶¨»úÇ¹", NULL, 3, 5555}},
-        {"18990000004", {u8"º·Âí»úÇ¹", NULL, 3, 5555}},
-        {"18990000005", {u8"ºÚÓ¥»úÇ¹", NULL, 3, 5555}},
+        {"18080000003", {u8"AT-4å‘å°„å™¨", NULL, 0, 2}},
+        {"18080000004", {u8"çƒŸé›¾å‘å°„å™¨", NULL, 1, 0}},
+        {"18080000005", {u8"æ¯’åˆºå‘å°„å™¨", NULL, 0, 2}},
+        {"18080000008", {u8"é•­å°„æŒ‡ç¤ºå™¨", DA18080000008, 0, 2}},
+        {"18080000009", {u8"å·¡é£å¼¹å‘å°„å™¨", NULL, 0, 2}},
+        {"18080000010", {u8"çªå‡»å…µæ‰‹ç‚®", NULL, 0, 2}},
+        {"18080000011", {u8"è™è¹²ç‚®", NULL, 0, 2}},
+        {"18080000012", {u8"åäººå‘˜æ¦´å¼¹", NULL, 0, 2}},
+        {"18080000013", {u8"EMPæ¦´å¼¹", NULL, 0, 2}},
+        {"18080000014", {u8"æ ‡æªå‘å°„å™¨", NULL, 0, 2}},
+        {"18080000016", {u8"AT-4å‘å°„å™¨", NULL, 0, 2}},
+        {"18080000017", {u8"å¤šåŠŸèƒ½é’©çˆªæª", NULL, 0, 2}},
+        {"18080000018", {u8"å–·ç«å™¨", NULL, 0, 2}},
+        {"18080000019", {u8"é«˜çˆ†æ¦´å¼¹å‘å°„å™¨", NULL, 0, 2}},
+        {"18080000020", {u8"çƒŸé›¾æ¦´å¼¹å‘å°„å™¨", NULL, 0, 2}},
+        {"18080000021", {u8"çº¿æ§å¯¼å¼¹å‘å°„å™¨", NULL, 0, 0}},
+        {"18080000026", {u8"é˜¿è¨æ‹‰çº¿æ§ç«ç®­", NULL, 0, 0}},
+        {"18080000029", {u8"é—ªå…‰æ¦´å¼¹å‘å°„å™¨", NULL, 0, 2}},
+        {"18080000030", {u8"é˜¿è¨æ‹‰å–·ç«å™¨", NULL, 0, 2}},
+        {"18100000001", {u8"å–·æª", NULL, 2, 4401}},
+        {"18100000002", {u8"æˆ˜æœ¯åŒ•é¦–", NULL, 0, 0}},
+        {"18100000003", {u8"å¤šåŠŸèƒ½ç»´ä¿®å·¥å…·", NULL, 1, 1}},
+        {"18100000004", {u8"é™¤é¢¤ä»ª", NULL, 1, 1}},
+        {"18100000006", {u8"ç»´ä¿®é”¤", NULL, 1, 1}},
+        {"18100000008", {u8"èµ¤æ­", NULL, 0, 0}},
+        {"18100000009", {u8"é»‘é¹°", NULL, 0, 0}},
+        {"18100000010", {u8"æ€œæ‚¯", NULL, 0, 0}},
+        {"18100000012", {u8"å½±é”‹", NULL, 0, 0}},
+        {"18100000013", {u8"æˆ˜æœ¯åŒ•é¦–", NULL, 1, 0}},
+        {"18100000014", {u8"é»‘æµ·", NULL, 0, 0}},
+        {"18100000015", {u8"åŒ—ææ˜Ÿ", NULL, 0, 0}},
+        {"18100000018", {u8"æ‹³å¤´", DA18100000018, 0, 0}},
+        {"18100000019", {u8"é¾™ç‰™", NULL, 0, 0}},
+        {"18100000020", {u8"ä¿¡æ¡", NULL, 0, 0}},
+        {"18100000021", {u8"å¤„åˆ‘è€…", NULL, 0, 0}},
+        {"18100000022", {u8"å¤„åˆ‘è€…", NULL, 0, 0}},
+        {"18100000023", {u8"å¤„åˆ‘è€…", NULL, 0, 0}},
+        {"18100000024", {u8"å¤„åˆ‘è€…", NULL, 0, 0}},
+        {"18100000025", {u8"æš—æ˜Ÿ", NULL, 0, 0}},
+        {"18100000026", {u8"å æ˜Ÿè€…", NULL, 0, 0}},
+        {"18100000027", {u8"æŒ½æ­Œ", NULL, 0, 0}},
+        {"18100000029", {u8"é‡å¡‘", NULL, 0, 0}},
+        {"18100000030", {u8"é»‘ä¼¤", NULL, 0, 0}},
+        {"18120000001", {u8"7.62mmè½»æœºæª", NULL, 1, 0}},
+        {"18120000002", {u8"ç«ç®­å¼¹", NULL, 1, 0}},
+        {"18120000003", {u8"40mmæœºç‚®", NULL, 1, 0}},
+        {"18120000004", {u8"25mmæœºç‚®", NULL, 1, 0}},
+        {"18120000005", {u8"30mmæœºç‚®", NULL, 1, 0}},
+        {"18120000006", {u8"ç©ºå¯¹åœ°å¯¼å¼¹", NULL, 1, 0}},
+        {"18120000007", {u8"é˜²ç©ºå¯¼å¼¹", NULL, 1, 0}},
+        {"18120000008", {u8"120mmç‚®", NULL, 1, 0}},
+        {"18120000009", {u8"è½»æœºæª", NULL, 1, 0}},
+        {"18120000010", {u8"æ¦´å¼¹å‘å°„å™¨", NULL, 1, 0}},
+        {"18120000011", {u8"å¼¹å¹•ç«ç®­", NULL, 1, 0}},
+        {"18120000012", {u8"éœ°å¼¹å‘å°„å™¨", NULL, 1, 0}},
+        {"18120000013", {u8"è¿«å‡»ç‚®", NULL, 1, 0}},
+        {"18120000014", {u8"ç«ç®­æ­¦å™¨èˆ±", NULL, 1, 0}},
+        {"18120000015", {u8"30mmæœºç‚®", NULL, 1, 0}},
+        {"18120000058", {u8"105mmå¤šç”¨é€”å¼¹", NULL, 1, 0}},
+        {"18120000059", {u8"105mmç‚®å°„å¯¼å¼¹", NULL, 1, 0}},
+        {"18120000060", {u8"åŒè½´è½»æœºæª", NULL, 1, 0}},
+        {"18120000061", {u8"åŒè½´é‡æœºæª", NULL, 1, 0}},
+        {"18120000062", {u8"å¤åˆæ­¦å™¨ç«™-å¹¶åˆ—æœºæª", NULL, 1, 0}},
+        {"18120000063", {u8"å¤åˆæ­¦å™¨ç«™-æ¦´å¼¹å‘å°„å™¨", NULL, 1, 0}},
+        {"18120000082", {u8"æˆ˜è½¦æœºæªå¡”", NULL, 1, 0}},
+        {"18120000083", {u8"æˆ˜è½¦æ¦´å¼¹å‘å°„å™¨", NULL, 1, 0}},
+        {"18120000091", {u8"30mmæœºç‚®", NULL, 1, 0}},
+        {"18120000107", {u8"30mmæœºç‚®", NULL, 1, 0}},
+        {"18130000001", {u8"ç”µå‡»ç®­", NULL, 0, 2}},
+        {"18130000002", {u8"ä¾¦å¯Ÿç®­", NULL, 0, 2}},
+        {"18130000004", {u8"æ°”é›¾é’ˆå‰‚æª", NULL, 0, 0}},
+        {"18140000001", {u8"å–·æª", NULL, 0, 2}},
+        {"18150000001", {u8"å¤åˆå¼“", DA18150000001, 0, 60000}},
+        {"18300000001", {u8"ç»é’¢è·¯äºšç«¿", DA18300000001, 0, 0}},
+        {"18300000002", {u8"é‡‘å±è·¯äºšç«¿", DA18300000002, 0, 0}},
+        {"18300000003", {u8"é«˜ç¢³è·¯äºšç«¿", DA18300000003, 0, 0}},
+        {"18300000004", {u8"å…¥é—¨å°é’“ç«¿", DA18300000004, 0, 100000}},
+        {"18300000005", {u8"å®—å¸ˆç«¹ç«¿", DA18300000005, 0, 0}},
+        {"18990000003", {u8"å›ºå®šæœºæª", NULL, 3, 5555}},
+        {"18990000004", {u8"æ‚é©¬æœºæª", NULL, 3, 5555}},
+        {"18990000005", {u8"é»‘é¹°æœºæª", NULL, 3, 5555}},
 
-        // µ¯Ò©
+        // å¼¹è¯
         {"37100100001", {u8"5.56x45mm RRLP", DA556x45mm, 1, 30}},
         {"37100200001", {u8"5.56x45mm FMJ", DA556x45mm, 2, 64}},
         {"37100300001", {u8"5.56x45mm M855", DA556x45mm, 3, 226}},
@@ -10851,9 +10851,9 @@ std::map<std::string, Item> initializeItem() {
         {"37150600001", {u8"6.8x51mm AP", DA68x51mm, 6, 4034}},
         {"37160300001", {u8"12.7x55mm PS12A", DA127x55mm, 3, 659}},
         {"37160400001", {u8"12.7x55mm PS12", DA127x55mm, 4, 1602}},
-        {"37160400002", {u8"12.7x55mm PD12Ë«Í·µ¯", DA127x55mm, 4, 1967}},
+        {"37160400002", {u8"12.7x55mm PD12åŒå¤´å¼¹", DA127x55mm, 4, 1967}},
         {"37160500001", {u8"12.7x55mm PS12B", DA127x55mm, 5, 3523}},
-        {"37170200001", {u8"7.62x51mm0„2Ultra0„2Nosler", DA762x51mm, 2, 99}},
+        {"37170200001", {u8"7.62x51mmÂ UltraÂ Nosler", DA762x51mm, 2, 99}},
         {"37170300001", {u8"7.62x51mm BPZ", DA762x51mm, 3, 308}},
         {"37170400001", {u8"7.62x51mm M80", DA762x51mm, 4, 738}},
         {"37170500001", {u8"7.62x51mm M62", DA762x51mm, 5, 1967}},
@@ -10876,8 +10876,8 @@ std::map<std::string, Item> initializeItem() {
         {"37200200001", {u8"9x19mm Pst", DA9x19mm, 2, 68}},
         {"37200300001", {u8"9x19mm AP6.3", DA9x19mm, 3, 246}},
         {"37200400001", {u8"9x19mm PBP", DA9x19mm, 4, 586}},
-        {"37200500001", {u8"9x19mm0„27N21", DA37200500001, 5, 1171}},
-        {"37200500002", {u8"9x19mm0„27N30", DA37200500002, 5, 937}},
+        {"37200500001", {u8"9x19mmÂ 7N21", DA37200500001, 5, 1171}},
+        {"37200500002", {u8"9x19mmÂ 7N30", DA37200500002, 5, 937}},
         {"37210000001", {u8"5.7x28mm R37.F", DA57x28mm, 3, 177}},
         {"37210100001", {u8"5.7x28mm SS198LF", DA57x28mm, 1, 33}},
         {"37210200001", {u8"5.7x28mm SS197SR", DA57x28mm, 2, 82}},
@@ -10886,7 +10886,7 @@ std::map<std::string, Item> initializeItem() {
         {"37210400001", {u8"5.7x28mm SS193", DA57x28mm, 4, 573}},
         {"37210400002", {u8"5.7x28mm HT+", DA37210400002, 4, 576}},
         {"37210500001", {u8"5.7x28mm SS190", DA57x28mm, 5, 1257}},
-        {"37220000001", {u8".357 Magnum 9ºÅö±Éä\"Êóµ¯\"", DA357Magnum, 3, 98}},
+        {"37220000001", {u8".357 Magnum 9å·éœ°å°„\"é¼ å¼¹\"", DA357Magnum, 3, 98}},
         {"37220200001", {u8".357 Magnum HP", DA357Magnum, 2, 122}},
         {"37220300001", {u8".357 Magnum JHP", DA357Magnum, 3, 359}},
         {"37220400001", {u8".357 Magnum FMJ", DA357Magnum, 4, 860}},
@@ -10895,17 +10895,17 @@ std::map<std::string, Item> initializeItem() {
         {"37230400001", {u8".50 AE FMJ", DA50AE, 4, 875}},
         {"37230500001", {u8".50 AE AP", DA37230500001, 5, 1493}},
         {"37240700001", {u8".338 Lap Mag AP", DA338, 6, 35532}},
-        {"37250000001", {u8"12 Gauge 8.5ºÁÃ×Â¹µ¯", DA12Gauge, 3, 98}},
-        {"37250000002", {u8"12 Gauge ¶ÀÍ· RIP", DA12Gauge, 2, 63}},
-        {"37250100001", {u8"12 Gauge 7ºÁÃ×Â¹µ¯", DA12Gauge, 1, 18}},
-        {"37250200002", {u8"12 Gauge ¶ÀÍ· GT", DA12Gauge, 2, 52}},
-        {"37250300001", {u8"12 Gauge ¼ıĞÎµ¯", DA12Gauge, 3, 268}},
-        {"37250300002", {u8"12 Gauge ¶ÀÍ· FTX", DA12Gauge, 3, 319}},
-        {"37250400002", {u8"12 Gauge ¶ÀÍ· AP-20", DA12Gauge, 4, 711}},
-        {"37250400003", {u8"12 Gauge ÁúÏ¢µ¯", DA37250400003, 4, 800}},
-        {"37250400004", {u8"12 Gauge ¶ÀÍ· APX", DA37250400004, 4, 908}},
+        {"37250000001", {u8"12 Gauge 8.5æ¯«ç±³é¹¿å¼¹", DA12Gauge, 3, 98}},
+        {"37250000002", {u8"12 Gauge ç‹¬å¤´ RIP", DA12Gauge, 2, 63}},
+        {"37250100001", {u8"12 Gauge 7æ¯«ç±³é¹¿å¼¹", DA12Gauge, 1, 18}},
+        {"37250200002", {u8"12 Gauge ç‹¬å¤´ GT", DA12Gauge, 2, 52}},
+        {"37250300001", {u8"12 Gauge ç®­å½¢å¼¹", DA12Gauge, 3, 268}},
+        {"37250300002", {u8"12 Gauge ç‹¬å¤´ FTX", DA12Gauge, 3, 319}},
+        {"37250400002", {u8"12 Gauge ç‹¬å¤´ AP-20", DA12Gauge, 4, 711}},
+        {"37250400003", {u8"12 Gauge é¾™æ¯å¼¹", DA37250400003, 4, 800}},
+        {"37250400004", {u8"12 Gauge ç‹¬å¤´ APX", DA37250400004, 4, 908}},
         {"37250400005", {u8"12 Gauge DART", DA37250400005, 4, 800}},
-        {"37250500002", {u8"12 Gauge ¶ÀÍ· APZ", DA37250500002, 5, 0}},
+        {"37250500002", {u8"12 Gauge ç‹¬å¤´ APZ", DA37250500002, 5, 0}},
         {"37260000002", {u8"4.6x30mm CT", DA37260000002, 4, 733}},
         {"37260200001", {u8"4.6x30mm Action SX", DA37260200001, 2, 69}},
         {"37260300001", {u8"4.6x30mm Subsonic SX", DA46x30mm, 3, 207}},
@@ -10914,10 +10914,10 @@ std::map<std::string, Item> initializeItem() {
         {"37260500001", {u8"4.6x30mm AP SX", DA46x30mm, 5, 1082}},
         {"37260500002", {u8"4.6x30mm AP ST", DA37260500002, 5, 1071}},
         {"37260600001", {u8"4.6x30mm Ultra SX", DA37260600001, 6, 0}},
-        {"37270300001", {u8"²£ÏËÁøÒ¶¼ıÊ¸", DA37270300001, 3, 559}},
-        {"37270400001", {u8"Ì¼ÏËÎ¬´Ì¹Ç¼ıÊ¸", DA37270400001, 4, 1364}},
-        {"37270500001", {u8"Ì¼ÏËÎ¬´©¼×¼ıÊ¸", DA37270500001, 5, 2894}},
-        {"37270500002", {u8"Ì¼ÏËÎ¬É¢Éä¼ıÊ¸", DA37270500002, 5, 2491}},
+        {"37270300001", {u8"ç»çº¤æŸ³å¶ç®­çŸ¢", DA37270300001, 3, 559}},
+        {"37270400001", {u8"ç¢³çº¤ç»´åˆºéª¨ç®­çŸ¢", DA37270400001, 4, 1364}},
+        {"37270500001", {u8"ç¢³çº¤ç»´ç©¿ç”²ç®­çŸ¢", DA37270500001, 5, 2894}},
+        {"37270500002", {u8"ç¢³çº¤ç»´æ•£å°„ç®­çŸ¢", DA37270500002, 5, 2491}},
         {"37280300001", {u8".300 BLK V-Max", DA37280300001, 3, 287}},
         {"37280300002", {u8".300 BLK SUB", DA37280300002, 3, 249}},
         {"37280400001", {u8".300 BLK FMJ", DA37280400001, 4, 672}},
@@ -10932,21 +10932,21 @@ std::map<std::string, Item> initializeItem() {
         {"37300600001", {u8".50 BMG M10 RAZOR", DA37300600001, 6, 9096}},
         {"37300600002", {u8".50 BMG M3 K-0", DA37300600002, 6, 9096}},
         {"37300700001", {u8".50 BMG M903 SLAP", DA37300700001, 6, 26649}},
-        {"37310100001", {u8"±ê×¼ÁÁÆ¬", DA37310100001, 1, 0}},
-        {"37310200001", {u8"¸ß¶Ô±È´Ì¼¤ÁÁÆ¬", DA37310200001, 2, 0}},
-        {"37310200002", {u8"Ó«¹âÕğ¶¯ÁÁÆ¬", DA37310200002, 2, 0}},
-        {"37310300001", {u8"¾«×¼ÁÔÊ³Äâ¶ü", DA37310300001, 3, 0}},
-        {"37310300002", {u8"ÉîË®Ì½²âÄâ¶ü", DA37310300002, 3, 0}},
-        {"37310400001", {u8"¸ßÆµ°ÚÎ²Èí¶ü", DA37310400001, 4, 0}},
-        {"37310400002", {u8"ÁìµØ´Ì¼¤Äâ¶ü", DA37310400002, 4, 0}},
-        {"37310500001", {u8"ÉîÇ±¾ŞÎïÕğ¶¯¶ü", DA37310500001, 5, 0}},
-        {"37310500002", {u8"¸ÖÖéÉùÓÕÄâ¶ü", DA37310500002, 5, 0}},
-        {"37310600001", {u8"¶Æ½ğ¾º¼¼¼¶Äâ¶ü", DA37310600001, 6, 0}},
-        {"37320100001", {u8"»ù´¡¹ÈÎïÍÅ¶ü", DA37320100001, 1, 0}},
-        {"37320300001", {u8"Ç¿»¯ÓÕÊ³ÍÅ¶ü", DA37320300001, 3, 0}},
-        {"37320400001", {u8"¾«ÖÆ¾º¼¼ÍÅ¶ü", DA37320400001, 4, 0}},
-        {"37320500001", {u8"¾«ÖÆ¾º¼¼ÍÅ¶ü", DA37320500001, 5, 0}},
-        {"37320600001", {u8"ºì³æÃØÖÆ¶ü", DA37320600001, 6, 0}},
+        {"37310100001", {u8"æ ‡å‡†äº®ç‰‡", DA37310100001, 1, 0}},
+        {"37310200001", {u8"é«˜å¯¹æ¯”åˆºæ¿€äº®ç‰‡", DA37310200001, 2, 0}},
+        {"37310200002", {u8"è§å…‰éœ‡åŠ¨äº®ç‰‡", DA37310200002, 2, 0}},
+        {"37310300001", {u8"ç²¾å‡†çŒé£Ÿæ‹Ÿé¥µ", DA37310300001, 3, 0}},
+        {"37310300002", {u8"æ·±æ°´æ¢æµ‹æ‹Ÿé¥µ", DA37310300002, 3, 0}},
+        {"37310400001", {u8"é«˜é¢‘æ‘†å°¾è½¯é¥µ", DA37310400001, 4, 0}},
+        {"37310400002", {u8"é¢†åœ°åˆºæ¿€æ‹Ÿé¥µ", DA37310400002, 4, 0}},
+        {"37310500001", {u8"æ·±æ½œå·¨ç‰©éœ‡åŠ¨é¥µ", DA37310500001, 5, 0}},
+        {"37310500002", {u8"é’¢ç å£°è¯±æ‹Ÿé¥µ", DA37310500002, 5, 0}},
+        {"37310600001", {u8"é•€é‡‘ç«æŠ€çº§æ‹Ÿé¥µ", DA37310600001, 6, 0}},
+        {"37320100001", {u8"åŸºç¡€è°·ç‰©å›¢é¥µ", DA37320100001, 1, 0}},
+        {"37320300001", {u8"å¼ºåŒ–è¯±é£Ÿå›¢é¥µ", DA37320300001, 3, 0}},
+        {"37320400001", {u8"ç²¾åˆ¶ç«æŠ€å›¢é¥µ", DA37320400001, 4, 0}},
+        {"37320500001", {u8"ç²¾åˆ¶ç«æŠ€å›¢é¥µ", DA37320500001, 5, 0}},
+        {"37320600001", {u8"çº¢è™«ç§˜åˆ¶é¥µ", DA37320600001, 6, 0}},
 
     };
 }

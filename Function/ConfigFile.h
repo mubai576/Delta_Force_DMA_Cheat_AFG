@@ -4,14 +4,47 @@
 #include <algorithm>
 #include <array>
 #include <cmath>
+#include <climits>
 #include <filesystem>
 #include <fstream>
 #include <locale>
 #include <sstream>
 #include <stdexcept>
 #include <string>
+#include <utility>
 
 namespace config_file {
+
+inline bool ConvertLegacyEncoding(std::string& text) {
+    if (text.empty() || text.size() > static_cast<std::size_t>(INT_MAX)) return true;
+    if (MultiByteToWideChar(CP_UTF8, MB_ERR_INVALID_CHARS, text.data(),
+                            static_cast<int>(text.size()), nullptr, 0) != 0) {
+        return true;
+    }
+
+    // 旧版源码与配置使用系统 ANSI 代码页保存；升级为 /utf-8 后仍需兼容这些配置。
+    const UINT legacy_code_page = IsValidCodePage(936) ? 936 : CP_ACP;
+    const int wide_size = MultiByteToWideChar(
+        legacy_code_page, MB_ERR_INVALID_CHARS, text.data(),
+        static_cast<int>(text.size()), nullptr, 0);
+    if (wide_size <= 0) return false;
+    std::wstring wide(static_cast<std::size_t>(wide_size), L'\0');
+    if (MultiByteToWideChar(legacy_code_page, MB_ERR_INVALID_CHARS, text.data(),
+                            static_cast<int>(text.size()), wide.data(), wide_size) != wide_size) {
+        return false;
+    }
+
+    const int utf8_size = WideCharToMultiByte(
+        CP_UTF8, WC_ERR_INVALID_CHARS, wide.data(), wide_size, nullptr, 0, nullptr, nullptr);
+    if (utf8_size <= 0) return false;
+    std::string utf8(static_cast<std::size_t>(utf8_size), '\0');
+    if (WideCharToMultiByte(CP_UTF8, WC_ERR_INVALID_CHARS, wide.data(), wide_size,
+                            utf8.data(), utf8_size, nullptr, nullptr) != utf8_size) {
+        return false;
+    }
+    text = std::move(utf8);
+    return true;
+}
 
 // 原子替换文件：先在目标所在卷写入临时文件，完整关闭后再替换旧文件。
 // 任一步失败时保留原文件，避免程序退出或异常中断留下半份配置。
@@ -73,6 +106,10 @@ bool ReadLines(std::istream& input, Apply apply) {
             continue;
         }
         line.erase(0, start);
+        if (!ConvertLegacyEncoding(line)) {
+            complete = false;
+            continue;
+        }
         try {
             apply(line);
         } catch (const std::invalid_argument&) {

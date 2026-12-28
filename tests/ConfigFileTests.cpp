@@ -34,6 +34,12 @@ void TestParsing() {
         });
         Require(!ok && number == 7.0f, "invalid float modified the setting");
     }
+    std::istringstream legacy(std::string("\xD6\xD0\xCE\xC4") + "=123\n");
+    std::string legacy_key;
+    Require(config_file::ReadLines(legacy, [&](const std::string& line) {
+        legacy_key = line.substr(0, line.find('='));
+    }), "legacy GBK config rejected");
+    Require(legacy_key == "中文", "legacy GBK config was not converted to UTF-8");
     float rgba[4]{};
     config_file::ParseList("0, 0.25, 0.5, 1", rgba);
     Require(rgba[1] == 0.25f && rgba[3] == 1.0f, "valid list not applied");
