@@ -11,6 +11,9 @@
 #include <unordered_map>
 #include <vector>
 
+// 本文件实现 MenuWidgets.h 声明的全部控件。所有状态都只服务于 ImGui 主线程：
+// 动画缓存按控件 ID 隔离，卡片分隔器使用固定池，避免 vector 重分配破坏底层指针。
+
 namespace MenuUI {
 namespace {
 
@@ -73,7 +76,7 @@ ImVec4 LerpVec4(const ImVec4& a, const ImVec4& b, float t) {
                   a.z + (b.z - a.z) * t, a.w + (b.w - a.w) * t);
 }
 
-// Optical vertical centering for Microsoft YaHei CJK ascent headroom.
+// 微软雅黑的中文字形上升高度会带来视觉偏上，因此补偿 1 像素做视觉居中。
 float CenterTextY(float boxY, float boxH, float textH) {
     return boxY + (boxH - textH) * 0.5f - 1.0f;
 }
@@ -82,7 +85,7 @@ ImVec4 WithAlpha(const ImVec4& c, float a) {
     return ImVec4(c.x, c.y, c.z, a);
 }
 
-// Framerate-independent animation cache (always clears before lookup, returns by value).
+// 与帧率无关的指数插值动画缓存；按 ImGui ID 保存进度，并在规模过大时清空。
 std::unordered_map<ImGuiID, float> g_anim;
 
 float AnimLerp(ImGuiID id, float target, float speed = 14.0f) {
@@ -100,10 +103,11 @@ float AnimLerp(ImGuiID id, float target, float speed = 14.0f) {
     return v;
 }
 
-// Per-widget hitbox view mode cache (false = visual diagram, true = chip list).
+// 每个命中框控件独立记忆展示模式：false 为人体图，true 为标签列表。
 std::unordered_map<ImGuiID, bool> g_hitboxListMode;
 
-// Fixed static splitter pool (ImDrawListSplitter must NEVER be stored by value in std::vector).
+// 固定的 ImDrawListSplitter 池；分隔器地址会被 ImGui 临时记录，
+// 不能值存进 std::vector，否则扩容会破坏正在使用的指针。
 constexpr int kMaxCardDepth = 8;
 ImDrawListSplitter g_cardSplitters[kMaxCardDepth];
 
