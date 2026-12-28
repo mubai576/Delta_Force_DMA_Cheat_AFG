@@ -1,3 +1,5 @@
+// Memory 模块的预编译头：集中引入 DMA SDK、Windows 与日志等稳定依赖，
+// 避免各内存后端重复解析公共头文件；高频修改的实现细节不应放入此处。
 // pch.h: This is a precompiled header file.
 // Files listed below are compiled only once, improving build performance for future builds.
 // This also affects IntelliSense performance, including code completion and many code browsing features.
@@ -19,7 +21,7 @@
 #include <filesystem>
 #include "../Function/Logger.h"
 
-// Compatibility for legacy diagnostic callbacks; new code uses explicit levels.
+// 兼容旧诊断回调的宏入口；新代码应直接使用带显式级别的日志函数。
 #define LOG(...) LOG_DEBUG("Legacy", __VA_ARGS__)
 
 #define THROW_EXCEPTION
