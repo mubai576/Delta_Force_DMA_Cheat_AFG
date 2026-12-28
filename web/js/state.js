@@ -3,15 +3,18 @@
 import { MAPS } from './constants.js';
 
 export const app = {
+  // state/lastSeq 是服务端最新快照和去重序号；isPaused 仅冻结 UI 更新，不停止网络轮询。
   state: null,
   lastSeq: -1,
   mapImg: null,
   drag: null,
   isPaused: false,
+  // 当前地图和相机中心使用归一化 UV；真实坐标换算由 logic.js 完成。
   activeMap: MAPS.daba,
   activeMapKey: 'daba',
   activePanel: null,
   camera: { u: 0.5, v: 0.5 },
+  // coordCache 保存迷雾时的最后有效位置，smoothPos 仅用于玩家标记的绘制插值。
   coordCache: new Map(),
   smoothPos: new Map(),
   smoothRaf: 0,

@@ -175,6 +175,7 @@ export function color(p) {
 }
 
 export function healthColor(p) {
+  // 血条文本颜色按 60%/30% 两档预警；生命数据缺失时使用中性灰蓝。
   if (isIncapacitated(p)) return '#7b8790';
   if (!p.vitalsValid || !p.maxHealth) return '#8aa5b3';
   const q = p.health / p.maxHealth;
@@ -182,6 +183,7 @@ export function healthColor(p) {
 }
 
 export function labelSegments(p) {
+  // 第一行显示名称/距离，第二行按 showGear 组合头盔、护甲与当前武器颜色。
   if (p.loot) return [[{ t: labelText(p), c: color(p) }]];
   const lines = [[{ t: labelText(p), c: '#fff' }]];
   if (c.showGear?.checked) {
@@ -200,6 +202,7 @@ export function shortName(p) {
 }
 
 export function htmlEscape(v) {
+  // 面板通过 innerHTML 构建列表，所有来自服务端/玩家名称的文本必须先转义。
   return String(v ?? '').replace(
     /[&<>"']/g,
     (ch) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' })[ch]
@@ -217,6 +220,7 @@ export function labelText(p) {
 }
 
 export function countRelations(a) {
+  // 未知 relation 仍按 player/object 归类，保证顶部统计总数与列表点位数一致。
   const o = { local: 0, teammate: 0, enemy: 0, player: 0, object: 0 };
   for (const p of a) o[p.relation in o ? p.relation : p.player ? 'player' : 'object']++;
   return o;

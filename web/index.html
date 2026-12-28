@@ -15,10 +15,10 @@
       <div id="mapHint" class="map-hint">正在载入当前地图…</div>
     </main>
 
-    <!-- Top-center paused OSD banner -->
+    <!-- 顶部居中：暂停刷新提示 -->
     <div id="pausedBanner" class="osd-paused hidden">已暂停画面刷新</div>
 
-    <!-- Top-left OSD stack: status & high-value loot list -->
+    <!-- 左上角 OSD：连接/地图状态与高价值物资列表 -->
     <div class="osd-stack osd-top-left">
       <section id="osdStatus" class="osd-card osd-status">
         <div class="osd-brand">
@@ -68,7 +68,7 @@
       </section>
     </div>
 
-    <!-- Bottom-left OSD stack: optional legend & live telemetry -->
+    <!-- 左下角 OSD：可选图例与实时统计 -->
     <div class="osd-stack osd-bottom-left">
       <section id="osdLegend" class="osd-card osd-legend hidden">
         <div class="legend compact-legend">
@@ -106,7 +106,7 @@
       </section>
     </div>
 
-    <!-- Bottom-right OSD stack: optional collector diagnostics & quick zoom -->
+    <!-- 右下角 OSD：可选采集诊断与快捷缩放 -->
     <div class="osd-stack osd-bottom-right">
       <section id="osdDiag" class="osd-card osd-diag hidden">
         <div class="osd-card-head">
@@ -138,7 +138,7 @@
       </div>
     </div>
 
-    <!-- Top-right floating action dock -->
+    <!-- 右上角浮动操作栏 -->
     <nav class="action-dock" aria-label="雷达快捷操作">
       <button
         id="teamsBtn"
@@ -222,7 +222,7 @@
       </button>
     </nav>
 
-    <!-- Floating Teams Detail Panel -->
+    <!-- 可展开的队伍列表面板 -->
     <aside id="teamsPanel" class="floating-panel teams-panel hidden" role="dialog" aria-label="队伍编组详情">
       <div class="settings-header">
         <div class="panel-title-wrap">
@@ -243,7 +243,7 @@
       </div>
     </aside>
 
-    <!-- Floating Settings Popover -->
+    <!-- 浮动设置面板 -->
     <aside id="settingsPanel" class="floating-panel settings-panel hidden" role="dialog" aria-label="雷达设置">
       <div class="settings-header">
         <div class="panel-title-wrap">
@@ -268,7 +268,7 @@
       </div>
 
       <div class="settings-body">
-        <!-- Tab 1: Targets -->
+        <!-- 设置页 1：目标显示 -->
         <section class="tab-panel active" data-tab-panel="targets" role="tabpanel">
           <div class="setting-group">
             <div class="group-title">状态过滤</div>
@@ -299,7 +299,7 @@
           </div>
         </section>
 
-        <!-- Tab 2: Loot -->
+        <!-- 设置页 2：物资与容器 -->
         <section class="tab-panel" data-tab-panel="loot" role="tabpanel">
           <div class="setting-group">
             <div class="group-title">物资过滤</div>
@@ -347,7 +347,7 @@
           </div>
         </section>
 
-        <!-- Tab 3: View / OSD -->
+        <!-- 设置页 3：视图与 OSD -->
         <section class="tab-panel" data-tab-panel="view" role="tabpanel">
           <div class="setting-group">
             <div class="group-title">地图视图</div>
@@ -384,7 +384,7 @@
           </div>
         </section>
 
-        <!-- Tab 4: Advanced / Legend -->
+        <!-- 设置页 4：高级选项与图例 -->
         <section class="tab-panel" data-tab-panel="advanced" role="tabpanel">
           <div class="setting-group">
             <div class="group-title">采集与过滤</div>
@@ -447,6 +447,7 @@
       </div>
     </aside>
 
+    <!-- 模块链依次初始化常量/DOM/状态/资源/逻辑/渲染/面板/交互。 -->
     <script type="module" src="/radar.js?v=35"></script>
   </body>
 </html>

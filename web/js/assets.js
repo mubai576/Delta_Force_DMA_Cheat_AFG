@@ -36,6 +36,7 @@ export function loadAssets() {
 }
 
 export function lootQuality(p) {
+  // 优先使用服务端已解析品质，缺失时再查询物品表。
   const bq = Number(p.lootQuality);
   if (bq >= 1 && bq <= 6) return Math.trunc(bq);
   const q = Number(itemQualities[String(p.lootId || '')]) || 0;
@@ -51,6 +52,7 @@ export function lootUnitPrice(p) {
 }
 
 export function lootTotalPrice(p) {
+  // 单价有效时才乘以堆叠数量；无效价格保持 0，避免侧栏把未知物品排到首位。
   const unit = lootUnitPrice(p);
   return unit > 0 ? unit * Math.max(1, Number(p.lootStack) || 1) : 0;
 }
@@ -67,6 +69,7 @@ export function formatPrice(val) {
 }
 
 export function playerKills(p) {
+  // killsValid=false 是明确“未知”，与真实 0 杀区分；兼容旧字段 killCount。
   if (p.killsValid === false) return { valid: false, count: null };
   if (p.killsValid && Number.isFinite(Number(p.kills))) {
     return { valid: true, count: Math.max(0, Math.trunc(Number(p.kills))) };
@@ -132,6 +135,7 @@ export function heroName(p) {
 }
 
 export function avatarFor(p) {
+  // 每个干员只创建一次 Image；加载失败会缓存失败状态，避免每帧反复请求坏地址。
   if (!p.player || !p.heroId) return null;
   const id = String(p.heroId);
   let rec = avatarImages.get(id);

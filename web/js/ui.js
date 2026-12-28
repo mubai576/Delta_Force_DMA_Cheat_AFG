@@ -40,12 +40,14 @@ const settingsPanel = $('settingsPanel');
 const settingsBtn = $('settingsBtn');
 
 function normalizeRoomId(raw) {
+  // 房间号会进入 URL 与请求参数，只接受固定字符集和长度，非法值回退 default。
   const text = String(raw ?? '').trim();
   if (!text) return 'default';
   return /^[A-Za-z0-9_-]{1,32}$/.test(text) ? text : 'default';
 }
 
 function normalizeAccessToken(raw) {
+  // 令牌只接受与服务端一致的 ASCII 字符集合；新链接可放在 fragment 中避免随请求发送。
   const text = String(raw ?? '').trim();
   return /^[A-Za-z0-9_-]{1,64}$/.test(text) ? text : '';
 }
@@ -567,9 +569,8 @@ export function bindEvents() {
   }
 }
 
-// 入口初始化：注册资源回调、加载配置/初始地图、绑定事件并启动 250ms 轮询。
-// 调用方：radar.js 入口模块。
-// 页面启动流程：注册资源回调 -> loadAssets -> bindEvents -> 时间 -> loadCfg -> 初始地图 -> poll。
+// 页面启动流程：注册资源回调 -> loadAssets -> bindEvents -> 时间 -> loadCfg
+// -> 初始地图 -> poll；轮询频率由 refreshRate 控件决定。
 // 调用方：web/radar.js 入口模块。
 export function boot() {
   document.title = `三角洲 · 多地图网页雷达 · 房间 ${ROOM_ID}`;

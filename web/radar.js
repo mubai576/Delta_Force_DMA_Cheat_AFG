@@ -3,4 +3,5 @@
 // -> logic(派生数据) -> render(画布) -> panels(侧栏) -> ui(交互/轮询) -> 本文件启动。
 import { boot } from './js/ui.js';
 
+// 入口只负责启动；状态轮询、资源加载、画布绘制和事件绑定均由 ui.js 组织。
 boot();

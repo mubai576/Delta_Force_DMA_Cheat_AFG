@@ -1,7 +1,9 @@
 // 常量与地图配置模块：集中放置颜色表、地图参数、界面默认值和缓存时长。
 // 被 dom/assets/logic/render/ui 模块引用，不依赖其他业务模块。
+// 高价值物资侧栏最多保留的条目数。
 export const HIGH_LOOT_LIMIT = 7;
 
+// 物资品质色（0=未知，1~6 对应品质）与玩家护甲等级色分开定义。
 export const qualityColors = ['#8a9aa5', '#d9edf8', '#66d17a', '#4db7ff', '#bd7dff', '#ffd15c', '#ff5d73'];
 export const levelColors = ['#7f95a3', '#ffffff', '#66d17a', '#4db7ff', '#bd7dff', '#ffd15c', '#ff5d73'];
 export const TEAM_COLORS = [
@@ -17,6 +19,8 @@ export const TEAM_COLORS = [
   '#e879f9'
 ];
 
+// 每张地图保存底图、世界坐标原点/跨度、旋转方向与区域校准参数；
+// worldToUV() 依赖这些参数把服务端世界坐标映射到当前底图。
 export const MAPS = {
   daba: {
     key: 'daba',
@@ -135,6 +139,8 @@ export const MAPS = {
 };
 
 export function resolveMap(key, name) {
+  // 优先使用服务端稳定 key 和已知别名；缺失或未知时再从本地化名称推断，
+  // 最终回退到 unknown，渲染层会改用坐标网格而不是错误套用其他地图。
   const mapAliases = {
     map_db: 'daba',
     map_yc: 'cgxg',
@@ -165,6 +171,7 @@ export function headingCanvasDeg(yawDeg, mapRotate) {
   return yaw + (Number(mapRotate) || 0);
 }
 
+// 控件默认值同时决定 dom.js 中需要绑定的控件 ID；新增配置项必须同步修改 HTML。
 export const DEFAULTS = {
   mapOpacity: '0.9',
   zoom: '2.2',

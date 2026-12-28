@@ -1,5 +1,6 @@
 /* 网页雷达样式表：按「基础变量 -> 画布舞台 -> OSD 卡片 -> 图例 -> 浮动面板 -> 响应式」组织。
-   与 index.html 的模块入口配合；颜色变量通过 --osd-opacity 等由 ui.js applyUiState() 动态调整。 */
+   与 index.html 的模块入口配合；颜色变量通过 --osd-opacity 等由 ui.js applyUiState() 动态调整。
+   本文件不承担业务逻辑，状态显隐与数值单位均由 ui.js/render.js 写入 DOM 或 CSS 变量。 */
 :root {
   color-scheme: dark;
   --bg: #050b11;
@@ -717,7 +718,7 @@ body {
   padding: 10px 12px 12px;
 }
 
-/* Centered wide Teams detail popover */
+/* 居中的宽版队伍详情浮层 */
 .teams-panel {
   top: 50%;
   left: 50%;
@@ -746,7 +747,7 @@ body {
   }
 }
 
-/* Detailed Teams List inside #teamsPanel */
+/* #teamsPanel 内部的详细队伍列表 */
 .teams-detail-list {
   display: flex;
   flex-direction: column;
@@ -1007,7 +1008,7 @@ body {
   color: #fff;
 }
 
-/* Tabs */
+/* 设置页标签栏 */
 .settings-tabs {
   display: grid;
   grid-template-columns: repeat(4, 1fr);
@@ -1110,7 +1111,7 @@ body {
   line-height: 1.4;
 }
 
-/* Faction 2x2 grid */
+/* 阵营 2×2 选择网格 */
 .faction-grid {
   display: grid;
   grid-template-columns: 1fr 1fr;
@@ -1144,7 +1145,7 @@ body {
   white-space: nowrap;
 }
 
-/* Switch rows */
+/* 开关行 */
 .switch-row {
   display: flex;
   align-items: center;
@@ -1172,7 +1173,7 @@ body {
   color: var(--muted);
 }
 
-/* Modern toggle switch */
+/* 胶囊式开关控件 */
 .settings-panel input[type='checkbox'] {
   appearance: none;
   -webkit-appearance: none;
@@ -1214,7 +1215,7 @@ body {
   background: #fff;
 }
 
-/* Sliders */
+/* 滑块控件 */
 .range-row {
   display: flex;
   flex-direction: column;
@@ -1245,7 +1246,7 @@ body {
   margin: 0;
 }
 
-/* Search input */
+/* 搜索输入框 */
 .search-wrap {
   position: relative;
   display: flex;
@@ -1290,7 +1291,7 @@ body {
   background: rgba(96, 146, 174, 0.85);
 }
 
-/* Quality quick pills */
+/* 品质快捷筛选标签 */
 .quality-pills {
   display: grid;
   grid-template-columns: repeat(6, 1fr);
@@ -1334,7 +1335,7 @@ body {
 .q-pill.q5.active { background: rgba(92, 70, 18, 0.9); border-color: #ffd15c; color: #fff0bf; }
 .q-pill.q6.active { background: rgba(96, 26, 38, 0.9); border-color: #ff5d73; color: #ffd0d6; }
 
-/* Price quick pills & numeric input */
+/* 价格快捷筛选与数值输入 */
 .price-pills {
   display: grid;
   grid-template-columns: repeat(6, 1fr);
@@ -1394,7 +1395,7 @@ body {
   border-color: var(--cyan);
 }
 
-/* Selects */
+/* 下拉选择框 */
 .select-row {
   display: flex;
   align-items: center;
@@ -1446,7 +1447,7 @@ body {
   color: #fff;
 }
 
-/* Legend & shapes */
+/* 图例与标记形状 */
 .legend {
   display: flex;
   flex-wrap: wrap;
@@ -1549,7 +1550,7 @@ body {
   clip-path: polygon(0 35%, 62% 35%, 62% 10%, 100% 50%, 62% 90%, 62% 65%, 0 65%);
 }
 
-/* Tips list */
+/* 操作说明列表 */
 .tips-list {
   margin: 0;
   padding-left: 16px;
@@ -1569,7 +1570,7 @@ body {
   font-family: var(--font-mono);
 }
 
-/* Thin custom scrollbars */
+/* 细滚动条 */
 .panel-body::-webkit-scrollbar,
 .osd-diag::-webkit-scrollbar,
 .settings-body::-webkit-scrollbar {
@@ -1583,7 +1584,7 @@ body {
   border-radius: 999px;
 }
 
-/* Responsive layout for narrow screens */
+/* 窄屏响应式布局 */
 @media (max-width: 720px) {
   .osd-top-left {
     max-width: calc(100vw - 24px);

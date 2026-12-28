@@ -24,6 +24,7 @@ import { avatarFor, heroName } from './assets.js';
 import { headingCanvasDeg } from './constants.js';
 
 export function updateSmoothTargets(points) {
+  // 以 actor 为键记录目标坐标；目标消失 1.5 秒后才删除，短暂缺帧不会产生跳变。
   const now = performance.now();
   const seen = new Set();
   for (const p of points || []) {
@@ -124,6 +125,8 @@ export function loadActiveMap(map, force = false) {
 }
 
 export function resize() {
+  // 画布尺寸跟随 CSS 布局和设备像素比；绘制坐标仍使用逻辑像素，
+  // 通过 ctx 变换放大，避免高分屏文字与线条变糊。
   const r = canvas.getBoundingClientRect();
   const d = devicePixelRatio || 1;
   canvas.width = Math.round(r.width * d);
@@ -134,11 +137,13 @@ export function resize() {
 addEventListener('resize', resize);
 
 export function fitSize(w, h, iw, ih, zoom) {
+  // contain 方式把底图放入可视区，再应用用户缩放倍数。
   const s = Math.min(w / iw, h / ih) * zoom;
   return { w: iw * s, h: ih * s };
 }
 
 export function viewRect(w, h) {
+  // 跟随本地玩家时直接更新归一化相机中心；否则使用用户拖拽后的 u/v。
   const iw = app.mapImg?.naturalWidth || app.activeMap.sheetW * 8;
   const ih = app.mapImg?.naturalHeight || app.activeMap.sheetH * 8;
   const zoom = Number(c.zoom.value) || 1;
