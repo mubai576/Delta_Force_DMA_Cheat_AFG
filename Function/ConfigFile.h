@@ -13,14 +13,13 @@
 
 namespace config_file {
 
-// Keep the previous file until the complete replacement, including any buffered
-// output, has been written successfully on the same volume.
+// 原子替换文件：先在目标所在卷写入临时文件，完整关闭后再替换旧文件。
+// 任一步失败时保留原文件，避免程序退出或异常中断留下半份配置。
 class PendingFile {
 public:
     explicit PendingFile(const std::filesystem::path& target) {
         if (target.empty() || target.native().find(L'\0') != std::wstring::npos) return;
-        // Pin both names before creating the file. The process working directory
-        // may change between construction, commit and cleanup.
+        // 创建临时文件前固定目标和目录名；工作目录可能在构造、提交和析构之间变化。
         std::error_code error;
         target_ = std::filesystem::absolute(target, error);
         if (error) return;
@@ -57,8 +56,8 @@ private:
     std::ofstream stream_;
 };
 
-// One malformed setting must not prevent later entries from loading. Return
-// false on incomplete loads so the settings page can report partial success.
+// 单行格式错误不能阻止后续条目继续读取；只要存在无效行就返回 false，
+// 让调用方能够区分“完全成功”和“部分成功”。
 template<typename Apply>
 bool ReadLines(std::istream& input, Apply apply) {
     bool complete = true;
@@ -86,6 +85,7 @@ bool ReadLines(std::istream& input, Apply apply) {
 }
 
 inline float ParseFloat(const std::string& text) {
+    // 使用经典 C locale 解析，且要求整段文本都被消费，拒绝尾部垃圾字符。
     std::istringstream input(text);
     input.imbue(std::locale::classic());
     float value;
@@ -95,7 +95,8 @@ inline float ParseFloat(const std::string& text) {
     return value;
 }
 
-// Deduce the exact count from the destination and commit only complete lists.
+// 目标数组长度决定必须读取的元素数；只有数量、分隔符和有限值全部正确时
+// 才一次性写回，避免半解析列表污染调用方状态。
 template<typename T, std::size_t N>
 void ParseList(const std::string& text, T (&destination)[N]) {
     std::istringstream input(text);

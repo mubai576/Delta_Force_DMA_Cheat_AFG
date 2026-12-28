@@ -12,6 +12,7 @@
 
 namespace app_log {
 
+// 日志级别按严重度递增；Off 单独表示完全关闭，不能参与普通大小比较语义。
 enum class Level { Trace, Debug, Info, Warn, Error, Fatal, Off };
 
 inline std::atomic<Level>& MinimumLevel() {
@@ -28,6 +29,7 @@ inline Level GetLevel() {
 }
 
 inline bool IsEnabled(Level level) {
+    // 先排除 Off 自身，再与全局最小级别比较；调用宏会在此处短路昂贵格式化。
     return level != Level::Off && level >= GetLevel();
 }
 
@@ -45,6 +47,7 @@ inline const char* LevelName(Level level) {
 }
 
 inline bool ParseLevel(std::string_view value, Level& level) {
+    // 大小写不敏感地解析级别，并兼容旧配置中的 WARNING 别名。
     constexpr Level levels[] = {
         Level::Trace, Level::Debug, Level::Info, Level::Warn,
         Level::Error, Level::Fatal, Level::Off
@@ -99,8 +102,8 @@ inline std::string Format(const char* format, va_list args) {
 }
 
 inline void AppendEscaped(std::string& line, std::string_view value) {
-    // Single-byte searches are faster on long single-line messages in MSVC.
-    // After the first break, scan each remaining span only once.
+    // 把消息中的 CR/LF 转义成字面量，确保一条日志永远是一条完整记录；
+    // 从第一个换行开始逐段扫描，避免对长文本重复查找。
     auto next = (std::min)(value.find('\r'), value.find('\n'));
     while (next != std::string_view::npos) {
         line.append(value.substr(0, next));
@@ -116,8 +119,8 @@ inline void AppendEscaped(std::string& line, std::string_view value) {
 
 } // namespace detail
 
-// A complete record is emitted under one lock, including stdout/stderr routing.
-// Embedded line breaks are escaped so concurrent messages cannot split a record.
+// 一条完整记录在同一把锁内完成格式化、路由与刷新，stdout/stderr 不会互相穿插；
+// 内嵌换行会被转义，防止并发线程把另一条日志插到当前记录中间。
 inline void Write(Level level, const char* module, const std::string& message) {
     if (!IsEnabled(level)) return;
     const auto now = std::chrono::system_clock::now();
@@ -161,7 +164,7 @@ inline void Log(Level level, const char* module, const char* format, ...) {
     Write(level, module, message);
 }
 
-// Compose former multi-printf diagnostics before publishing a single record.
+// 把原先多次 printf 组成的诊断先聚合成完整消息，再一次性发布。
 class Message {
 public:
     void Append(const char* format, ...) {
@@ -179,7 +182,7 @@ private:
 
 } // namespace app_log
 
-// Check the level before evaluating arguments (some diagnostics take snapshots).
+// 先判断级别再求值参数；部分诊断参数会复制大快照，关闭级别时不应付出该成本。
 #define APP_LOG_AT(level, module, ...) \
     do { \
         const auto app_log_severity_ = (level); \

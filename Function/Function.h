@@ -8,43 +8,61 @@
 #include <array>
 #include <map>
 
+// Function 汇总跨模块使用的无状态或低耦合工具：配置持久化、名称解析、投影、
+// 装备/武器分类、纹理加载和界面辅助。这里不定义采集或控制流程本身。
+
+// 名称池解析结果按会话缓存；重建进程/内存会话后必须显式清空。
 extern std::map<int, std::string> g_FnameCache;
-void ClearFnameCache(); // Thread-safe invalidation of the active GetFname cache.
+void ClearFnameCache(); // 线程安全地使当前 GetFname 名称缓存失效。
+// 按地图显示名返回预设点位，用于本地地图叠加；未识别的地图返回空集合。
 extern std::vector<KeyRoom>GetKtyroom(std::string MapName);
+// 把磁盘图片解码为 RGBA，并创建供绘制使用的 D3D11 着色器资源。
 extern bool LoadTextureFromFile(const char* filename, ID3D11ShaderResourceView** out_srv, int* out_width, int* out_height);
 extern std::map<std::string, Item> ItemMap;
+// 全局相机参数与屏幕中心；由窗口初始化和采集结束阶段更新。
 extern Camera GameCamera;
 extern float px, py;
+// KmBox 后端连接状态，由菜单线程写入、AimBot 输入线程读取。
 extern bool KmBoxNet状态;
 extern bool KmBoxBPro状态;
 extern std::map<uint8_t, std::string> EAICharacterTag;
 extern HANDLE scatter_thread_handle;
 uint64_t decrypt_buffer(unsigned int bufferSize, unsigned char* buffer);
+// 解析 UE FName：名称池不可用时返回 None，不把失败结果当成有效角色名缓存。
 std::string GetFname(int Index);
+// 初始化内嵌物品图片及物品映射表，只在 D3D 设备和字体初始化之后调用。
 void 初始化图片();
+// 轮询热键并更新菜单开关；不直接触发采集线程启动或停止。
 void 监控热键(菜单开关& 开关);
 bool TacticalPanelVisible();
 void SetTacticalPanelVisible(bool visible);
+// 扫描当前目录中的 .ttf/.otf 字体，供自定义字体加载。
 std::vector<std::string> listFontFiles(const std::filesystem::path& directory);
 std::map<std::string, Item> initializeItem();
+// 配置持久化采用同目录临时文件提交，读取时允许损坏项不阻断后续配置。
 bool SaveConfig(const 菜单开关& config, const std::string& filename);
 bool LoadSelectedConfig(菜单开关& config, const std::string& selectedFile);
 bool LoadWeaponConfig(std::array<武器配置, 9>& 武器, const std::string& filename);
 bool SaveWeaponConfig(const std::array<武器配置, 9>& 武器, const std::string& filename);
+// 以单次 ping 判断主机可达，并限制参数避免通过 shell 注入命令。
 bool ping(const std::string& ipAddress, int timeout = 10);
 const char* scan_devices(LPCSTR deviceName);
 ImColor To_ImColor(float Color[4]);
 void 悬浮提示(const char* desc, float wrap_width_multiplier = 35.0f);
+// 枚举当前存在的串口设备，供 KmBox 串口模式选择。
 std::vector<std::string> list_com_ports();
+// 武器 ID -> 配置槽位/显示名/品质属性映射；未知 ID 返回安全默认值。
 int getWeaponType(uint64_t weaponID);
 std::string GetWeaponName(uint64_t weaponCode);
 std::vector<WeaponConfig> ReadWeaponConfigs(const std::string& filename);
 void SaveWeaponConfig(const std::string& filename, const WeaponConfig& config);
+// 根据当前构建与地区刷新内存偏移表；任何读取逻辑都应在使用偏移前完成此步骤。
 void UpOff();
 int getArmorLevel(uint64_t ArmorItemID);
 int getHelmetLevel(uint64_t HelmetItemID);
 std::string WstringToUTF8(const std::wstring& wstr);
 int GetDis(FVector MyPos, FVector PlayerPos);
+// 世界坐标投影到屏幕；矩阵来自当前相机快照，位于相机后的点返回 false。
 bool WorldToScreen2D(FVector Position, FVector2D& Screen, FMatrix Matrix, FMinimalViewInfo Camera);
 bool WorldToScreen4D(FVector Position, FQuat& Screen, FMatrix Matrix, FMinimalViewInfo Camera);
 void DrawBox(ImVec2 position, ImVec2 size, float Color[4], float fineness);
@@ -71,10 +89,12 @@ void DrawItemDetails(
 );
 bool GetBox(std::string BoxName);
 PBox GetIsPBoxinfo(int BoxID);
+// 把世界相对位移转换为固定半径的二维雷达偏移；调用方提供中心、朝向和尺度。
 FVector2D DrawRadar(FVector2D MYxy, FVector2D Dxy, float MyYaw, float X, float Y);
 void CheckAndUpdateWeaponConfig();
 
-//底下因为之前做图片了定义太多，难删，直接定义算了
+// 下面是一批内嵌物品图片的 D3D11 资源句柄。它们是旧实现遗留的全局变量，
+// 由 initializeItem 建立映射；生命周期结束时应统一释放，避免单独遗漏。
 
 
 inline ID3D11ShaderResourceView* DA11010001001 = NULL;

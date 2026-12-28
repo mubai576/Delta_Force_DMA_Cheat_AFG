@@ -1,6 +1,7 @@
 #pragma once
 
-// Reader-only NamePool resolution. No Windows/DMA dependency is needed by tests.
+// 仅依赖读取/解密回调的 UE NamePool 解析器，不直接依赖 Windows 或 DMA，
+// 因此可在测试中注入可控内存，也便于未来迁入统一采集层。
 #include <algorithm>
 #include <array>
 #include <chrono>
@@ -17,12 +18,14 @@
 namespace name_pool {
 using Address = std::uint64_t;
 using Clock = std::chrono::steady_clock;
-// A true result MUST mean that every requested byte was read.
+// Reader 返回 true 必须表示请求范围内的每个字节都读取成功；
+// 解析器会把任何短读视为失败并拒绝使用该结果。
 using Reader = std::function<bool(Address, void*, std::size_t)>;
 using Decrypt = std::function<void(unsigned int, unsigned char*)>;
 using Logger = std::function<void(const std::string&)>;
 
 struct Context {
+    // 进程、模块、构建和读取会话任一变化都必须使名称缓存失效。
     Address base = 0;
     std::uint32_t pid = 0;
     Address hintRva = 0;
@@ -37,7 +40,7 @@ struct Context {
 
 class Resolver {
 public:
-    // Deliberately separate from the legacy externally cleared std::map.
+    // 缓存由 Resolver 自己持有，不再依赖外部清空旧版 std::map。
     void ClearCache() {
         std::lock_guard<std::mutex> lock(mutex_);
         names_.clear();
@@ -54,8 +57,8 @@ public:
             return "None";
         }
 
-        // Check PE build identity before using any cached name. Failed metadata reads
-        // also fail closed and are retried, rather than serving another build's cache.
+        // 使用缓存名之前校验 PE 构建身份；读取失败时选择不返回名称并在稍后重试，
+        // 不能把另一个构建或其他会话的名称误当成当前结果。
         if (!haveImage_ || now >= nextImageCheck_) {
             if (now < nextImageCheck_) return "None";
             Image image;
