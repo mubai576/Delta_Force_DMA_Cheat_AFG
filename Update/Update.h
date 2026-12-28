@@ -28,6 +28,7 @@ bool CheckClassName(
     size_t maxOffset = 3 // 允许字符间隔的阈值（最大相距 maxOffset 个字符）
 );
 
+// 当前地图与世界级对象的地址集合，由 GetData 刷新，供后续分散读取复用。
 class GameData {
 public:
     uint64_t Uworld = 0;
@@ -45,13 +46,15 @@ public:
     void UpdateData(uint64_t Base);
 };
 
+// 发现阶段得到的通用 Actor 条目；具体角色、物资、死亡盒等对象由派生类补充属性。
 class GActor
 {
 public:
     uint64_t Objaddr;
     std::string ClassName;
     int ID;
-    int Type;//1是人，2是物品，3是盒子
+    // 发现阶段分类：1=角色，2=拾取物，3=密码锁，4=可容器，5=死亡盒，6=调试，7=撤离相关。
+    int Type;
 
     void Scatter_Prepare(VMMDLL_SCATTER_HANDLE Handle);
     void Scatter_Read(VMMDLL_SCATTER_HANDLE Handle);
@@ -141,8 +144,8 @@ public:
             if (IsExit())Type = 7;
         }
 
-        // ?????InventoryPickup_DeadBody????????????
-        // ????????? IsPackBox ?????????? Type=4?
+        // 死亡盒类名可能同时包含 InventoryPickup，因此必须先判定死亡盒，
+        // 再判定普通背包盒，避免被较宽泛的盒类规则提前归类。
         if (Type == 0 && IsDeadBox())
         {
             Type = 5;
@@ -169,6 +172,7 @@ extern std::vector<uintptr_t> ValidArrayAddrs;
 extern std::vector<int> ValidArrayCounts;
 
 struct CharacterDecodeTask {
+    // 单个角色的坐标解密任务：由主读取线程准备，工作线程上下文独立执行。
     bool needDecode = false;
     std::uint64_t meshComponent = 0;
     std::uint64_t rootComponent = 0;
@@ -177,6 +181,7 @@ struct CharacterDecodeTask {
 };
 
 struct CharacterDecodeResult {
+    // 工作线程只返回候选坐标与来源信息；最终写入 Character 仍由调用线程完成。
     bool ran = false;
     bool resolved = false;
     bool haveMeshZ = false;
@@ -185,12 +190,13 @@ struct CharacterDecodeResult {
     FVector position{};
 };
 
-// Four-worker persistent pool for per-player coordinate decryption. Each worker
-// thread owns its thread_local decoder/block cache, so only independent players
-// run concurrently; the caller applies results to Character on its own thread.
+// 使用常驻工作线程并行为多个角色解密坐标。每个线程拥有线程本地的解码器块缓存，
+// 只并行处理互不依赖的角色；调用线程负责把结果统一写回 Character。
 void DecodeCharacterPositions(const std::vector<CharacterDecodeTask>& tasks,
                               std::vector<CharacterDecodeResult>& results);
 
+// 角色领域对象：保存从 Actor 发现到属性、骨骼和坐标解析后的当前帧快照。
+// 该对象不属于统一 Observation 数据面，而是旧 GData 过渡链路中的可变工作副本。
 class Character : public GActor
 {
 public:
@@ -301,11 +307,15 @@ public:
     static void UpdateBatch(std::vector<Character>& list,
                             std::vector<Character>* deadOut = nullptr);
 
+    // 按武器描述估算弹速，供 AimBot 的前置量与弹道预测使用。
     float GetBulletSpeed();
+    // 在主读取线程准备解密输入，CPU 密集的坐标解码由工作池完成。
     CharacterDecodeTask PrepareCoordinateDecode(VMMDLL_SCATTER_HANDLE Handle) const;
+    // 两阶段分散读取：Prepare 只登记请求，Read 在批量提交后解析结果。
     void Scatter_Prepare(VMMDLL_SCATTER_HANDLE Handle);
     void Scatter_Read(VMMDLL_SCATTER_HANDLE Handle, bool haveCachedSpatial = false,
                       const CharacterDecodeResult* predecoded = nullptr);
+    // 骨骼数据同样走 Prepare/Read 两阶段，并优先复用整块读取结果。
     bool Bone_Prepare(VMMDLL_SCATTER_HANDLE Handle);
     void Bone_Read(VMMDLL_SCATTER_HANDLE Handle, FTransform* boneBlock = nullptr,
                    std::uint8_t* weaponBlock = nullptr, size_t weaponBlockBytes = 0);
@@ -323,6 +333,7 @@ private:
     std::string GetAIName(uint8_t id);
 };
 
+// 拾取物/物资的领域快照，包含行表解析后的名称、品质、尺寸和价值。
 class Pickup : public GActor
 {
 public:
@@ -349,6 +360,7 @@ public:
     void UpItemRow2(uint64_t FDFMCommonItemRow);
 };
 
+// 可搜索容器或死亡盒：自身是一个 Box，并持有内部物品列表及开启状态。
 class Box : public Pickup
 {
 public:
@@ -371,6 +383,7 @@ public:
     }
 };
 
+// 密码锁交互对象的轻量快照，密钥位数用于界面补零显示。
 class CodedLock : public GActor
 {
 public:
@@ -386,6 +399,7 @@ public:
 
 };
 
+// 撤离点/触发区域对象；Active 状态来自当前局内交互字段。
 class Exit : public GActor
 {
 public:
@@ -402,6 +416,8 @@ public:
 
 namespace GData
 {
+    // 旧采集链路的共享快照集合。地址字段多为原子值，复杂容器由 Update.cpp
+    // 中声明的锁保护；新消费者应优先迁移到统一 ObservationView。
     extern std::vector<GActor> AActor;
     extern std::vector<Character> ACharacter;
     extern std::vector<Character> ADeadCharacter;

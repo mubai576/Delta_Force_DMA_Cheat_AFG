@@ -10,6 +10,10 @@
 #include <condition_variable>
 #include <thread>
 
+// Update 模块把“对象发现”之后的地址转换为当前帧领域对象。
+// 这里保留旧的批量/分散读取、坐标解密和防闪烁缓存；新采集链路应逐步用
+// Game/Readers 与 Acquisition/Pipelines 取代本文件中的内存访问细节。
+
 // SJZSDK1206: ArmorInfo 布局来自 Struct.cpp —— ItemID@0x08、ArmorHP@0x18、元素大小 0x88
 static constexpr uintptr_t kArmorInfoType = 0x00;   // EEquipmentType: Helmet=1, BreastPlate=5
 static constexpr uintptr_t kArmorInfoItemID = 0x08;
@@ -117,6 +121,8 @@ static ArmorStats ResolveArmorStats(int count, const ArmorSlotFields* slots,
 }
 
 static void PreferEquipmentSlot(ArmorStats& armor, const EquipmentDurabilityFields& slot, bool helmet) {
+    // 同一装备可能同时出现在专用槽位和通用耐久数组；这里以有效条目覆盖，
+    // 过滤非有限和负耐久，避免坏读覆盖已有护甲值。
     if (!slot.itemId || !std::isfinite(slot.durability) || slot.durability < 0.0f) return;
     if (helmet) {
         armor.helmetType = 1;
@@ -236,8 +242,8 @@ static bool ScatterDecodedMeshStrongXY(const FVector& p) {
     return std::fabs(p.X) >= 1.f || std::fabs(p.Y) >= 1.f;
 }
 
-// Called on world/match change from the reader thread; guarded because the
-// scatter thread reads/writes the same caches.
+// 世界或对局切换时由读取线程清空。分散读取线程同时访问这些缓存，
+// 因此必须持有 g_charCacheMutex，不能直接 clear。
 static void ClearCharacterCaches() {
     std::lock_guard<std::mutex> lk(g_charCacheMutex);
     g_healthCache.clear();
@@ -381,6 +387,8 @@ std::mutex DataB;
 std::shared_mutex DrawA;
 std::shared_mutex DrawB;
 std::shared_mutex DrawC;
+// 以下锁把发布侧（读取线程）与消费侧（绘制、控制、雷达桥接）隔离开。
+// 锁粒度覆盖完整容器或对象批次，而不是单个字段。
 std::shared_mutex GameLock;
 std::shared_mutex PlayerLock;
 std::shared_mutex MapLock;
@@ -396,6 +404,8 @@ bool CheckClassName(
     const std::vector<char>& requiredOrder,
     size_t maxOffset // 允许字符间隔的阈值（最大相距 maxOffset 个字符）
 ) {
+    // 按给定顺序做模糊子序列匹配，用于兼容 UE 类名中的版本后缀或中间修饰段。
+    // 每个字符必须在上一字符之后 maxOffset 范围内出现，避免跨整段类名误匹配。
     size_t start = 0; // 查找起始位置
     for (char target : requiredOrder) {
         size_t end = start + maxOffset + 1; // 允许间隔 maxOffset 字符（最多检查到 start + maxOffset 位置）
@@ -487,7 +497,8 @@ uint64_t GetNewPrt(uint64_t Base , uint64_t Prt) {
 
 void GameData::UpdateData(uintptr_t Base)
 {
-    //刷新数据
+    // 先刷新版本相关偏移，再读取 GameInstance/World/关卡与对象数组。
+    // 该函数只更新世界级索引；角色属性由 Character 系列方法继续解析。
     UpOff();
     //开关.调试模式 = true;
     const bool current = GameCoordinates::CurrentBuild();
@@ -969,6 +980,8 @@ void GameData::UpdateData(uintptr_t Base)
 
 void Character::Update()
 {
+    // 单角色同步更新入口：按依赖层级批量读取，先解析指针链，再读取数值字段。
+    // ScatterData 的常规路径使用 UpdateBatch，以进一步合并多个角色的请求。
     if (this->Objaddr == GData::APawn) {
         bisMy = true;
     }
@@ -1382,6 +1395,8 @@ void Character::UpdateBatch(std::vector<Character>& list,
 
 void Character::Scatter_Prepare(VMMDLL_SCATTER_HANDLE Handle)
 {
+    // 第一阶段只向 scatter handle 登记地址，不等待返回。
+    // 第二阶段 Scatter_Read 才消费结果，因此所有登记必须保持与当前 LOD 一致。
     const ScatterBlockLayout skelLayout = SkeletalFieldBlockLayout();
     const ScatterBlockLayout healthLayout = HealthFieldBlockLayout();
     const bool useSkelBlock = skelLayout.valid && mem::IsValidPointer(USkeletalMeshComponent);
@@ -1482,6 +1497,7 @@ void Character::Scatter_Prepare(VMMDLL_SCATTER_HANDLE Handle)
 }
 
 float Character::GetBulletSpeed() {
+    // 弹速优先走链式读取一次获取武器开火配置；读取失败时由调用方使用安全默认值。
     FireRecoil = 0;
     if (atk_chain::Available() && mem::IsValidPointer(CurrentWeapon)) {
         atk_chain::Item items[2]{};
@@ -1563,6 +1579,8 @@ static bool WeaponFieldBlockLayout(uint64_t& base, size_t& size) {
 }
 
 bool Character::Bone_Prepare(VMMDLL_SCATTER_HANDLE Handle) {
+    // 把武器描述与骨骼数组交给同一批 scatter 请求；
+    // 返回值表示是否成功登记了至少一个可读源。
     bool prepared = false;
     if (!bIsAI && !BisMyTeam)
     {
@@ -1632,6 +1650,8 @@ std::string Character::GetAIName(uint8_t id)
 
 void Pickup::UpPickupData()
 {
+    // 拾取物更新包含两步：先解析实例位置和物品行，再把行数据展开为名称与价值。
+    // 无效对象地址会被清零，防止后续循环继续请求已失效的指针。
     if (GameCoordinates::CurrentBuild()) {
         if (!mem::IsValidPointer(Objaddr)) {
             Objaddr = 0;
@@ -1651,6 +1671,8 @@ void Pickup::UpPickupData()
 
 void Pickup::UpItemRow(uint64_t FDFMCommonItemRow, uint64_t inventoryItemInfo)
 {
+    // 物品行与背包实例可能来自不同版本布局；当前构建先校验物品 ID 与实例归属，
+    // 不通过时丢弃该条目，避免用错位数据覆盖缓存中的已知物品。
     if (GameCoordinates::CurrentBuild()) {
         if (inventoryItemInfo) {
             const uint32_t category = mem::ReadEx<uint32_t>(inventoryItemInfo + coord_current::InventoryItemIdCategoryOffset);
@@ -1774,10 +1796,12 @@ void Pickup::UpItemRow(uint64_t FDFMCommonItemRow, uint64_t inventoryItemInfo)
 }
 
 void Box::UpBoxData() {
+    // 容器位置独立读取；内部物品列表和开启状态由 ScatterBoxData 按需补充。
     GameCoordinates::ReadActor(Objaddr, RelativeLocation);
 }
 
 static bool ScatterPositionInvalid(const FVector& p) {
+    // 世界原点附近的小坐标和超大坐标通常意味着未初始化、错位或解码失败。
     return !std::isfinite(p.X) || !std::isfinite(p.Y) || !std::isfinite(p.Z) ||
            std::fabs(p.X) > 1.0e6f || std::fabs(p.Y) > 1.0e6f ||
            (std::fabs(p.X) < 1.f && std::fabs(p.Y) < 1.f);
@@ -2035,10 +2059,13 @@ CoordinateDecodePool& SharedCoordinateDecodePool() {
 
 void DecodeCharacterPositions(const std::vector<CharacterDecodeTask>& tasks,
                               std::vector<CharacterDecodeResult>& results) {
+    // 共享工作池复用线程及其 thread_local 缓存；一批任务必须等待全部完成后再返回，
+    // 但结果只写回调用线程提供的 results，避免工作线程直接改共享 Character。
     SharedCoordinateDecodePool().Run(tasks, results);
 }
 
 CharacterDecodeTask Character::PrepareCoordinateDecode(VMMDLL_SCATTER_HANDLE Handle) const {
+    // 只收集本角色已通过批次读取拿到的组件指针，不在这里执行昂贵的坐标解密。
     CharacterDecodeTask task{};
     if (SkipDecode || !GameCoordinates::CurrentBuild()) return task;
     const ScatterBlockLayout skelLayout = SkeletalFieldBlockLayout();
@@ -2074,6 +2101,8 @@ CharacterDecodeTask Character::PrepareCoordinateDecode(VMMDLL_SCATTER_HANDLE Han
 void Character::Scatter_Read(VMMDLL_SCATTER_HANDLE Handle, bool haveCachedSpatial,
                              const CharacterDecodeResult* predecoded)
 {
+    // 解析分散读取结果时优先保留上一帧缓存，并用实时源按优先级逐级回退；
+    // 任何失败读取都不能直接把已经有效的坐标或血量字段覆盖成零。
     DWORD bytesRead = 0;
     const ScatterBlockLayout skelLayout = SkeletalFieldBlockLayout();
     const ScatterBlockLayout healthLayout = HealthFieldBlockLayout();
@@ -2434,6 +2463,8 @@ void Character::Scatter_Read(VMMDLL_SCATTER_HANDLE Handle, bool haveCachedSpatia
 void Character::Bone_Read(VMMDLL_SCATTER_HANDLE Handle, FTransform* boneBlock,
                           std::uint8_t* weaponBlock, size_t weaponBlockBytes)
 {
+    // 骨骼读取把整块 64 根骨骼作为一个 scatter item，并校验世界坐标合理性；
+    // 异常骨点回退该对象上一帧有效位置，抑制对象重建或坏读造成的骨骼闪烁。
     DWORD bytesRead = 0;
 
     if (!bIsAI && !BisMyTeam)

@@ -6,7 +6,9 @@
 
 namespace dead_body {
 
+// 死亡盒归属分类；Unknown 表示当前证据不足，不能把其当作玩家或 AI。
 enum class Kind { Unknown, Player, AI, Boss };
+// 三态布尔值用于区分“明确否”和“尚未读到”，避免失败读取被误判为 false。
 enum class Flag { Unknown, No, Yes };
 
 inline Flag ReadFlag(bool success, std::uint8_t value)
@@ -18,6 +20,7 @@ inline Flag ReadFlag(bool success, std::uint8_t value)
 // SDK1206: InventoryPickup_DeadBody::KillInfo and OwnerPlayerState.
 // Gate these fields on the matching layout rather than applying them to other builds.
 namespace sdk1206 {
+// 以下偏移只适用于 SDK1206 的死亡盒与归属玩家状态布局。
 inline constexpr std::uint64_t kPlayerName = 0x28C8;
 inline constexpr std::uint64_t kIsAI = 0x2A12;
 inline constexpr std::uint64_t kOwnerPlayerState = 0x2A30;
@@ -52,6 +55,7 @@ inline Kind VictimKind(bool success, const VictimFlags& flags)
 
 struct Evidence
 {
+    // 汇总多个独立来源的证据；分类器会按可信度依次裁决。
     Kind victim = Kind::Unknown;
     Flag ownerPlayerStateAI = Flag::Unknown;
     Flag actorAI = Flag::Unknown;
@@ -124,6 +128,8 @@ inline std::wstring UnescapeQuoted(const std::wstring& value, std::size_t begin,
 
 inline std::wstring SanitizePlayerName(const std::wstring& raw)
 {
+    // UE 本地化文本包装不是真实玩家名：能安全提取引号内文本时提取，
+    // 否则直接丢弃，避免把占位符显示在阵亡列表或雷达中。
     if (StartsWithAsciiNoCase(raw, L"INVTEXT(")) {
         if (raw.size() >= 11 && StartsWithAsciiNoCase(raw, L"INVTEXT(\"") &&
             raw.compare(raw.size() - 2, 2, L"\")") == 0) {
