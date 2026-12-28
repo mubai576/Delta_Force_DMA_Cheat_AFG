@@ -4,6 +4,8 @@
 
 #include <cstdint>
 
+// 后端无关的存储访问基础类型；这里不出现 VMM、LeechCore 或 ATK 句柄，
+// 使读取器和上层采集流程可以只依赖稳定契约。
 namespace afg::memory {
 
 using Address = std::uint64_t;
@@ -12,6 +14,7 @@ using RequestId = std::uint32_t;
 constexpr Address kMinimumAddress = 0x10000ULL;
 constexpr Address kMaximumAddress = 0x7FFFFFFFFFFFULL;
 
+// 一次读取会话的身份：会话号、目标进程和模块基址任一变化都会使旧会话失效。
 struct SessionIdentity {
     core::SessionId session = 0;
     std::uint32_t process_id = 0;
@@ -32,6 +35,7 @@ struct SessionIdentity {
     }
 };
 
+// 后端可选能力；调用方必须先检查能力，不能假设每个实现都支持链式依赖或线程捕获。
 enum class MemoryCapability {
     batch_read,
     dependent_read,
@@ -39,6 +43,7 @@ enum class MemoryCapability {
     thread_context_capture,
 };
 
+// 当前后端实际暴露的能力集合，由 MemorySession::capabilities() 在每次查询时确定。
 struct MemoryCapabilities {
     bool batch_read = false;
     bool dependent_read = false;

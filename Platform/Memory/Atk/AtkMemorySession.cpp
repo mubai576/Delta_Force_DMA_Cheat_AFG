@@ -10,6 +10,8 @@
 #include <memory>
 #include <vector>
 
+// ATK 适配实现：会话身份取自旧 Memory 全局读取状态，执行计划时先快照身份，
+// 再通过 VMM 连通性校验阻止跨进程或跨模块刷新继续写入调用方缓冲区。
 namespace afg::memory::atk {
 
 SessionIdentity AtkMemorySession::identity() const {

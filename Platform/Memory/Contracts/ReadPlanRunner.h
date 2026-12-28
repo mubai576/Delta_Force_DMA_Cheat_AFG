@@ -11,6 +11,8 @@
 #include <utility>
 #include <vector>
 
+// 后端无关的读取计划执行器：先完整校验计划，再按轮次调用批量读取回调，
+// 并在关键边界复核会话身份，避免进程或模块切换后继续使用旧地址。
 namespace afg::memory {
 
 struct ConcreteReadRequest {
@@ -73,6 +75,8 @@ inline Address load_u64(const std::uint8_t* source) noexcept {
 
 }  // namespace detail
 
+// 执行整份读取计划。batch_reader 只负责把一轮具体地址交给设备并返回逐项结果；
+// 地址派生、缓冲区清零、依赖传播和最终状态汇总都在这里统一处理。
 inline ReadPlanResult execute_read_plan(
     const ReadPlan& plan,
     const SessionIdentity& initial_session,
