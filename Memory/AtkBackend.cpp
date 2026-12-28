@@ -1,4 +1,4 @@
-#include "AtkBackend.h"
+﻿#include "AtkBackend.h"
 
 #include <Windows.h>
 #include <shellapi.h>

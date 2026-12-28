@@ -93,8 +93,8 @@ flowchart TD
 │   └── libs/                      # vmmdll / leechcore 头文件与库
 ├── Read/                          # 采集线程与坐标解析
 │   ├── Read.h / Read.cpp          # GetData / ScatterData / ScatterBoxData / UpMode / 地图线程 / CR3 线程
-│   ├── Coordinates.* / CoordinateReader.hpp
-│   └── Coord1203/                 # 1203 坐标解析核心（decoder / key / shadow / offsets / 类型与槽表）
+│   ├── Coordinates.* / PositionReader.hpp / PositionCapture.*
+│   └── Position/                  # 位置解密实现（decoder / key / shadow / 类型与槽表）
 ├── Update/                        # 游戏对象模型与状态更新（GameData、GActor、Character、Pickup、Box 等）
 ├── AimBot/                        # 目标筛选、弹道预测与输入控制线程
 ├── Draw/                          # ImGui 2D/3D 绘制与玩家护甲展示
@@ -175,7 +175,7 @@ $sln = (Get-ChildItem -File *.sln | Select-Object -First 1).FullName
 - `tests/AtkBackendTests.cpp`：ATK LeechCore 设备串（本地管道、QUIC、L2-Npcap）、模式分类、默认值、VMM 启动参数与失败保留旧值测试。
 - `tests/AtkChainTests.cpp`、`AtkThreadXStateTests.cpp`：ATK 父子链式读取（`ParentIndex`、零长度父项、`PARENT_FAILED`）与线程状态探测请求/解析测试。
 - `tests/BackendConfigTests.cpp`：`Backend.ini` 新/旧键解析、模式校验、非法值、保存与回读测试。
-- `tests/NamePoolTests.cpp`、`ExactReaderTests.cpp`、`CoordinateReaderTests.cpp`、`DeadBodyTypeTests.cpp`、`PlayerArmorDisplayTests.cpp`、`PlayerArmorImGuiTests.cpp`：名称池、完整读取、坐标解析、尸体类型与护甲显示测试。
+- `tests/NamePoolTests.cpp`、`ExactReaderTests.cpp`、`PositionReaderTests.cpp`、`DeadBodyTypeTests.cpp`、`PlayerArmorDisplayTests.cpp`、`PlayerArmorImGuiTests.cpp`：名称池、完整读取、位置解析、尸体类型与护甲显示测试。
 - 运行脚本为 `tests/Run*.ps1`；部分脚本默认 `clang++`，不存在时自动回退到 MSVC `/W4 /WX`。
 
 ## 6. 日志

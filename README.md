@@ -78,7 +78,7 @@ $exe = (Get-ChildItem -File .\x64\Release\*.exe |
 
 ```powershell
 powershell -NoProfile -ExecutionPolicy Bypass -File .\tests\RunLoggerTests.ps1
-powershell -NoProfile -ExecutionPolicy Bypass -File .\tests\RunCoordinateTests.ps1
+powershell -NoProfile -ExecutionPolicy Bypass -File .\tests\RunPositionReaderTests.ps1
 powershell -NoProfile -ExecutionPolicy Bypass -File .\tests\RunAtkBackendTests.ps1
 powershell -NoProfile -ExecutionPolicy Bypass -File .\tests\RunRadarRoomTests.ps1
 powershell -NoProfile -ExecutionPolicy Bypass -File .\tests\RunRadarServerTests.ps1

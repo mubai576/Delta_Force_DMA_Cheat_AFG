@@ -1,4 +1,4 @@
-#include "AtkThreadXState.h"
+﻿#include "AtkThreadXState.h"
 #include "AtkBackend.h"
 #include "Mem.h"
 

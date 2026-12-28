@@ -1,4 +1,4 @@
-#pragma once
+﻿#pragma once
 
 // USB HID 键盘用法码表，供 KmBox 输入协议把按键转换成标准 Usage ID。
 // 这些数值属于设备协议常量，业务侧只应引用符号名，不应自行改动映射值。

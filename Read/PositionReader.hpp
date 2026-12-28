@@ -1,6 +1,6 @@
 ﻿#pragma once
-#include "Coord1203/coord_decoder.hpp"
-#include "Coord1203/coord_shadow.hpp"
+#include "Position/decoder.hpp"
+#include "Position/shadow.hpp"
 #include <cstdio>
 #include <cstring>
 #include <cmath>

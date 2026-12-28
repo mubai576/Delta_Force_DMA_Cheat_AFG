@@ -112,7 +112,7 @@ flowchart LR
 | 雷达线程 | `Read/Read.cpp` | 读取快照、转换为雷达 DTO、调用 WebSocket 发送 | 基础等待 `10 + 雷达传输延迟` ms；由 `main` 启动并回收 |
 | `CR3线程` | `Read/Read.cpp` | 监控并修补页表上下文 | 正常约 5 s、异常分支约 50 ms；由 `main` 启动并回收 |
 | RTModel 射线线程 | `RTModel/RTModel.cpp` | 读取快照和相机，计算模型/射线可见性 | 约 2 ms；单独启动和停止 |
-| 坐标捕获轮询线程 | `Read/CoordCapture.cpp` | 安装捕获、轮询事件、维护组件到玩家和位置的缓存 | 首次请求时懒启动，约 4 ms；退出末尾显式 `Shutdown` |
+| 位置捕获轮询线程 | `Read/PositionCapture.cpp` | 安装捕获、轮询事件、维护组件到玩家和位置的缓存 | 首次请求时懒启动，约 4 ms；退出末尾显式 `Shutdown` |
 | 坐标解码工作池 | `Update/Update.cpp` | 并行处理每轮角色坐标解码任务 | 固定 4 个持久线程；按进程生命周期保留，不参与常规 join |
 | 服务端连接线程 | `Server/RadarServer.cpp` | 每个客户端一个线程，处理一次/长连接 HTTP 或 WebSocket | 独立进程；受最大连接数约束 |
 
@@ -180,7 +180,7 @@ flowchart TD
     End --> Publish
 ```
 
-捕获路径的实现边界位于 `Read/CoordCapture.cpp`：
+捕获路径的实现边界位于 `Read/PositionCapture.cpp`：
 
 1. 首次需要坐标时懒启动捕获线程，避免启动阶段常驻工作。
 2. 安装短生命周期的 ATK `PROBE_PAIR`，轮询游戏加密向量分发器的事件；当前目标位置依赖特定游戏构建的 RVA。
@@ -188,7 +188,7 @@ flowchart TD
 4. 缓存带 TTL；世界变化时清空运行时缓存。默认参数为 4 ms 轮询、120 ms TTL、约 1 s 玩家名单刷新，并可由 `AFG_COORD_CAPTURE*` 环境变量覆盖；环境变量在进程内首次读取后固定。
 5. `Coordinates.cpp` 先查询捕获缓存。捕获未启用、未安装、未命中或数据过期时，继续使用现有 AES-NI/ACE shadow 密钥解码及明文/移动数据回退，不改变上层角色快照结构。
 
-这条路重要地说明：`CoordCapture` 并不是独立的通用读取后端，而是依赖 ATK 能力和当前游戏构建布局的加速支路。替换读取后端或更新游戏构建时，必须同时评估这条路径。
+这条路重要地说明：`PositionCapture` 并不是独立的通用读取后端，而是依赖 ATK 能力和当前游戏构建布局的加速支路。替换读取后端或更新游戏构建时，必须同时评估这条路径。
 
 ### 5.4 相机、本人状态与角色快照
 
@@ -277,7 +277,7 @@ flowchart LR
 锁之外的模块私有状态：
 
 - `Radar/Radar.cpp` 用互斥量保护 WebSocket 连接、配置和发送；它不把连接对象暴露给采集线程。
-- `CoordCapture` 用原子停止/统计字段和内部互斥量维护安装状态、组件映射与位置缓存。
+- `PositionCapture` 用原子停止/统计字段和内部互斥量维护安装状态、组件映射与位置缓存。
 - `Update` 的坐标解码池用队列、条件变量和任务完成计数协调 4 个工作线程；工作池按进程生命周期保留。
 - `RTModel` 自己保护模型加载状态和可见性结果。
 - `RadarServer` 用一把进程级 `g_rooms_mutex` 保护所有房间状态及序号。
@@ -295,7 +295,7 @@ flowchart LR
 | `Backend.ini` | `main.cpp` 启动时读取，连接成功后保存 ATK 模式和设备串 | 读取后端连接；必须在采集线程启动前确定 |
 | `Config.ini` | `main` 读取日志级别；`Menu` 自动加载功能开关和显示配置；菜单保存时更新 | 日志、绘制、功能和运行开关 |
 | `WeaponConfig.ini` | `Menu` 加载和保存 | 瞄准/武器相关参数 |
-| `AFG_COORD_CAPTURE*` 环境变量 | `CoordCapture.cpp` 首次调用时读取 | 捕获开关、轮询、TTL、诊断；进程内固定 |
+| `AFG_COORD_CAPTURE*` 环境变量 | `PositionCapture.cpp` 首次调用时读取 | 捕获开关、轮询、TTL、诊断；进程内固定 |
 | 模型与图片 | `LModes/`、`avatars/`、`Physx 4.1/`、`web/maps/` 等 | RTModel、桌面菜单、网页渲染 |
 | 日志 | 桌面端统一 `Function/Logger.h`；服务端使用标准输出 | 各进程内独立，不跨进程汇总 |
 
@@ -320,7 +320,7 @@ flowchart LR
 
 | 计划改动 | 首要触点 | 需要先明确的边界/不变量 |
 |---|---|---|
-| 替换或新增读取后端 | `main.cpp`、`Memory/Backend.*`、ATK 实现、`CoordCapture`、坐标回退与相关测试 | 读取能力是否包含 scatter/chain/thread context/capture；初始化与断开语义 |
+| 替换或新增读取后端 | `main.cpp`、`Memory/Backend.*`、ATK 实现、`PositionCapture`、坐标回退与相关测试 | 读取能力是否包含 scatter/chain/thread context/capture；初始化与断开语义 |
 | 调整游戏数据模型或快照 | `Update/Update.cpp/.h`、`struct.h`、`Read/` 生产者和全部消费者 | 字段所有者、锁、有效值策略、是否要求跨对象帧一致 |
 | 重构瞄准/自动控制 | `Draw/Draw.cpp` 目标选择、`AimBot/AimBot.*`、`KmBox/` | 选择与执行分离；目标超时；相机/本人状态版本；输入安全边界 |
 | 更换或拆分渲染器 | `ImguiBase/`、`Draw/`、`Menu/` | 先把目标选择从 `Draw()` 抽出，避免控制逻辑随 UI 消失或阻塞 |
@@ -336,7 +336,7 @@ flowchart LR
 - 共享状态与锁定义：`Update/Update.cpp:378-440`
 - 世界枚举/角色/Box/相机/雷达/CR3 线程：`Read/Read.cpp:312`、`1083`、`2144`、`2388`、`2527`、`2625`
 - 坐标解码工作池入口：`Update/Update.cpp:1808`、`2039`
-- 坐标捕获配置与读路径：`Read/CoordCapture.cpp:68`、`1185`、`1200`、`1313`
+- 位置捕获配置与读路径：`Read/PositionCapture.cpp:68`、`1185`、`1200`、`1313`
 - 坐标回退入口：`Read/Coordinates.cpp:1159`
 - 绘制入口与目标写回：`Draw/Draw.cpp:844`、`2037-2215`
 - 瞄准线程与目标快照：`AimBot/AimBot.cpp:17`、`601`

@@ -1,4 +1,4 @@
-#pragma once
+﻿#pragma once
 // ATK declarative batch chained memory read runtime wrapper.
 //
 // Uses the LeechCore handle already owned by VMM (VMMDLL_OPT_CORE_LEECHCORE_HANDLE)

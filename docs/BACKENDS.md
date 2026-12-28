@@ -70,7 +70,7 @@ powershell -NoProfile -ExecutionPolicy Bypass -File .\tests\RunAtkBackendTests.p
 powershell -NoProfile -ExecutionPolicy Bypass -File .\tests\RunBackendConfigTests.ps1
 powershell -NoProfile -ExecutionPolicy Bypass -File .\tests\RunAtkChainTests.ps1
 powershell -NoProfile -ExecutionPolicy Bypass -File .\tests\RunAtkThreadXStateTests.ps1
-powershell -NoProfile -ExecutionPolicy Bypass -File .\tests\RunCoordinateTests.ps1
+powershell -NoProfile -ExecutionPolicy Bypass -File .\tests\RunPositionReaderTests.ps1
 ```
 
 完整运行库准备、设备串参数与排错见 [Driver/ATKF1/README.md](../Driver/ATKF1/README.md)。

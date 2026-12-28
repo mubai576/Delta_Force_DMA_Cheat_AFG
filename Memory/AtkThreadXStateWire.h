@@ -1,4 +1,4 @@
-#pragma once
+﻿#pragma once
 // ATK generic thread-context SDK ABI subset and pure helpers.
 //
 // Mirrors the public ATK SDK surface in

@@ -3,8 +3,8 @@
 #include "../Function/Function.h"
 #include "../Function/Logger.h"
 #include "../Read/Coordinates.h"
-#include "../Read/CoordinateReader.hpp"
-#include "../Read/Coord1203/coord_offsets.hpp"
+#include "../Read/PositionReader.hpp"
+#include "../Game/Offsets.h"
 #include "../Memory/AtkChain.h"
 #include "ArmorArrayLayout.h"
 #include <condition_variable>

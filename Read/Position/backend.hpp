@@ -1,7 +1,7 @@
 ﻿#pragma once
-// +3187660 backend 算术模块：由 coord_decoder.hpp 的 Decode()
+// +3187660 backend 算术模块：由 decoder.hpp 的 Decode()
 // 直接索引分支调用。
-#include "coord_core.hpp"
+#include "core.hpp"
 
 namespace coord_20261105 {
 // 精确对应本次提供的 +3187660 backend 算术，不负责外层分流或获取密钥。

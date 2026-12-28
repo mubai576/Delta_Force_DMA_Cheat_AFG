@@ -1,4 +1,4 @@
-#include "AtkMemorySession.h"
+﻿#include "AtkMemorySession.h"
 #include "../Contracts/ReadPlanRunner.h"
 
 #include "../../../Memory/AtkChain.h"

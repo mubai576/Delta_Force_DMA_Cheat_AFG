@@ -1,4 +1,4 @@
-#include "CameraReader.h"
+﻿#include "CameraReader.h"
 
 #include <cmath>
 #include <cstdint>

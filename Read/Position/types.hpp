@@ -1,5 +1,5 @@
 ﻿#pragma once
-// 基础类型模块：定义采集器通用的地址/读取回调与 16 字节坐标块。
+// Position 基础类型模块：定义采集器通用的地址/读取回调与 16 字节位置块。
 // Reader 回调由 collector.cpp 绑定到驱动 Client::Read；Block
 // 被坐标解码与各读取器复用。
 #include <array>

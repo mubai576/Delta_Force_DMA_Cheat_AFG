@@ -1,4 +1,4 @@
-#pragma once
+﻿#pragma once
 // 坐标捕获事件解析：校验 ATK 捕获事件所属的进程、目标、捕获组和寄存器快照，
 // 从成对事件中提取组件地址与已解密的 X/Y/Z 坐标。该文件保持纯函数，便于离线测试。
 // Pure helpers for interpreting ATK unified-capture PROBE_PAIR events emitted
@@ -14,7 +14,7 @@
 #include <cstdint>
 #include <cstring>
 
-namespace coord_capture {
+namespace position_capture {
 
 inline constexpr std::uint64_t kComponentHandlerOffset = 0x240ULL;
 
@@ -111,4 +111,4 @@ inline bool DecodeDispatcherPair(const atk_xstate::WireCaptureEvent& evt,
                                 expected_pid, out, nullptr);
 }
 
-}  // namespace coord_capture
+}  // namespace position_capture

@@ -1,15 +1,15 @@
 #!/usr/bin/env python3
 # -*- coding: utf-8 -*-
 """
-三角洲行动 外部坐标解密 —— 参考程序(解密1203/src) 原算法的 Python 1:1 复刻
-用法: python coord_decoder_ref.py [--pid PID] [--limit N] [--root-off RVA]
+三角洲行动 外部位置解密参考实现
+用法: python position_decoder_ref.py [--pid PID] [--limit N] [--root-off RVA]
 
-严格对应 解密1203/src 的:
-  coord_core.hpp:      Rol64 / Mix / DecodePair / SizeTag
-  coord_backend.hpp:   DecodeBackend3187660
-  coord_key.hpp:       RotateRight64 / KeyStep3189410 / ReadKey3189410
-  coord_decoder.hpp:   ReadPackedKey / DecodeCurrentValue / ExternalSnapshotDecoder.Decode
-  coord_offsets.hpp:   全部 RVA 常量
+严格对应 Read/Position 与 Game/Offsets.h 的:
+  Position/core.hpp:       Rol64 / Mix / DecodePair / SizeTag
+  Position/backend.hpp:    DecodeBackend3187660
+  Position/key.hpp:        RotateRight64 / KeyStep3189410 / ReadKey3189410
+  Position/decoder.hpp:    ReadPackedKey / DecodeCurrentValue / ExternalSnapshotDecoder.Decode
+  Game/Offsets.h:          全部 RVA 与字段偏移常量
   main.cpp:            GWorld->Levels[0]->Actors 遍历 + 解密路由
 
 解码逻辑不含任何自创兜底；读通道用 vt_hook(\\\\.\\KtCtlBroker)，
@@ -101,7 +101,7 @@ def make_reader(dev):
 
 
 # ============================================================
-#  coord_types.hpp
+#  Read/Position/types.hpp
 # ============================================================
 M64 = (1 << 64) - 1
 M32 = (1 << 32) - 1
@@ -117,7 +117,7 @@ def key_pointer(address, nbytes=1):
 
 
 # ============================================================
-#  coord_core.hpp
+#  Read/Position/core.hpp
 # ============================================================
 def rol64(value, bits):
     bits &= 63
@@ -141,7 +141,7 @@ def decode_pair(b8, key):
 
 
 # ============================================================
-#  coord_backend.hpp
+#  Read/Position/backend.hpp
 # ============================================================
 def decode_backend_3187660(in16, key, packed_aux):
     size_tag = (packed_aux >> 48) & 0xFFFF
@@ -153,7 +153,7 @@ def decode_backend_3187660(in16, key, packed_aux):
 
 
 # ============================================================
-#  coord_key.hpp
+#  Read/Position/key.hpp
 # ============================================================
 def rotate_right64(value, count):
     count &= 63
@@ -219,7 +219,7 @@ def read_key_3189410(R, context, max_nodes=4096):
 
 
 # ============================================================
-#  coord_decoder.hpp : ReadPackedKey
+#  Read/Position/decoder.hpp : ReadPackedKey
 # ============================================================
 def read_packed_key(R, context):
     """严格复刻 ReadPackedKey。返回 (status, key, count)。"""
@@ -254,7 +254,7 @@ def read_packed_key(R, context):
 
 
 # ============================================================
-#  coord_offsets.hpp  (2026-12-04, 非国际服默认分支)
+#  Game/Offsets.h  (2026-12-04, 非国际服默认分支)
 # ============================================================
 ImageBase = 0x140000000
 WorldRva = 0x1E122428
@@ -293,7 +293,7 @@ def _finite(xyz):
 
 
 # ============================================================
-#  coord_decoder.hpp : DecodeCurrentValue
+#  Read/Position/decoder.hpp : DecodeCurrentValue
 #  返回 (ok, Block16, reason, key)
 # ============================================================
 def decode_current_value(R, base, root):
@@ -366,7 +366,7 @@ def decode_current_value(R, base, root):
 
 
 # ============================================================
-#  coord_decoder.hpp : ExternalSnapshotDecoder.Decode
+#  Read/Position/decoder.hpp : ExternalSnapshotDecoder.Decode
 #  返回 (ok, Block16, reason, key)
 #  注：参考用 Watch 做 stable() 双读校验（防 ABA），离线复刻为单次读，
 #      不影响解码数学正确性。

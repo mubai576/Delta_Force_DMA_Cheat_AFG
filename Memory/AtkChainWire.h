@@ -1,4 +1,4 @@
-#pragma once
+﻿#pragma once
 // Declarative batch chained memory read protocol for the ATK backend.
 //
 // Mirrors D:\Project\driver\ATKF1\shared\include\ATK_wire.h:

@@ -1,4 +1,4 @@
-#include "LegacyCameraAccess.h"
+﻿#include "LegacyCameraAccess.h"
 #include "ObservationAccess.h"
 
 #include <cstring>

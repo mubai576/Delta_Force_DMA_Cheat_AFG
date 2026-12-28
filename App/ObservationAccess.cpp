@@ -1,4 +1,4 @@
-#include "ObservationAccess.h"
+﻿#include "ObservationAccess.h"
 #include "ObservationRuntime.h"
 
 #include <atomic>

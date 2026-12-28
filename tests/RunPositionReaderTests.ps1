@@ -5,9 +5,9 @@ $root = Split-Path -Parent $testsDir
 $buildDir = Join-Path $testsDir 'build'
 New-Item -ItemType Directory -Force -Path $buildDir | Out-Null
 
-$source = Join-Path $testsDir 'CoordinateReaderTests.cpp'
-$exe = Join-Path $buildDir 'CoordinateReaderTests.exe'
-$obj = Join-Path $buildDir 'CoordinateReaderTests.obj'
+$source = Join-Path $testsDir 'PositionReaderTests.cpp'
+$exe = Join-Path $buildDir 'PositionReaderTests.exe'
+$obj = Join-Path $buildDir 'PositionReaderTests.obj'
 
 $cl = Get-Command cl.exe -ErrorAction SilentlyContinue
 if ($null -ne $cl) {
@@ -38,4 +38,4 @@ if ($null -ne $cl) {
 }
 
 & $exe
-if ($LASTEXITCODE -ne 0) { throw "CoordinateReaderTests.exe failed with exit code $LASTEXITCODE" }
+if ($LASTEXITCODE -ne 0) { throw "PositionReaderTests.exe failed with exit code $LASTEXITCODE" }

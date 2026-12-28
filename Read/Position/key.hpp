@@ -1,5 +1,5 @@
 ﻿#pragma once
-// 旧版密钥链算术模块：KeyStep3189410/ReadKey3189410 供 coord_decoder
+// 旧版密钥链算术模块：KeyStep3189410/ReadKey3189410 供 decoder.hpp
 // 的密钥读取路径调用。
 #include <cstddef>
 #include <cstdint>

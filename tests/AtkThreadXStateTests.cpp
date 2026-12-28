@@ -1,5 +1,5 @@
 #include "../Memory/AtkThreadXStateWire.h"
-#include "../Read/CoordCaptureFormat.h"
+#include "../Read/PositionCaptureFormat.h"
 
 #include <array>
 #include <cstddef>
@@ -176,7 +176,7 @@ bool TestCaptureRecordParsing() {
 }
 
 bool TestDispatcherDecode() {
-    using namespace coord_capture;
+    using namespace position_capture;
     using namespace atk_xstate;
     WireCaptureEvent evt{};
     evt.capture_id = 42u;

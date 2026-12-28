@@ -1,4 +1,5 @@
-/* Auto-generated from live anon callback transform code (2026-12-25). */
+﻿/* Auto-generated from live anon callback transform code (2026-12-25). */
+// 自动生成的 Position 槽位变换表，请勿手工调整算法或常量。
 #pragma once
 #include <cstdint>
 #include <cstring>

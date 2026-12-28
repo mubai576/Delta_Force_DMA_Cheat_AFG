@@ -10,8 +10,8 @@
 #include "../RTModel/RTModel.h"
 #include "../Radar/Radar.h"
 #include "Coordinates.h"
-#include "CoordinateReader.hpp"
-#include "Coord1203/coord_offsets.hpp"
+#include "PositionReader.hpp"
+#include "../Game/Offsets.h"
 #include <atomic>
 #include <unordered_map>
 #include <cmath>

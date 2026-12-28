@@ -334,8 +334,8 @@ flowchart LR
 | `Update/` 的领域对象 | `Data/Model` | 移除 `Scatter_Prepare/Read` 和直接内存访问 |
 | `Update/` 中世界、角色、物品读取 | `Game/Readers`、`Game/Build` | 转成计划/结果式 Reader，不更新 `GData` |
 | `Read/Read.cpp` 的各采集线程 | `Acquisition/Pipelines` | 线程只调度 Reader 并发布数据流 |
-| `Read/Coordinates.*`、`CoordCapture.*`、`Coord1203/` | `Game/Coordinates`、`Game/Decode`、`Game/Build` | 算法、来源、会话策略和世界生命周期分离 |
-| `Read/Coord1203/coord_types.hpp` 的 Reader 回调 | `Platform/Memory/Contracts` | 泛化声明式 Span/批处理；ATK Chain 作为后端能力实现 |
+| `Read/Coordinates.*`、`PositionCapture.*`、`Read/Position/` | `Game/Positions`、`Game/Decode`、`Game/Build` | 算法、来源、会话策略和世界生命周期分离 |
+| `Read/Position/types.hpp` 的 Reader 回调 | `Platform/Memory/Contracts` | 泛化声明式 Span/批处理；ATK Chain 作为后端能力实现 |
 | `Function/GetFname` 及名称解密 | `Game/Readers/PlayerNameReader`、`Game/Decode/NameCodec`、`Data.Model` | `Function` 不再承担读取与解密 |
 | `Draw/Draw.cpp` | `Features/Overlay` 与 `Features/Aiming/TargetSelector` | 先拆目标选择，再迁移绘制读取 |
 | `AimBot/`、`KmBox/` | `Features/Aiming`、`Platform/Input` | 控制算法与输入设备实现分离 |

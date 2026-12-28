@@ -1,4 +1,4 @@
-// Memory 模块的预编译头：集中引入 DMA SDK、Windows 与日志等稳定依赖，
+﻿// Memory 模块的预编译头：集中引入 DMA SDK、Windows 与日志等稳定依赖，
 // 避免各内存后端重复解析公共头文件；高频修改的实现细节不应放入此处。
 // pch.h: This is a precompiled header file.
 // Files listed below are compiled only once, improving build performance for future builds.

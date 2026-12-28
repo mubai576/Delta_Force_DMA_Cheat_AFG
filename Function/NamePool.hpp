@@ -1,4 +1,4 @@
-#pragma once
+﻿#pragma once
 
 // 仅依赖读取/解密回调的 UE NamePool 解析器，不直接依赖 Windows 或 DMA，
 // 因此可在测试中注入可控内存，也便于未来迁入统一采集层。

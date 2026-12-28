@@ -1,4 +1,4 @@
-#pragma once
+﻿#pragma once
 
 #include "../../Data/Observation/ObservationAccess.h"
 #include "../../Game/Readers/CameraReader.h"

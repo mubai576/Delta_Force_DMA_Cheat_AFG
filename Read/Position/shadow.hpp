@@ -15,10 +15,10 @@
 #include <string>
 #include <vector>
 
-#include "coord_offsets.hpp"
-#include "coord_types.hpp"
+#include "../../Game/Offsets.h"
 #include "generated_slot_tables.hpp"
 #include "shadow_signature_layout.hpp"
+#include "types.hpp"
 
 // ACE shadow 坐标密钥上下文：负责发现并校验当前密钥、驱动线程快照线索和
 // 槽位变换表；为外部快照解码提供只读验证依据，不修改游戏进程状态。

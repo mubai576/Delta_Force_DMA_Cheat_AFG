@@ -1,4 +1,4 @@
-#include "AtkChain.h"
+﻿#include "AtkChain.h"
 #include "Mem.h"
 
 #include <Windows.h>

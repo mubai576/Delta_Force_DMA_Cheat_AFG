@@ -146,7 +146,7 @@
     <ClCompile Include="Read\Read.cpp">
       <Filter>Read</Filter>
     </ClCompile>
-    <ClCompile Include="Read\CoordCapture.cpp">
+    <ClCompile Include="Read\PositionCapture.cpp">
       <Filter>Read</Filter>
     </ClCompile>
     <ClCompile Include="Update\Update.cpp">
@@ -313,11 +313,14 @@
     <ClInclude Include="Read\Read.h">
       <Filter>Read</Filter>
     </ClInclude>
-    <ClInclude Include="Read\CoordCapture.h">
+    <ClInclude Include="Read\PositionCapture.h">
       <Filter>Read</Filter>
     </ClInclude>
-    <ClInclude Include="Read\CoordCaptureFormat.h">
+    <ClInclude Include="Read\PositionCaptureFormat.h">
       <Filter>Read</Filter>
+    </ClInclude>
+    <ClInclude Include="Game\Offsets.h">
+      <Filter>源文件</Filter>
     </ClInclude>
     <ClInclude Include="Update\Update.h">
       <Filter>Update</Filter>

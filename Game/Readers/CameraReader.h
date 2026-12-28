@@ -1,4 +1,4 @@
-#pragma once
+﻿#pragma once
 
 #include "../../Data/Model/CameraState.h"
 #include "../../Platform/Memory/Contracts/MemorySession.h"

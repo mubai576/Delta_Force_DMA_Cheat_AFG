@@ -1,4 +1,4 @@
-#include "BackendConfig.h"
+﻿#include "BackendConfig.h"
 
 #include <algorithm>
 #include <cctype>

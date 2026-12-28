@@ -1,4 +1,5 @@
 ﻿#pragma once
+#include "../Game/Offsets.h"
 #include "../Update/Update.h"
 #include <vector>
 #include <atomic>

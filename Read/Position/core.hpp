@@ -1,6 +1,6 @@
 ﻿#pragma once
 // 旧版 +317B900 坐标算术核心：Rol/Mix/DecodePair/DecodeFastInline。
-// 调用关系：coord_decoder.hpp 的 DecodeFastInline() 与 coord_backend
+// 调用关系：decoder.hpp 的 DecodeFastInline() 与 backend.hpp
 // 复用这些内联函数。
 #include <array>
 #include <cstdint>

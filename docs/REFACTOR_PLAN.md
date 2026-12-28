@@ -152,7 +152,7 @@ R3 可以先于完整 `WorldStream` 实施：R1 提供最小的 `RuntimeSessionC
 6. 会话密钥、版本验证、保护指针恢复、重试和缓存按 `WorldEpoch` 管理。坐标模块不能直接依赖 `AtkThreadXState`、`AtkChain` 或 `DmaData`。
 7. 保留坐标捕获和本地解码现有环境变量行为，除非单独批准配置变更。
 8. 先把当前 `ScatterData`/`Update` 的坐标调用替换为 `PositionResolver` 适配器，不要求角色模型在本阶段完成整体迁移。
-9. 增加回退策略测试：每种来源独立、优先级、缓存命中/过期、世界切换、密钥失效和捕获卸载。继续运行现有 `CoordinateReaderTests` 等测试。
+9. 增加回退策略测试：每种来源独立、优先级、缓存命中/过期、世界切换、密钥失效和捕获卸载。继续运行现有 `PositionReaderTests` 等测试。
 
 ### 退出门槛
 

@@ -1,4 +1,4 @@
-#pragma once
+﻿#pragma once
 // ATK generic thread-context probe runtime wrapper.
 //
 // Uses the public ATK SDK (ATKQueryThreadContext) through the already-loaded

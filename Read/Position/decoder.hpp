@@ -3,11 +3,11 @@
 #include <unordered_set>
 #include <vector>
 
-#include "coord_backend.hpp"
-#include "coord_key.hpp"
-#include "coord_offsets.hpp"
-#include "coord_shadow.hpp"
-#include "coord_types.hpp"
+#include "../../Game/Offsets.h"
+#include "backend.hpp"
+#include "key.hpp"
+#include "shadow.hpp"
+#include "types.hpp"
 
 // 坐标解码核心模块。调用关系总览：
 //   CollectorContext::DecodeRoot() ->

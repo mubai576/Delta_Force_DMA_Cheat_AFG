@@ -1,6 +1,7 @@
 ﻿#include "Coordinates.h"
-#include "CoordinateReader.hpp"
-#include "CoordCapture.h"
+#include "PositionReader.hpp"
+#include "PositionCapture.h"
+#include "../Game/Offsets.h"
 #include "../Memory/AtkChain.h"
 #include "../Memory/AtkThreadXState.h"
 #include "../Memory/Backend.h"
@@ -27,7 +28,7 @@ bool CoordDiagEnabled() {
     }();
     return enabled;
 }
-bool CoordCaptureVerifyEnabled() {
+bool PositionCaptureVerifyEnabled() {
     static const bool enabled = []() {
         const char* v = std::getenv("AFG_COORD_CAPTURE_VERIFY");
         return v && v[0] && std::strcmp(v, "0") != 0;
@@ -921,7 +922,7 @@ void SetWorld(std::uint64_t world) {
     const auto prev=active_world.exchange(world,std::memory_order_relaxed);
     if (prev!=world) {
         protected_ptr_key_world.store(0,std::memory_order_release);
-        coord_capture::OnWorldChanged(world);
+        position_capture::OnWorldChanged(world);
     }
 }
 void SetWorldOrigin(float x, float y, float z) {
@@ -964,7 +965,7 @@ std::uint64_t ProtectedPointerKey() {
     protected_ptr_key_world.store(world,std::memory_order_release);
     protected_key_last_discovery.store(GetTickCount64(),std::memory_order_relaxed);
     if (CoordDiagEnabled()) {
-        fprintf(stderr,"[Coord1203] protected pointer key=0x%llX world=0x%llX\n",
+        fprintf(stderr,"[Position] protected pointer key=0x%llX world=0x%llX\n",
             (unsigned long long)key,(unsigned long long)world);
     }
     return key;
@@ -1160,7 +1161,7 @@ static bool ReadComponentInternal(std::uint64_t component, FVector& position, bo
     // the decrypted FVector already produced by the game's own function and
     // avoids the shadow/key AES path while values are fresh. Any miss/stale
     // entry falls through to the existing local decode below.
-    if (coord_capture::ReadComponentFromCapture(
+    if (position_capture::ReadComponentFromCapture(
             component, static_cast<std::uint32_t>(state.pid), state.base,
             state.world, position)) {
         const bool captured_xy_ok =
@@ -1170,7 +1171,7 @@ static bool ReadComponentInternal(std::uint64_t component, FVector& position, bo
              (allowZeroXY && std::fabs(position.Z) >= 1.f));
         if (captured_xy_ok) {
             coord_enc_state.store(2, std::memory_order_relaxed);
-            if (CoordCaptureVerifyEnabled()) {
+            if (PositionCaptureVerifyEnabled()) {
                 static thread_local auto last_verify =
                     std::chrono::steady_clock::now() -
                     std::chrono::seconds(9);
@@ -1269,7 +1270,7 @@ static bool ReadComponentInternal(std::uint64_t component, FVector& position, bo
             }
         }
         position=FVector(xyz[0],xyz[1],xyz[2]);
-        coord_capture::NoteLocalFallback();
+        position_capture::NoteLocalFallback();
         return true;
     }
     std::uint64_t owner=0;
@@ -1277,14 +1278,14 @@ static bool ReadComponentInternal(std::uint64_t component, FVector& position, bo
         owner &= game_coordinates::RootPointerMask;
         if (ReadRepMovementLocationImpl(owner,position)) {
             coord_enc_state.store(2,std::memory_order_relaxed);
-            coord_capture::NoteLocalFallback();
+            position_capture::NoteLocalFallback();
             return true;
         }
     }
     static thread_local auto last_log=std::chrono::steady_clock::now()-std::chrono::seconds(5);
     const auto now=std::chrono::steady_clock::now();
     if (now-last_log>=std::chrono::seconds(5)) {
-        printf("[Coord1203] component=0x%llX decode=%s ok=%d key_step=%u fault=0x%llX\n",
+        printf("[Position] component=0x%llX decode=%s ok=%d key_step=%u fault=0x%llX\n",
             component,decoded.reason,(int)decoded.ok,decoded.key_step,decoded.error_address);
         last_log=now;
     }

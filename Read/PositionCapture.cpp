@@ -1,12 +1,12 @@
-// 坐标捕获模块实现。
+﻿// 坐标捕获模块实现。
 // 后台线程维护 ATK 探针捕获并持续解析解密分发器事件，成功样本按组件地址
 // 写入带序号和新鲜度的缓存；读侧只消费仍属于当前 PID/世界且未过期的坐标，
 // 任意失败都返回 false，由上层回退到本地阴影解密链路。
-#include "CoordCapture.h"
+#include "PositionCapture.h"
 
-#include "CoordCaptureFormat.h"
+#include "PositionCaptureFormat.h"
 #include "Coordinates.h"
-#include "Coord1203/coord_offsets.hpp"
+#include "../Game/Offsets.h"
 #include "../Memory/AtkThreadXState.h"
 #include "../Memory/Backend.h"
 #include "../Memory/Mem.h"
@@ -28,7 +28,7 @@
 #include <utility>
 #include <vector>
 
-namespace coord_capture {
+namespace position_capture {
 namespace {
 
 constexpr std::uint64_t kPointerMask40 = 0xFFFFFFFFFFULL;
@@ -1368,4 +1368,4 @@ Stats GetStats() {
   return stats;
 }
 
-}  // namespace coord_capture
+}  // namespace position_capture

@@ -15,7 +15,7 @@
 #include "Memory/BackendConfig.h"
 #include "Function/Function.h"
 #include "Read/Read.h"
-#include "Read/CoordCapture.h"
+#include "Read/PositionCapture.h"
 #include "RTModel/RTModel.h"
 #include "AimBot/AimBot.h"
 #include "Function/Logger.h"
@@ -655,7 +655,7 @@ int main(int argc,char** argv)
     joinWorker(G);
     joinWorker(H);
     // 所有工作线程退出后再销毁其共享依赖，最后卸下全局观测入口。
-    coord_capture::Shutdown();
+    position_capture::Shutdown();
     RTModel::StopRayThread();
     afg::runtime::clear_observation(observation_runtime);
     return 0;

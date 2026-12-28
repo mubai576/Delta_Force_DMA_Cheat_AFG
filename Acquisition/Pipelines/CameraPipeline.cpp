@@ -1,4 +1,4 @@
-#include "CameraPipeline.h"
+﻿#include "CameraPipeline.h"
 
 #include <chrono>
 #include <thread>

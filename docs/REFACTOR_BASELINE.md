@@ -34,7 +34,7 @@
 | `RunAtkThreadXStateTests.ps1` | 通过 | 线程上下文协议 |
 | `RunBackendConfigTests.ps1` | 通过 | 后端配置解析和保存 |
 | `RunConfigFileTests.ps1` | 通过 | 配置文件解析、替换和失败处理 |
-| `RunCoordinateTests.ps1` | 通过 | 11 组坐标解码测试 |
+| `RunPositionReaderTests.ps1` | 通过 | 11 组位置解码测试 |
 | `RunDeadBodyTypeTests.ps1` | 通过 | 尸体类型与读取失败语义 |
 | `RunExactReaderTests.ps1` | 通过 | 非连续页读取与完整读取状态 |
 | `RunLoggerTests.ps1` | 通过 | 日志级别、过滤、并发与持久化 |
@@ -58,7 +58,7 @@
 
 - `Read/Read.cpp` 的 `GETDATA-IO` 与 `SIO` 调试日志提供周期和每周期 IOCTL 信息。
 - `Read/CoordinateCollectFps()` 提供包含解密开销的坐标采集频率。
-- `Read/CoordCapture.cpp` 的统计输出提供请求、命中、未命中、过期、回退、捕获事件和分类计数。
+- `Read/PositionCapture.cpp` 的统计输出提供请求、命中、未命中、过期、回退、捕获事件和分类计数。
 - `GetStats()` 提供进程内坐标捕获累计值。
 - 外部对比需要同时固定关闭其他高占用程序，并记录游戏构建、ATK 连接模式和采样时长。
 

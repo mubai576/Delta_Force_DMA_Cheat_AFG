@@ -1,4 +1,4 @@
-#include "ObservationRuntime.h"
+﻿#include "ObservationRuntime.h"
 
 namespace afg::app {
 

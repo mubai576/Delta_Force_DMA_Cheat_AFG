@@ -1,8 +1,8 @@
 ﻿#pragma once
-// 偏移量常量模块：集中维护 2026-12-17 CE 实测与 2026-12-19
-// SDK/线上复核的字段偏移。 被
-// coord_decoder/coord_shadow、actor_readers/loot_reader、live_mode 与 radar_map
-// 引用； 修改任何常量前须先记录 docs/1203 下的实测依据与回滚方案。
+// 共享游戏字段偏移契约：集中维护经过实机核验的世界、角色、装备、物资与
+// ACE shadow 偏移。供 Position 解码、读取、更新和雷达链路共同引用；
+// 修改常量前须记录当前构建的实测依据与回滚方案。
+#include <cstddef>
 #include <cstdint>
 
 // DeltaForceClient-Win64-Shipping.exe offsets verified from the 2026-12-17 CE
@@ -162,7 +162,7 @@ constexpr Address ContainerIsEmptyOffset = 0x2628ULL;
 constexpr Address ContainerSceneEquipOffset = 0x2629ULL;
 }  // namespace coord_current
 
-// ACE 影子回调匿名区偏移与 0 号表槽位；被 coord_shadow.hpp 的 ShadowContext
+// ACE 影子回调匿名区偏移与 0 号表槽位；被 Position/shadow.hpp 的 ShadowContext
 // 使用。 ACE shadow callback anonymous region offsets (2026-12-25 live
 // capture). Runtime region base = [Base + coord_current::CallbackSlotRva] -
 // CallbackEntryOffset.
