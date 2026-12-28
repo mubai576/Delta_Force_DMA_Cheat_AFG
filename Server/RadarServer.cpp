@@ -49,6 +49,10 @@
 #pragma comment(lib, "libz.lib")
 #endif
 
+// 独立雷达服务端（跨平台单文件实现）。它不访问游戏内存：
+// WebSocket 接收 Radar 生产者发送的压缩 JSON 快照，按 roomId 存入 RoomState；
+// 浏览器通过 HTTP 读取 /api/state，静态文件和 JSON 资源均来自 web-root。
+
 namespace {
 
 using json = nlohmann::json;
@@ -82,6 +86,8 @@ bool SetSocketTimeout(Socket sock, int option, int seconds) {
                       reinterpret_cast<const char*>(&timeout), sizeof(timeout)) == 0;
 }
 
+// 这些上限同时约束内存占用、房间/连接数量和单帧 JSON 规模，
+// 所有来自网络的长度或数组计数在分配或解析前都必须经过对应检查。
 constexpr std::size_t kMaxHeaderBytes = 64 * 1024;
 constexpr std::size_t kMaxMessageBytes = 16 * 1024 * 1024;
 constexpr std::size_t kMaxRooms = 128;
@@ -93,6 +99,7 @@ constexpr std::size_t kMaxTextFieldBytes = 2048;
 constexpr char kWebSocketGuid[] = "258EAFA5-E914-47DA-95CA-C5AB0DC85B11";
 
 struct RoomState {
+    // 每个房间只保留最新一份已规范化的 JSON；sequence 单调递增，浏览器据此去重。
     std::uint64_t sequence = 0;
     bool has_data = false;
     std::string state_json;
@@ -101,6 +108,7 @@ struct RoomState {
 
 std::atomic<bool> g_running{true};
 std::filesystem::path g_web_root;
+// g_rooms 由各个客户端线程共同读写，状态读写与房间枚举都必须持有此互斥锁。
 std::mutex g_rooms_mutex;
 std::unordered_map<std::string, RoomState> g_rooms;
 std::string g_access_token;
@@ -223,6 +231,8 @@ bool IsLoopbackRequest(const RequestHeaders& headers) {
 }
 
 bool IsAuthorized(std::string_view query, const RequestHeaders& headers) {
+    // 配置 token 后允许 Authorization: Bearer 或查询参数 token；
+    // token 为空时由上层限制为回环地址访问。
     if (g_access_token.empty()) return true;
     const auto it = headers.find("authorization");
     if (it == headers.end())
@@ -262,7 +272,8 @@ class SocketReader {
             if (n <= 0)
                 return false;
             pending_.append(buffer, static_cast<std::size_t>(n));
-            // Only the last three old bytes can be part of a split terminator.
+            // 分隔符可能被 TCP 拆到两次 recv；只从前一缓冲尾部三字节开始查找，
+            // 同时避免对已扫描过的大段请求头重复搜索。
             const auto start = previous < marker.size() ? 0 : previous - marker.size() + 1;
             const std::size_t end = pending_.find(marker, start);
             if (end != std::string::npos) {
@@ -434,6 +445,7 @@ std::string WebSocketAccept(std::string_view key) {
 
 bool SendWebSocketFrame(Socket sock, std::uint8_t opcode,
                         std::string_view payload) {
+    // 服务端只发送单个 FIN 帧；按载荷长度选择 7 位、16 位或 64 位长度编码。
     std::string frame;
     frame.reserve(payload.size() + 10);
     frame.push_back(static_cast<char>(0x80 | (opcode & 0x0f)));
@@ -455,6 +467,7 @@ bool SendWebSocketFrame(Socket sock, std::uint8_t opcode,
 
 bool ReadWebSocketMessage(Socket sock, SocketReader& reader,
                           std::string& message) {
+    // 解析 Radar 生产者发送的掩码帧并重组分片，任何单帧或累计消息超过上限都直接断开。
     message.clear();
     bool fragmented = false;
     while (true) {
@@ -565,7 +578,7 @@ void SendHttpResponse(Socket sock, int status, const char* status_text,
 
 void SendStaticFile(Socket client, const std::filesystem::path& file_path,
                     const std::string& mime_type, bool head_only) {
-    // Determine length on the same handle used for GET. HEAD never reads data.
+    // 在同一个已打开文件句柄上确定长度；HEAD 只发送头，不读取内容。
     std::ifstream input(file_path, std::ios::binary | std::ios::ate);
     if (!input) {
         SendHttpResponse(client, 404, "Not Found", "text/plain; charset=utf-8",
@@ -582,8 +595,8 @@ void SendStaticFile(Socket client, const std::filesystem::path& file_path,
         head_only || length == 0)
         return;
 
-    // Never send beyond Content-Length if the file grows during the transfer.
-    // A short read or disconnect ends this connection without a second response.
+    // 文件传输期间即使磁盘文件增长，也只发送 Content-Length 声明的前 length 字节；
+    // 短读或断连直接结束连接，不能再补发第二个 HTTP 响应。
     std::array<char, 64 * 1024> block;
     std::streamoff remaining = length;
     while (remaining > 0) {
@@ -596,6 +609,8 @@ void SendStaticFile(Socket client, const std::filesystem::path& file_path,
 }
 
 bool DecompressZlib(const std::string& input, std::string& output) {
+    // Radar 通常发送 zlib 压缩帧；同时接受未压缩 JSON。
+    // 解压后的累积长度仍受 kMaxMessageBytes 限制，防止压缩炸弹放大内存。
     output.clear();
     if (input.empty())
         return false;
@@ -706,6 +721,7 @@ const json* ArrayField(const json& object, const char* key) {
 }
 
 bool SnapshotWithinLimits(const json& payload, std::string& reason) {
+    // 在结构化转换前先检查三个可变长数组，避免超大输入进入后续 JSON 构建。
     const auto check = [&](const char* key, std::size_t maximum) {
         const auto it = payload.find(key);
         if (it == payload.end() || it->is_null()) return true;
@@ -725,6 +741,7 @@ bool SnapshotWithinLimits(const json& payload, std::string& reason) {
 }
 
 std::pair<std::string, std::string> MapInfoFromPayload(const json& payload) {
+    // 把生产端的内部地图代号映射为浏览器协议使用的稳定 key 和中文显示名。
     const std::string raw = StringField(payload, "map", "null");
     if (raw == "map_db" || raw == "daba")
         return {"daba", "零号大坝"};
@@ -794,6 +811,8 @@ json MakePoint(const std::string& actor, bool player, const std::string& relatio
 
 json BuildStateFromSnapshot(const json& payload, const std::string& room_id,
                             std::uint64_t sequence) {
+    // 把 Radar 外发 DTO 规范化为浏览器消费的固定字段集合：
+    // 缺失/越界字段回退到安全值，避免网页端为兼容历史输入承担解析分支。
     const json* players = ArrayField(payload, "Player");
     const json* items = ArrayField(payload, "Item");
     const json* dead_boxes = ArrayField(payload, "DeadBox");
@@ -941,6 +960,7 @@ json BuildStateFromSnapshot(const json& payload, const std::string& room_id,
 }
 
 json BuildEmptyState(const std::string& room_id) {
+    // 房间尚未收到快照时也返回完整结构，让浏览器无需区分“空房间”和“协议错误”。
     json state;
     state["status"] = "等待雷达数据推送 · 房间=" + room_id;
     state["roomId"] = room_id;
@@ -960,6 +980,8 @@ json BuildEmptyState(const std::string& room_id) {
 }
 
 bool StoreSnapshot(const json& payload, const std::string& room_id) {
+    // 在锁内把线协议 DTO 转换为网页状态并原子地递增 sequence；
+    // 浏览器轮询拿到的是同一房间某一次完整快照，不会看到跨版本的字段拼接。
     json state;
     {
         std::lock_guard<std::mutex> lock(g_rooms_mutex);
@@ -1013,6 +1035,8 @@ std::string RoomsJson() {
 void HandleHttpRequest(Socket client, const std::string& method,
                        const std::string& target,
                        const RequestHeaders& headers) {
+    // 只实现 GET/HEAD：/api/state、/api/health、/api/rooms 返回 JSON，
+    // 其余路径作为 web-root 下的静态文件提供，并在规范化后检查目录逃逸。
     const std::size_t query_pos = target.find('?');
     const std::string raw_path =
         query_pos == std::string::npos ? target : target.substr(0, query_pos);
@@ -1075,7 +1099,8 @@ void HandleHttpRequest(Socket client, const std::string& method,
                          "Forbidden", head_only);
         return;
     }
-    // Resolve symlinks before checking that the file belongs to the web root.
+    // 先规范化符号链接，再用词法相对路径确认目标仍位于 web-root 内；
+    // 仅检查 URL 中的 ".." 不足以阻止通过链接逃逸目录。
     std::error_code error;
     const auto file_path = std::filesystem::canonical(
         g_web_root / std::filesystem::u8path(path.substr(1)), error);
@@ -1105,6 +1130,8 @@ bool HandleWebSocketHandshake(Socket client, std::string_view key) {
 }
 
 void HandleClient(Socket client) {
+    // 每个连接在独立线程处理。先解析 HTTP 头并鉴权；同一端口既接受
+    // Radar 的 WebSocket 快照写入，也接受浏览器的普通 HTTP 读取。
     if (!SetSocketTimeout(client, SO_RCVTIMEO, 5) ||
         !SetSocketTimeout(client, SO_SNDTIMEO, 5))
         return;
@@ -1151,7 +1178,7 @@ void HandleClient(Socket client) {
         }
         if (!HandleWebSocketHandshake(client, key_it->second))
             return;
-        // Allow idle WebSockets while retaining the HTTP send timeout.
+        // WebSocket 接收端允许空闲等待生产者；发送超时仍保留用于识别断连。
         if (!SetSocketTimeout(client, SO_RCVTIMEO, 0))
             return;
         std::string message;
@@ -1190,8 +1217,8 @@ void HandleClient(Socket client) {
     HandleHttpRequest(client, method, target, headers);
 }
 
-// Periodically check for shutdown even if no client connects. The signal
-// handlers only set a flag, so the accept thread owns the listener throughout.
+// 即使没有新客户端也要周期性唤醒以检查停止标志；信号处理器只写标志，
+// listener 的创建、轮询和关闭始终由主线程负责。
 int WaitForConnection(Socket listener) {
 #ifdef _WIN32
     WSAPOLLFD descriptor{listener, POLLIN, 0};
@@ -1204,6 +1231,8 @@ int WaitForConnection(Socket listener) {
 }
 
 int AcceptLoop(Socket listener) {
+    // 限制同时存在的客户端，并为每个连接分离工作线程；退出时先关闭监听，
+    // 再等待所有已登记连接结束，之后调用方才能销毁共享房间状态和 Winsock。
     std::mutex clients_mutex;
     std::condition_variable clients_done;
     std::set<Socket> clients;
@@ -1237,6 +1266,7 @@ int AcceptLoop(Socket listener) {
                 } catch (...) {
                     std::fprintf(stderr, "[RadarServer] client handler failed\n");
                 }
+                // 每个工作线程只关闭自己负责的 socket，并在计数条件变量上通知主线程。
                 std::lock_guard<std::mutex> cleanup(clients_mutex);
                 CloseSocket(client);
                 clients.erase(client);
@@ -1249,8 +1279,8 @@ int AcceptLoop(Socket listener) {
         }
     }
 
-    // Wake blocked WebSocket reads and finish all handlers before WSACleanup
-    // or destruction of shared room data. Each worker closes its own socket.
+    // 对仍在线的连接执行 shutdown，唤醒阻塞中的 WebSocket 读取；
+    // 等所有工作线程自行 close 并退出后，调用方才能安全执行 WSACleanup 和销毁房间数据。
     std::unique_lock<std::mutex> lock(clients_mutex);
     for (Socket client : clients)
         shutdown(client, kShutdownBoth);
@@ -1309,6 +1339,7 @@ void PrintUsage(const char* program) {
 }
 
 int RunServer(Socket listener, const std::string& host, std::uint16_t port) {
+    // 绑定前解析监听地址；通配地址允许局域网访问，但 main 会强制要求 token。
     const int reuse = 1;
     setsockopt(listener, SOL_SOCKET, SO_REUSEADDR,
                reinterpret_cast<const char*>(&reuse), sizeof(reuse));
@@ -1351,6 +1382,7 @@ int RunServer(Socket listener, const std::string& host, std::uint16_t port) {
 }  // namespace
 
 int main(int argc, char** argv) {
+    // 启动阶段只解析参数并校验安全边界，随后初始化 Winsock/信号处理与监听 socket。
     std::string host = "127.0.0.1";
     std::uint16_t port = 9000;
     std::string access_token;
@@ -1424,7 +1456,7 @@ int main(int argc, char** argv) {
 #else
     std::signal(SIGINT, StopServer);
     std::signal(SIGTERM, StopServer);
-    // On Linux only the listener is nonblocking. Accepted sockets are blocking.
+    // Linux 上只让 listener 非阻塞，accept 得到的连接保持阻塞语义，便于逐连接读写。
     const Socket listener = socket(AF_INET, SOCK_STREAM | SOCK_NONBLOCK, IPPROTO_TCP);
 #endif
     int result = 1;
