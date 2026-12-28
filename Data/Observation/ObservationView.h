@@ -9,6 +9,8 @@
 
 namespace afg::data {
 
+// 同一逻辑时刻的一组观测流。ObservationStore 每次发布都会替换整个只读快照，
+// 视图持有共享指针，读取各流时不需要再次加锁。
 struct ObservationSnapshot {
     core::WorldEpoch epoch;
     StreamSnapshot<WorldState> world;
@@ -17,6 +19,7 @@ struct ObservationSnapshot {
     StreamSnapshot<LocalPlayerState> local_player;
 };
 
+// 消费者取得的只读视图；各流仍保留自己的修订号、采集时间、有效性和原因。
 class ObservationView {
 public:
     ObservationView()

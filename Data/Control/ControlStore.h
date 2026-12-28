@@ -9,12 +9,15 @@
 
 namespace afg::data {
 
+// 控制面快照与观测数据面分离，但复用相同的 Epoch 和流信封语义，
+// 使目标选择、输入意图及其派生结果能够带上来源时间和失效原因。
 struct ControlSnapshot {
     core::WorldEpoch epoch;
     StreamSnapshot<TargetSelection> target_selection;
     StreamSnapshot<InputIntent> input_intent;
 };
 
+// 控制面只读视图，供 Overlay 展示当前选择和执行器校验输入意图。
 class ControlView {
 public:
     ControlView()
@@ -63,6 +66,7 @@ public:
         StreamUpdate<InputIntent> update) = 0;
 };
 
+// 控制面存储：与 ObservationStore 一样采用不可变快照发布，并拒绝跨 Epoch 写入。
 class ControlStore final : public ControlReader, public ControlPublisher {
 public:
     ControlStore()

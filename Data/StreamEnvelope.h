@@ -6,14 +6,18 @@
 #include <string>
 #include <utility>
 
+// 观测流信封：所有生产者和消费者都通过它共享不可变载荷、修订号、采集时间和有效性，
+// 避免用一个全局可变结构体交换数据。
 namespace afg::data {
 
+// unavailable 表示当前流没有可用事实；valid 表示完整快照；partial 表示保留部分数据并携带原因。
 enum class Validity {
     unavailable,
     valid,
     partial,
 };
 
+// 已发布到数据面的只读快照；payload 使用共享只读指针，发布后不会被原地修改。
 template <typename T>
 struct StreamSnapshot {
     std::shared_ptr<const T> payload;
@@ -28,6 +32,7 @@ struct StreamSnapshot {
     }
 };
 
+// 生产者提交前的数据：由 Store 补充修订号和发布时间，并校验载荷与有效性的匹配关系。
 template <typename T>
 struct StreamUpdate {
     std::shared_ptr<const T> payload;

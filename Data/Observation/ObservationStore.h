@@ -7,6 +7,8 @@
 
 namespace afg::data {
 
+// 统一观测存储：发布时复制快照并只替换目标流，读取端拿到旧或新完整版本。
+// Epoch 不匹配的迟到发布会被拒绝，避免世界切换后的数据贴到新世界。
 class ObservationStore final : public ObservationReader, public ObservationPublisher {
 public:
     ObservationStore()
