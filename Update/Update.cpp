@@ -7,6 +7,9 @@
 #include "../Game/Offsets.h"
 #include "../Memory/AtkChain.h"
 #include "ArmorArrayLayout.h"
+#include "BoneBatch.h"
+#include <memory>
+#include "PickupBatch.h"
 
 // Update 模块把“对象发现”之后的地址转换为当前帧领域对象。
 // 这里保留旧的批量/分散读取、坐标解密和防闪烁缓存；新采集链路应逐步用
@@ -1412,7 +1415,8 @@ void Character::Scatter_Prepare(VMMDLL_SCATTER_HANDLE Handle)
 float Character::GetBulletSpeed() {
     // 弹速优先走链式读取一次获取武器开火配置；读取失败时由调用方使用安全默认值。
     FireRecoil = 0;
-    if (atk_chain::Available() && mem::IsValidPointer(CurrentWeapon)) {
+    if (!mem::isCr3 && atk_chain::Available() &&
+        mem::IsValidPointer(CurrentWeapon)) {
         atk_chain::Item items[2]{};
         atk_chain::Result results[2]{};
         float bulletSpeed = 0.0f;
@@ -1446,28 +1450,111 @@ float Character::GetBulletSpeed() {
             return bulletSpeed;
         }
     }
-    uintptr_t UWeaponDataComponentFiring = mem::ReadEx<uintptr_t>(CurrentWeapon + Off.UWeaponDataComponentFiring) & 0xFFFFFFFFFFULL;
-    uintptr_t UGPWeaponFireRecoilBase = mem::ReadEx<uintptr_t>(UWeaponDataComponentFiring + Off.UGPWeaponFireRecoilBase) & 0xFFFFFFFFFFULL;
-    uintptr_t UGPWeaponFuncComponentFiring = mem::ReadEx<uintptr_t>(UGPWeaponFireRecoilBase + Off.UGPWeaponFuncComponentFiring) & 0xFFFFFFFFFFULL;
-    uintptr_t UGPWeaponFireModeBase = mem::ReadEx<uintptr_t>(UGPWeaponFuncComponentFiring + Off.UGPWeaponFireModeBase) & 0xFFFFFFFFFFULL;
-    uintptr_t UGPWeaponFireModeParamsBase = mem::ReadEx<uintptr_t>(UGPWeaponFireModeBase + Off.UGPWeaponFireModeParamsBase) & 0xFFFFFFFFFFULL;
+    // ATK 不可用或链式读取失败时的回退：按依赖层推进，每层把可并行的
+    // 主弹道链与后坐力支链合并为一次批量直读，不再串行 ReadEx。
+    FireRecoil = 0;
+    if (!mem::IsValidPointer(CurrentWeapon)) return 0.0f;
+
+    const auto readLayer = [](mem::ReadSpec* specs, int count, bool* ok) {
+        if (!specs || !ok || count <= 0) return false;
+        return mem::ReadBatchChecked(
+            specs, static_cast<size_t>(count), ok);
+    };
+
+    const bool wantRecoil = Off.FireShakeComponent && Off.FireShakeRecoil;
+    uint64_t firingRaw = 0;
+    uint64_t fireShakeRaw = 0;
+    mem::ReadSpec layer1[2] = {
+        { CurrentWeapon + Off.UWeaponDataComponentFiring,
+          &firingRaw, sizeof(firingRaw) },
+    };
+    bool layer1Ok[2] = { false, false };
+    int layer1Count = 1;
+    if (wantRecoil) {
+        layer1[layer1Count++] = { CurrentWeapon + Off.FireShakeComponent,
+                                  &fireShakeRaw, sizeof(fireShakeRaw) };
+    }
+    readLayer(layer1, layer1Count, layer1Ok);
+    uint64_t firing = 0;
+    const bool haveFiring = bone_batch::AcceptResolvedPointer(
+        layer1Ok[0], firingRaw, &firing);
+    uint64_t fireShake = 0;
+    const bool haveFireShake = wantRecoil && bone_batch::AcceptResolvedPointer(
+        layer1Ok[1], fireShakeRaw, &fireShake);
 
     // 后坐力组件链（新 SDK / 当前 build 实测）：
     // WeaponBase + 0xBD0 -> WeaponFuncComponentFireShake
     //     + 0x978 -> WeaponFireRecoilDFM
     // TargetRotation(Vector2D{X=Yaw,Y:Pitch}) ?? WeaponFireRecoilDFM + 0x1C40?
     // 由 Read.cpp 分散读取后换算为 FRotator Recoil（单发后坐力预告偏移，不是累计值）。
-    FireRecoil = 0;
-    if (Off.FireShakeComponent && Off.FireShakeRecoil)
-    {
-        const uintptr_t fireShake = mem::ReadEx<uintptr_t>(CurrentWeapon + Off.FireShakeComponent) & 0xFFFFFFFFFFULL;
-        if (mem::IsValidPointer(fireShake))
-        {
-            const uintptr_t recoilObj = mem::ReadEx<uintptr_t>(fireShake + Off.FireShakeRecoil) & 0xFFFFFFFFFFULL;
-            if (mem::IsValidPointer(recoilObj)) FireRecoil = recoilObj;
-        }
+    uint64_t recoilBaseRaw = 0;
+    uint64_t recoilObjRaw = 0;
+    mem::ReadSpec layer2[2] = {};
+    bool layer2Ok[2] = { false, false };
+    int layer2Count = 0;
+    const int recoilBaseIndex = haveFiring ? layer2Count++ : -1;
+    if (haveFiring) {
+        layer2[recoilBaseIndex] = {
+            firing + Off.UGPWeaponFireRecoilBase,
+            &recoilBaseRaw, sizeof(recoilBaseRaw)
+        };
     }
-    return mem::ReadEx<float>(UGPWeaponFireModeParamsBase + Off.BulletBaseParam);
+    const int recoilObjIndex = haveFireShake ? layer2Count++ : -1;
+    if (haveFireShake) {
+        layer2[recoilObjIndex] = {
+            fireShake + Off.FireShakeRecoil,
+            &recoilObjRaw, sizeof(recoilObjRaw)
+        };
+    }
+    if (layer2Count > 0) readLayer(layer2, layer2Count, layer2Ok);
+
+    uint64_t recoilBase = 0;
+    bool bulletAlive = recoilBaseIndex >= 0 &&
+        bone_batch::AcceptResolvedPointer(
+            layer2Ok[recoilBaseIndex], recoilBaseRaw, &recoilBase);
+    uint64_t recoilObj = 0;
+    if (recoilObjIndex >= 0 &&
+        bone_batch::AcceptResolvedPointer(
+            layer2Ok[recoilObjIndex], recoilObjRaw, &recoilObj)) {
+        FireRecoil = recoilObj;
+    }
+
+    uint64_t funcRaw = 0;
+    uint64_t fireModeBaseRaw = 0;
+    uint64_t paramsRaw = 0;
+    uint64_t func = 0;
+    uint64_t fireModeBase = 0;
+    uint64_t paramsBase = 0;
+    if (bulletAlive) {
+        mem::ReadSpec spec{ recoilBase + Off.UGPWeaponFuncComponentFiring,
+                            &funcRaw, sizeof(funcRaw) };
+        bool ok = false;
+        readLayer(&spec, 1, &ok);
+        bulletAlive = bone_batch::AcceptResolvedPointer(ok, funcRaw, &func);
+    }
+    if (bulletAlive) {
+        mem::ReadSpec spec{ func + Off.UGPWeaponFireModeBase,
+                            &fireModeBaseRaw, sizeof(fireModeBaseRaw) };
+        bool ok = false;
+        readLayer(&spec, 1, &ok);
+        bulletAlive = bone_batch::AcceptResolvedPointer(
+            ok, fireModeBaseRaw, &fireModeBase);
+    }
+    if (bulletAlive) {
+        mem::ReadSpec spec{ fireModeBase + Off.UGPWeaponFireModeParamsBase,
+                            &paramsRaw, sizeof(paramsRaw) };
+        bool ok = false;
+        readLayer(&spec, 1, &ok);
+        bulletAlive = bone_batch::AcceptResolvedPointer(ok, paramsRaw, &paramsBase);
+    }
+    if (!bulletAlive) return 0.0f;
+
+    float bulletSpeed = 0.0f;
+    mem::ReadSpec finalSpec{ paramsBase + Off.BulletBaseParam,
+                             &bulletSpeed, sizeof(bulletSpeed) };
+    bool finalOk = false;
+    readLayer(&finalSpec, 1, &finalOk);
+    return finalOk ? bulletSpeed : 0.0f;
 }
 
 // WeaponID / WeaponPartNodes / CurrentModularWeaponDesc live within ~0x280
@@ -1475,19 +1562,12 @@ float Character::GetBulletSpeed() {
 // per player instead of three, which matters on ATK/QUIC where item count
 // drives the number of driver batches.
 static bool WeaponFieldBlockLayout(uint64_t& base, size_t& size) {
-    const uint64_t a = Off.WeaponID;
-    const uint64_t b = Off.WeaponPartNodes;
-    const uint64_t c = Off.CurrentModularWeaponDesc;
-    if (!a || !b || !c) return false;
-    uint64_t lo = a < b ? a : b;
-    if (c < lo) lo = c;
-    uint64_t hi = a > b ? a : b;
-    if (c > hi) hi = c;
-    if (hi > UINT64_MAX - sizeof(uint64_t)) return false;
-    hi += sizeof(uint64_t);
-    if (hi <= lo || hi - lo > 1024) return false;
-    base = lo;
-    size = static_cast<size_t>(hi - lo);
+    const bone_batch::WeaponBlockLayout layout =
+        bone_batch::ResolveWeaponBlockLayout(
+            Off.WeaponID, Off.WeaponPartNodes, Off.CurrentModularWeaponDesc);
+    if (!layout.valid) return false;
+    base = layout.base;
+    size = layout.size;
     return true;
 }
 
@@ -1512,17 +1592,348 @@ bool Character::Bone_Prepare(VMMDLL_SCATTER_HANDLE Handle) {
 
     if (!BisMyTeam)
     {
-        // Read the whole 64-bone table (0xC00 bytes) as one scatter item per
+        // Read the whole cached bone table (65 * 0x30 = 0xC30 bytes) as one
+        // scatter item per
         // character instead of 19 separate items. On ATK remote QUIC, the
         // driver scatter limit is 64 items per batch: 1 item/char keeps 20+
         // characters in a single round trip, while 19 items/char split every
         // 3 characters into another QUIC request.
         if (mem::IsValidPointer(BoneArray)) {
-            mem::scatterPrep(Handle, BoneArray, static_cast<int>(sizeof(FTransform) * 64));
+            mem::scatterPrep(
+                Handle, BoneArray,
+                static_cast<int>(sizeof(FTransform) * bone_batch::kBoneCount));
             prepared = true;
         }
     }
     return prepared;
+}
+
+namespace {
+
+constexpr size_t kAtkBoneBlockBytes =
+    sizeof(FTransform) * bone_batch::kBoneCount;
+constexpr size_t kAtkWeaponBlockBytes = bone_batch::kWeaponBlockLimit;
+
+enum class Wave1Kind : uint8_t {
+    WeaponBlock,
+    WeaponId,
+    WeaponPartNodes,
+    WeaponDesc,
+    BoneBlock,
+};
+
+struct Wave1Ref {
+    size_t slot = 0;
+    Wave1Kind kind = Wave1Kind::BoneBlock;
+};
+
+struct Wave2Ref {
+    size_t slot = 0;
+    bool isDesc = false;
+    uint64_t address = 0;
+};
+
+struct NarrowRef {
+    size_t slot = 0;
+    Wave1Kind kind = Wave1Kind::WeaponId;
+};
+
+struct AtkBoneSlot {
+    size_t charIndex = 0;
+    alignas(16) std::uint8_t boneBytes[kAtkBoneBlockBytes]{};
+    alignas(8) std::uint8_t weaponBytes[kAtkWeaponBlockBytes]{};
+    bool boneAttempted = false;
+    bool boneLoaded = false;
+    bool weaponBlockAttempted = false;
+    bool weaponBlockCompleted = false;
+    bone_batch::WeaponFields weapon;
+    std::uint64_t narrowWeaponID = 0;
+    std::uint64_t narrowPartNodes = 0;
+    std::uint64_t narrowWeaponDesc = 0;
+    bool nodeLoaded = false;
+    std::uint64_t nodeWeaponID = 0;
+    bool descLoaded = false;
+    std::uint64_t descWeaponID = 0;
+};
+
+}  // namespace
+
+bool ReadCharacterBonesAtk(std::vector<Character>& characters,
+                           const std::vector<size_t>& selected,
+                           std::vector<char>* boneReadMask) {
+    if (mem::isCr3 || !atk_chain::Available() || selected.empty()) return false;
+
+    const bone_batch::WeaponBlockLayout weaponLayout =
+        bone_batch::ResolveWeaponBlockLayout(
+            Off.WeaponID, Off.WeaponPartNodes, Off.CurrentModularWeaponDesc);
+
+    static thread_local std::vector<AtkBoneSlot> slots;
+    static thread_local std::vector<atk_chain::Item> wave1Items;
+    static thread_local std::vector<atk_chain::Result> wave1Results;
+    static thread_local std::vector<Wave1Ref> wave1Refs;
+    static thread_local std::vector<atk_chain::Item> wave2Items;
+    static thread_local std::vector<atk_chain::Result> wave2Results;
+    static thread_local std::vector<Wave2Ref> wave2Refs;
+    static thread_local std::vector<Wave2Ref> failedWave2Refs;
+    static thread_local std::vector<mem::ReadSpec> narrowSpecs;
+    static thread_local std::vector<NarrowRef> narrowRefs;
+
+    slots.clear();
+    wave1Items.clear();
+    wave1Results.clear();
+    wave1Refs.clear();
+    wave2Items.clear();
+    wave2Results.clear();
+    wave2Refs.clear();
+    failedWave2Refs.clear();
+    narrowSpecs.clear();
+    narrowRefs.clear();
+    slots.reserve(selected.size());
+    wave1Items.reserve(selected.size() * 4u);
+    wave1Refs.reserve(selected.size() * 4u);
+    wave2Items.reserve(selected.size() * 2u);
+    wave2Refs.reserve(selected.size() * 2u);
+
+    for (const size_t index : selected) {
+        if (index >= characters.size()) continue;
+        Character& character = characters[index];
+        const bool readWeapon = !character.bIsAI && !character.BisMyTeam &&
+            mem::IsValidPointer(character.CurrentWeapon);
+        const bool readBones = !character.BisMyTeam &&
+            mem::IsValidPointer(character.BoneArray);
+        if (!readWeapon && !readBones) continue;
+
+        slots.emplace_back();
+        const size_t slotIndex = slots.size() - 1u;
+        AtkBoneSlot& slot = slots.back();
+        slot.charIndex = index;
+
+        if (readWeapon) {
+            const auto addItem = [&](uint64_t address, void* output,
+                                     uint32_t length, Wave1Kind kind) {
+                atk_chain::Item item{};
+                if (!bone_batch::BuildDirectReadItem(address, output, length, &item)) {
+                    return;
+                }
+                wave1Items.push_back(item);
+                wave1Refs.push_back(Wave1Ref{ slotIndex, kind });
+            };
+            if (weaponLayout.valid) {
+                slot.weaponBlockAttempted = true;
+                addItem(character.CurrentWeapon + weaponLayout.base,
+                        slot.weaponBytes, weaponLayout.size,
+                        Wave1Kind::WeaponBlock);
+            } else {
+                addItem(character.CurrentWeapon + Off.WeaponID,
+                        &slot.narrowWeaponID, sizeof(slot.narrowWeaponID),
+                        Wave1Kind::WeaponId);
+                addItem(character.CurrentWeapon + Off.WeaponPartNodes,
+                        &slot.narrowPartNodes, sizeof(slot.narrowPartNodes),
+                        Wave1Kind::WeaponPartNodes);
+                addItem(character.CurrentWeapon + Off.CurrentModularWeaponDesc,
+                        &slot.narrowWeaponDesc,
+                        sizeof(slot.narrowWeaponDesc), Wave1Kind::WeaponDesc);
+            }
+        }
+
+        if (readBones) {
+            slot.boneAttempted = true;
+            if (boneReadMask && index < boneReadMask->size()) {
+                (*boneReadMask)[index] = 1;
+            }
+            atk_chain::Item item{};
+            if (bone_batch::BuildDirectReadItem(
+                    character.BoneArray, slot.boneBytes,
+                    static_cast<uint32_t>(kAtkBoneBlockBytes), &item)) {
+                wave1Items.push_back(item);
+                wave1Refs.push_back(Wave1Ref{ slotIndex, Wave1Kind::BoneBlock });
+            }
+        }
+    }
+
+    if (wave1Items.empty()) return true;
+    wave1Results.resize(wave1Items.size());
+    if (!atk_chain::ReadBatch(wave1Items.data(), wave1Items.size(),
+                              wave1Results.data())) {
+        return false;
+    }
+
+    for (size_t i = 0; i < wave1Refs.size(); ++i) {
+        if (!bone_batch::ItemCompleted(true, wave1Items[i], wave1Results[i])) {
+            continue;
+        }
+        AtkBoneSlot& slot = slots[wave1Refs[i].slot];
+        switch (wave1Refs[i].kind) {
+            case Wave1Kind::WeaponBlock: {
+                if (bone_batch::ApplyWeaponBlockFields(
+                        &slot.weapon,
+                        slot.weaponBytes, weaponLayout.size, weaponLayout,
+                        Off.WeaponID, Off.WeaponPartNodes,
+                        Off.CurrentModularWeaponDesc)) {
+                    slot.weaponBlockCompleted = true;
+                }
+                break;
+            }
+            case Wave1Kind::WeaponId:
+                slot.weapon.ApplyWeaponID(true, slot.narrowWeaponID);
+                break;
+            case Wave1Kind::WeaponPartNodes:
+                slot.weapon.ApplyWeaponPartNodes(true, slot.narrowPartNodes);
+                break;
+            case Wave1Kind::WeaponDesc:
+                slot.weapon.ApplyCurrentWeaponDesc(true, slot.narrowWeaponDesc);
+                break;
+            case Wave1Kind::BoneBlock:
+                slot.boneLoaded = true;
+                break;
+        }
+    }
+
+    // 连续块单项失败的角色统一批量窄读三个武器字段；其余字段保持未加载，
+    // 不用零覆盖成功字段。
+    narrowSpecs.clear();
+    narrowRefs.clear();
+    for (size_t slotIndex = 0; slotIndex < slots.size(); ++slotIndex) {
+        AtkBoneSlot& slot = slots[slotIndex];
+        if (!slot.weaponBlockAttempted || slot.weaponBlockCompleted) continue;
+        Character& character = characters[slot.charIndex];
+        const auto addNarrow = [&](uint64_t offset, uint64_t* output,
+                                   Wave1Kind kind) {
+            const uint64_t address = character.CurrentWeapon + offset;
+            if (!bone_batch::IsPlausibleUserAddress(address)) return;
+            narrowSpecs.push_back(
+                mem::ReadSpec{ address, output, sizeof(uint64_t) });
+            narrowRefs.push_back(NarrowRef{ slotIndex, kind });
+        };
+        addNarrow(Off.WeaponID, &slot.narrowWeaponID, Wave1Kind::WeaponId);
+        addNarrow(Off.WeaponPartNodes, &slot.narrowPartNodes,
+                  Wave1Kind::WeaponPartNodes);
+        addNarrow(Off.CurrentModularWeaponDesc, &slot.narrowWeaponDesc,
+                  Wave1Kind::WeaponDesc);
+    }
+    if (!narrowSpecs.empty()) {
+        std::unique_ptr<bool[]> narrowOk(new bool[narrowSpecs.size()]());
+        mem::ReadBatchChecked(
+            narrowSpecs.data(), narrowSpecs.size(), narrowOk.get());
+        for (size_t i = 0; i < narrowRefs.size(); ++i) {
+            if (!narrowOk[i]) continue;
+            AtkBoneSlot& slot = slots[narrowRefs[i].slot];
+            switch (narrowRefs[i].kind) {
+                case Wave1Kind::WeaponId:
+                    slot.weapon.ApplyWeaponID(true, slot.narrowWeaponID);
+                    break;
+                case Wave1Kind::WeaponPartNodes:
+                    slot.weapon.ApplyWeaponPartNodes(true, slot.narrowPartNodes);
+                    break;
+                case Wave1Kind::WeaponDesc:
+                    slot.weapon.ApplyCurrentWeaponDesc(true, slot.narrowWeaponDesc);
+                    break;
+                default:
+                    break;
+            }
+        }
+    }
+
+    for (size_t slotIndex = 0; slotIndex < slots.size(); ++slotIndex) {
+        AtkBoneSlot& slot = slots[slotIndex];
+        if (!slot.weapon.AnyLoaded()) continue;
+        const auto addWave2 = [&](uint64_t address, void* output, bool isDesc) {
+            if (!bone_batch::IsPlausibleUserAddress(address)) return;
+            atk_chain::Item item{};
+            if (!bone_batch::BuildDirectReadItem(
+                    address, output, sizeof(std::uint64_t), &item)) {
+                return;
+            }
+            wave2Items.push_back(item);
+            wave2Refs.push_back(Wave2Ref{ slotIndex, isDesc, address });
+        };
+        if (slot.weapon.weaponPartNodesLoaded &&
+            bone_batch::ShouldReadNodeWeaponId(slot.weapon.weaponPartNodes)) {
+            addWave2(slot.weapon.weaponPartNodes, &slot.nodeWeaponID, false);
+        }
+        if (slot.weapon.currentWeaponDescLoaded &&
+            bone_batch::ShouldReadDescWeaponId(
+                slot.weapon.weaponID, slot.weapon.currentWeaponDesc)) {
+            addWave2(slot.weapon.currentWeaponDesc +
+                         Off.ModularWeaponDescPoorItemId,
+                     &slot.descWeaponID, true);
+        }
+    }
+
+    if (!wave2Items.empty()) {
+        wave2Results.resize(wave2Items.size());
+        if (!atk_chain::ReadBatch(wave2Items.data(), wave2Items.size(),
+                                  wave2Results.data())) {
+            return false;
+        }
+        failedWave2Refs.clear();
+        for (size_t i = 0; i < wave2Refs.size(); ++i) {
+            if (!bone_batch::ItemCompleted(
+                    true, wave2Items[i], wave2Results[i])) {
+                failedWave2Refs.push_back(wave2Refs[i]);
+                continue;
+            }
+            AtkBoneSlot& slot = slots[wave2Refs[i].slot];
+            if (wave2Refs[i].isDesc) {
+                slot.descLoaded = true;
+            } else {
+                slot.nodeLoaded = true;
+            }
+        }
+        if (!failedWave2Refs.empty()) {
+            narrowSpecs.clear();
+            narrowSpecs.reserve(failedWave2Refs.size());
+            for (const Wave2Ref& ref : failedWave2Refs) {
+                if (!bone_batch::IsPlausibleUserAddress(ref.address)) continue;
+                AtkBoneSlot& slot = slots[ref.slot];
+                uint64_t* output = ref.isDesc ? &slot.descWeaponID
+                                              : &slot.nodeWeaponID;
+                narrowSpecs.push_back(
+                    mem::ReadSpec{ ref.address, output, sizeof(uint64_t) });
+            }
+            if (!narrowSpecs.empty()) {
+                std::unique_ptr<bool[]> retryOk(new bool[narrowSpecs.size()]());
+                mem::ReadBatchChecked(
+                    narrowSpecs.data(), narrowSpecs.size(), retryOk.get());
+                size_t retryIndex = 0;
+                for (const Wave2Ref& ref : failedWave2Refs) {
+                    if (!bone_batch::IsPlausibleUserAddress(ref.address)) continue;
+                    const bool ok = retryOk[retryIndex++];
+                    if (!ok) continue;
+                    AtkBoneSlot& slot = slots[ref.slot];
+                    if (ref.isDesc) {
+                        slot.descLoaded = true;
+                    } else {
+                        slot.nodeLoaded = true;
+                    }
+                }
+            }
+        }
+    }
+
+    for (AtkBoneSlot& slot : slots) {
+        Character& character = characters[slot.charIndex];
+        if (slot.weapon.AnyLoaded()) {
+            BoneWeaponReadResult result;
+            result.loaded = true;
+            result.weaponIDLoaded = slot.weapon.weaponIDLoaded;
+            result.weaponID = slot.weapon.weaponID;
+            result.partNodesLoaded = slot.weapon.weaponPartNodesLoaded;
+            result.weaponPartNodes = slot.weapon.weaponPartNodes;
+            result.weaponDescLoaded = slot.weapon.currentWeaponDescLoaded;
+            result.currentWeaponDesc = slot.weapon.currentWeaponDesc;
+            result.nodeLoaded = slot.nodeLoaded;
+            result.nodeWeaponID = slot.nodeWeaponID;
+            result.descLoaded = slot.descLoaded;
+            result.descWeaponID = slot.descWeaponID;
+            character.ApplyBoneWeaponResult(result);
+        }
+        if (slot.boneAttempted) {
+            character.DecodeBoneBlock(slot.boneBytes,
+                                      slot.boneLoaded ? kAtkBoneBlockBytes : 0u);
+        }
+    }
+    return true;
 }
 
 
@@ -1561,6 +1972,183 @@ std::string Character::GetAIName(uint8_t id)
     }
 }
 
+namespace {
+
+static_assert(position_current::InventoryItemIdSequenceOffset ==
+                  position_current::InventoryItemIdCategoryOffset +
+                      sizeof(std::uint32_t),
+              "category and sequence must form one contiguous 8-byte read");
+
+struct PickupIdentityBatch
+{
+    std::uint64_t itemIdRaw = 0;
+    std::uint64_t inventoryGid = 0;
+    std::uint64_t itemGid = 0;
+    std::uint32_t itemCount = 0;
+    std::int32_t quality = 0;
+    std::int32_t price = 0;
+    bool itemIdOk = false;
+    bool inventoryGidOk = false;
+    bool itemGidOk = false;
+    bool itemCountOk = false;
+    bool qualityOk = false;
+    bool priceOk = false;
+};
+
+bool ReadPickupIdentityBatch(std::uint64_t inventoryItemInfo,
+                             bool validateGid, std::uint64_t objaddr,
+                             bool tryPlaintextRow, std::uint64_t plaintextRow,
+                             PickupIdentityBatch* values)
+{
+    mem::ReadSpec specs[6] = {};
+    bool specOk[6] = {};
+    int count = 0;
+
+    const int itemIdIndex = count;
+    specs[count++] = {
+        inventoryItemInfo + position_current::InventoryItemIdCategoryOffset,
+        &values->itemIdRaw, sizeof(values->itemIdRaw)
+    };
+    const int itemCountIndex = count;
+    specs[count++] = {
+        inventoryItemInfo + position_current::InventoryItemCountOffset,
+        &values->itemCount, sizeof(values->itemCount)
+    };
+
+    int inventoryGidIndex = -1;
+    int itemGidIndex = -1;
+    if (validateGid) {
+        inventoryGidIndex = count;
+        specs[count++] = {
+            objaddr + position_current::PickupInventoryGidOffset,
+            &values->inventoryGid, sizeof(values->inventoryGid)
+        };
+        itemGidIndex = count;
+        specs[count++] = {
+            inventoryItemInfo + position_current::InventoryItemGidOffset,
+            &values->itemGid, sizeof(values->itemGid)
+        };
+    }
+
+    int qualityIndex = -1;
+    int priceIndex = -1;
+    if (tryPlaintextRow) {
+        qualityIndex = count;
+        specs[count++] = {
+            plaintextRow + position_current::ItemRowQualityOffset,
+            &values->quality, sizeof(values->quality)
+        };
+        priceIndex = count;
+        specs[count++] = {
+            plaintextRow + position_current::ItemRowInitialGuidePriceOffset,
+            &values->price, sizeof(values->price)
+        };
+    }
+
+    const bool batchOk = mem::ReadBatchChecked(
+        specs, static_cast<size_t>(count), specOk);
+    if (!batchOk) {
+        // 只重试真正失败的必需字段，推测性的明文行读取失败不能触发身份字段回退。
+        // 重试同样合并成一次批读，避免部分失败退化为逐字段同步 ReadEx。
+        enum class RetryField : std::uint8_t {
+            ItemIdCategory,
+            ItemIdSequence,
+            ItemCount,
+            InventoryGid,
+            ItemGid,
+        };
+        mem::ReadSpec retrySpecs[5] = {};
+        RetryField retryFields[5] = {};
+        int retryCount = 0;
+        const auto addRetry = [&](std::uint64_t address, void* output,
+                                  std::uint32_t size, RetryField field) {
+            if (retryCount >= 5) return;
+            retrySpecs[retryCount] = { address, output, size };
+            retryFields[retryCount] = field;
+            ++retryCount;
+        };
+
+        std::uint32_t category = 0;
+        std::uint32_t sequence = 0;
+        const bool needItemId = !specOk[itemIdIndex];
+        if (needItemId) {
+            addRetry(inventoryItemInfo +
+                         position_current::InventoryItemIdCategoryOffset,
+                     &category, sizeof(category), RetryField::ItemIdCategory);
+            addRetry(inventoryItemInfo +
+                         position_current::InventoryItemIdSequenceOffset,
+                     &sequence, sizeof(sequence), RetryField::ItemIdSequence);
+        }
+        if (!specOk[itemCountIndex]) {
+            addRetry(inventoryItemInfo +
+                         position_current::InventoryItemCountOffset,
+                     &values->itemCount, sizeof(values->itemCount),
+                     RetryField::ItemCount);
+        }
+        if (validateGid) {
+            if (!specOk[inventoryGidIndex]) {
+                addRetry(objaddr +
+                             position_current::PickupInventoryGidOffset,
+                         &values->inventoryGid, sizeof(values->inventoryGid),
+                         RetryField::InventoryGid);
+            }
+            if (!specOk[itemGidIndex]) {
+                addRetry(inventoryItemInfo +
+                             position_current::InventoryItemGidOffset,
+                         &values->itemGid, sizeof(values->itemGid),
+                         RetryField::ItemGid);
+            }
+        }
+        if (retryCount > 0) {
+            bool retryOk[5] = {};
+            mem::ReadBatchChecked(
+                retrySpecs, static_cast<size_t>(retryCount), retryOk);
+            bool categoryOk = false;
+            bool sequenceOk = false;
+            for (int retryIndex = 0; retryIndex < retryCount; ++retryIndex) {
+                const bool ok = retryOk[retryIndex];
+                switch (retryFields[retryIndex]) {
+                    case RetryField::ItemIdCategory:
+                        categoryOk = ok;
+                        break;
+                    case RetryField::ItemIdSequence:
+                        sequenceOk = ok;
+                        break;
+                    case RetryField::ItemCount:
+                        specOk[itemCountIndex] = ok;
+                        break;
+                    case RetryField::InventoryGid:
+                        specOk[inventoryGidIndex] = ok;
+                        break;
+                    case RetryField::ItemGid:
+                        specOk[itemGidIndex] = ok;
+                        break;
+                }
+            }
+            if (needItemId) {
+                // 与逐字段 ReadEx 失败归零的语义一致：一侧失败只把该侧归零，
+                // 仍由 category/sequence 校验决定条目是否有效。
+                values->itemIdRaw =
+                    static_cast<std::uint64_t>(categoryOk ? category : 0u) |
+                    (static_cast<std::uint64_t>(
+                         sequenceOk ? sequence : 0u) << 32);
+                specOk[itemIdIndex] = true;
+            }
+        }
+    }
+
+    values->itemIdOk = specOk[itemIdIndex];
+    values->itemCountOk = specOk[itemCountIndex];
+    values->inventoryGidOk =
+        inventoryGidIndex >= 0 && specOk[inventoryGidIndex];
+    values->itemGidOk = itemGidIndex >= 0 && specOk[itemGidIndex];
+    values->qualityOk = qualityIndex >= 0 && specOk[qualityIndex];
+    values->priceOk = priceIndex >= 0 && specOk[priceIndex];
+    return true;
+}
+
+}  // namespace
+
 void Pickup::UpPickupData()
 {
     // 拾取物更新包含两步：先解析实例位置和物品行，再把行数据展开为名称与价值。
@@ -1571,8 +2159,6 @@ void Pickup::UpPickupData()
             return;
         }
         FDFMCommonItemRow = mem::ReadEx<uintptr_t>(Objaddr + position_current::PickupItemRowOffset);
-        ItemCount = mem::ReadEx<uint32_t>(Objaddr + position_current::PickupItemInfoOffset + position_current::InventoryItemCountOffset);
-        if (!ItemCount) ItemCount = 1;
         GamePositions::ReadActor(Objaddr, RelativeLocation);
         UpItemRow(FDFMCommonItemRow, Objaddr + position_current::PickupItemInfoOffset);
         return;
@@ -1587,25 +2173,46 @@ void Pickup::UpItemRow(uint64_t FDFMCommonItemRow, uint64_t inventoryItemInfo)
     // 物品行与背包实例可能来自不同版本布局；当前构建先校验物品 ID 与实例归属，
     // 不通过时丢弃该条目，避免用错位数据覆盖缓存中的已知物品。
     if (GamePositions::CurrentBuild()) {
+        pickup_batch::RowCandidateResult lowResult{};
+        const bool tryPlaintextRow =
+            pickup_batch::CanTryPlaintextPointer(FDFMCommonItemRow);
+        const std::uint64_t plaintextRow =
+            pickup_batch::PlaintextPointer(FDFMCommonItemRow);
         if (inventoryItemInfo) {
-            const uint32_t category = mem::ReadEx<uint32_t>(inventoryItemInfo + position_current::InventoryItemIdCategoryOffset);
-            const uint32_t sequence = mem::ReadEx<uint32_t>(inventoryItemInfo + position_current::InventoryItemIdSequenceOffset);
-            if (category == 0 || sequence >= 10000u) {
+            const bool validateGid =
+                mem::IsValidPointer(Objaddr) &&
+                inventoryItemInfo ==
+                    Objaddr + position_current::PickupItemInfoOffset;
+            PickupIdentityBatch values{};
+            (void)ReadPickupIdentityBatch(
+                inventoryItemInfo, validateGid, Objaddr, tryPlaintextRow,
+                plaintextRow, &values);
+
+            const std::uint32_t category =
+                static_cast<std::uint32_t>(
+                    values.itemIdOk ? values.itemIdRaw & 0xFFFFFFFFULL : 0u);
+            const std::uint32_t sequence =
+                static_cast<std::uint32_t>(values.itemIdRaw >> 32);
+            if (!pickup_batch::IsValidItemId(category, sequence)) {
                 Objaddr = 0;
                 return;
             }
-            if (mem::IsValidPointer(Objaddr) &&
-                inventoryItemInfo == Objaddr + position_current::PickupItemInfoOffset) {
-                const uint64_t inventoryGid = mem::ReadEx<uint64_t>(Objaddr + position_current::PickupInventoryGidOffset);
-                const uint64_t itemGid = mem::ReadEx<uint64_t>(inventoryItemInfo + position_current::InventoryItemGidOffset);
-                if (inventoryGid == 0 || itemGid == 0 || itemGid != inventoryGid) {
-                    Objaddr = 0;
-                    return;
-                }
+            if (!pickup_batch::IsValidGidPair(
+                    validateGid,
+                    values.inventoryGidOk ? values.inventoryGid : 0u,
+                    values.itemGidOk ? values.itemGid : 0u)) {
+                Objaddr = 0;
+                return;
             }
-            ItemID = std::to_string(static_cast<uint64_t>(category) * 10000ULL + sequence);
-            ItemCount = mem::ReadEx<uint32_t>(inventoryItemInfo + position_current::InventoryItemCountOffset);
-            if (!ItemCount) ItemCount = 1;
+            ItemID = std::to_string(
+                pickup_batch::ComposeItemNumber(category, sequence));
+            ItemCount = pickup_batch::NormalizeItemCount(
+                values.itemCountOk ? values.itemCount : 0u);
+
+            lowResult = pickup_batch::EvaluateRowColumns(
+                tryPlaintextRow, plaintextRow,
+                values.qualityOk, values.priceOk,
+                values.quality, values.price);
         }
         if (ItemID.empty()) {
             Objaddr = 0;
@@ -1619,21 +2226,70 @@ void Pickup::UpItemRow(uint64_t FDFMCommonItemRow, uint64_t inventoryItemInfo)
         InitialGuidePrice = itemData.InitialGuidePrice;
         if (Name == u8"未录入") Name += ItemID;
 
-        const uint64_t resolvedRow = GamePositions::ResolveProtectedPointer(
-            FDFMCommonItemRow,
-            [](uint64_t row) {
-                int32_t quality = 0;
-                int32_t price = 0;
-                if (!mem::Read(row + position_current::ItemRowQualityOffset, &quality, sizeof(quality)) ||
-                    !mem::Read(row + position_current::ItemRowInitialGuidePriceOffset, &price, sizeof(price))) return false;
-                return quality >= 1 && quality <= 6 && price >= 0 && price <= 1000000000;
-            });
-        FDFMCommonItemRow = resolvedRow;
-        if (resolvedRow) {
-            const int32_t rowQuality = mem::ReadEx<int32_t>(resolvedRow + position_current::ItemRowQualityOffset);
-            const int32_t rowPrice = mem::ReadEx<int32_t>(resolvedRow + position_current::ItemRowInitialGuidePriceOffset);
-            if (rowQuality >= 1 && rowQuality <= 6) Quality = rowQuality;
-            if (rowPrice >= 0 && rowPrice <= 1000000000) InitialGuidePrice = rowPrice;
+        pickup_batch::RowCandidateResult chosen = lowResult;
+        if (!chosen.valid) {
+            // 明文候选未通过时与 ResolveProtectedPointer 一样读取 XOR 解码候选；
+            // 两者合并到同一批，避免逐项同步内存读取。
+            const std::uint64_t key = GamePositions::ProtectedPointerKey();
+            std::uint64_t decodedCandidate = 0;
+            const bool decodedTried = pickup_batch::TryDecodedRowCandidate(
+                FDFMCommonItemRow, key, &decodedCandidate);
+
+            std::int32_t retryQuality = 0;
+            std::int32_t retryPrice = 0;
+            std::int32_t decodedQuality = 0;
+            std::int32_t decodedPrice = 0;
+            mem::ReadSpec specs[4] = {};
+            bool specOk[4] = {};
+            int count = 0;
+            const int retryQualityIndex = tryPlaintextRow ? count : -1;
+            if (tryPlaintextRow) {
+                specs[count++] = {
+                    plaintextRow + position_current::ItemRowQualityOffset,
+                    &retryQuality, sizeof(retryQuality)
+                };
+                specs[count++] = {
+                    plaintextRow +
+                        position_current::ItemRowInitialGuidePriceOffset,
+                    &retryPrice, sizeof(retryPrice)
+                };
+            }
+            const int decodedQualityIndex = decodedTried ? count : -1;
+            if (decodedTried) {
+                specs[count++] = {
+                    decodedCandidate + position_current::ItemRowQualityOffset,
+                    &decodedQuality, sizeof(decodedQuality)
+                };
+                specs[count++] = {
+                    decodedCandidate +
+                        position_current::ItemRowInitialGuidePriceOffset,
+                    &decodedPrice, sizeof(decodedPrice)
+                };
+            }
+            if (count > 0) {
+                mem::ReadBatchChecked(
+                    specs, static_cast<size_t>(count), specOk);
+            }
+            const pickup_batch::RowCandidateResult retriedLow =
+                pickup_batch::EvaluateRowColumns(
+                    tryPlaintextRow, plaintextRow,
+                    retryQualityIndex >= 0 && specOk[retryQualityIndex],
+                    retryQualityIndex >= 0 && specOk[retryQualityIndex + 1],
+                    retryQuality, retryPrice);
+            const pickup_batch::RowCandidateResult decodedResult =
+                pickup_batch::EvaluateRowColumns(
+                    decodedTried, decodedCandidate,
+                    decodedQualityIndex >= 0 && specOk[decodedQualityIndex],
+                    decodedQualityIndex >= 0 &&
+                        specOk[decodedQualityIndex + 1],
+                    decodedQuality, decodedPrice);
+            chosen = pickup_batch::SelectRowCandidate(
+                retriedLow, decodedResult, {});
+        }
+        FDFMCommonItemRow = chosen.resolvedRow;
+        if (chosen.valid && chosen.resolvedRow) {
+            Quality = chosen.metadata.quality;
+            InitialGuidePrice = chosen.metadata.price;
         }
         return;
     }
@@ -1706,6 +2362,429 @@ void Pickup::UpItemRow(uint64_t FDFMCommonItemRow, uint64_t inventoryItemInfo)
     else {
         this->Objaddr = 0;
     }
+}
+
+void ReadGroundPickupsBatched(const std::vector<uint64_t>& addresses,
+                              std::vector<Pickup>& out)
+{
+    // 地面物资的逐项刷新原先每项都要同步读取 row 指针、坐标组件和身份字段；
+    // 这里把同一刷新周期的物资合并到少量波次中，字段判定与 UpPickupData /
+    // UpItemRow 完全一致，仅把单读替换为跨物资批量读取。
+    out.clear();
+    out.resize(addresses.size());
+    if (addresses.empty()) return;
+
+    const bool currentBuild = GamePositions::CurrentBuild();
+    const uint64_t rowOffset = currentBuild
+        ? position_current::PickupItemRowOffset : Off.FDFMCommonItemRow;
+
+    struct IdentityState {
+        std::uint64_t itemIdRaw = 0;
+        std::uint64_t inventoryGid = 0;
+        std::uint64_t itemGid = 0;
+        std::uint32_t itemCount = 0;
+        std::int32_t plainQuality = 0;
+        std::int32_t plainPrice = 0;
+        bool tryPlaintext = false;
+        std::uint64_t plaintextRow = 0;
+        pickup_batch::RowCandidateResult low{};
+        pickup_batch::RowCandidateResult chosen{};
+        bool identityValid = false;
+        bool decodedTried = false;
+        std::uint64_t decodedCandidate = 0;
+        std::int32_t retryQuality = 0;
+        std::int32_t retryPrice = 0;
+        std::int32_t decodedQuality = 0;
+        std::int32_t decodedPrice = 0;
+        int itemIdIdx = -1;
+        int itemCountIdx = -1;
+        int invGidIdx = -1;
+        int itemGidIdx = -1;
+        int plainQualityIdx = -1;
+        int plainPriceIdx = -1;
+        int retryCategoryIdx = -1;
+        int retrySequenceIdx = -1;
+        int retryCountIdx = -1;
+        int retryInvGidIdx = -1;
+        int retryItemGidIdx = -1;
+        int retryQualityIdx = -1;
+        int retryPriceIdx = -1;
+        int decodedQualityIdx = -1;
+        int decodedPriceIdx = -1;
+        std::uint32_t retryCategory = 0;
+        std::uint32_t retrySequence = 0;
+        int legacyFnameIdx = -1;
+        int legacyPriceIdx = -1;
+        int legacyQualityIdx = -1;
+        std::int32_t legacyFname = 0;
+        std::uint32_t legacyPrice = 0;
+        std::uint32_t legacyQuality = 0;
+    };
+    struct Work {
+        uint64_t addr = 0;
+        uint64_t rowRaw = 0;
+        bool addrValid = false;
+        int rowIdx = -1;
+        Pickup pickup;
+        IdentityState id;
+    };
+
+    static thread_local std::vector<Work> works;
+    static thread_local std::vector<mem::ReadSpec> specs;
+    static thread_local std::vector<FVector> positions;
+    works.assign(addresses.size(), Work{});
+    for (size_t i = 0; i < addresses.size(); ++i) {
+        Work& w = works[i];
+        w.addr = addresses[i];
+        w.addrValid = mem::IsValidPointer(w.addr);
+        w.pickup = Pickup(w.addr);
+        w.pickup.Objaddr = w.addr;
+        w.pickup.FDFMCommonItemRow = 0;
+        w.pickup.RelativeLocation = FVector{ 0.f, 0.f, 0.f };
+        if (!w.addrValid) w.pickup.Objaddr = 0;
+    }
+
+    // 第 1 波：row 指针。
+    specs.clear();
+    for (auto& w : works) {
+        if (!w.addrValid) continue;
+        w.rowIdx = static_cast<int>(specs.size());
+        specs.push_back({w.addr + rowOffset, &w.rowRaw, sizeof(w.rowRaw)});
+    }
+    if (!specs.empty()) {
+        std::unique_ptr<bool[]> rowOk(new bool[specs.size()]());
+        mem::ReadBatchChecked(specs.data(), specs.size(), rowOk.get());
+        for (auto& w : works) {
+            if (!w.addrValid) continue;
+            if (w.rowIdx < 0 || !rowOk[w.rowIdx]) w.rowRaw = 0;
+            w.pickup.FDFMCommonItemRow = w.rowRaw;
+        }
+    }
+
+    // 坐标解码：所有过期物资共用一次协作 Fiber 调度，把各自的分散读合并为
+    // 共享链式波次，同时保持加密坐标与回退顺序不变。
+    static thread_local std::vector<size_t> positionIndices;
+    positionIndices.clear();
+    for (size_t i = 0; i < works.size(); ++i) {
+        if (works[i].addrValid) positionIndices.push_back(i);
+    }
+    if (!positionIndices.empty()) {
+        positions.assign(positionIndices.size(), FVector{ 0.f, 0.f, 0.f });
+        GamePositions::RunCooperativePositionDecode(
+            positionIndices.size(), [&](size_t slot) {
+                const size_t index = positionIndices[slot];
+                positions[slot] = FVector{ 0.f, 0.f, 0.f };
+                GamePositions::ReadActor(works[index].addr, positions[slot]);
+            });
+        for (size_t slot = 0; slot < positionIndices.size(); ++slot) {
+            works[positionIndices[slot]].pickup.RelativeLocation = positions[slot];
+        }
+    }
+
+    // 旧构建布局：row + 0x10 名称索引、初始指导价与品质一次批读覆盖。
+    if (!currentBuild) {
+        specs.clear();
+        for (auto& w : works) {
+            if (!w.addrValid) continue;
+            if (!w.rowRaw || !mem::IsValidPointer(w.rowRaw)) continue;
+            w.id.legacyFnameIdx = static_cast<int>(specs.size());
+            specs.push_back({w.rowRaw + 0x10u, &w.id.legacyFname,
+                             sizeof(w.id.legacyFname)});
+            w.id.legacyPriceIdx = static_cast<int>(specs.size());
+            specs.push_back({w.rowRaw + Off.InitialGuidePrice,
+                             &w.id.legacyPrice, sizeof(w.id.legacyPrice)});
+            w.id.legacyQualityIdx = static_cast<int>(specs.size());
+            specs.push_back({w.rowRaw + Off.Quality,
+                             &w.id.legacyQuality, sizeof(w.id.legacyQuality)});
+        }
+        std::unique_ptr<bool[]> legacyOk;
+        if (!specs.empty()) {
+            legacyOk.reset(new bool[specs.size()]());
+            mem::ReadBatchChecked(specs.data(), specs.size(), legacyOk.get());
+        }
+        for (auto& w : works) {
+            if (!w.addrValid) continue;
+            Pickup& p = w.pickup;
+            const bool fnameOk = w.id.legacyFnameIdx >= 0 && legacyOk &&
+                                 legacyOk[w.id.legacyFnameIdx];
+            p.ItemID = GetFname(fnameOk ? w.id.legacyFname : 0);
+            if (p.ItemID != "None" && p.ItemID.length() <= 15) {
+                const Item itemData = GetItemData(p.ItemID, ItemMap);
+                p.Quality = itemData.Quality;
+                p.Image = itemData.ItemImage;
+                p.Name = itemData.ItemName;
+                const bool priceOk = w.id.legacyPriceIdx >= 0 && legacyOk &&
+                                     legacyOk[w.id.legacyPriceIdx];
+                p.InitialGuidePrice = static_cast<int32_t>(
+                    priceOk ? w.id.legacyPrice : 0u);
+                if (p.Name == u8"未录入") {
+                    const bool qualityOk =
+                        w.id.legacyQualityIdx >= 0 && legacyOk &&
+                        legacyOk[w.id.legacyQualityIdx];
+                    p.Quality = static_cast<int32_t>(
+                        qualityOk ? w.id.legacyQuality : 0u);
+                    p.Name += p.ItemID;
+                }
+            } else {
+                p.Objaddr = 0;
+            }
+        }
+    } else {
+        // 第 2 波：InventoryItemInfo 身份字段 + 明文 row 候选品质/价格。
+        specs.clear();
+        for (auto& w : works) {
+            if (!w.addrValid) continue;
+            const uint64_t info = w.addr + position_current::PickupItemInfoOffset;
+            IdentityState& id = w.id;
+            id.tryPlaintext = pickup_batch::CanTryPlaintextPointer(w.rowRaw);
+            id.plaintextRow = id.tryPlaintext
+                ? pickup_batch::PlaintextPointer(w.rowRaw) : 0;
+            id.itemIdIdx = static_cast<int>(specs.size());
+            specs.push_back(
+                {info + position_current::InventoryItemIdCategoryOffset,
+                 &id.itemIdRaw, sizeof(id.itemIdRaw)});
+            id.invGidIdx = static_cast<int>(specs.size());
+            specs.push_back({w.addr + position_current::PickupInventoryGidOffset,
+                             &id.inventoryGid, sizeof(id.inventoryGid)});
+            id.itemGidIdx = static_cast<int>(specs.size());
+            specs.push_back(
+                {info + position_current::InventoryItemGidOffset,
+                 &id.itemGid, sizeof(id.itemGid)});
+            id.itemCountIdx = static_cast<int>(specs.size());
+            specs.push_back(
+                {info + position_current::InventoryItemCountOffset,
+                 &id.itemCount, sizeof(id.itemCount)});
+            if (id.tryPlaintext) {
+                id.plainQualityIdx = static_cast<int>(specs.size());
+                specs.push_back(
+                    {id.plaintextRow + position_current::ItemRowQualityOffset,
+                     &id.plainQuality, sizeof(id.plainQuality)});
+                id.plainPriceIdx = static_cast<int>(specs.size());
+                specs.push_back(
+                    {id.plaintextRow +
+                         position_current::ItemRowInitialGuidePriceOffset,
+                     &id.plainPrice, sizeof(id.plainPrice)});
+            }
+        }
+        std::unique_ptr<bool[]> idOk;
+        bool idBatchOk = true;
+        if (!specs.empty()) {
+            idOk.reset(new bool[specs.size()]());
+            idBatchOk = mem::ReadBatchChecked(specs.data(), specs.size(),
+                                              idOk.get());
+        }
+
+        // 第 2 波失败项回退：只重读失败的必需身份字段，并跨全部物资合并
+        // 成一次批读；推测性的明文元数据失败不触发身份字段回退。
+        std::unique_ptr<bool[]> retryOk;
+        if (!idBatchOk) {
+            specs.clear();
+            for (auto& w : works) {
+                if (!w.addrValid) continue;
+                const uint64_t info =
+                    w.addr + position_current::PickupItemInfoOffset;
+                IdentityState& id = w.id;
+                if (id.itemIdIdx < 0 || !idOk[id.itemIdIdx]) {
+                    id.retryCategoryIdx = static_cast<int>(specs.size());
+                    specs.push_back(
+                        {info + position_current::
+                                    InventoryItemIdCategoryOffset,
+                         &id.retryCategory, sizeof(id.retryCategory)});
+                    id.retrySequenceIdx = static_cast<int>(specs.size());
+                    specs.push_back(
+                        {info + position_current::
+                                    InventoryItemIdSequenceOffset,
+                         &id.retrySequence, sizeof(id.retrySequence)});
+                }
+                if (id.itemCountIdx >= 0 && !idOk[id.itemCountIdx]) {
+                    id.retryCountIdx = static_cast<int>(specs.size());
+                    specs.push_back(
+                        {info + position_current::InventoryItemCountOffset,
+                         &id.itemCount, sizeof(id.itemCount)});
+                }
+                if (id.invGidIdx >= 0 && !idOk[id.invGidIdx]) {
+                    id.retryInvGidIdx = static_cast<int>(specs.size());
+                    specs.push_back(
+                        {w.addr + position_current::PickupInventoryGidOffset,
+                         &id.inventoryGid, sizeof(id.inventoryGid)});
+                }
+                if (id.itemGidIdx >= 0 && !idOk[id.itemGidIdx]) {
+                    id.retryItemGidIdx = static_cast<int>(specs.size());
+                    specs.push_back(
+                        {info + position_current::InventoryItemGidOffset,
+                         &id.itemGid, sizeof(id.itemGid)});
+                }
+            }
+            if (!specs.empty()) {
+                retryOk.reset(new bool[specs.size()]());
+                mem::ReadBatchChecked(specs.data(), specs.size(),
+                                      retryOk.get());
+            }
+            for (auto& w : works) {
+                if (!w.addrValid) continue;
+                IdentityState& id = w.id;
+                if (id.itemIdIdx >= 0 && !idOk[id.itemIdIdx]) {
+                    const bool categoryOk = id.retryCategoryIdx >= 0 &&
+                                            retryOk &&
+                                            retryOk[id.retryCategoryIdx];
+                    const bool sequenceOk = id.retrySequenceIdx >= 0 &&
+                                            retryOk &&
+                                            retryOk[id.retrySequenceIdx];
+                    id.itemIdRaw =
+                        static_cast<std::uint64_t>(
+                            categoryOk ? id.retryCategory : 0u) |
+                        (static_cast<std::uint64_t>(
+                             sequenceOk ? id.retrySequence : 0u) << 32);
+                    // 与逐字段 ReadEx 一致：一侧失败只把该侧归零，
+                    // 后续仍由 category/sequence 校验决定条目是否有效。
+                    idOk[id.itemIdIdx] = true;
+                }
+                if (id.itemCountIdx >= 0 && !idOk[id.itemCountIdx]) {
+                    const bool ok = id.retryCountIdx >= 0 && retryOk &&
+                                    retryOk[id.retryCountIdx];
+                    idOk[id.itemCountIdx] = ok;
+                    if (!ok) id.itemCount = 0;
+                }
+                if (id.invGidIdx >= 0 && !idOk[id.invGidIdx]) {
+                    const bool ok = id.retryInvGidIdx >= 0 && retryOk &&
+                                    retryOk[id.retryInvGidIdx];
+                    idOk[id.invGidIdx] = ok;
+                    if (!ok) id.inventoryGid = 0;
+                }
+                if (id.itemGidIdx >= 0 && !idOk[id.itemGidIdx]) {
+                    const bool ok = id.retryItemGidIdx >= 0 && retryOk &&
+                                    retryOk[id.retryItemGidIdx];
+                    idOk[id.itemGidIdx] = ok;
+                    if (!ok) id.itemGid = 0;
+                }
+            }
+        }
+
+        // 身份校验与明文元数据候选评估。
+        bool anyLowInvalid = false;
+        for (auto& w : works) {
+            if (!w.addrValid) continue;
+            IdentityState& id = w.id;
+            const bool itemIdOk = id.itemIdIdx >= 0 && idOk[id.itemIdIdx];
+            const std::uint32_t category = static_cast<std::uint32_t>(
+                itemIdOk ? id.itemIdRaw & 0xFFFFFFFFULL : 0u);
+            const std::uint32_t sequence = static_cast<std::uint32_t>(
+                itemIdOk ? id.itemIdRaw >> 32 : 0u);
+            if (!pickup_batch::IsValidItemId(category, sequence)) {
+                w.pickup.Objaddr = 0;
+                continue;
+            }
+            const bool invGidOk = id.invGidIdx >= 0 && idOk[id.invGidIdx];
+            const bool itemGidOk = id.itemGidIdx >= 0 && idOk[id.itemGidIdx];
+            if (!pickup_batch::IsValidGidPair(
+                    true, invGidOk ? id.inventoryGid : 0u,
+                    itemGidOk ? id.itemGid : 0u)) {
+                w.pickup.Objaddr = 0;
+                continue;
+            }
+            w.pickup.ItemID = std::to_string(
+                pickup_batch::ComposeItemNumber(category, sequence));
+            const bool countOk = id.itemCountIdx >= 0 && idOk[id.itemCountIdx];
+            w.pickup.ItemCount = pickup_batch::NormalizeItemCount(
+                countOk ? id.itemCount : 0u);
+            id.identityValid = true;
+            id.low = pickup_batch::EvaluateRowColumns(
+                id.tryPlaintext, id.plaintextRow,
+                id.plainQualityIdx >= 0 && idOk[id.plainQualityIdx],
+                id.plainPriceIdx >= 0 && idOk[id.plainPriceIdx],
+                id.plainQuality, id.plainPrice);
+            id.chosen = id.low;
+            if (!id.low.valid) anyLowInvalid = true;
+        }
+
+        // 第 3 波：明文候选未通过时，与 ResolveProtectedPointer 顺序一致，
+        // 同波携带明文重试与 XOR 解码候选，跨全部物资合并读取。
+        if (anyLowInvalid) {
+            const std::uint64_t key = GamePositions::ProtectedPointerKey();
+            specs.clear();
+            for (auto& w : works) {
+                if (!w.addrValid || !w.id.identityValid || w.id.low.valid)
+                    continue;
+                IdentityState& id = w.id;
+                if (id.tryPlaintext) {
+                    id.retryQualityIdx = static_cast<int>(specs.size());
+                    specs.push_back(
+                        {id.plaintextRow +
+                             position_current::ItemRowQualityOffset,
+                         &id.retryQuality, sizeof(id.retryQuality)});
+                    id.retryPriceIdx = static_cast<int>(specs.size());
+                    specs.push_back(
+                        {id.plaintextRow +
+                             position_current::ItemRowInitialGuidePriceOffset,
+                         &id.retryPrice, sizeof(id.retryPrice)});
+                }
+                id.decodedTried = pickup_batch::TryDecodedRowCandidate(
+                    w.rowRaw, key, &id.decodedCandidate);
+                if (id.decodedTried) {
+                    id.decodedQualityIdx = static_cast<int>(specs.size());
+                    specs.push_back(
+                        {id.decodedCandidate +
+                             position_current::ItemRowQualityOffset,
+                         &id.decodedQuality, sizeof(id.decodedQuality)});
+                    id.decodedPriceIdx = static_cast<int>(specs.size());
+                    specs.push_back(
+                        {id.decodedCandidate +
+                             position_current::
+                                 ItemRowInitialGuidePriceOffset,
+                         &id.decodedPrice, sizeof(id.decodedPrice)});
+                }
+            }
+            std::unique_ptr<bool[]> decodedOk;
+            if (!specs.empty()) {
+                decodedOk.reset(new bool[specs.size()]());
+                mem::ReadBatchChecked(specs.data(), specs.size(),
+                                      decodedOk.get());
+            }
+            for (auto& w : works) {
+                if (!w.addrValid || !w.id.identityValid || w.id.low.valid)
+                    continue;
+                IdentityState& id = w.id;
+                const pickup_batch::RowCandidateResult retriedLow =
+                    pickup_batch::EvaluateRowColumns(
+                        id.tryPlaintext, id.plaintextRow,
+                        id.retryQualityIdx >= 0 && decodedOk &&
+                            decodedOk[id.retryQualityIdx],
+                        id.retryPriceIdx >= 0 && decodedOk &&
+                            decodedOk[id.retryPriceIdx],
+                        id.retryQuality, id.retryPrice);
+                const pickup_batch::RowCandidateResult decodedResult =
+                    pickup_batch::EvaluateRowColumns(
+                        id.decodedTried, id.decodedCandidate,
+                        id.decodedQualityIdx >= 0 && decodedOk &&
+                            decodedOk[id.decodedQualityIdx],
+                        id.decodedPriceIdx >= 0 && decodedOk &&
+                            decodedOk[id.decodedPriceIdx],
+                        id.decodedQuality, id.decodedPrice);
+                id.chosen = pickup_batch::SelectRowCandidate(
+                    retriedLow, decodedResult, {});
+            }
+        }
+
+        // 与 UpItemRow 相同的名称/价值回填。
+        for (auto& w : works) {
+            if (!w.addrValid || !w.id.identityValid) continue;
+            Pickup& p = w.pickup;
+            const Item itemData = GetItemData(p.ItemID, ItemMap);
+            p.Name = itemData.ItemName;
+            p.Image = itemData.ItemImage;
+            p.Quality = itemData.Quality;
+            p.InitialGuidePrice = itemData.InitialGuidePrice;
+            if (p.Name == u8"未录入") p.Name += p.ItemID;
+            p.FDFMCommonItemRow = w.id.chosen.resolvedRow;
+            if (w.id.chosen.valid && w.id.chosen.resolvedRow) {
+                p.Quality = w.id.chosen.metadata.quality;
+                p.InitialGuidePrice = w.id.chosen.metadata.price;
+            }
+        }
+    }
+
+    for (size_t i = 0; i < works.size(); ++i)
+        out[i] = std::move(works[i].pickup);
 }
 
 void Box::UpBoxData() {
@@ -2223,54 +3302,28 @@ void Character::Scatter_Read(VMMDLL_SCATTER_HANDLE Handle, bool haveCachedSpatia
     //这里开始每个对象的二次分散设置
 }
 
-void Character::Bone_Read(VMMDLL_SCATTER_HANDLE Handle, FTransform* boneBlock,
-                          std::uint8_t* weaponBlock, size_t weaponBlockBytes)
+void Character::ApplyBoneWeaponResult(const BoneWeaponReadResult& result)
 {
-    // 骨骼读取把整块 64 根骨骼作为一个 scatter item，并校验世界坐标合理性；
-    // 异常骨点回退该对象上一帧有效位置，抑制对象重建或坏读造成的骨骼闪烁。
-    DWORD bytesRead = 0;
-
-    if (!bIsAI && !BisMyTeam)
-    {
-        uint64_t weaponBase = 0;
-        size_t weaponSize = 0;
-        bool weaponExtracted = false;
-        if (weaponBlock && WeaponFieldBlockLayout(weaponBase, weaponSize) &&
-            weaponBlockBytes >= weaponSize && mem::IsValidPointer(CurrentWeapon)) {
-            DWORD weaponRead = 0;
-            mem::scatterRead(Handle, CurrentWeapon + weaponBase,
-                             static_cast<DWORD>(weaponSize), weaponBlock, &weaponRead);
-            if (weaponRead == weaponSize) {
-                const auto field = [&](uint64_t offset, void* dst, size_t n) {
-                    if (offset < weaponBase || offset - weaponBase > weaponSize ||
-                        n > weaponSize - (offset - weaponBase)) return false;
-                    std::memcpy(dst, weaponBlock + (offset - weaponBase), n);
-                    return true;
-                };
-                weaponExtracted =
-                    field(Off.WeaponID, &WeaponID, sizeof(WeaponID)) &&
-                    field(Off.WeaponPartNodes, &WeaponPartNodes, sizeof(WeaponPartNodes)) &&
-                    field(Off.CurrentModularWeaponDesc, &CurrentWeaponDesc, sizeof(CurrentWeaponDesc));
-            }
-        }
-        if (!weaponExtracted && mem::IsValidPointer(CurrentWeapon)) {
-            uint64_t value = 0;
-            if (mem::Read(CurrentWeapon + Off.WeaponID, &value, sizeof(value))) WeaponID = value;
-            value = 0;
-            if (mem::Read(CurrentWeapon + Off.WeaponPartNodes, &value, sizeof(value))) WeaponPartNodes = value;
-            value = 0;
-            if (mem::Read(CurrentWeapon + Off.CurrentModularWeaponDesc, &value, sizeof(value))) CurrentWeaponDesc = value;
-        }
-        WeaponPartNodes &= 0xFFFFFFFFFFULL;
-        CurrentWeaponDesc &= 0xFFFFFFFFFFULL;
-        if (WeaponPartNodes) {
-            uint64_t nodeWeaponId = mem::ReadEx<uint64_t>(WeaponPartNodes);
-            if (nodeWeaponId) WeaponID = nodeWeaponId;
-        }
-        if (!WeaponID && CurrentWeaponDesc)
-            WeaponID = mem::ReadEx<uint64_t>(CurrentWeaponDesc + Off.ModularWeaponDescPoorItemId);
+    if (!result.loaded) return;
+    if (result.partNodesLoaded) {
+        WeaponPartNodes = bone_batch::MaskUserPointer(result.weaponPartNodes);
     }
+    if (result.weaponDescLoaded) {
+        CurrentWeaponDesc =
+            bone_batch::MaskUserPointer(result.currentWeaponDesc);
+    }
+    if (result.weaponIDLoaded || result.nodeLoaded || result.descLoaded) {
+        const std::uint64_t baseID =
+            result.weaponIDLoaded ? result.weaponID : 0u;
+        WeaponID = bone_batch::ResolveWeaponId(
+            baseID, result.nodeLoaded, result.nodeWeaponID,
+            result.descLoaded, result.descWeaponID);
+    }
+}
 
+void Character::DecodeBoneBlock(const std::uint8_t* boneBlock,
+                                size_t boneBlockBytes)
+{
     // [骨骼抗闪] 骨骼基准四元数帧间 Slerp 低通。C2W 四元数逐帧抖动(实测~55%帧>2°)会让整副骨骼旋转晃动=闪。
     // 关键：Character 对象每帧被 GetData 重建，成员 SmoothQuat 每帧重置→平滑无效。故用 keyed-by-Objaddr 的持久 map 存平滑状态。
     static std::unordered_map<uint64_t, FQuat> g_smoothQuat;
@@ -2298,31 +3351,25 @@ void Character::Bone_Read(VMMDLL_SCATTER_HANDLE Handle, FTransform* boneBlock,
 
     if (!BisMyTeam)
     {
-            // [骨骼读取校验] 整块读取 64 根骨骼（1 个 scatter item），取用其中 19 根；
+            // [骨骼读取校验] 整块读取 65 根骨骼（1 个 scatter item），取用其中 19 根；
             // 读失败/非有限值/塌到世界原点 → 回退该骨点上一帧有效值，杜绝垃圾骨骼=闪。
             static std::unordered_map<uint64_t, std::array<FVector,19>> g_boneHist;
             static std::unordered_map<uint64_t, std::array<bool,19>>    g_boneHistOk;
             std::array<FVector,19> _cur; std::array<bool,19> _curOk{};
             auto _hit = g_boneHist.find(Objaddr);
-            bool haveBoneBlock = false;
-            if (boneBlock) {
-                DWORD blockBytes = 0;
-                mem::scatterRead(Handle, BoneArray,
-                                 static_cast<DWORD>(sizeof(FTransform) * 64),
-                                 reinterpret_cast<PBYTE>(boneBlock), &blockBytes);
-                haveBoneBlock = blockBytes == sizeof(FTransform) * 64;
-            }
+            const bool haveBoneBlock = boneBlock &&
+                boneBlockBytes >= sizeof(FTransform) * bone_batch::kBoneCount;
             for (size_t i = 0; i < BoneID.size() && i < 19; i++)
             {
                 FTransform bone{};
                 bool _boneRead = false;
-                if (haveBoneBlock && BoneID[i] >= 0 && BoneID[i] < 64) {
-                    bone = boneBlock[BoneID[i]];
+                if (haveBoneBlock && BoneID[i] >= 0 &&
+                    static_cast<uint32_t>(BoneID[i]) < bone_batch::kBoneCount) {
+                    std::memcpy(&bone,
+                                boneBlock + static_cast<size_t>(BoneID[i]) *
+                                                sizeof(FTransform),
+                                sizeof(FTransform));
                     _boneRead = true;
-                } else if (!boneBlock) {
-                    DWORD _br = 0;
-                    mem::scatterRead(Handle, BoneArray + BoneID[i] * 0x30, sizeof(FTransform), (PBYTE)&bone, &_br);
-                    _boneRead = _br == sizeof(FTransform);
                 }
                 bool ok = _boneRead
                     && std::isfinite(bone.Translation.X) && std::isfinite(bone.Translation.Y) && std::isfinite(bone.Translation.Z)
@@ -2343,6 +3390,105 @@ void Character::Bone_Read(VMMDLL_SCATTER_HANDLE Handle, FTransform* boneBlock,
             }
             if (Objaddr) { g_boneHist[Objaddr]=_cur; g_boneHistOk[Objaddr]=_curOk; }
     }
+}
+
+void Character::Bone_Read(VMMDLL_SCATTER_HANDLE Handle, FTransform* boneBlock,
+                          std::uint8_t* weaponBlock, size_t weaponBlockBytes)
+{
+    // VMM scatter 回退路径：从已执行的 scatter 请求取回武器/骨骼块，再进入
+    // 与 ATK 批读共用的解析和解码逻辑；武器依赖读取合并为一次小批量请求。
+    if (!bIsAI && !BisMyTeam)
+    {
+        BoneWeaponReadResult result;
+        bone_batch::WeaponFields fields;
+        const bone_batch::WeaponBlockLayout layout =
+            bone_batch::ResolveWeaponBlockLayout(
+                Off.WeaponID, Off.WeaponPartNodes, Off.CurrentModularWeaponDesc);
+        if (weaponBlock && layout.valid &&
+            weaponBlockBytes >= layout.size &&
+            mem::IsValidPointer(CurrentWeapon)) {
+            DWORD weaponRead = 0;
+            mem::scatterRead(Handle, CurrentWeapon + layout.base,
+                             static_cast<DWORD>(layout.size), weaponBlock,
+                             &weaponRead);
+            if (weaponRead == layout.size) {
+                bone_batch::ApplyWeaponBlockFields(
+                    &fields, weaponBlock,
+                    static_cast<uint32_t>(layout.size), layout,
+                    Off.WeaponID, Off.WeaponPartNodes,
+                    Off.CurrentModularWeaponDesc);
+            }
+        }
+        if (!fields.AnyLoaded() && mem::IsValidPointer(CurrentWeapon)) {
+            uint64_t values[3] = {};
+            mem::ReadSpec specs[3] = {
+                { CurrentWeapon + Off.WeaponID,
+                  &values[0], sizeof(values[0]) },
+                { CurrentWeapon + Off.WeaponPartNodes,
+                  &values[1], sizeof(values[1]) },
+                { CurrentWeapon + Off.CurrentModularWeaponDesc,
+                  &values[2], sizeof(values[2]) },
+            };
+            bool ok[3] = { false, false, false };
+            mem::ReadBatchChecked(specs, 3, ok);
+            fields.ApplyWeaponID(ok[0], values[0]);
+            fields.ApplyWeaponPartNodes(ok[1], values[1]);
+            fields.ApplyCurrentWeaponDesc(ok[2], values[2]);
+        }
+        if (fields.AnyLoaded()) {
+            result.loaded = true;
+            result.weaponIDLoaded = fields.weaponIDLoaded;
+            result.weaponID = fields.weaponID;
+            result.partNodesLoaded = fields.weaponPartNodesLoaded;
+            result.weaponPartNodes = fields.weaponPartNodes;
+            result.weaponDescLoaded = fields.currentWeaponDescLoaded;
+            result.currentWeaponDesc = fields.currentWeaponDesc;
+
+            uint64_t nodeWeaponId = 0;
+            uint64_t descWeaponId = 0;
+            mem::ReadSpec tail[2] = {};
+            bool tailOk[2] = { false, false };
+            int nodeIndex = -1;
+            int descIndex = -1;
+            int tailCount = 0;
+            if (fields.weaponPartNodesLoaded && fields.weaponPartNodes) {
+                nodeIndex = tailCount;
+                tail[tailCount++] = { fields.weaponPartNodes, &nodeWeaponId,
+                                      sizeof(nodeWeaponId) };
+            }
+            if (!fields.weaponID && fields.currentWeaponDescLoaded &&
+                fields.currentWeaponDesc) {
+                descIndex = tailCount;
+                tail[tailCount++] = {
+                    fields.currentWeaponDesc + Off.ModularWeaponDescPoorItemId,
+                    &descWeaponId, sizeof(descWeaponId)
+                };
+            }
+            if (tailCount > 0) {
+                mem::ReadBatchChecked(tail, static_cast<size_t>(tailCount), tailOk);
+                if (nodeIndex >= 0 && tailOk[nodeIndex] && nodeWeaponId) {
+                    result.nodeLoaded = true;
+                    result.nodeWeaponID = nodeWeaponId;
+                }
+                if (descIndex >= 0 && tailOk[descIndex]) {
+                    result.descLoaded = true;
+                    result.descWeaponID = descWeaponId;
+                }
+            }
+            ApplyBoneWeaponResult(result);
+        }
+    }
+
+    bool haveBoneBlock = false;
+    if (!BisMyTeam && boneBlock) {
+        DWORD blockBytes = 0;
+        mem::scatterRead(Handle, BoneArray,
+                         static_cast<DWORD>(sizeof(FTransform) * bone_batch::kBoneCount),
+                         reinterpret_cast<PBYTE>(boneBlock), &blockBytes);
+        haveBoneBlock = blockBytes == sizeof(FTransform) * bone_batch::kBoneCount;
+    }
+    DecodeBoneBlock(reinterpret_cast<const std::uint8_t*>(boneBlock),
+                    haveBoneBlock ? sizeof(FTransform) * bone_batch::kBoneCount : 0u);
 }
 
 

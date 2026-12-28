@@ -1,6 +1,8 @@
 ﻿#include"Mem.h"
 #include "AtkBackend.h"
+#include "AtkChain.h"
 #include "ExactReader.hpp"
+#include "MemBatchRead.h"
 #include "../Function/Logger.h"
 #include <array>
 #include <cstring>
@@ -754,6 +756,44 @@ bool mem::ReadBatchChecked(ReadSpec* specs, size_t count, bool* ok)
         for (size_t i = 0; i < count; ++i) ok[i] = false;
     }
     if (!specs || !count) return false;
+    const auto zeroReadableSpecs = [&]() {
+        for (size_t i = 0; i < count; ++i) {
+            if (specs[i].addr && specs[i].buf && specs[i].size) {
+                std::memset(specs[i].buf, 0, specs[i].size);
+            }
+        }
+    };
+
+    // ATK 后端下把离散直读合并成一次 READ_CHAIN 链式命令；物理直读与
+    // 超出单项上限的批次回退旧 VMM scatter，保持原有语义。
+    if (!isCr3 && atk_chain::Available()) {
+        mem_batch::MapResult mapped = mem_batch::MapResult::NeedsVmmFallback;
+        std::vector<atk_chain::Item> items;
+        std::vector<std::size_t> specIndices;
+        std::vector<atk_chain::Result> results;
+        bool transportOk = false;
+        bool atkMayHaveWritten = false;
+        try {
+            mapped = mem_batch::BuildDirectItems(specs, count, &items, &specIndices);
+            if (mapped == mem_batch::MapResult::Ready) {
+                atkMayHaveWritten = true;
+                results.resize(items.size());
+                transportOk = atk_chain::ReadBatch(
+                    items.data(), items.size(), results.data());
+            }
+        } catch (...) {
+            mapped = mem_batch::MapResult::NeedsVmmFallback;
+            transportOk = false;
+        }
+        if (mapped == mem_batch::MapResult::NoReadableSpecs) return true;
+        if (mapped == mem_batch::MapResult::Ready && transportOk) {
+            // ReadBatch 已在内部记录批读统计，这里不再重复计数。
+            return mem_batch::ApplyDirectResults(
+                specs, count, specIndices, items, results, ok);
+        }
+        if (atkMayHaveWritten) zeroReadableSpecs();
+    }
+
     static thread_local VMMDLL_SCATTER_HANDLE h = nullptr;
     if (!h) h = scatterInit();
     if (!h) return false;
@@ -769,6 +809,7 @@ bool mem::ReadBatchChecked(ReadSpec* specs, size_t count, bool* ok)
         const bool itemOk = VMMDLL_Scatter_Read(h, specs[i].addr, specs[i].size,
             static_cast<PBYTE>(specs[i].buf), &bytesRead) != FALSE &&
             bytesRead == specs[i].size;
+        if (!itemOk) std::memset(specs[i].buf, 0, specs[i].size);
         if (ok) ok[i] = itemOk;
         allOk = allOk && itemOk;
     }

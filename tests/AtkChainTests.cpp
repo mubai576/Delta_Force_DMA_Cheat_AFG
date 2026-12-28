@@ -1,4 +1,5 @@
 #include "../Memory/AtkChainWire.h"
+#include "../Update/BoneBatch.h"
 
 #include <array>
 #include <cstdint>
@@ -354,12 +355,177 @@ bool TestCoalescedAppend() {
     return true;
 }
 
+bool TestBoneBatchHelpers() {
+    using namespace bone_batch;
+
+    CHECK(kBoneCount == 65u);
+    CHECK(kBoneBlockBytes == 0xC30u);
+
+    const WeaponBlockLayout layout =
+        ResolveWeaponBlockLayout(0x610ULL, 0x8F0ULL, 0x6A0ULL);
+    CHECK(layout.valid);
+    CHECK(layout.base == 0x610ULL);
+    CHECK(layout.size == 0x2E8u);
+    CHECK(!ResolveWeaponBlockLayout(0, 0x8F0ULL, 0x6A0ULL).valid);
+    CHECK(!ResolveWeaponBlockLayout(0x610ULL, 0, 0x6A0ULL).valid);
+    CHECK(!ResolveWeaponBlockLayout(0x10ULL, 0x500ULL, 0x20ULL).valid);
+    CHECK(!ResolveWeaponBlockLayout(UINT64_MAX - 3u, 0x8ULL, 0x10ULL).valid);
+
+    CHECK(MaskUserPointer(0x123456789ABCDEF0ULL) == 0x789ABCDEF0ULL);
+    CHECK(IsValidUserPointer(0x1000000ULL));
+    CHECK(!IsValidUserPointer(0xFFFFFFULL));
+    CHECK(!IsValidUserPointer(0x1000004ULL));
+    CHECK(IsValidUserPointer(0x7FFFFFF00000ULL));
+    CHECK(!IsValidUserPointer(0x7FFFFFF01000ULL));
+    CHECK(IsPlausibleUserAddress(0x10000ULL));
+    CHECK(!IsPlausibleUserAddress(0xFFFFULL));
+    CHECK(!IsPlausibleUserAddress(0x800000000000ULL));
+
+    const std::uint64_t expectedPointer = 0x4000000000ULL;
+    const std::uint64_t rawPointer =
+        (0xABCDEULL << 40) | expectedPointer;
+    CHECK(MaskPointerAfterRead(false, rawPointer) == 0u);
+    CHECK(MaskPointerAfterRead(true, rawPointer) == expectedPointer);
+    CHECK(MaskPointerAfterRead(
+        true, (0xABCULL << 40) | 0xFFFFULL) == 0u);
+    CHECK(MaskPointerAfterRead(true, 0x800000000000ULL) == 0u);
+    CHECK(MaskPointerAfterRead(true, 0x10000ULL) == 0x10000ULL);
+
+    std::uint64_t resolvedPointer = 0xDEADULL;
+    CHECK(!AcceptResolvedPointer(
+        false, rawPointer, &resolvedPointer));
+    CHECK(resolvedPointer == 0xDEADULL);
+    CHECK(!AcceptResolvedPointer(true, rawPointer, nullptr));
+    CHECK(!AcceptResolvedPointer(
+        true, (0xABCULL << 40) | 0xF0000ULL, &resolvedPointer));
+    CHECK(!AcceptResolvedPointer(
+        true, 0x800000000000ULL, &resolvedPointer));
+    CHECK(!AcceptResolvedPointer(
+        true, (0xABCULL << 40) | 0x4000000004ULL,
+        &resolvedPointer));
+    CHECK(AcceptResolvedPointer(
+        true, rawPointer, &resolvedPointer));
+    CHECK(resolvedPointer == expectedPointer);
+
+    std::array<std::uint8_t, 16> output{};
+    atk_chain::Item item{};
+    CHECK(BuildDirectReadItem(0x400000ULL, output.data(),
+                              static_cast<std::uint32_t>(output.size()), &item));
+    CHECK(item.baseAddress == 0x400000ULL);
+    CHECK(item.flags == atk_chain::kFlagVirtual);
+    CHECK(item.hopCount == 0u);
+    CHECK(item.finalOffset == 0);
+    CHECK(item.finalLength == output.size());
+    CHECK(item.outputBuffer == output.data());
+    CHECK(atk_chain::IsValidItem(item));
+    CHECK(!BuildDirectReadItem(0, output.data(),
+                               static_cast<std::uint32_t>(output.size()), &item));
+    CHECK(!BuildDirectReadItem(0x400000ULL, nullptr,
+                               static_cast<std::uint32_t>(output.size()), &item));
+    CHECK(!BuildDirectReadItem(0x400000ULL, output.data(), 0u, &item));
+    CHECK(!BuildDirectReadItem(0x400000ULL, output.data(),
+                               atk_chain::kMaxFinalBytes + 1u, &item));
+
+    std::array<std::uint8_t, 0x2E8> block{};
+    const std::uint64_t id = 0x1122334455667788ULL;
+    const std::uint64_t nodes = 0x123456789ABCDEF0ULL;
+    const std::uint64_t desc = 0xABCDE00000001234ULL;
+    std::memcpy(block.data() + (0x610ULL - layout.base), &id, sizeof(id));
+    std::memcpy(block.data() + (0x8F0ULL - layout.base), &nodes, sizeof(nodes));
+    std::memcpy(block.data() + (0x6A0ULL - layout.base), &desc, sizeof(desc));
+    std::uint64_t outId = 0, outNodes = 0, outDesc = 0;
+    CHECK(ExtractWeaponBlockFields(
+                                   block.data(),
+                                   static_cast<std::uint32_t>(block.size()), layout,
+                                   0x610ULL, 0x8F0ULL, 0x6A0ULL,
+                                   &outId, &outNodes, &outDesc));
+    CHECK(outId == id);
+    CHECK(outNodes == MaskUserPointer(nodes));
+    CHECK(outDesc == MaskUserPointer(desc));
+    CHECK(!ExtractWeaponBlockFields(block.data(), 4u, layout,
+                                    0x610ULL, 0x8F0ULL, 0x6A0ULL,
+                                    &outId, &outNodes, &outDesc));
+    CHECK(!ExtractWeaponBlockFields(
+                                    block.data(),
+                                    static_cast<std::uint32_t>(block.size()), layout,
+                                    0x10ULL, 0x8F0ULL, 0x6A0ULL,
+                                    &outId, &outNodes, &outDesc));
+
+    WeaponFields fields;
+    CHECK(!fields.AnyLoaded());
+    fields.ApplyWeaponID(true, id);
+    CHECK(fields.weaponIDLoaded);
+    CHECK(fields.weaponID == id);
+    CHECK(fields.AnyLoaded());
+    fields.ApplyWeaponPartNodes(false, nodes);
+    CHECK(!fields.weaponPartNodesLoaded);
+    CHECK(fields.weaponPartNodes == 0u);
+    fields.ApplyWeaponPartNodes(true, nodes);
+    CHECK(fields.weaponPartNodesLoaded);
+    CHECK(fields.weaponPartNodes == MaskUserPointer(nodes));
+    fields.ApplyCurrentWeaponDesc(true, desc);
+    CHECK(fields.currentWeaponDescLoaded);
+    CHECK(fields.currentWeaponDesc == MaskUserPointer(desc));
+    fields.ApplyWeaponID(false, 0xDEADULL);
+    fields.ApplyWeaponPartNodes(false, 0u);
+    fields.ApplyCurrentWeaponDesc(false, 0u);
+    CHECK(fields.weaponID == id);
+    CHECK(fields.weaponPartNodes == MaskUserPointer(nodes));
+    CHECK(fields.currentWeaponDesc == MaskUserPointer(desc));
+
+    WeaponFields blockFields;
+    CHECK(ApplyWeaponBlockFields(
+        &blockFields, block.data(),
+        static_cast<std::uint32_t>(block.size()), layout,
+        0x610ULL, 0x8F0ULL, 0x6A0ULL));
+    CHECK(blockFields.weaponIDLoaded && blockFields.weaponID == id);
+    CHECK(blockFields.weaponPartNodesLoaded &&
+          blockFields.weaponPartNodes == MaskUserPointer(nodes));
+    CHECK(blockFields.currentWeaponDescLoaded &&
+          blockFields.currentWeaponDesc == MaskUserPointer(desc));
+    CHECK(!ApplyWeaponBlockFields(
+        nullptr, block.data(),
+        static_cast<std::uint32_t>(block.size()), layout,
+        0x610ULL, 0x8F0ULL, 0x6A0ULL));
+    CHECK(!ApplyWeaponBlockFields(
+        &blockFields, block.data(), 4u, layout,
+        0x610ULL, 0x8F0ULL, 0x6A0ULL));
+    CHECK(blockFields.weaponID == id);
+    CHECK(blockFields.weaponPartNodes == MaskUserPointer(nodes));
+    CHECK(blockFields.currentWeaponDesc == MaskUserPointer(desc));
+
+    CHECK(!ShouldReadNodeWeaponId(0));
+    CHECK(ShouldReadNodeWeaponId(0x400000ULL));
+    CHECK(!ShouldReadDescWeaponId(0, 0));
+    CHECK(ShouldReadDescWeaponId(0, 0x500000ULL));
+    CHECK(!ShouldReadDescWeaponId(0x1234ULL, 0x500000ULL));
+    CHECK(ResolveWeaponId(0x1111ULL, true, 0x2222ULL, false, 0) == 0x2222ULL);
+    CHECK(ResolveWeaponId(0, true, 0x2222ULL, true, 0x3333ULL) == 0x2222ULL);
+    CHECK(ResolveWeaponId(0x1111ULL, true, 0, true, 0x3333ULL) == 0x1111ULL);
+    CHECK(ResolveWeaponId(0, true, 0, true, 0x3333ULL) == 0x3333ULL);
+    CHECK(ResolveWeaponId(0x1111ULL, false, 0, false, 0) == 0x1111ULL);
+    CHECK(ResolveWeaponId(0, false, 0, false, 0) == 0);
+
+    atk_chain::Result okResult{};
+    okResult.status = atk_chain::kStatusOk;
+    okResult.bytesRead = item.finalLength;
+    CHECK(ItemCompleted(true, item, okResult));
+    CHECK(!ItemCompleted(false, item, okResult));
+    okResult.status = atk_chain::kStatusReadFailed;
+    CHECK(!ItemCompleted(true, item, okResult));
+    okResult.status = atk_chain::kStatusOk;
+    okResult.bytesRead = item.finalLength - 1u;
+    CHECK(!ItemCompleted(true, item, okResult));
+    return true;
+}
+
 }  // namespace
 
 int main() {
     CHECK(TestRequestLayout());
     CHECK(TestResponseParsing());
     CHECK(TestCoalescedAppend());
+    CHECK(TestBoneBatchHelpers());
     if (g_failures != 0) {
         std::cerr << "AtkChainTests: " << g_failures << " failures\n";
         return 1;

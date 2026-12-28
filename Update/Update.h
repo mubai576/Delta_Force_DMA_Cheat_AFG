@@ -190,6 +190,21 @@ struct CharacterDecodeResult {
     FVector position{};
 };
 
+// 骨骼/武器一轮批读的结果：由 ATK 链式波次填充，再由 Character 应用。
+struct BoneWeaponReadResult {
+    bool loaded = false;
+    bool weaponIDLoaded = false;
+    std::uint64_t weaponID = 0;
+    bool partNodesLoaded = false;
+    std::uint64_t weaponPartNodes = 0;
+    bool weaponDescLoaded = false;
+    std::uint64_t currentWeaponDesc = 0;
+    bool nodeLoaded = false;
+    std::uint64_t nodeWeaponID = 0;
+    bool descLoaded = false;
+    std::uint64_t descWeaponID = 0;
+};
+
 // 在单个调度线程上协作式解码多个角色；各角色的读取在批次边界合并提交，
 // 调用线程负责把结果统一写回 Character。
 void DecodeCharacterPositions(const std::vector<CharacterDecodeTask>& tasks,
@@ -317,8 +332,12 @@ public:
                       const CharacterDecodeResult* predecoded = nullptr);
     // 骨骼数据同样走 Prepare/Read 两阶段，并优先复用整块读取结果。
     bool Bone_Prepare(VMMDLL_SCATTER_HANDLE Handle);
-    void Bone_Read(VMMDLL_SCATTER_HANDLE Handle, FTransform* boneBlock = nullptr,
-                   std::uint8_t* weaponBlock = nullptr, size_t weaponBlockBytes = 0);
+    void Bone_Read(VMMDLL_SCATTER_HANDLE Handle, FTransform* boneBlock,
+                   std::uint8_t* weaponBlock, size_t weaponBlockBytes);
+    // 应用已批量读回的武器字段（只做掩码/依赖选择，不发起同步读取）。
+    void ApplyBoneWeaponResult(const BoneWeaponReadResult& result);
+    // 解码已读回的整块骨骼数据；不发起任何内存读取。
+    void DecodeBoneBlock(const std::uint8_t* boneBlock, size_t boneBlockBytes);
     Character() : HeroID(0) {}
     Character(uint64_t Addr, std::string Fname) {
         {
@@ -332,6 +351,13 @@ private:
     void GetPlayerName();
     std::string GetAIName(uint8_t id);
 };
+
+// 对选中的角色执行骨骼/武器 ATK 两阶段链式批读。
+// 返回 true 表示 ATK 路径已处理（含部分项失败）；返回 false 表示传输失败，
+// 调用方应回退到既有 VMM scatter 路径。
+bool ReadCharacterBonesAtk(std::vector<Character>& characters,
+                           const std::vector<size_t>& selected,
+                           std::vector<char>* boneReadMask);
 
 // 拾取物/物资的领域快照，包含行表解析后的名称、品质、尺寸和价值。
 class Pickup : public GActor
@@ -359,6 +385,12 @@ public:
     void UpItemRow(uint64_t FDFMCommonItemRow, uint64_t inventoryItemInfo = 0);
     void UpItemRow2(uint64_t FDFMCommonItemRow);
 };
+
+// 对一批地面物资地址执行跨物资分波次读取：row 指针、协作坐标解码、
+// 身份/校验元数据与 XOR 回退。输出字段语义与逐项 UpPickupData+UpItemRow
+// 保持一致；身份校验失败或对象地址无效时输出的 Objaddr 会被清零。
+void ReadGroundPickupsBatched(const std::vector<uint64_t>& addresses,
+                              std::vector<Pickup>& out);
 
 // 可搜索容器或死亡盒：自身是一个 Box，并持有内部物品列表及开启状态。
 class Box : public Pickup

@@ -4,6 +4,7 @@
 #include "../App/ObservationAccess.h"
 #include "../Memory/Mem.h"
 #include "../Memory/AtkChain.h"
+#include "../Update/BoneBatch.h"
 #include "../Imguibase/imguibase.h"
 #include "../Function/Function.h"
 #include "../Draw/Draw.h"
@@ -11,6 +12,7 @@
 #include "../Radar/Radar.h"
 #include "Positions.h"
 #include "PositionReader.hpp"
+#include "BoxBatch.h"
 #include "../Game/Offsets.h"
 #include <atomic>
 #include <unordered_map>
@@ -18,6 +20,8 @@
 #include <array>
 #include <algorithm>
 #include <utility>
+#include <memory>
+#include <cstring>
 
 namespace Map {
     std::atomic<uintptr_t> MapObj{ 0 };
@@ -42,7 +46,8 @@ namespace Map {
         uintptr_t MyHUD = 0, hudMgr = 0, hudEnt = 0, elData = 0;
         int elMax = 0;
         bool chainDone = false;
-        if (atk_chain::Available() && mem::IsValidPointer(PlayerController)) {
+        if (!mem::isCr3 && atk_chain::Available() &&
+            mem::IsValidPointer(PlayerController)) {
             atk_chain::Item items[5]{};
             atk_chain::Result results[5]{};
             const std::int64_t oHud = static_cast<std::int64_t>(Off.MyHUD);
@@ -378,25 +383,13 @@ void GetData() {
             }
         }
 
-        auto resolvePickupCached = [&](uint64_t objaddr) -> Pickup& {
-            return GetOrRefreshTimedObject(
-                pickupCache, objaddr, staticNow, getDataFrameNo, viewer,
-                开关.物品显示距离,
-                [&]() {
-                    Pickup p(objaddr);
-                    p.UpPickupData();
-                    if (!GamePositions::CurrentBuild()) {
-                        p.UpItemRow(p.FDFMCommonItemRow);
-                    }
-                    return p;
-                },
-                [](const Pickup& p) -> const FVector& { return p.RelativeLocation; });
-        };
-
         std::vector<Character> ACharacter;
         std::vector<Character> ADeadCharacter;
         std::vector<Pickup> APickup;
         std::vector<Pickup> ADbug;
+        std::vector<uint64_t> pickupActorAddrs;
+        std::vector<std::pair<uint64_t, std::string>> debugPickupCandidates;
+        std::vector<uint64_t> extraPickupCandidates;
         std::vector<Box> ABox;
         std::vector<Box> ADBox;
         std::vector<CodedLock> ACodedLock;
@@ -648,10 +641,7 @@ void GetData() {
                 //是物品
                 if (Actor.Type == 2)
                 {
-                    const Pickup& AAPickup = resolvePickupCached(Actor.Objaddr);
-                    if (!AAPickup.Objaddr || !mem::IsValidPointer(AAPickup.Objaddr)) continue;
-                    if (ZeroPosition(AAPickup.RelativeLocation)) continue;
-                    APickup.push_back(AAPickup);
+                    pickupActorAddrs.push_back(Actor.Objaddr);
                 }
 
                 //是电脑 / 密码门
@@ -912,11 +902,8 @@ void GetData() {
                 //调试模式
                 if (Actor.Type == 6)
                 {
-                    const Pickup& AAPickup = resolvePickupCached(Actor.Objaddr);
-                    if (!AAPickup.Objaddr || ZeroPosition(AAPickup.RelativeLocation)) continue;
-                    Pickup dbg = AAPickup;
-                    dbg.ClassName = Actor.ClassName;
-                    ADbug.push_back(std::move(dbg));
+                    debugPickupCandidates.emplace_back(Actor.Objaddr,
+                                                       Actor.ClassName);
                 }
 
             }
@@ -943,17 +930,113 @@ void GetData() {
                 if (pickupCount > 0 && pickupCount <= 8192 && mem::IsValidPointer(pickupData)) {
                     std::vector<uint64_t> pickupActors(static_cast<size_t>(pickupCount));
                     if (mem::Read(pickupData, pickupActors.data(), pickupActors.size() * sizeof(uint64_t))) {
-                        std::unordered_set<uint64_t> seenPickups;
-                        seenPickups.reserve(APickup.size() + pickupActors.size());
-                        for (const auto& item : APickup) seenPickups.insert(item.Objaddr);
+                        extraPickupCandidates.reserve(
+                            extraPickupCandidates.size() +
+                            pickupActors.size());
                         for (const uint64_t actor : pickupActors) {
-                            if (!mem::IsValidPointer(actor) || !seenPickups.insert(actor).second) continue;
-                            const Pickup& item = resolvePickupCached(actor);
-                            if (!item.Objaddr || ZeroPosition(item.RelativeLocation)) continue;
-                            APickup.push_back(item);
+                            if (!mem::IsValidPointer(actor)) continue;
+                            extraPickupCandidates.push_back(actor);
                         }
                     }
                 }
+            }
+        }
+
+        // [离散读] 地面物资跨物资分波次刷新：row 指针、协作坐标解码、
+        // 身份与校验元数据统一合并；刷新节流与距离门控保持原 5Hz 缓存语义。
+        {
+            std::vector<uint64_t> pickupCandidates;
+            pickupCandidates.reserve(pickupActorAddrs.size() +
+                                     debugPickupCandidates.size() +
+                                     extraPickupCandidates.size());
+            for (uint64_t addr : pickupActorAddrs)
+                pickupCandidates.push_back(addr);
+            for (const auto& debug : debugPickupCandidates)
+                pickupCandidates.push_back(debug.first);
+            for (uint64_t addr : extraPickupCandidates)
+                pickupCandidates.push_back(addr);
+
+            std::vector<uint64_t> refreshAddrs;
+            std::unordered_set<uint64_t> seenCandidates;
+            seenCandidates.reserve(pickupCandidates.size());
+            for (uint64_t addr : pickupCandidates) {
+                if (!seenCandidates.insert(addr).second) continue;
+                auto it = pickupCache.find(addr);
+                if (it == pickupCache.end()) {
+                    refreshAddrs.push_back(addr);
+                    continue;
+                }
+                auto& entry = it->second;
+                entry.seenFrame = getDataFrameNo;
+                if ((staticNow - entry.last) < kStaticObjectRefreshInterval)
+                    continue;
+                bool within = true;
+                const FVector& p = entry.value.RelativeLocation;
+                const bool viewerValid =
+                    std::fabs(viewer.X) > 1.f || std::fabs(viewer.Y) > 1.f ||
+                    std::fabs(viewer.Z) > 1.f;
+                const bool posValid =
+                    std::fabs(p.X) > 1.f || std::fabs(p.Y) > 1.f ||
+                    std::fabs(p.Z) > 1.f;
+                if (viewerValid && posValid && 开关.物品显示距离 > 0.f) {
+                    const float dx = p.X - viewer.X;
+                    const float dy = p.Y - viewer.Y;
+                    const float dz = p.Z - viewer.Z;
+                    const float distMeters =
+                        std::sqrt(dx * dx + dy * dy + dz * dz) * 0.01f;
+                    within = distMeters <= 开关.物品显示距离 + 15.f;
+                }
+                if (within) refreshAddrs.push_back(addr);
+            }
+            if (!refreshAddrs.empty()) {
+                std::vector<Pickup> refreshed;
+                ReadGroundPickupsBatched(refreshAddrs, refreshed);
+                for (size_t i = 0; i < refreshAddrs.size(); ++i) {
+                    const uint64_t addr = refreshAddrs[i];
+                    auto it = pickupCache.find(addr);
+                    if (it == pickupCache.end()) {
+                        pickupCache.emplace(
+                            addr, TimedStaticEntry<Pickup>{
+                                      std::move(refreshed[i]), staticNow,
+                                      getDataFrameNo});
+                    } else {
+                        it->second.value = std::move(refreshed[i]);
+                        it->second.last = staticNow;
+                        it->second.seenFrame = getDataFrameNo;
+                    }
+                }
+            }
+
+            const auto cachedPickup = [&](uint64_t addr) -> const Pickup* {
+                auto it = pickupCache.find(addr);
+                return it == pickupCache.end() ? nullptr : &it->second.value;
+            };
+            for (uint64_t addr : pickupActorAddrs) {
+                const Pickup* p = cachedPickup(addr);
+                if (!p || !p->Objaddr || !mem::IsValidPointer(p->Objaddr))
+                    continue;
+                if (ZeroPosition(p->RelativeLocation)) continue;
+                APickup.push_back(*p);
+            }
+            for (const auto& debug : debugPickupCandidates) {
+                const Pickup* p = cachedPickup(debug.first);
+                if (!p || !p->Objaddr || ZeroPosition(p->RelativeLocation))
+                    continue;
+                Pickup dbg = *p;
+                dbg.ClassName = debug.second;
+                ADbug.push_back(std::move(dbg));
+            }
+            std::unordered_set<uint64_t> seenPickups;
+            seenPickups.reserve(APickup.size() + extraPickupCandidates.size());
+            for (const auto& item : APickup) seenPickups.insert(item.Objaddr);
+            for (uint64_t addr : extraPickupCandidates) {
+                if (!mem::IsValidPointer(addr) ||
+                    !seenPickups.insert(addr).second)
+                    continue;
+                const Pickup* p = cachedPickup(addr);
+                if (!p || !p->Objaddr || ZeroPosition(p->RelativeLocation))
+                    continue;
+                APickup.push_back(*p);
             }
         }
 
@@ -1143,7 +1226,7 @@ void ScatterData() {
     static std::uint64_t g_frameNo = 0;
     static std::uint64_t g_cursor = 0;//分散初始化
     constexpr size_t kDecodeBudget = 64;
-    std::array<FTransform, 64> boneScratch{};
+    std::array<FTransform, bone_batch::kBoneCount> boneScratch{};
     std::array<std::uint8_t, 1024> weaponScratch{};
 
     while (!g_exitRequested.load(std::memory_order_relaxed))
@@ -1291,12 +1374,40 @@ void ScatterData() {
                 s_chain.currentWeaponDesc = GamePositions::ResolveProtectedPointer(weaponDesc, weapon_desc_valid);
                 const uint64_t resolvedWeaponNodes =
                     GamePositions::ResolveProtectedPointer(weaponPartNodes, weapon_nodes_valid);
-                if (resolvedWeaponNodes) {
-                    uint64_t nodeWeaponId = mem::ReadEx<uint64_t>(resolvedWeaponNodes);
-                    if (nodeWeaponId) weaponID = nodeWeaponId;
+                {
+                    uint64_t nodeWeaponId = 0;
+                    uint64_t descWeaponId = 0;
+                    bool nodeOk = false;
+                    bool descOk = false;
+                    const bool wantNode = resolvedWeaponNodes != 0;
+                    const bool wantDesc =
+                        !weaponID && s_chain.currentWeaponDesc != 0;
+                    if (wantNode || wantDesc) {
+                        mem::ReadSpec tail[2] = {};
+                        int tailCount = 0;
+                        const int nodeIndex = wantNode ? tailCount : -1;
+                        if (wantNode) {
+                            tail[tailCount++] = { resolvedWeaponNodes,
+                                                  &nodeWeaponId,
+                                                  sizeof(nodeWeaponId) };
+                        }
+                        const int descIndex = wantDesc ? tailCount : -1;
+                        if (wantDesc) {
+                            tail[tailCount++] = {
+                                s_chain.currentWeaponDesc +
+                                    Off.ModularWeaponDescPoorItemId,
+                                &descWeaponId, sizeof(descWeaponId)
+                            };
+                        }
+                        bool tailOk[2] = { false, false };
+                        mem::ReadBatchChecked(
+                            tail, static_cast<size_t>(tailCount), tailOk);
+                        nodeOk = nodeIndex >= 0 && tailOk[nodeIndex];
+                        descOk = descIndex >= 0 && tailOk[descIndex];
+                    }
+                    if (nodeOk && nodeWeaponId) weaponID = nodeWeaponId;
+                    if (!weaponID && descOk) weaponID = descWeaponId;
                 }
-                if (!weaponID && s_chain.currentWeaponDesc)
-                    weaponID = mem::ReadEx<uint64_t>(s_chain.currentWeaponDesc + Off.ModularWeaponDescPoorItemId);
                 s_chain.weaponID = weaponID;
                 s_chain.weaponGUID = weaponGUID;
                 {
@@ -1866,6 +1977,7 @@ void ScatterData() {
         //拿基础信息的同时分散骨骼信息
         std::vector<char> bonePrepMask(ACharacter.size(), 0);
         bool anyBonePrep = false;
+        bool atkBoneHandled = false;
         {
             const float bcx = camSnap.Location.X;
             const float bcy = camSnap.Location.Y;
@@ -1903,24 +2015,33 @@ void ScatterData() {
                     return a.first < b.first;
                 });
             const size_t take = (std::min)(cand.size(), kBoneBudget);
+            std::vector<size_t> selected;
+            selected.reserve(take);
             for (size_t k = 0; k < take; ++k) {
-                const size_t idx = cand[k].second;
-                const bool prepared = ACharacter[idx].Bone_Prepare(bone);
-                bonePrepMask[idx] = prepared ? 1 : 0;
-                anyBonePrep = anyBonePrep || prepared;
+                selected.push_back(cand[k].second);
+            }
+            if (!mem::isCr3 && !selected.empty() && atk_chain::Available()) {
+                atkBoneHandled = ReadCharacterBonesAtk(ACharacter, selected, &bonePrepMask);
+            }
+            if (!atkBoneHandled) {
+                for (const size_t idx : selected) {
+                    const bool prepared = ACharacter[idx].Bone_Prepare(bone);
+                    bonePrepMask[idx] = prepared ? 1 : 0;
+                    anyBonePrep = anyBonePrep || prepared;
+                }
             }
         }
 
         auto _rdBone0 = std::chrono::steady_clock::now();
         const auto _ioB0 = mem::ThreadReadIoStats();
-        if (anyBonePrep)
+        if (!atkBoneHandled && anyBonePrep)
             mem::scatterExec(bone);
         auto _rdBone1 = std::chrono::steady_clock::now();
         const auto _ioB1 = mem::ThreadReadIoStats();
 
         for (size_t i = 0; i < ACharacter.size(); i++)
         {
-            if (bonePrepMask[i])
+            if (!atkBoneHandled && bonePrepMask[i])
                 ACharacter[i].Bone_Read(bone, boneScratch.data(),
                                        weaponScratch.data(), weaponScratch.size());
             // Save auxiliary snapshot fields after Bone_Read filled weapon data.
@@ -2176,6 +2297,723 @@ void ScatterData() {
 }
 
 uint64_t PxScene;
+namespace {
+
+// 执行一波跨盒 ReadSpec 批读。mem::ReadBatchChecked 内部已按后端接入 ATK
+// 链式直读，并在 isCr3/VMM 场景走 scatter；这里只负责清零 ok 并透传。
+// 调用方必须先判 ok 才能消费缓冲区，避免把清零缓冲当成有效数据。
+std::unique_ptr<bool[]> ExecuteBoxBatch(std::vector<mem::ReadSpec>& specs) {
+    const size_t count = specs.size();
+    std::unique_ptr<bool[]> ok(new bool[count ? count : 1]);
+    for (size_t i = 0; i < count; ++i) ok[i] = false;
+    if (count == 0) return ok;
+    mem::ReadBatchChecked(specs.data(), count, ok.get());
+    return ok;
+}
+
+// 普通容器与死亡盒共用的分层批读：先收集盒头，再按依赖依次批读
+// 掠夺者数组 / 物品行指针与身份字段 / 物品行校验元数据。
+// 所有波次跨盒合并为少量 IOCTL，且只消费逐项读取成功的缓冲区。
+void ScatterBoxesBatched(const std::vector<Box>& srcContainers,
+                         const std::vector<Box>& srcDeadBoxes,
+                         std::vector<Box>& outContainers,
+                         std::vector<Box>& outDeadBoxes,
+                         const FMinimalViewInfo& camSnap,
+                         uint64_t lastOwnerUin) {
+    const bool currentBuild = GamePositions::CurrentBuild();
+    const uint64_t itemStride = currentBuild
+        ? position_current::ContainerItemStride : Off.FInventoryItemInfo;
+    const uint64_t itemRowOffset = currentBuild
+        ? position_current::InventoryItemRowOffset : Off.FFDFMCommonItemRow;
+    const uint64_t repItemArrayOffset = Off.RepItemArray + Off.Items;
+
+    enum class BoxKind : uint8_t { Container, DeadBody };
+    struct RowProbe {
+        bool tried = false;
+        uint64_t candidate = 0;
+        uint8_t span[box_batch::kRowSpanLength]{};
+        std::int32_t quality = 0;
+        std::int32_t price = 0;
+        int spanIdx = -1;
+        int qualityIdx = -1;
+        int priceIdx = -1;
+    };
+    struct ItemWork {
+        uint64_t itemBase = 0;
+        uint64_t rawRow = 0;
+        uint8_t metaBytes[box_batch::kMetaSpanLength]{};
+        uint64_t metaIdFallback = 0;
+        uint32_t metaCountFallback = 0;
+        uint32_t legacyCount = 0;
+        std::string itemId;
+        uint32_t itemCount = 0;
+        bool identityValid = false;
+        bool gidCheck = false;
+        uint64_t inventoryGid = 0;
+        uint64_t itemGid = 0;
+        RowProbe low;
+        RowProbe decoded;
+        RowProbe decodedExtra;
+        box_batch::RowCandidateResult lowResult;
+        box_batch::RowCandidateResult decodedResult;
+        box_batch::RowCandidateResult extraResult;
+        int rowIdx = -1;
+        int metaIdx = -1;
+        int countIdx = -1;
+        int invGidIdx = -1;
+        int itemGidIdx = -1;
+        int metaIdFallbackIdx = -1;
+        int metaCountFallbackIdx = -1;
+        int legacyFnameIdx = -1;
+        int legacyPriceIdx = -1;
+        int legacyQualityIdx = -1;
+        std::int32_t legacyFname = 0;
+        std::uint32_t legacyPrice = 0;
+        std::uint32_t legacyQuality = 0;
+    };
+    struct BoxWork {
+        Box out;
+        uint64_t addr = 0;
+        BoxKind kind = BoxKind::Container;
+        bool itemGate = false;
+        bool deadEligible = false;
+        uint8_t hasOpenedRaw = 0;
+        uint8_t isEmptyRaw = 0;
+        uint8_t finishedRaw = 0;
+        uint8_t repBytes[box_batch::kRepSpanLength]{};
+        uint8_t lootBytes[box_batch::kLootSpanLength]{};
+        uint64_t repPtrFallback = 0;
+        std::int32_t repCountFallback = 0;
+        uint64_t lootPtrFallback = 0;
+        std::int32_t lootCountFallback = 0;
+        uint64_t repArrayPtr = 0;
+        uint64_t lootPtr = 0;
+        std::int32_t lootCount = 0;
+        std::array<uint64_t, box_batch::kMaxLootingPlayers> lootElems{};
+        std::int32_t lootElemCount = 0;
+        int hasOpenedIdx = -1;
+        int isEmptyIdx = -1;
+        int finishedIdx = -1;
+        int repIdx = -1;
+        int lootIdx = -1;
+        int lootElemsIdx = -1;
+        int repPtrFallbackIdx = -1;
+        int repCountFallbackIdx = -1;
+        int lootPtrFallbackIdx = -1;
+        int lootCountFallbackIdx = -1;
+        int lootElemFallbackStart = -1;
+        std::vector<ItemWork> items;
+    };
+
+    static thread_local std::vector<BoxWork> works;
+    works.clear();
+    works.reserve(srcContainers.size() + srcDeadBoxes.size());
+
+    for (size_t i = 0; i < srcContainers.size(); i++) {
+        BoxWork w;
+        w.kind = BoxKind::Container;
+        w.addr = srcContainers[i].Objaddr;
+        w.out = Box(w.addr);
+        w.out.RelativeLocation = srcContainers[i].RelativeLocation;
+        w.out.Image = srcContainers[i].Image;
+        w.out.Name = srcContainers[i].Name;
+        w.out.Color = srcContainers[i].Color;
+        w.out.ID = srcContainers[i].ID;
+        const int dis = GetDis(camSnap.Location, w.out.RelativeLocation);
+        w.itemGate = dis <= (开关.容器内显示距离 + 15) && 开关.容器内物品;
+        works.push_back(std::move(w));
+    }
+    for (size_t i = 0; i < srcDeadBoxes.size(); i++) {
+        BoxWork w;
+        w.kind = BoxKind::DeadBody;
+        w.addr = srcDeadBoxes[i].Objaddr;
+        w.out = Box(w.addr);
+        w.out.RelativeLocation = srcDeadBoxes[i].RelativeLocation;
+        w.out.Name = srcDeadBoxes[i].Name;
+        w.out.DeadBodyKind = srcDeadBoxes[i].DeadBodyKind;
+        w.out.bHasOpened = srcDeadBoxes[i].bHasOpened;
+        const int dis = GetDis(camSnap.Location, w.out.RelativeLocation);
+        w.deadEligible = dis <= (开关.盒内显示距离 + 15) && 开关.盒内物品;
+        works.push_back(std::move(w));
+    }
+
+    static thread_local std::vector<mem::ReadSpec> specs;
+
+    // 第 1 波：盒头。开启标志 / RepItemArray 指针+数量 / 掠夺者数组指针+数量。
+    // 容器无条件读取盒头（与旧逻辑一致）；死亡盒仅在显示距离与开关门控内读取。
+    specs.clear();
+    for (auto& w : works) {
+        if (w.kind == BoxKind::Container) {
+            w.hasOpenedIdx = static_cast<int>(specs.size());
+            specs.push_back({w.addr + Off.bHasOpened, &w.hasOpenedRaw, 1});
+            if (Off.bIsEmpty) {
+                w.isEmptyIdx = static_cast<int>(specs.size());
+                specs.push_back({w.addr + Off.bIsEmpty, &w.isEmptyRaw, 1});
+            }
+            if (Off.bFinished) {
+                w.finishedIdx = static_cast<int>(specs.size());
+                specs.push_back({w.addr + Off.bFinished, &w.finishedRaw, 1});
+            }
+        } else if (!w.deadEligible) {
+            continue;
+        }
+        w.repIdx = static_cast<int>(specs.size());
+        specs.push_back({w.addr + repItemArrayOffset, w.repBytes,
+                         box_batch::kRepSpanLength});
+        if (lastOwnerUin != 0) {
+            w.lootIdx = static_cast<int>(specs.size());
+            specs.push_back({w.addr + Off.CurrentLootingPlayers,
+                             w.lootBytes, box_batch::kLootSpanLength});
+        }
+    }
+    {
+        std::unique_ptr<bool[]> ok = ExecuteBoxBatch(specs);
+
+        // 第 1 波失败项回退：Rep 12B / Loot 16B 整块读失败时按字段窄读并
+        // 跨盒合并成一批；稳态全部成功时不触发，不增加 IOCTL。
+        bool anyHeaderFallback = false;
+        for (auto& w : works) {
+            if (w.repIdx >= 0 && !ok[w.repIdx]) anyHeaderFallback = true;
+            if (w.lootIdx >= 0 && !ok[w.lootIdx]) anyHeaderFallback = true;
+        }
+        std::unique_ptr<bool[]> fallbackOk;
+        if (anyHeaderFallback) {
+            specs.clear();
+            for (auto& w : works) {
+                if (w.repIdx >= 0 && !ok[w.repIdx]) {
+                    w.repPtrFallbackIdx = static_cast<int>(specs.size());
+                    specs.push_back(
+                        {w.addr + repItemArrayOffset, &w.repPtrFallback,
+                         sizeof(w.repPtrFallback)});
+                    w.repCountFallbackIdx = static_cast<int>(specs.size());
+                    specs.push_back(
+                        {w.addr + repItemArrayOffset + 8u, &w.repCountFallback,
+                         sizeof(w.repCountFallback)});
+                }
+                if (w.lootIdx >= 0 && !ok[w.lootIdx]) {
+                    w.lootPtrFallbackIdx = static_cast<int>(specs.size());
+                    specs.push_back(
+                        {w.addr + Off.CurrentLootingPlayers,
+                         &w.lootPtrFallback, sizeof(w.lootPtrFallback)});
+                    w.lootCountFallbackIdx = static_cast<int>(specs.size());
+                    specs.push_back(
+                        {w.addr + Off.CurrentLootingPlayers + 8u,
+                         &w.lootCountFallback, sizeof(w.lootCountFallback)});
+                }
+            }
+            fallbackOk = ExecuteBoxBatch(specs);
+        }
+
+        for (auto& w : works) {
+            if (w.kind == BoxKind::Container) {
+                const bool hasOpenedOk = w.hasOpenedIdx >= 0 && ok[w.hasOpenedIdx];
+                const bool isEmptyOk = w.isEmptyIdx >= 0 && ok[w.isEmptyIdx];
+                const bool finishedOk = w.finishedIdx >= 0 && ok[w.finishedIdx];
+                w.out.bHasOpened = box_batch::ResolveHasOpened(
+                    hasOpenedOk ? w.hasOpenedRaw : 0,
+                    isEmptyOk, w.isEmptyRaw,
+                    finishedOk, w.finishedRaw);
+            }
+            const box_batch::RepArraySpan rep = box_batch::ResolveRepArraySpan(
+                w.repIdx >= 0 && ok[w.repIdx], w.repBytes,
+                w.repPtrFallbackIdx >= 0 && fallbackOk &&
+                    fallbackOk[w.repPtrFallbackIdx],
+                w.repPtrFallback,
+                w.repCountFallbackIdx >= 0 && fallbackOk &&
+                    fallbackOk[w.repCountFallbackIdx],
+                w.repCountFallback);
+            w.repArrayPtr = w.repIdx >= 0 ? rep.data : 0;
+            w.out.RepItemCount = w.repIdx >= 0 ? rep.count : 0;
+            if (w.kind == BoxKind::Container)
+                w.out.RepItemArray = w.repArrayPtr;
+
+            const box_batch::RepArraySpan loot = box_batch::ResolveLootingSpan(
+                w.lootIdx >= 0 && ok[w.lootIdx], w.lootBytes,
+                w.lootPtrFallbackIdx >= 0 && fallbackOk &&
+                    fallbackOk[w.lootPtrFallbackIdx],
+                w.lootPtrFallback,
+                w.lootCountFallbackIdx >= 0 && fallbackOk &&
+                    fallbackOk[w.lootCountFallbackIdx],
+                w.lootCountFallback);
+            w.lootPtr = w.lootIdx >= 0 ? loot.data : 0;
+            w.lootCount = w.lootIdx >= 0 ? loot.count : 0;
+        }
+    }
+
+    // 第 2 波：掠夺者数组整段 + 到达物品门控的盒的 row 指针与身份字段。
+    specs.clear();
+    for (auto& w : works) {
+        if (box_batch::ValidLootingCount(w.lootCount) &&
+            mem::IsValidPointer(w.lootPtr)) {
+            w.lootElemCount = w.lootCount;
+            w.lootElemsIdx = static_cast<int>(specs.size());
+            specs.push_back(
+                {w.lootPtr, w.lootElems.data(),
+                 static_cast<uint32_t>(w.lootCount) * 8u});
+        }
+        const bool wantItems =
+            w.kind == BoxKind::Container
+                ? (w.itemGate && w.out.bHasOpened)
+                : w.deadEligible;
+        if (!wantItems) continue;
+        if (!box_batch::ValidItemCount(w.out.RepItemCount)) continue;
+        if (!mem::IsValidPointer(w.repArrayPtr)) continue;
+        w.items.resize(static_cast<size_t>(w.out.RepItemCount));
+        for (int d = 0; d < w.out.RepItemCount; ++d) {
+            ItemWork& it = w.items[static_cast<size_t>(d)];
+            it.itemBase =
+                w.repArrayPtr + itemStride * static_cast<uint64_t>(d);
+            it.rowIdx = static_cast<int>(specs.size());
+            specs.push_back({it.itemBase + itemRowOffset, &it.rawRow,
+                             sizeof(it.rawRow)});
+            if (currentBuild) {
+                it.metaIdx = static_cast<int>(specs.size());
+                specs.push_back(
+                    {it.itemBase + box_batch::kMetaSpanOffset,
+                     it.metaBytes, box_batch::kMetaSpanLength});
+            } else {
+                it.countIdx = static_cast<int>(specs.size());
+                specs.push_back({it.itemBase + 0x38u, &it.legacyCount,
+                                 sizeof(it.legacyCount)});
+            }
+        }
+    }
+    std::unique_ptr<bool[]> ok2 = ExecuteBoxBatch(specs);
+
+    // 第 2 波失败项回退（一）：掠夺者元素整段读失败时逐元素批读，
+    // 失败元素按旧 ReadEx 语义归零后再匹配。
+    bool anyLootSegmentFail = false;
+    for (auto& w : works) {
+        if (w.lootElemsIdx >= 0 && !ok2[w.lootElemsIdx])
+            anyLootSegmentFail = true;
+    }
+    std::unique_ptr<bool[]> lootElemFallbackOk;
+    if (anyLootSegmentFail) {
+        specs.clear();
+        for (auto& w : works) {
+            if (w.lootElemsIdx < 0 || ok2[w.lootElemsIdx]) continue;
+            w.lootElemFallbackStart = static_cast<int>(specs.size());
+            for (int j = 0; j < w.lootElemCount; ++j) {
+                specs.push_back(
+                    {w.lootPtr + static_cast<uint64_t>(j) * 8u,
+                     &w.lootElems[static_cast<size_t>(j)], sizeof(uint64_t)});
+            }
+        }
+        lootElemFallbackOk = ExecuteBoxBatch(specs);
+    }
+    for (auto& w : works) {
+        if (w.lootElemsIdx < 0) continue;
+        const bool segmentOk = ok2[w.lootElemsIdx];
+        if (!segmentOk && !lootElemFallbackOk) continue;
+        w.out.CurrentLootingPlayers =
+            box_batch::MatchLootingPlayerWithFallback(
+                w.lootElems.data(), w.lootElemCount, segmentOk,
+                lootElemFallbackOk ? lootElemFallbackOk.get() : nullptr,
+                w.lootElemFallbackStart, lastOwnerUin);
+    }
+
+    // 第 2 波失败项回退（二）：当前构建身份跨度 44B 整块失败时，
+    // idRaw(8B) 与 count(4B) 分开跨盒批读；count 失败按旧语义归一化为 1。
+    std::unique_ptr<bool[]> metaFallbackOk;
+    if (currentBuild) {
+        bool anyMetaFail = false;
+        for (auto& w : works) {
+            for (auto& it : w.items) {
+                if (it.metaIdx >= 0 && !ok2[it.metaIdx]) anyMetaFail = true;
+            }
+        }
+        if (anyMetaFail) {
+            specs.clear();
+            for (auto& w : works) {
+                for (auto& it : w.items) {
+                    if (it.metaIdx < 0 || ok2[it.metaIdx]) continue;
+                    it.metaIdFallbackIdx = static_cast<int>(specs.size());
+                    specs.push_back(
+                        {it.itemBase + box_batch::kMetaSpanOffset,
+                         &it.metaIdFallback, sizeof(it.metaIdFallback)});
+                    it.metaCountFallbackIdx = static_cast<int>(specs.size());
+                    specs.push_back(
+                        {it.itemBase + box_batch::kMetaSpanOffset +
+                             box_batch::kMetaCountOffset,
+                         &it.metaCountFallback, sizeof(it.metaCountFallback)});
+                }
+            }
+            metaFallbackOk = ExecuteBoxBatch(specs);
+        }
+    }
+
+    if (currentBuild) {
+        bool anyNeedKey = false;
+        for (auto& w : works) {
+            for (auto& it : w.items) {
+                if (it.metaIdx < 0 || it.rowIdx < 0) continue;
+                if (!ok2[it.rowIdx]) continue;
+                bool decoded = false;
+                if (ok2[it.metaIdx]) {
+                    decoded = box_batch::DecodeItemIdentity(
+                        it.metaBytes, &it.itemId, &it.itemCount);
+                } else if (metaFallbackOk) {
+                    const bool idOk = it.metaIdFallbackIdx >= 0 &&
+                                      metaFallbackOk[it.metaIdFallbackIdx];
+                    const bool countOk = it.metaCountFallbackIdx >= 0 &&
+                                         metaFallbackOk[it.metaCountFallbackIdx];
+                    decoded = box_batch::DecodeItemIdentityParts(
+                        idOk, it.metaIdFallback, countOk,
+                        it.metaCountFallback, &it.itemId, &it.itemCount);
+                }
+                if (!decoded) continue;
+                it.gidCheck =
+                    box_batch::NeedsGidValidation(it.rawRow, it.itemBase);
+                it.identityValid = true;
+                if (it.rawRow != 0 &&
+                    !box_batch::TryPlaintextRowCandidate(it.rawRow))
+                    anyNeedKey = true;
+            }
+        }
+        uint64_t key = 0;
+        bool haveKey = false;
+        if (anyNeedKey) {
+            key = GamePositions::ProtectedPointerKey();
+            haveKey = true;
+        }
+
+        // 第 3 波：row 校验元数据（quality/price）。明文候选优先；已知需要
+        // XOR 解码时同一波携带解码候选，与 ResolveProtectedPointer 顺序一致。
+        specs.clear();
+        for (auto& w : works) {
+            for (auto& it : w.items) {
+                if (!it.identityValid) continue;
+                if (it.gidCheck) {
+                    it.invGidIdx = static_cast<int>(specs.size());
+                    specs.push_back(
+                        {it.rawRow + position_current::PickupInventoryGidOffset,
+                         &it.inventoryGid, sizeof(it.inventoryGid)});
+                    it.itemGidIdx = static_cast<int>(specs.size());
+                    specs.push_back(
+                        {it.itemBase + position_current::InventoryItemGidOffset,
+                         &it.itemGid, sizeof(it.itemGid)});
+                }
+                if (it.rawRow == 0) continue;
+                if (box_batch::TryPlaintextRowCandidate(it.rawRow)) {
+                    it.low.tried = true;
+                    it.low.candidate =
+                        pickup_batch::PlaintextPointer(it.rawRow);
+                    it.low.spanIdx = static_cast<int>(specs.size());
+                    specs.push_back(
+                        {it.low.candidate + box_batch::kRowSpanOffset,
+                         it.low.span, box_batch::kRowSpanLength});
+                }
+                if (haveKey &&
+                    box_batch::TryDecodedRowCandidate(
+                        it.rawRow, key, &it.decoded.candidate)) {
+                    it.decoded.tried = true;
+                    it.decoded.spanIdx = static_cast<int>(specs.size());
+                    specs.push_back(
+                        {it.decoded.candidate + box_batch::kRowSpanOffset,
+                         it.decoded.span, box_batch::kRowSpanLength});
+                }
+            }
+        }
+        std::unique_ptr<bool[]> rowOk = ExecuteBoxBatch(specs);
+
+        // 第 3 波失败项回退：120B 校验跨度读失败时 quality(4B)/price(4B)
+        // 分开跨盒批读；仅整块失败项触发，稳态不增加 IOCTL。
+        bool anyRowParts = false;
+        for (auto& w : works) {
+            for (auto& it : w.items) {
+                if (!it.identityValid) continue;
+                if (it.low.tried && it.low.spanIdx >= 0 &&
+                    !rowOk[it.low.spanIdx])
+                    anyRowParts = true;
+                if (it.decoded.tried && it.decoded.spanIdx >= 0 &&
+                    !rowOk[it.decoded.spanIdx])
+                    anyRowParts = true;
+            }
+        }
+        std::unique_ptr<bool[]> rowPartsOk;
+        if (anyRowParts) {
+            specs.clear();
+            for (auto& w : works) {
+                for (auto& it : w.items) {
+                    if (!it.identityValid) continue;
+                    if (it.low.tried && it.low.spanIdx >= 0 &&
+                        !rowOk[it.low.spanIdx]) {
+                        it.low.qualityIdx = static_cast<int>(specs.size());
+                        specs.push_back(
+                            {it.low.candidate +
+                                 position_current::ItemRowQualityOffset,
+                             &it.low.quality, sizeof(it.low.quality)});
+                        it.low.priceIdx = static_cast<int>(specs.size());
+                        specs.push_back(
+                            {it.low.candidate +
+                                 position_current::
+                                     ItemRowInitialGuidePriceOffset,
+                             &it.low.price, sizeof(it.low.price)});
+                    }
+                    if (it.decoded.tried && it.decoded.spanIdx >= 0 &&
+                        !rowOk[it.decoded.spanIdx]) {
+                        it.decoded.qualityIdx = static_cast<int>(specs.size());
+                        specs.push_back(
+                            {it.decoded.candidate +
+                                 position_current::ItemRowQualityOffset,
+                             &it.decoded.quality,
+                             sizeof(it.decoded.quality)});
+                        it.decoded.priceIdx = static_cast<int>(specs.size());
+                        specs.push_back(
+                            {it.decoded.candidate +
+                                 position_current::
+                                     ItemRowInitialGuidePriceOffset,
+                             &it.decoded.price, sizeof(it.decoded.price)});
+                    }
+                }
+            }
+            rowPartsOk = ExecuteBoxBatch(specs);
+        }
+
+        // 评估第 3 波候选：整块成功用整块，整块失败用窄读回退；
+        // 两者都没有成功项时该候选无效。
+        for (auto& w : works) {
+            for (auto& it : w.items) {
+                if (!it.identityValid) continue;
+                const bool lowSpanOk =
+                    it.low.spanIdx >= 0 && rowOk[it.low.spanIdx];
+                const bool lowQOk =
+                    it.low.qualityIdx >= 0 && rowPartsOk &&
+                    rowPartsOk[it.low.qualityIdx];
+                const bool lowPOk =
+                    it.low.priceIdx >= 0 && rowPartsOk &&
+                    rowPartsOk[it.low.priceIdx];
+                it.lowResult = box_batch::EvaluateRowCandidate(
+                    it.low.tried, it.low.candidate, lowSpanOk,
+                    it.low.span, lowQOk, lowPOk,
+                    it.low.quality, it.low.price);
+
+                const bool decSpanOk =
+                    it.decoded.spanIdx >= 0 && rowOk[it.decoded.spanIdx];
+                const bool decQOk =
+                    it.decoded.qualityIdx >= 0 && rowPartsOk &&
+                    rowPartsOk[it.decoded.qualityIdx];
+                const bool decPOk =
+                    it.decoded.priceIdx >= 0 && rowPartsOk &&
+                    rowPartsOk[it.decoded.priceIdx];
+                it.decodedResult = box_batch::EvaluateRowCandidate(
+                    it.decoded.tried, it.decoded.candidate, decSpanOk,
+                    it.decoded.span, decQOk, decPOk,
+                    it.decoded.quality, it.decoded.price);
+            }
+        }
+
+        // 明文候选未通过且此前未取密钥时，按原语义补一波 XOR 解码候选
+        // （同样带整块失败后的 quality/price 窄读回退）。
+        if (!haveKey) {
+            bool needKeyNow = false;
+            for (auto& w : works) {
+                for (auto& it : w.items) {
+                    if (!it.identityValid || it.rawRow == 0) continue;
+                    if (!it.lowResult.valid) needKeyNow = true;
+                }
+            }
+            if (needKeyNow) {
+                key = GamePositions::ProtectedPointerKey();
+                haveKey = true;
+                specs.clear();
+                for (auto& w : works) {
+                    for (auto& it : w.items) {
+                        if (!it.identityValid || it.rawRow == 0) continue;
+                        if (it.lowResult.valid) continue;
+                        if (box_batch::TryDecodedRowCandidate(
+                                it.rawRow, key,
+                                &it.decodedExtra.candidate)) {
+                            it.decodedExtra.tried = true;
+                            it.decodedExtra.spanIdx =
+                                static_cast<int>(specs.size());
+                            specs.push_back(
+                                {it.decodedExtra.candidate +
+                                     box_batch::kRowSpanOffset,
+                                 it.decodedExtra.span,
+                                 box_batch::kRowSpanLength});
+                        }
+                    }
+                }
+                std::unique_ptr<bool[]> extraOk = ExecuteBoxBatch(specs);
+
+                bool anyExtraParts = false;
+                for (auto& w : works) {
+                    for (auto& it : w.items) {
+                        if (it.decodedExtra.tried &&
+                            it.decodedExtra.spanIdx >= 0 &&
+                            !extraOk[it.decodedExtra.spanIdx])
+                            anyExtraParts = true;
+                    }
+                }
+                std::unique_ptr<bool[]> extraPartsOk;
+                if (anyExtraParts) {
+                    specs.clear();
+                    for (auto& w : works) {
+                        for (auto& it : w.items) {
+                            if (it.decodedExtra.spanIdx < 0 ||
+                                extraOk[it.decodedExtra.spanIdx])
+                                continue;
+                            it.decodedExtra.qualityIdx =
+                                static_cast<int>(specs.size());
+                            specs.push_back(
+                                {it.decodedExtra.candidate +
+                                     position_current::ItemRowQualityOffset,
+                                 &it.decodedExtra.quality,
+                                 sizeof(it.decodedExtra.quality)});
+                            it.decodedExtra.priceIdx =
+                                static_cast<int>(specs.size());
+                            specs.push_back(
+                                {it.decodedExtra.candidate +
+                                     position_current::
+                                         ItemRowInitialGuidePriceOffset,
+                                 &it.decodedExtra.price,
+                                 sizeof(it.decodedExtra.price)});
+                        }
+                    }
+                    extraPartsOk = ExecuteBoxBatch(specs);
+                }
+                for (auto& w : works) {
+                    for (auto& it : w.items) {
+                        if (!it.decodedExtra.tried) continue;
+                        const bool spanOk =
+                            it.decodedExtra.spanIdx >= 0 &&
+                            extraOk[it.decodedExtra.spanIdx];
+                        const bool qOk =
+                            it.decodedExtra.qualityIdx >= 0 && extraPartsOk &&
+                            extraPartsOk[it.decodedExtra.qualityIdx];
+                        const bool pOk =
+                            it.decodedExtra.priceIdx >= 0 && extraPartsOk &&
+                            extraPartsOk[it.decodedExtra.priceIdx];
+                        it.extraResult = box_batch::EvaluateRowCandidate(
+                            true, it.decodedExtra.candidate, spanOk,
+                            it.decodedExtra.span, qOk, pOk,
+                            it.decodedExtra.quality,
+                            it.decodedExtra.price);
+                    }
+                }
+            }
+        }
+
+        // 用批读结果重建 Pickup：保持与 Pickup::UpItemRow 相同的过滤、
+        // 归一化与价值倍乘语义，不再逐项发起同步读取。
+        for (auto& w : works) {
+            for (auto& it : w.items) {
+                if (!it.identityValid) continue;
+                if (it.rawRow == 0) continue;
+                if (it.gidCheck) {
+                    const uint64_t inventoryGid =
+                        (it.invGidIdx >= 0 && rowOk[it.invGidIdx])
+                            ? it.inventoryGid : 0u;
+                    const uint64_t itemGid =
+                        (it.itemGidIdx >= 0 && rowOk[it.itemGidIdx])
+                            ? it.itemGid : 0u;
+                    if (!pickup_batch::IsValidGidPair(
+                            true, inventoryGid, itemGid))
+                        continue;
+                }
+                const box_batch::RowCandidateResult chosen =
+                    box_batch::SelectRowCandidate(
+                        it.lowResult, it.decodedResult, it.extraResult);
+                Pickup built = Pickup(it.rawRow);
+                built.ItemID = it.itemId;
+                built.ItemCount = it.itemCount;
+                built.FDFMCommonItemRow = chosen.resolvedRow;
+                const struct Item itemData =
+                    GetItemData(built.ItemID, ItemMap);
+                built.Name = itemData.ItemName;
+                built.Image = itemData.ItemImage;
+                built.Quality = itemData.Quality;
+                built.InitialGuidePrice = itemData.InitialGuidePrice;
+                if (built.Name == u8"未录入") built.Name += built.ItemID;
+                if (chosen.valid) {
+                    built.Quality = chosen.metadata.quality;
+                    built.InitialGuidePrice = chosen.metadata.price;
+                }
+                built.InitialGuidePrice =
+                    built.InitialGuidePrice * built.ItemCount;
+                if (built.Objaddr) w.out.Items.push_back(std::move(built));
+            }
+        }
+    } else {
+        // 旧构建布局：row 指针与 ItemCount 已在上面的波次读取；这里把
+        // row+0x10 名称索引、初始指导价与品质再合并成一批，替代逐项
+        // UpItemRow 的同步 ReadEx 回退。
+        specs.clear();
+        for (auto& w : works) {
+            for (auto& it : w.items) {
+                if (it.rowIdx < 0 || !ok2[it.rowIdx]) continue;
+                const uint64_t row = it.rawRow;
+                if (!row || !mem::IsValidPointer(row)) continue;
+                it.legacyFnameIdx = static_cast<int>(specs.size());
+                specs.push_back({row + 0x10u, &it.legacyFname,
+                                 sizeof(it.legacyFname)});
+                it.legacyPriceIdx = static_cast<int>(specs.size());
+                specs.push_back({row + Off.InitialGuidePrice,
+                                 &it.legacyPrice, sizeof(it.legacyPrice)});
+                it.legacyQualityIdx = static_cast<int>(specs.size());
+                specs.push_back({row + Off.Quality,
+                                 &it.legacyQuality, sizeof(it.legacyQuality)});
+            }
+        }
+        std::unique_ptr<bool[]> legacyRowOk;
+        if (!specs.empty()) {
+            legacyRowOk.reset(new bool[specs.size()]());
+            mem::ReadBatchChecked(specs.data(), specs.size(),
+                                  legacyRowOk.get());
+        }
+        for (auto& w : works) {
+            for (auto& it : w.items) {
+                const uint64_t row =
+                    (it.rowIdx >= 0 && ok2[it.rowIdx]) ? it.rawRow : 0u;
+                Pickup built = Pickup(row);
+                built.FDFMCommonItemRow = row;
+                const bool fnameOk = it.legacyFnameIdx >= 0 && legacyRowOk &&
+                                     legacyRowOk[it.legacyFnameIdx];
+                built.ItemID = GetFname(fnameOk ? it.legacyFname : 0);
+                if (built.ItemID != "None" &&
+                    built.ItemID.length() <= 15) {
+                    const Item itemData =
+                        GetItemData(built.ItemID, ItemMap);
+                    built.Quality = itemData.Quality;
+                    built.Image = itemData.ItemImage;
+                    built.Name = itemData.ItemName;
+                    const bool priceOk = it.legacyPriceIdx >= 0 &&
+                                         legacyRowOk &&
+                                         legacyRowOk[it.legacyPriceIdx];
+                    built.InitialGuidePrice = static_cast<int32_t>(
+                        priceOk ? it.legacyPrice : 0u);
+                    if (built.Name == u8"未录入") {
+                        const bool qualityOk = it.legacyQualityIdx >= 0 &&
+                                               legacyRowOk &&
+                                               legacyRowOk[it.legacyQualityIdx];
+                        built.Quality = static_cast<int32_t>(
+                            qualityOk ? it.legacyQuality : 0u);
+                        built.Name += built.ItemID;
+                    }
+                } else {
+                    built.Objaddr = 0;
+                }
+                built.ItemCount =
+                    (it.countIdx >= 0 && ok2[it.countIdx])
+                        ? it.legacyCount : 0u;
+                built.InitialGuidePrice =
+                    built.InitialGuidePrice * built.ItemCount;
+                if (built.Objaddr) w.out.Items.push_back(std::move(built));
+            }
+        }
+    }
+
+    for (auto& w : works) {
+        if (w.kind == BoxKind::Container)
+            outContainers.push_back(std::move(w.out));
+        else
+            outDeadBoxes.push_back(std::move(w.out));
+    }
+}
+
+}  // namespace
+
 // 周期读取容器与死亡盒内容，更新物资快照供本地绘制和雷达映射使用。
 void ScatterBoxData() {
     LOG_DEBUG("线程", "ScatterBoxData 线程 ID=%lu", GetCurrentThreadId());
@@ -2214,121 +3052,7 @@ void ScatterBoxData() {
 
         if (!开关.靶场 && !开关.大战场)
         {
-            for (size_t i = 0; i < ABox.size(); i++)
-            {
-                Box AABox = Box(ABox[i].Objaddr);
-                AABox.RelativeLocation = ABox[i].RelativeLocation;
-                AABox.Image = ABox[i].Image;
-                AABox.Name = ABox[i].Name;
-                AABox.Color = ABox[i].Color; 
-                AABox.ID = ABox[i].ID;
-                int uincount = mem::ReadEx<int>(ABox[i].Objaddr + Off.CurrentLootingPlayers + 0x8);
-
-                if (uincount > 0 && uincount < 100)
-                {
-                    for (int j = 0; j < uincount; j++)
-                    {
-                        uint64_t temp = mem::ReadEx<uintptr_t>(mem::ReadEx<uintptr_t>(ABox[i].Objaddr + Off.CurrentLootingPlayers) + 0x8 * j);
-                        if (temp == lastOwnerUin)
-                        {
-                            AABox.CurrentLootingPlayers = temp;
-                        }
-                    }
-                }
-
-                AABox.bHasOpened = mem::ReadEx<char>(AABox.Objaddr + Off.bHasOpened);
-                // SDK1206: InventoryPickup_Container::bIsEmpty(0x2628) 作为已开/空容器补充判定
-                if (!AABox.bHasOpened && Off.bIsEmpty && mem::ReadEx<char>(AABox.Objaddr + Off.bIsEmpty) != 0)
-                    AABox.bHasOpened = 1;
-                if (!AABox.bHasOpened && Off.bFinished && mem::ReadEx<char>(AABox.Objaddr + Off.bFinished) != 0)
-                    AABox.bHasOpened = 1;
-                AABox.RepItemArray = mem::ReadEx<uintptr_t>(AABox.Objaddr + Off.RepItemArray + Off.Items);
-                AABox.RepItemCount = mem::ReadEx<int>(AABox.Objaddr + Off.RepItemArray + Off.Items + 0x8);
-
-                int Dis = GetDis(camSnap.Location, AABox.RelativeLocation);
-                if (Dis <= (开关.容器内显示距离 + 15)) {
-
-                    if (开关.容器内物品 && AABox.bHasOpened == 1)
-                    {
-                        if (AABox.RepItemCount > 0 && AABox.RepItemCount < 100)
-                        {
-                            for (size_t d = 0; d < AABox.RepItemCount; d++)
-                            {
-                                const uint64_t itemStride = GamePositions::CurrentBuild()
-                                    ? position_current::ContainerItemStride : Off.FInventoryItemInfo;
-                                const uint64_t itemBase = AABox.RepItemArray + itemStride * d;
-                                const uint64_t rowOffset = GamePositions::CurrentBuild()
-                                    ? position_current::InventoryItemRowOffset : Off.FFDFMCommonItemRow;
-                                const uint64_t row = mem::ReadEx<uintptr_t>(itemBase + rowOffset);
-                                Pickup Item = Pickup(row);
-                                Item.UpItemRow(row, GamePositions::CurrentBuild() ? itemBase : 0);
-                                if (!GamePositions::CurrentBuild())
-                                    Item.ItemCount = mem::ReadEx<uint32_t>(itemBase + 0x38);
-                                Item.InitialGuidePrice = Item.InitialGuidePrice * Item.ItemCount;
-                                //这里制定过滤规则
-                                if (Item.Objaddr)//上面更新的过滤会将Objaddr=0
-                                    AABox.Items.push_back(Item);
-                            }
-                        }
-                    }
-
-                }
-                ABox2.push_back(AABox);
-            }
-
-            for (size_t i = 0; i < ADBox.size(); i++)
-            {
-                Box AADBox = Box(ADBox[i].Objaddr);
-                AADBox.RelativeLocation = ADBox[i].RelativeLocation;
-                AADBox.Name = ADBox[i].Name;
-                AADBox.DeadBodyKind = ADBox[i].DeadBodyKind;
-                AADBox.bHasOpened = ADBox[i].bHasOpened;
-                int Dis = GetDis(camSnap.Location, AADBox.RelativeLocation);
-                //printf("dis %d\n", Dis);
-                if (Dis <= (开关.盒内显示距离 + 15)) {
-                    if (开关.盒内物品)
-                    {
-                        int uincount = mem::ReadEx<int>(AADBox.Objaddr + Off.CurrentLootingPlayers + 0x8);
-
-                        if (uincount > 0 && uincount < 100)
-                        {
-                            for (int j = 0; j < uincount; j++)
-                            {
-                                uint64_t temp = mem::ReadEx<uintptr_t>(mem::ReadEx<uintptr_t>(AADBox.Objaddr + Off.CurrentLootingPlayers) + 0x8 * j);
-                                if (temp == lastOwnerUin)
-                                {
-                                    AADBox.CurrentLootingPlayers = temp;
-                                }
-                            }
-                        }
-
-                        uint64_t RepItemArray = mem::ReadEx<uintptr_t>(AADBox.Objaddr + Off.RepItemArray + Off.Items);
-                        AADBox.RepItemCount = mem::ReadEx<int>(AADBox.Objaddr + Off.RepItemArray + Off.Items + 0x8);
-                        if (AADBox.RepItemCount > 0 && AADBox.RepItemCount < 100)
-                        {
-                            for (size_t d = 0; d < AADBox.RepItemCount; d++)
-                            {
-                                const uint64_t itemStride = GamePositions::CurrentBuild()
-                                    ? position_current::ContainerItemStride : Off.FInventoryItemInfo;
-                                const uint64_t itemBase = RepItemArray + itemStride * d;
-                                const uint64_t rowOffset = GamePositions::CurrentBuild()
-                                    ? position_current::InventoryItemRowOffset : Off.FFDFMCommonItemRow;
-                                const uint64_t row = mem::ReadEx<uintptr_t>(itemBase + rowOffset);
-                                Pickup Item = Pickup(row);
-                                Item.UpItemRow(row, GamePositions::CurrentBuild() ? itemBase : 0);
-                                if (!GamePositions::CurrentBuild())
-                                    Item.ItemCount = mem::ReadEx<uint32_t>(itemBase + 0x38);
-                                Item.InitialGuidePrice = Item.InitialGuidePrice * Item.ItemCount;
-                                //这里制定过滤规则
-                                if (Item.Objaddr)//上面更新的过滤会将Objaddr=0
-                                    AADBox.Items.push_back(Item);
-                            }
-                        }
-                    }
-                }
-
-                ADBox2.push_back(AADBox);
-            }
+            ScatterBoxesBatched(ABox, ADBox, ABox2, ADBox2, camSnap, lastOwnerUin);
         }
         //数据转移至交互区
         DrawC.lock();
