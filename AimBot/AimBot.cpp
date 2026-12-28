@@ -15,6 +15,9 @@
 #include <shared_mutex>
 #include <windows.h>
 
+// AimBot 只在控制线程执行。目标选择与绘制共享的 Character 由 TargetLock 保护；
+// 相机通过 App 兼容层读取统一观测数据面，内存读取线程不与本模块直接耦合。
+
 std::shared_mutex TargetLock;
 std::atomic_bool 锁定{ false };
 std::atomic_bool 扳机锁定{ false };
@@ -27,6 +30,7 @@ namespace {
 
 constexpr int kMaxBones = 19;
 
+// Draw 线程发布实际准星位置，自瞄线程只做原子读取，避免为了两个浮点数持有相机锁。
 std::atomic<float> g_actualCrosshairX{ 0.0f };
 std::atomic<float> g_actualCrosshairY{ 0.0f };
 
@@ -36,6 +40,7 @@ struct CameraSnapshot {
 };
 
 CameraSnapshot SnapshotCameraFrame() {
+    // 相机与投影矩阵必须来自同一次统一观测快照，避免跨世界或跨帧拼接。
     CameraSnapshot frame;
     (void)afg::runtime::snapshot_legacy_camera(frame.view, frame.matrix);
     return frame;
@@ -46,6 +51,7 @@ FMinimalViewInfo SnapshotCamera() {
 }
 
 struct PlayerSnapshot {
+    // 只复制本帧控制逻辑需要的玩家状态，缩短 PlayerLock 的持锁时间。
     bool firing = false;
     float firingMode = 0.0f;
 };
@@ -99,6 +105,7 @@ float DistanceToCrosshairWithCamera(
 }
 
 struct TargetSnapshot {
+    // 值拷贝目标数据，后续筛选与预测就不再依赖共享 Character 的锁生命周期。
     uint64_t Objaddr = 0;
     int BoneCount = 0;
     FVector BonePos[kMaxBones]{};
@@ -151,6 +158,7 @@ FVector PredictPosition(const TargetSnapshot& target, FVector Pos, FVector Locat
 }
 
 struct BoneLock {
+    // 同一目标沿用已选部位，减少帧间在头/胸之间切换；目标地址变化立即解除锁定。
     uint64_t targetAddr = 0;
     int bone = -1;
 
@@ -222,6 +230,8 @@ int SelectAimBone(
     bool forceHead,
     BoneLock& lock,
     const CameraSnapshot& camera) {
+    // 先尝试沿用锁定的部位；只有它消失或不可见时才按当前配置重新筛选，
+    // 重新筛选的结果交给调用方写回 BoneLock。
     int selected = -1;
 
     if (cfg.命中框逻辑 == 0) {
@@ -279,6 +289,8 @@ int SelectTriggerBone(
     bool forceHead,
     BoneLock& lock,
     const CameraSnapshot& camera) {
+    // 扳机使用独立的命中框与容差规则，不复用自瞄部位状态，
+    // 因而自瞄关闭时扳机仍可独立工作。
     int selected = -1;
 
     if (cfg.扳机命中框逻辑 == 0) {
@@ -349,6 +361,7 @@ MouseBackend CurrentBackend() {
 
 // 返回 true 表示移动确实已提交；false 表示被节流/发送失败（调用方应保留余数与门控状态）。
 bool MoveInternal(int x, int y) {
+    // 所有后端共用一把输入锁，防止自瞄与后坐力补偿同时操作同一相对位移。
     if (x == 0 && y == 0) return false;
 
     std::lock_guard<std::mutex> lk(g_inputLock);
@@ -477,6 +490,8 @@ void AimBotAPI3WithState(
     float 平滑X,
     float 平滑Y,
     const FMinimalViewInfo& camNow) {
+    // 积分数值保存在按通道隔离的状态中。输入未真正提交时保留余数和门控，
+    // 避免 KmBox 节流或发送失败造成瞄准量永久丢失。
     if (!std::isfinite(MoveXY.X) || !std::isfinite(MoveXY.Y) ||
         !std::isfinite(平滑X) || !std::isfinite(平滑Y) ||
         平滑X < 0.0f || 平滑Y < 0.0f) {
@@ -549,6 +564,8 @@ void AimBotAPI3WithState(
 } // namespace
 
 void SetActualCrosshair(float x, float y) {
+    // 发布端只写两个独立原子值；单个值短暂不同步比持锁阻塞绘制更可接受，
+    // 读取端会拒绝非有限和明显未初始化坐标。
     if (!std::isfinite(x) || !std::isfinite(y)) return;
     g_actualCrosshairX.store(x, std::memory_order_relaxed);
     g_actualCrosshairY.store(y, std::memory_order_relaxed);
@@ -642,6 +659,8 @@ void AimBotAPI3(FVector2D MoveXY, float 平滑X, float 平滑Y) {
 }
 
 void AimThread() {
+    // 主控制循环按小时间片运行。每轮依次采样快照、选择目标、闭环计算修正、
+    // 执行扳机状态机并处理目标丢失后的短暂弹道补偿，最后按日志级别汇总诊断。
     BoneLock aimLock;
     BoneLock triggerLock;
     auto startTime2 = std::chrono::steady_clock::now();

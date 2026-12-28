@@ -7,8 +7,16 @@
 #include <atomic>
 #include <shared_mutex>
 
+// AimBot 是控制面的执行器：消费 Draw 发布的目标与相机视图，结合可见性模型
+// 计算鼠标修正量，再通过 KmBox 后端输出。它不读取游戏内存，也不是观测数据生产者。
+
+// 向当前选定的鼠标后端提交相对移动（像素），不负责目标选择或弹道计算。
 void Move(int x, int y);
+
+// 自瞄与扳机主循环。线程退出由 g_exitRequested 通知，并在停止前释放已按下的左键。
 void AimThread();
+
+// 发送一次左键按下/释放事件，供扳机与连发状态机调用。
 void LeftClick2();
 void LeftUP2();
 
@@ -48,7 +56,7 @@ inline double calculateDistance3D(FVector A, FVector B) {
     return sqrt(dx * dx + dy * dy + dz * dz); // 勾股定理计算距离
 }
 
-// 预判计算函数
+// 通用弹道预判的数学参考实现；主瞄准路径另用带参数限幅与失败回退的 PredictPosition。
 // 参数：
 // enemy: 敌人坐标
 // self: 自身坐标
@@ -109,5 +117,9 @@ inline FVector predictTarget(FVector enemy, FVector self, FVector enemySpeedOffs
 }
 
 float 计算距离到准星(FVector 部位坐标);
+
+// 给定本帧期望的屏幕位移与各轴最大步长，执行平滑、余数累计和帧门控后提交输入。
 void AimBotAPI3(FVector2D MoveXY, float 平滑X, float 平滑Y);
+
+// 根据目标与当前相机计算本帧应输出的鼠标修正量；是否压枪由调用方状态决定。
 FVector2D GetMoveXY(FVector 自瞄对象坐标, bool 是否压枪, float 压枪强度, float 自瞄强度);
