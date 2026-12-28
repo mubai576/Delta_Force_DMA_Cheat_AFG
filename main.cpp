@@ -28,6 +28,7 @@
 // ---- Little Code Sauce: 启动即提权到 High（读 ACE 保护进程必需）----
 #include <sddl.h>
 #pragma comment(lib,"advapi32.lib")
+// 调整当前进程令牌的完整性级别，避免普通权限进程无法访问受保护的目标。
 static bool ElevateToHigh(){
     HANDLE t=nullptr;
     if(!OpenProcessToken(GetCurrentProcess(),TOKEN_ADJUST_DEFAULT|TOKEN_QUERY,&t)) return false;
@@ -48,6 +49,7 @@ static bool ElevateToHigh(){
 static const char* Process = "DeltaForceClient-Win64-Shipping.exe";
 std::filesystem::path currentDir;
 
+// 为当前进程启用 SeDebugPrivilege，供进程查询与后续内存后端使用。
 static bool EnableDebugPrivilege() {
     HANDLE h = nullptr;
     if (!OpenProcessToken(GetCurrentProcess(), TOKEN_ADJUST_PRIVILEGES | TOKEN_QUERY, &h)) return false;
@@ -64,6 +66,8 @@ static bool EnableDebugPrivilege() {
 }
 
 namespace {
+// 以下辅助函数只处理命令行、交互式 ATK 模式选择和 Backend.ini 兼容解析，
+// 不在函数内部启动采集线程。
 void PrintUsage() {
     std::cout << "Usage: AFG-Cheat-SJZ.exe [--backend atk|local|quic|l2] [--atk-device <spec>] [--probe]\n"
                  "       ATK modes:\n"
@@ -119,6 +123,7 @@ bool ParseModeValue(const std::string& text, atk_backend::Mode& mode) {
 }
 
 bool PromptMode(atk_backend::Mode& mode) {
+    // 原地循环直到获得合法模式；输入流结束或调用方取消时返回 false。
     while (true) {
         std::cout << "请选择 ATK 驱动模式:\n"
                      " 1. ATK 本地模式 (命名管道 \\\\.\\pipe\\ATK_Control_v1)\n"
@@ -155,6 +160,8 @@ bool LooksLikeAtkSpec(const std::string& line) {
 }
 
 std::string PromptDeviceSpec(atk_backend::Mode mode, const std::string& saved) {
+    // 允许用户输入简写；统一补全为 atk:// 设备串后再交给后端校验，
+    // 避免同一配置在交互输入与配置文件两条路径出现不同格式。
     const std::string fallback = saved.empty()
         ? (mode == atk_backend::Mode::Local ? "atk"
            : mode == atk_backend::Mode::L2 ? "atk://l2=auto,backend=npcap"
@@ -261,6 +268,7 @@ std::string SavedDeviceForMode(const backend_config::Values& values,
 
 bool ResolveSavedSelection(const backend_config::Values& values,
                            atk_backend::Mode& mode, std::string& spec) {
+    // 新配置优先使用显式 Mode；缺少 Mode 时从设备串结构推断旧版配置。
     std::optional<atk_backend::Mode> selectedMode;
     if (values.hasMode) {
         atk_backend::Mode parsed{};
@@ -281,6 +289,7 @@ bool ResolveSavedSelection(const backend_config::Values& values,
 }
 
 bool EnsureL2NpcapEnvironment() {
+    // L2 模式依赖 Npcap 的 wpcap.dll；缺失时在进入采集流程前完成安装检查。
     if (atk_backend::IsNpcapAvailable()) {
         return true;
     }
@@ -299,6 +308,8 @@ bool EnsureL2NpcapEnvironment() {
 }
 
 bool ConnectAtk(const std::string& spec, std::string* error) {
+    // 连接顺序有依赖：先加载动态库，再设置设备串并初始化 ATK 运行库，
+    // 最后创建统一 VMM 句柄。任一步失败都保持未连接状态。
     if (!LoadLibraryW(L"leechcore.dll") || !LoadLibraryW(L"vmm.dll")) {
         if (error) {
             *error = "加载 leechcore.dll/vmm.dll 失败，Win32 error=" +
@@ -322,6 +333,7 @@ bool ConnectAtk(const std::string& spec, std::string* error) {
 
 bool SaveAtkSelection(const std::string& path, backend_config::Values& values,
                       atk_backend::Mode mode, const std::string& spec) {
+    // 同时写入新旧字段，确保升级后仍能由旧版本或旧命令行别名读取。
     values.hasBackend = true;
     values.backend = "atk";
     values.hasMode = true;
@@ -342,6 +354,7 @@ bool SaveAtkSelection(const std::string& path, backend_config::Values& values,
 
 int main(int argc,char** argv)
 {
+    // 关闭 stdout 缓冲，保证交互提示与日志在任意退出路径上都能立即显示。
     setvbuf(stdout, nullptr, _IONBF, 0);
     SetConsoleOutputCP(GetACP());
     SetConsoleCP(GetACP());
@@ -353,6 +366,7 @@ int main(int argc,char** argv)
     bool explicitAtkDevice=false;
     std::string cliAtkDevice;
     std::string cliAtkDeviceError;
+    // 第一阶段只解析命令行，不产生连接副作用；参数错误时直接返回用法。
     for (int i=1;i<argc;++i) {
         if (strcmp(argv[i],"--help")==0 || strcmp(argv[i],"-h")==0) { PrintUsage();return 0; }
         if (strcmp(argv[i],"--probe")==0) {probe=true;continue;}
@@ -400,6 +414,7 @@ int main(int argc,char** argv)
         }
     }
 
+    // 优先使用当前目录的 Backend.ini，找不到时回退到可执行文件所在目录。
     std::string configPath = "Backend.ini";
     std::error_code ec;
     if (!std::filesystem::exists(configPath, ec)) {
@@ -425,6 +440,7 @@ int main(int argc,char** argv)
 
     if (explicitLogLevel) app_log::SetLevel(logLevel);
     else app_log::LoadConfigLevel("Config.ini");
+    // 后续所有采集都依赖高完整性级别与统一的 ATK 内存后端。
     ElevateToHigh();
     if (!mem::SelectBackend(mem::ReaderBackend::Atk)) return 1;
     mem::isCr3=false;mem::NewisCr3=false;
@@ -434,6 +450,7 @@ int main(int argc,char** argv)
     std::string activeSpec;
     bool connected = false;
 
+    // 某个模式连接失败后强制下次重新输入设备串，而不是反复尝试同一坏配置。
     auto markNeedsInput = [&](atk_backend::Mode mode) {
         needsInput[static_cast<std::size_t>(mode)] = true;
     };
@@ -443,6 +460,7 @@ int main(int argc,char** argv)
 
     const auto finishConnect = [&](atk_backend::Mode mode, const std::string& spec,
                                    bool saveConfiguration) {
+        // 连接成功后集中更新活动模式并按需持久化，避免各分支重复写状态。
         activeMode = mode;
         activeSpec = spec;
         connected = true;
@@ -452,6 +470,7 @@ int main(int argc,char** argv)
         LOG_INFO("ATK", "%s 设备连接成功。", atk_backend::ModeLabel(mode));
     };
 
+    // 第二阶段按“显式设备串、显式模式、仅指定 ATK、交互选择”的顺序解析连接来源。
     if (explicitAtkDevice) {
         atk_backend::Mode mode{};
         atk_backend::ClassifyDeviceSpec(cliAtkDevice.c_str(), &mode);
@@ -540,6 +559,7 @@ int main(int argc,char** argv)
     }
 
     if (probe) {
+        // 探针模式只验证驱动链路，不进入提权后长驻采集与窗口初始化。
         LOG_INFO("ATK", "设备连接成功。");
         VMMDLL_Close(DmaData::vHandle);
         DmaData::vHandle = nullptr;
@@ -551,6 +571,7 @@ int main(int argc,char** argv)
     EnableDebugPrivilege();
     DmaData::PID=mem::Get_Process_Id(Process);
     mem::Baseaddr=mem::Get_Moduleaddr(DmaData::vHandle,DmaData::PID,Process);
+    // 等待目标进程和主模块出现；期间持续尝试 CR3 修复，使内存读取恢复可用。
     auto lastWaitLog=std::chrono::steady_clock::now()-std::chrono::seconds(5);
     while (!mem::Baseaddr || !DmaData::PID) {
         mem::RefreshConfigSetALL();
@@ -576,6 +597,8 @@ int main(int argc,char** argv)
     px=GameCamera.ScreenSize.X/2;py=GameCamera.ScreenSize.Y/2;
     currentDir=std::filesystem::current_path();
     zdyfonts=listFontFiles(currentDir);
+    // 建立相机链路的依赖：共享内存会话、统一观测运行时和唯一采集 Pipeline。
+    // 目标地址提供器只读取旧采集层已发现的指针，真正的快照由 Pipeline 发布。
     afg::memory::atk::AtkMemorySession memory_session;
     afg::app::ObservationRuntime observation_runtime;
     if (!observation_runtime.start(mem::ReaderIdentity(), 0, 0) ||
@@ -597,22 +620,30 @@ int main(int argc,char** argv)
     RTModel::Init();
     RTModel::StartRayThread(); // [DIAG] temporarily disabled to measure read starvation
     g_exitRequested.store(false, std::memory_order_relaxed);
+    // 第三阶段装配工作线程。相机路径已接入统一数据面，其余线程仍运行旧的
+    // GData 采集/绘制/外发过渡链路；迁移完成后应逐步收窄这里的线程数量。
+    // 旧路径采集线程：发现对象、批量读取并解密角色数据、采集死亡盒与物品，以及维护地图信息。
     std::thread A(GetData);
     std::thread B(ScatterData);
+    // 相机采集线程：读取结果只发布到统一观测数据面，不再写入旧的相机共享字段。
     std::thread C([&camera_pipeline]() {
         camera_pipeline.run([]() {
             return g_exitRequested.load(std::memory_order_relaxed);
         });
     });
+    // 旧路径采集线程：更新死亡盒、物品快照和当前地图信息。
     std::thread D(ScatterBoxData);
     std::thread E(UpMode);
+    // 控制线程：消费目标与相机数据，执行自瞄和输入控制。
     std::thread F(AimThread);
+    // 过渡桥接线程：读取旧 GData 快照并转换为雷达外发数据，不直接访问游戏内存。
     std::thread G(雷达线程);
+    // 内存会话监测线程：跟踪 PML4/CR3 有效性，并在页表状态变化时刷新 TLB。
     std::thread H(CR3线程);
     ImGUI_Init(GameCamera.ScreenSize.X,GameCamera.ScreenSize.Y);
 
-    // ImGUI_Init returned (window closed or D3D init failed): stop and join all
-    // workers so no joinable std::thread is destroyed (which would terminate()).
+    // ImGUI_Init 在窗口关闭或 D3D 初始化失败时返回。先广播停止信号，
+    // 再等待所有工作线程，防止可 join 的 std::thread 析构时触发 terminate()。
     g_exitRequested.store(true, std::memory_order_relaxed);
     auto joinWorker = [](std::thread& t) { if (t.joinable()) t.join(); };
     joinWorker(A);
@@ -623,6 +654,7 @@ int main(int argc,char** argv)
     joinWorker(F);
     joinWorker(G);
     joinWorker(H);
+    // 所有工作线程退出后再销毁其共享依赖，最后卸下全局观测入口。
     coord_capture::Shutdown();
     RTModel::StopRayThread();
     afg::runtime::clear_observation(observation_runtime);
