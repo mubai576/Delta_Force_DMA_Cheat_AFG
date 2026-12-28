@@ -59,7 +59,7 @@ struct SparseMemory {
         return true;
     }
 
-    dfcoord::Reader reader() {
+    dfposition::Reader reader() {
         return [this](Address address, void* output, std::size_t size) {
             return read(address, output, size);
         };
@@ -103,14 +103,14 @@ struct ChainCacheReader {
         }
         return memory->read(address, output, size);
     }
-    dfcoord::Reader reader() {
-        dfcoord::Reader r;
+    dfposition::Reader reader() {
+        dfposition::Reader r;
         r.fn = [this](Address address, void* output, std::size_t size) {
             return Read(address, output, size);
         };
         r.invalidate = [this]() { spans.clear(); };
         r.invalidateAll = [this]() { spans.clear(); };
-        r.chainPrefetch = [this](const dfcoord::ReadChain* chains,
+        r.chainPrefetch = [this](const dfposition::ReadChain* chains,
                                  std::size_t count) {
             ++chainCalls;
             struct Outcome {
@@ -122,7 +122,7 @@ struct ChainCacheReader {
                 ++chainItems;
                 const auto& chain = chains[i];
                 if (chain.finalLength > 0x10000u ||
-                    chain.hopCount > dfcoord::kMaxReadChainHops) {
+                    chain.hopCount > dfposition::kMaxReadChainHops) {
                     continue;
                 }
                 Address address = 0;
@@ -186,11 +186,11 @@ struct ChainCacheReader {
     } \
 } while (false)
 
-bool EqualBlock(const dfcoord::Block& actual, const Block& expected) {
+bool EqualBlock(const dfposition::Block& actual, const Block& expected) {
     return actual.bytes == expected;
 }
 
-bool EqualBlock(const coord_20261105::Block& actual, const Block& expected) {
+bool EqualBlock(const position_20261105::Block& actual, const Block& expected) {
     return actual == expected;
 }
 
@@ -200,7 +200,7 @@ void PutPosition(SparseMemory& memory, Address component, float x, float y, floa
     std::memcpy(block.data() + 4, &y, sizeof(y));
     std::memcpy(block.data() + 8, &z, sizeof(z));
     std::memcpy(block.data() + 12, &w, sizeof(w));
-    memory.putBytes(component + game_coordinates::PositionOffset, block);
+    memory.putBytes(component + game_positions::PositionOffset, block);
 }
 
 void PutVersionFixture(SparseMemory& memory, bool valid = true) {
@@ -209,19 +209,19 @@ void PutVersionFixture(SparseMemory& memory, bool valid = true) {
     memory.put<std::int32_t>(kBase + 0x3C, 0x100);
     memory.put<std::uint32_t>(kBase + 0x100, 0x4550);
     memory.put<std::uint16_t>(kBase + 0x104, 0x8664);
-    memory.putBytes(kBase + coord_current::DispatcherRva,
+    memory.putBytes(kBase + position_current::DispatcherRva,
                     {0x40, 0x53, 0x48, 0x83, 0xEC, 0x30, 0x44, 0x0F, 0xB6, 0x4A, 0x03});
-    memory.put<Address>(kBase + coord_current::SnapshotAccessorSlotRva,
-                        kBase + coord_current::SnapshotAccessorRva);
-    memory.putBytes(kBase + coord_current::SnapshotAccessorRva, {0x48, 0x8B, 0x01, 0xC3});
+    memory.put<Address>(kBase + position_current::SnapshotAccessorSlotRva,
+                        kBase + position_current::SnapshotAccessorRva);
+    memory.putBytes(kBase + position_current::SnapshotAccessorRva, {0x48, 0x8B, 0x01, 0xC3});
 }
 
 bool TestFixedBackendVectors() {
     const Block input{0x10, 0x11, 0x12, 0x13, 0x14, 0x15, 0x16, 0x17,
                       0x18, 0x19, 0x1A, 0x1B, 0x1C, 0x1D, 0x1E, 0x1F};
-    const auto out8 = coord_20261105::DecodeBackend3187660(
+    const auto out8 = position_20261105::DecodeBackend3187660(
         input, 0x0123456789ABCDEFULL, std::uint64_t(8) << 48);
-    const auto out16 = coord_20261105::DecodeBackend3187660(
+    const auto out16 = position_20261105::DecodeBackend3187660(
         input, 0x0123456789ABCDEFULL, std::uint64_t(16) << 48);
     CHECK(EqualBlock(out8, Block{0x71, 0x04, 0x7D, 0x28, 0x5E, 0x2B, 0x60, 0x69,
                                  0x18, 0x19, 0x1A, 0x1B, 0x1C, 0x1D, 0x1E, 0x1F}));
@@ -230,8 +230,8 @@ bool TestFixedBackendVectors() {
 
     const Block keyInput{0x00, 0x11, 0x22, 0x33, 0x44, 0x55, 0x66, 0x77,
                          0x88, 0x99, 0xAA, 0xBB, 0xCC, 0xDD, 0xEE, 0xFF};
-    const auto key0 = coord_20261105::DecodeBackend3187660(keyInput, 0, std::uint64_t(8) << 48);
-    const auto key1 = coord_20261105::DecodeBackend3187660(keyInput, 1, std::uint64_t(8) << 48);
+    const auto key0 = position_20261105::DecodeBackend3187660(keyInput, 0, std::uint64_t(8) << 48);
+    const auto key1 = position_20261105::DecodeBackend3187660(keyInput, 1, std::uint64_t(8) << 48);
     CHECK(EqualBlock(key0, Block{0x4E, 0x83, 0xA4, 0x23, 0x09, 0x10, 0x66, 0x9C,
                                   0x88, 0x99, 0xAA, 0xBB, 0xCC, 0xDD, 0xEE, 0xFF}));
     CHECK(EqualBlock(key1, Block{0x7B, 0x8E, 0xAE, 0x92, 0xCB, 0xBB, 0xED, 0x12,
@@ -247,8 +247,8 @@ bool TestKeyChainStatuses() {
     negative.put<Address>(context + 0x10, node);
     negative.put<std::uint64_t>(node, 0x1122334455667788ULL);
     negative.put<std::int32_t>(context + 0x18, -1);
-    auto result = coord_20261105::ReadKey3189410(negative.reader(), context);
-    CHECK(result.status == coord_20261105::KeyStatus::Ok);
+    auto result = position_20261105::ReadKey3189410(negative.reader(), context);
+    CHECK(result.status == position_20261105::KeyStatus::Ok);
     CHECK(result.key == 0x1122334455667788ULL);
     CHECK(result.count == -1);
 
@@ -257,8 +257,8 @@ bool TestKeyChainStatuses() {
     cycle.put<std::uint64_t>(node, 0x55ULL);
     cycle.put<Address>(node + 8, node);
     cycle.put<std::int32_t>(context + 0x18, 2);
-    result = coord_20261105::ReadKey3189410(cycle.reader(), context);
-    CHECK(result.status == coord_20261105::KeyStatus::Cycle);
+    result = position_20261105::ReadKey3189410(cycle.reader(), context);
+    CHECK(result.status == position_20261105::KeyStatus::Cycle);
     CHECK(result.key == 0);
 
     SparseMemory changed;
@@ -272,15 +272,15 @@ bool TestKeyChainStatuses() {
     changed.hooks[context + 0x18] = [context](SparseMemory& memory, std::size_t readCount) {
         if (readCount == 2) memory.put<std::int32_t>(context + 0x18, 3);
     };
-    result = coord_20261105::ReadKey3189410(changed.reader(), context);
-    CHECK(result.status == coord_20261105::KeyStatus::CountChanged);
+    result = position_20261105::ReadKey3189410(changed.reader(), context);
+    CHECK(result.status == position_20261105::KeyStatus::CountChanged);
     CHECK(result.key == 0);
 
     SparseMemory failed;
     failed.put<Address>(context + 0x10, node);
     failed.put<std::int32_t>(context + 0x18, 1);
-    result = coord_20261105::ReadKey3189410(failed.reader(), context);
-    CHECK(result.status == coord_20261105::KeyStatus::ReadFailed);
+    result = position_20261105::ReadKey3189410(failed.reader(), context);
+    CHECK(result.status == position_20261105::KeyStatus::ReadFailed);
     CHECK(result.key == 0);
     return true;
 }
@@ -288,15 +288,15 @@ bool TestKeyChainStatuses() {
 bool TestPlainPositionAndValidation() {
     SparseMemory memory;
     const auto reader = memory.reader();
-    memory.putBytes(kComponent + game_coordinates::HandlerOffset, {0, 0, 0, 0});
+    memory.putBytes(kComponent + game_positions::HandlerOffset, {0, 0, 0, 0});
     PutPosition(memory, kComponent, 0.0f, 12.5f, 0.0f);
-    game_coordinates::PositionReader position(reader, kBase);
+    game_positions::PositionReader position(reader, kBase);
     auto result = position.Decode(kComponent);
     CHECK(result.ok);
     CHECK(std::string(result.reason) == "plaintext");
     CHECK(result.value.xyz()[0] == 0.0f && result.value.xyz()[1] == 12.5f);
 
-    memory.putBytes(kComponent + game_coordinates::HandlerOffset, {0xFF, 0xFF, 1, 0});
+    memory.putBytes(kComponent + game_positions::HandlerOffset, {0xFF, 0xFF, 1, 0});
     result = position.Decode(kComponent);
     CHECK(result.ok);
     CHECK(std::string(result.reason) == "plaintext");
@@ -311,10 +311,10 @@ bool TestPlainPositionAndValidation() {
     CHECK(!result.ok && std::string(result.reason) == "non-finite position");
 
     PutPosition(memory, kComponent, 1.0f, 2.0f, 3.0f);
-    const auto mutationRead = memory.reads[kComponent + game_coordinates::HandlerOffset] + 2;
-    memory.hooks[kComponent + game_coordinates::HandlerOffset] =
+    const auto mutationRead = memory.reads[kComponent + game_positions::HandlerOffset] + 2;
+    memory.hooks[kComponent + game_positions::HandlerOffset] =
         [mutationRead](SparseMemory& changedMemory, std::size_t readCount) {
-            if (readCount == mutationRead) changedMemory.putBytes(kComponent + game_coordinates::HandlerOffset,
+            if (readCount == mutationRead) changedMemory.putBytes(kComponent + game_positions::HandlerOffset,
                                                                    {0x01, 0x00, 0, 0});
         };
     result = position.Decode(kComponent);
@@ -324,18 +324,18 @@ bool TestPlainPositionAndValidation() {
 
 bool TestVersionAndCurrentDirectRoute() {
     SparseMemory mismatch;
-    mismatch.putBytes(kComponent + game_coordinates::HandlerOffset, {0x34, 0x12, 1, 0});
+    mismatch.putBytes(kComponent + game_positions::HandlerOffset, {0x34, 0x12, 1, 0});
     PutPosition(mismatch, kComponent, 1.0f, 2.0f, 3.0f);
-    game_coordinates::PositionReader position(mismatch.reader(), kBase);
+    game_positions::PositionReader position(mismatch.reader(), kBase);
     auto result = position.Decode(kComponent);
     CHECK(!result.ok && std::string(result.reason) == "version_mismatch");
 
     SparseMemory direct;
-    direct.putBytes(kComponent + game_coordinates::HandlerOffset, {0x34, 0x12, 1, 0});
+    direct.putBytes(kComponent + game_positions::HandlerOffset, {0x34, 0x12, 1, 0});
     const Block input{0x00, 0x11, 0x22, 0x33, 0x44, 0x55, 0x66, 0x77,
                       0x88, 0x99, 0xAA, 0xBB, 0xCC, 0xDD, 0xEE, 0xFF};
-    direct.putBytes(kComponent + game_coordinates::PositionOffset, input);
-    result = coord_new::DecodeCurrentValue(direct.reader(), kBase, kComponent);
+    direct.putBytes(kComponent + game_positions::PositionOffset, input);
+    result = position_new::DecodeCurrentValue(direct.reader(), kBase, kComponent);
     CHECK(result.ok && result.transformed);
     CHECK(std::string(result.reason) == "direct-index");
     CHECK(EqualBlock(result.value, Block{0x89, 0x4E, 0x2A, 0xD3, 0x7F, 0x04, 0x1E, 0xAA,
@@ -348,7 +348,7 @@ struct FastFixture {
     Address base = kBase;
     Address root = kComponent;
     Address tls = kTls;
-    Address bank = kBase + coord_current::BankBaseRva;
+    Address bank = kBase + position_current::BankBaseRva;
     Address table = 0x500000ULL;
     Address context = 0x600000ULL;
     Address descriptor = 0x700000ULL;
@@ -358,18 +358,18 @@ struct FastFixture {
 
 void SetupFast(FastFixture& fixture, std::uint8_t descriptorFlag, std::uint64_t key) {
     auto& m = fixture.memory;
-    m.putBytes(fixture.root + game_coordinates::HandlerOffset, {0x34, 0x12, 1, 1});
-    m.putBytes(fixture.root + game_coordinates::PositionOffset,
+    m.putBytes(fixture.root + game_positions::HandlerOffset, {0x34, 0x12, 1, 1});
+    m.putBytes(fixture.root + game_positions::PositionOffset,
                {0x00, 0x11, 0x22, 0x33, 0x44, 0x55, 0x66, 0x77,
                 0x88, 0x99, 0xAA, 0xBB, 0xCC, 0xDD, 0xEE, 0xFF});
-    m.put<std::uint8_t>(fixture.bank + coord_current::BankCallbackFlagOffset, 0);
-    m.put<Address>(fixture.base + coord_current::BackendGlobalRva,
-                   fixture.base + coord_current::ExpectedBackendRva);
-    m.put<Address>(fixture.bank + coord_current::ContextPrimaryOffset, fixture.context);
+    m.put<std::uint8_t>(fixture.bank + position_current::BankCallbackFlagOffset, 0);
+    m.put<Address>(fixture.base + position_current::BackendGlobalRva,
+                   fixture.base + position_current::ExpectedBackendRva);
+    m.put<Address>(fixture.bank + position_current::ContextPrimaryOffset, fixture.context);
     m.put<std::uint8_t>(fixture.context + 0x0C, 0);
     m.put<std::uint8_t>(fixture.context + 0x1C, 0);
     m.put<Address>(fixture.tls + 0x80, 0x720000ULL);
-    m.put<Address>(fixture.bank + coord_current::MetadataTablesOffset, fixture.table);
+    m.put<Address>(fixture.bank + position_current::MetadataTablesOffset, fixture.table);
     const Address record = fixture.table + 0x28ULL * (fixture.index & 0xFFF);
     m.put<std::uint16_t>(record + 8, 8);
     m.put<Address>(record + 0x18, fixture.descriptor);
@@ -384,7 +384,7 @@ void SetupFast(FastFixture& fixture, std::uint8_t descriptorFlag, std::uint64_t 
 bool TestFastFlagAndBackendRouting() {
     FastFixture unchanged;
     SetupFast(unchanged, 0, 0);
-    auto result = coord_new::DecodeFastInline(unchanged.memory.reader(), unchanged.base,
+    auto result = position_new::DecodeFastInline(unchanged.memory.reader(), unchanged.base,
                                               unchanged.root, unchanged.tls);
     CHECK(result.ok && !result.transformed);
     CHECK(std::string(result.reason) == "fast-inline unchanged (candidate)");
@@ -393,7 +393,7 @@ bool TestFastFlagAndBackendRouting() {
 
     FastFixture encrypted;
     SetupFast(encrypted, 4, 0);
-    result = coord_new::DecodeFastInline(encrypted.memory.reader(), encrypted.base,
+    result = position_new::DecodeFastInline(encrypted.memory.reader(), encrypted.base,
                                          encrypted.root, encrypted.tls);
     CHECK(result.ok && result.transformed);
     CHECK(EqualBlock(result.value, Block{0x4E, 0x83, 0xA4, 0x23, 0x09, 0x10, 0x66, 0x9C,
@@ -405,7 +405,7 @@ struct SnapshotFixture {
     SparseMemory memory;
     Address base = kBase;
     Address root = kComponent;
-    Address bank = kBase + coord_current::BankBaseRva;
+    Address bank = kBase + position_current::BankBaseRva;
     Address table = 0x800000ULL;
     Address metadata = 0x900000ULL;
     Address context = 0xA00000ULL;
@@ -415,30 +415,30 @@ struct SnapshotFixture {
     std::uint32_t index = 0x1234;
 
     Address frame(std::uint32_t generation) const {
-        return bank + coord_current::FrameBaseOffset + coord_current::FrameStride * (generation & 3);
+        return bank + position_current::FrameBaseOffset + position_current::FrameStride * (generation & 3);
     }
 };
 
 void SetupSnapshot(SnapshotFixture& fixture, std::uint32_t generation, std::uint64_t key,
                    std::int32_t count = 1) {
     auto& m = fixture.memory;
-    m.putBytes(fixture.root + game_coordinates::HandlerOffset, {0x34, 0x12, 1, 1});
-    m.putBytes(fixture.root + game_coordinates::PositionOffset,
+    m.putBytes(fixture.root + game_positions::HandlerOffset, {0x34, 0x12, 1, 1});
+    m.putBytes(fixture.root + game_positions::PositionOffset,
                {0x00, 0x11, 0x22, 0x33, 0x44, 0x55, 0x66, 0x77,
                 0x00, 0x11, 0x22, 0x33, 0x44, 0x55, 0x66, 0x77});
-    m.put<Address>(fixture.base + coord_current::BackendGlobalRva,
-                   fixture.base + coord_current::ExpectedBackendRva);
-    m.put<Address>(fixture.base + coord_current::ExpectedBackendRva, fixture.contextVtable);
-    m.put<Address>(fixture.contextVtable + 0x30, fixture.base + coord_current::BackendCoreRva);
-    const Address accessor = fixture.base + coord_current::SnapshotAccessorRva;
-    m.put<Address>(fixture.base + coord_current::SnapshotAccessorSlotRva, accessor);
+    m.put<Address>(fixture.base + position_current::BackendGlobalRva,
+                   fixture.base + position_current::ExpectedBackendRva);
+    m.put<Address>(fixture.base + position_current::ExpectedBackendRva, fixture.contextVtable);
+    m.put<Address>(fixture.contextVtable + 0x30, fixture.base + position_current::BackendCoreRva);
+    const Address accessor = fixture.base + position_current::SnapshotAccessorRva;
+    m.put<Address>(fixture.base + position_current::SnapshotAccessorSlotRva, accessor);
     m.putBytes(accessor, {0x48, 0x8B, 0x01, 0xC3});
 
-    m.put<std::uint32_t>(fixture.bank + coord_current::FrameGenerationOffset, generation);
-    m.put<std::uint8_t>(fixture.bank + coord_current::BankCallbackFlagOffset, 0);
-    m.put<Address>(fixture.bank + coord_current::ContextPrimaryOffset, fixture.context);
+    m.put<std::uint32_t>(fixture.bank + position_current::FrameGenerationOffset, generation);
+    m.put<std::uint8_t>(fixture.bank + position_current::BankCallbackFlagOffset, 0);
+    m.put<Address>(fixture.bank + position_current::ContextPrimaryOffset, fixture.context);
     const Address frame = fixture.frame(generation);
-    m.putBytes(frame, std::array<std::uint8_t, coord_current::FrameStride>{});
+    m.putBytes(frame, std::array<std::uint8_t, position_current::FrameStride>{});
     m.put<std::int32_t>(frame, 1);
     m.put<Address>(frame + 8, fixture.table);
     m.put<Address>(frame + 0x28, fixture.context);
@@ -446,12 +446,12 @@ void SetupSnapshot(SnapshotFixture& fixture, std::uint32_t generation, std::uint
     const Address entry = fixture.table + 0x10ULL * (fixture.index & 0xFFF);
     m.putBytes(entry, {0x00, 0x11, 0x22, 0x33, 0x44, 0x55, 0x66, 0x77,
                        1, 0, 0, 0, 0, 0, 0, 0});
-    m.put<Address>(fixture.bank + coord_current::MetadataTablesOffset, fixture.metadata);
+    m.put<Address>(fixture.bank + position_current::MetadataTablesOffset, fixture.metadata);
     const Address record = fixture.metadata + 0x28ULL * (fixture.index & 0xFFF);
     m.putBytes(record, std::array<std::uint8_t, 0x28>{});
-    m.put<Address>(record, fixture.root + game_coordinates::PositionOffset);
+    m.put<Address>(record, fixture.root + game_positions::PositionOffset);
     m.put<std::uint16_t>(record + 8, 16);
-    m.put<Address>(record + 0x18, fixture.root + game_coordinates::HandlerOffset);
+    m.put<Address>(record + 0x18, fixture.root + game_positions::HandlerOffset);
     m.putBytes(fixture.context, std::array<std::uint8_t, 0x30>{});
     m.put<Address>(fixture.context, fixture.contextVtable);
     m.put<Address>(fixture.contextVtable + 8, 0xA40000ULL);
@@ -464,7 +464,7 @@ void SetupSnapshot(SnapshotFixture& fixture, std::uint32_t generation, std::uint
 bool TestSnapshotDoubleSampleMetadataAndGeneration() {
     SnapshotFixture fixture;
     SetupSnapshot(fixture, 0, 0);
-    coord_new::ExternalSnapshotDecoder decoder(fixture.memory.reader(), fixture.base);
+    position_new::ExternalSnapshotDecoder decoder(fixture.memory.reader(), fixture.base);
     auto result = decoder.Decode(fixture.root, 4);
     if (!result.ok) std::cerr << "  snapshot result: " << result.reason << " attempts=" << result.sample_attempts << "\\n";
     CHECK(result.ok && result.transformed);
@@ -472,33 +472,33 @@ bool TestSnapshotDoubleSampleMetadataAndGeneration() {
     CHECK(result.sample_attempts == 2 && result.generation == 0 && result.key == 0);
 
     const Address record = fixture.metadata + 0x28ULL * (fixture.index & 0xFFF);
-    fixture.memory.put<Address>(record, fixture.root + game_coordinates::PositionOffset + 8);
-    coord_new::ExternalSnapshotDecoder wrongOwner(fixture.memory.reader(), fixture.base);
+    fixture.memory.put<Address>(record, fixture.root + game_positions::PositionOffset + 8);
+    position_new::ExternalSnapshotDecoder wrongOwner(fixture.memory.reader(), fixture.base);
     result = wrongOwner.Decode(fixture.root, 4);
     CHECK(!result.ok);
     CHECK(std::string(result.reason).find("metadata entry") != std::string::npos);
 
-    fixture.memory.put<Address>(record, fixture.root + game_coordinates::PositionOffset);
-    fixture.memory.put<Address>(record + 0x18, fixture.root + game_coordinates::HandlerOffset + 8);
-    coord_new::ExternalSnapshotDecoder wrongDescriptor(fixture.memory.reader(), fixture.base);
+    fixture.memory.put<Address>(record, fixture.root + game_positions::PositionOffset);
+    fixture.memory.put<Address>(record + 0x18, fixture.root + game_positions::HandlerOffset + 8);
+    position_new::ExternalSnapshotDecoder wrongDescriptor(fixture.memory.reader(), fixture.base);
     result = wrongDescriptor.Decode(fixture.root, 4);
     CHECK(!result.ok);
     CHECK(std::string(result.reason).find("metadata entry") != std::string::npos);
 
-    fixture.memory.put<Address>(record + 0x18, fixture.root + game_coordinates::HandlerOffset);
+    fixture.memory.put<Address>(record + 0x18, fixture.root + game_positions::HandlerOffset);
     SetupSnapshot(fixture, 1, 2);
     result = decoder.Decode(fixture.root, 4);
     CHECK(result.ok && result.generation == 1 && result.key == 2);
 
     SetupSnapshot(fixture, 1, 0x1234);
-    coord_new::ExternalSnapshotDecoder fresh(fixture.memory.reader(), fixture.base);
+    position_new::ExternalSnapshotDecoder fresh(fixture.memory.reader(), fixture.base);
     result = fresh.Decode(fixture.root, 4);
     CHECK(result.ok && result.key == 0x1234);
 
     // A snapshot generation change invalidates the confirmed key sample.
     SetupSnapshot(fixture, 1, 0);
     PutVersionFixture(fixture.memory);
-    game_coordinates::PositionReader position(fixture.memory.reader(), fixture.base);
+    game_positions::PositionReader position(fixture.memory.reader(), fixture.base);
     result = position.Decode(fixture.root);
     CHECK(result.ok && result.key == 0);
     SetupSnapshot(fixture, 2, 0x1234);
@@ -517,7 +517,7 @@ bool TestSnapshotCountChangeAtAddress() {
         [&fixture](SparseMemory& memory, std::size_t readCount) {
             if (readCount == 2) memory.put<std::int32_t>(fixture.context + 0x18, 2);
         };
-    coord_new::ExternalSnapshotDecoder decoder(fixture.memory.reader(), fixture.base);
+    position_new::ExternalSnapshotDecoder decoder(fixture.memory.reader(), fixture.base);
     const auto result = decoder.Decode(fixture.root, 4);
     CHECK(result.ok);
     CHECK(result.sample_attempts >= 3);
@@ -535,7 +535,7 @@ struct ShadowFixture {
 
     std::vector<std::uint8_t> region = std::vector<std::uint8_t>(0x200000, 0);
     std::vector<std::uint8_t> manager =
-        std::vector<std::uint8_t>(coord_shadow::ManagerKeySaltOffset + 8, 0);
+        std::vector<std::uint8_t>(position_shadow::ManagerKeySaltOffset + 8, 0);
     Address callback_entry = 0;
     Address callback_offset = 0;
     Address self_offset = 0;
@@ -556,16 +556,16 @@ struct ShadowFixture {
 
     void Setup(bool moved) {
         callback_offset =
-            moved ? 0x7A120ULL : coord_shadow::CallbackEntryOffset;
-        self_offset = moved ? coord_shadow::SelfBaseOffset + 0x8000ULL
-                            : coord_shadow::SelfBaseOffset;
-        aes_offset = moved ? coord_shadow::AesConstantsOffset + 0x1000ULL
-                           : coord_shadow::AesConstantsOffset;
-        map_offset = moved ? coord_shadow::CategorySlotMapOffset + 0x2000ULL
-                           : coord_shadow::CategorySlotMapOffset;
+            moved ? 0x7A120ULL : position_shadow::CallbackEntryOffset;
+        self_offset = moved ? position_shadow::SelfBaseOffset + 0x8000ULL
+                            : position_shadow::SelfBaseOffset;
+        aes_offset = moved ? position_shadow::AesConstantsOffset + 0x1000ULL
+                           : position_shadow::AesConstantsOffset;
+        map_offset = moved ? position_shadow::CategorySlotMapOffset + 0x2000ULL
+                           : position_shadow::CategorySlotMapOffset;
         manager_field_offset =
             moved ? self_offset + 0x2A0ULL
-                  : coord_shadow::EncodedManagerOffset;
+                  : position_shadow::EncodedManagerOffset;
         callback_entry = kRegionBase + callback_offset;
 
         PutValue<std::uint64_t>(region, self_offset, kRegionBase);
@@ -579,22 +579,22 @@ struct ShadowFixture {
 
         PutValue<std::uint32_t>(region, aes_offset - 0x10, 0xFFFFFFFFu);
         PutValue<std::uint32_t>(region, aes_offset - 0x0C, 0xB7u);
-        Put(region, aes_offset, coord_shadow::layout_scan::kAesPrefix.data(),
-            coord_shadow::layout_scan::kAesPrefix.size());
+        Put(region, aes_offset, position_shadow::layout_scan::kAesPrefix.data(),
+            position_shadow::layout_scan::kAesPrefix.size());
 
-        for (std::size_t i = 0; i < coord_shadow::CategoryCount; ++i) {
+        for (std::size_t i = 0; i < position_shadow::CategoryCount; ++i) {
             const std::uint64_t slot =
                 i == 0 ? 0x32ULL
                        : static_cast<std::uint64_t>((i * 7u) % 0x32u);
             PutValue<std::uint64_t>(region, map_offset + i * 8u, slot);
         }
-        PutValue<std::uint64_t>(manager, coord_shadow::ManagerKeySaltOffset,
+        PutValue<std::uint64_t>(manager, position_shadow::ManagerKeySaltOffset,
                                 kSalt);
     }
 
-    dfcoord::Reader reader() {
+    dfposition::Reader reader() {
         return [this](Address address, void* output, std::size_t size) {
-            if (address == kBase + coord_current::CallbackSlotRva &&
+            if (address == kBase + position_current::CallbackSlotRva &&
                 size == sizeof(callback_entry)) {
                 std::memcpy(output, &callback_entry, sizeof(callback_entry));
                 return true;
@@ -623,7 +623,7 @@ bool TestSnapshotWithChainPrefetchHook() {
     ChainCacheReader chain;
     chain.memory = &fixture.memory;
     const auto reader = chain.reader();
-    coord_new::ExternalSnapshotDecoder decoder(reader, fixture.base);
+    position_new::ExternalSnapshotDecoder decoder(reader, fixture.base);
     const auto result = decoder.Decode(fixture.root, 4);
     if (!result.ok) {
         std::cerr << "  chain snapshot result: " << result.reason
@@ -642,7 +642,7 @@ bool TestSnapshotWithChainPrefetchHook() {
     fixture.memory.put<Address>(fixture.node + 8, fixture.node2);
     fixture.memory.put<std::uint64_t>(fixture.node2, 0x1122334455667788ULL);
     chain.spans.clear();
-    coord_new::ExternalSnapshotDecoder multi(reader, fixture.base);
+    position_new::ExternalSnapshotDecoder multi(reader, fixture.base);
     const auto multiResult = multi.Decode(fixture.root, 4);
     CHECK(multiResult.ok);
     CHECK(multiResult.key != 0);
@@ -654,11 +654,11 @@ bool TestCurrentValueBankRouteWithChainPrefetch() {
     SetupSnapshot(fixture, 0, 0x1234);
     // Keep the encrypted handler branch (bit 0) while marking the descriptor
     // as transformed (bit 2), so DecodeCurrentValue loads the bank route.
-    fixture.memory.putBytes(fixture.root + game_coordinates::HandlerOffset,
+    fixture.memory.putBytes(fixture.root + game_positions::HandlerOffset,
                             {0x34, 0x12, 1, 5});
     ChainCacheReader chain;
     chain.memory = &fixture.memory;
-    const auto result = coord_new::DecodeCurrentValue(
+    const auto result = position_new::DecodeCurrentValue(
         chain.reader(), fixture.base, fixture.root);
     if (!result.ok) {
         std::cerr << "  current-value result: " << result.reason << "\n";
@@ -673,7 +673,7 @@ bool TestShadowSignatureFallback() {
     ShadowFixture hardcoded;
     hardcoded.Setup(false);
     auto hardcodedReader = hardcoded.reader();
-    coord_shadow::ShadowContext context;
+    position_shadow::ShadowContext context;
     CHECK(context.Init(hardcodedReader, kBase));
     CHECK(context.valid && !context.layout.from_signature);
     CHECK(context.anon_base == ShadowFixture::kRegionBase);
@@ -687,7 +687,7 @@ bool TestShadowSignatureFallback() {
     ShadowFixture moved;
     moved.Setup(true);
     auto movedReader = moved.reader();
-    coord_shadow::ShadowContext movedContext;
+    position_shadow::ShadowContext movedContext;
     CHECK(movedContext.Init(movedReader, kBase));
     CHECK(movedContext.valid && movedContext.layout.from_signature);
     CHECK(movedContext.anon_base == ShadowFixture::kRegionBase);
@@ -706,13 +706,13 @@ bool TestShadowSignatureFallback() {
 }
 
 bool TestLayoutConstantsAndRootMask() {
-    CHECK(game_coordinates::RootPointerMask == 0xFFFFFFFFFFULL);
-    CHECK(game_coordinates::ActorRootOffset == 0x180ULL);
-    CHECK(game_coordinates::ActorNameOffset == 0x1CULL);
-    CHECK(game_coordinates::LevelActorsOffset == 0x98ULL);
-    CHECK(game_coordinates::LevelActorCountOffset == 0xA0ULL);
+    CHECK(game_positions::RootPointerMask == 0xFFFFFFFFFFULL);
+    CHECK(game_positions::ActorRootOffset == 0x180ULL);
+    CHECK(game_positions::ActorNameOffset == 0x1CULL);
+    CHECK(game_positions::LevelActorsOffset == 0x98ULL);
+    CHECK(game_positions::LevelActorCountOffset == 0xA0ULL);
     const Address raw = 0xAB00001234567890ULL;
-    CHECK((raw & game_coordinates::RootPointerMask) == 0x1234567890ULL);
+    CHECK((raw & game_positions::RootPointerMask) == 0x1234567890ULL);
     return true;
 }
 
@@ -742,6 +742,6 @@ int main() {
         ++passed;
         std::cout << "[PASS] " << test.first << "\n";
     }
-    std::cout << "All " << passed << " coordinate tests passed.\n";
+    std::cout << "All " << passed << " position tests passed.\n";
     return 0;
 }

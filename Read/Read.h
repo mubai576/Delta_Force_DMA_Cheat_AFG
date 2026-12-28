@@ -12,7 +12,7 @@ void GetData();
 std::string GetFname(int Index);
 void ScatterData();
 // 每秒采集玩家坐标数据的次数（ScatterData 采集循环的实际频率，包含解密开销）。
-float CoordinateCollectFps();
+float PositionCollectFps();
 void ScatterBoxData();
 void UpMode();
 // 兼容现有 GData 路径的雷达桥接线程：复制快照、转换为 Radar DTO 后触发发送。

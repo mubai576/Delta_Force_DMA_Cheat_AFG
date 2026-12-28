@@ -193,7 +193,7 @@
     <ClCompile Include="Menu\MenuPages.cpp" />
     <ClCompile Include="Radar\Radar.cpp" />
     <ClCompile Include="Read\Read.cpp" />
-    <ClCompile Include="Read\Coordinates.cpp" />
+    <ClCompile Include="Read\Positions.cpp" />
     <ClCompile Include="Read\PositionCapture.cpp" />
     <ClCompile Include="Read\Position\decoder_impl.cpp" />
     <ClCompile Include="RTModel\RTModel.cpp" />
@@ -257,7 +257,7 @@
     <ClInclude Include="Radar\Radar.h" />
     <ClInclude Include="Radar\RoomId.h" />
     <ClInclude Include="Read\Read.h" />
-    <ClInclude Include="Read\Coordinates.h" />
+    <ClInclude Include="Read\Positions.h" />
     <ClInclude Include="Read\PositionReader.hpp" />
     <ClInclude Include="Read\PositionCapture.h" />
     <ClInclude Include="Read\PositionCaptureFormat.h" />

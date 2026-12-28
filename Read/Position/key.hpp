@@ -10,7 +10,7 @@
 // that and must not be described as a concurrency-safe replacement.
 // 坐标密钥链读取：实现 +3189410 的逐节点变换和有界遍历。
 // 仅做只读重建，不发布游戏内的 TLS 保护状态，失败时不会返回不完整密钥。
-namespace coord_20261105 {
+namespace position_20261105 {
 inline std::uint64_t RotateRight64(std::uint64_t value, unsigned count) {
   count &= 63u;
   return count ? (value >> count) | (value << (64u - count)) : value;
@@ -146,4 +146,4 @@ inline KeyResult ReadKey3189410(Read &&read, std::uint64_t context,
   result.fault_address = 0;
   return result;
 }
-}  // namespace coord_20261105
+}  // namespace position_20261105

@@ -14,8 +14,8 @@ export const app = {
   activeMapKey: 'daba',
   activePanel: null,
   camera: { u: 0.5, v: 0.5 },
-  // coordCache 保存迷雾时的最后有效位置，smoothPos 仅用于玩家标记的绘制插值。
-  coordCache: new Map(),
+  // positionCache 保存迷雾时的最后有效位置，smoothPos 仅用于玩家标记的绘制插值。
+  positionCache: new Map(),
   smoothPos: new Map(),
   smoothRaf: 0,
   smoothLast: 0

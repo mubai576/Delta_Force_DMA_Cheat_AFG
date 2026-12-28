@@ -1,11 +1,12 @@
 ﻿// 坐标捕获模块实现。
-// 后台线程维护 ATK 探针捕获并持续解析解密分发器事件，成功样本按组件地址
+// 该特性默认关闭，仅在 AFG_POSITION_CAPTURE=1 时由后台线程维护 ATK 探针捕获，
+// 并持续解析解密分发器事件，成功样本按组件地址
 // 写入带序号和新鲜度的缓存；读侧只消费仍属于当前 PID/世界且未过期的坐标，
 // 任意失败都返回 false，由上层回退到本地阴影解密链路。
 #include "PositionCapture.h"
 
 #include "PositionCaptureFormat.h"
-#include "Coordinates.h"
+#include "Positions.h"
 #include "../Game/Offsets.h"
 #include "../Memory/AtkThreadXState.h"
 #include "../Memory/Backend.h"
@@ -49,7 +50,7 @@ constexpr std::uint32_t kExitCount =
     static_cast<std::uint32_t>(sizeof(kExitRvas) / sizeof(kExitRvas[0]));
 
 struct Config {
-  bool enabled = true;
+  bool enabled = false;
   int poll_ms = 4;
   int ttl_ms = 120;
   int log_ms = 5000;
@@ -69,16 +70,14 @@ int EnvInt(const char* name, int fallback) {
 const Config& GetConfig() {
   static const Config cfg = []() {
     Config c;
-    const char* enabled = std::getenv("AFG_COORD_CAPTURE");
-    if (enabled && enabled[0] && std::strcmp(enabled, "0") == 0) {
-      c.enabled = false;
-    }
-    c.poll_ms = EnvInt("AFG_COORD_CAPTURE_POLL_MS", c.poll_ms);
-    c.ttl_ms = EnvInt("AFG_COORD_CAPTURE_TTL_MS", c.ttl_ms);
-    c.log_ms = EnvInt("AFG_COORD_CAPTURE_LOG_MS", c.log_ms);
-    c.roster_ms = EnvInt("AFG_COORD_CAPTURE_ROSTER_MS", c.roster_ms);
+    c.enabled = CaptureEnabledFromEnvValue(
+        std::getenv("AFG_POSITION_CAPTURE"));
+    c.poll_ms = EnvInt("AFG_POSITION_CAPTURE_POLL_MS", c.poll_ms);
+    c.ttl_ms = EnvInt("AFG_POSITION_CAPTURE_TTL_MS", c.ttl_ms);
+    c.log_ms = EnvInt("AFG_POSITION_CAPTURE_LOG_MS", c.log_ms);
+    c.roster_ms = EnvInt("AFG_POSITION_CAPTURE_ROSTER_MS", c.roster_ms);
     c.drain_max_polls =
-        EnvInt("AFG_COORD_CAPTURE_DRAIN_POLLS", c.drain_max_polls);
+        EnvInt("AFG_POSITION_CAPTURE_DRAIN_POLLS", c.drain_max_polls);
     return c;
   }();
   return cfg;
@@ -86,7 +85,7 @@ const Config& GetConfig() {
 
 bool DebugEnabled() {
   static const bool enabled = []() {
-    const char* v = std::getenv("AFG_COORD_CAPTURE_DEBUG");
+    const char* v = std::getenv("AFG_POSITION_CAPTURE_DEBUG");
     return v && v[0] && std::strcmp(v, "0") != 0;
   }();
   return enabled;
@@ -108,7 +107,7 @@ bool Ptr40Ok(std::uint64_t value) {
 std::uint64_t ResolvePtr40(std::uint64_t raw) {
   const std::uint64_t low = raw & kPointerMask40;
   if (Ptr40Ok(low)) return low;
-  const std::uint64_t key = GameCoordinates::ProtectedPointerKey();
+  const std::uint64_t key = GamePositions::ProtectedPointerKey();
   if (!key) return 0;
   const std::uint64_t decoded = (low ^ key) & kPointerMask40;
   if (decoded != low && Ptr40Ok(decoded)) return decoded;
@@ -231,7 +230,7 @@ bool DispatcherSignatureMatches(std::uint64_t target) {
 void LogStatus(const char* action, std::uint64_t target,
                const atk_xstate::CaptureStatus& status) {
   std::fprintf(stderr,
-               "[COORD-CAPTURE] %s failed target=0x%llX transport=%u wire=%u "
+               "[POSITION-CAPTURE] %s failed target=0x%llX transport=%u wire=%u "
                "kernel=0x%08lX win32=%ld\n",
                action, static_cast<unsigned long long>(target),
                status.transport_error, status.wire_status,
@@ -244,10 +243,10 @@ bool InstallCapture(std::uint32_t pid, std::uint64_t base,
                     std::uint64_t* out_capture_id) {
   if (!out_capture_id || pid == 0u || base == 0u) return false;
   *out_capture_id = 0u;
-  const std::uint64_t target = base + coord_current::DispatcherRva;
+  const std::uint64_t target = base + position_current::DispatcherRva;
   if (!DispatcherSignatureMatches(target)) {
     std::fprintf(stderr,
-                 "[COORD-CAPTURE] dispatcher signature mismatch pid=%u "
+                 "[POSITION-CAPTURE] dispatcher signature mismatch pid=%u "
                  "target=0x%llX\n",
                  pid, static_cast<unsigned long long>(target));
     return false;
@@ -275,7 +274,7 @@ bool InstallCapture(std::uint32_t pid, std::uint64_t base,
       LogStatus("install", target, status);
     } else {
       std::fprintf(stderr,
-                   "[COORD-CAPTURE] install returned empty capture id "
+                   "[POSITION-CAPTURE] install returned empty capture id "
                    "target=0x%llX\n",
                    static_cast<unsigned long long>(target));
     }
@@ -283,7 +282,7 @@ bool InstallCapture(std::uint32_t pid, std::uint64_t base,
   }
   *out_capture_id = capture_id;
   std::fprintf(stderr,
-               "[COORD-CAPTURE] installed pid=%u target=0x%llX capId=%llu "
+               "[POSITION-CAPTURE] installed pid=%u target=0x%llX capId=%llu "
                "exits=%u poll_ms=%d ttl_ms=%d roster_ms=%d\n",
                pid, static_cast<unsigned long long>(target),
                static_cast<unsigned long long>(capture_id), kExitCount,
@@ -304,12 +303,12 @@ void RemoveCapture(std::uint32_t pid, std::uint64_t capture_id,
   if (ok) {
     if (log_success) {
       std::fprintf(stderr,
-                   "[COORD-CAPTURE] removed pid=%u capId=%llu\n", pid,
+                   "[POSITION-CAPTURE] removed pid=%u capId=%llu\n", pid,
                    static_cast<unsigned long long>(capture_id));
     }
   } else {
     std::fprintf(stderr,
-                 "[COORD-CAPTURE] remove failed pid=%u capId=%llu "
+                 "[POSITION-CAPTURE] remove failed pid=%u capId=%llu "
                  "transport=%u wire=%u kernel=0x%08lX win32=%ld\n",
                  pid, static_cast<unsigned long long>(capture_id),
                  status.transport_error, status.wire_status,
@@ -352,9 +351,9 @@ void RefreshPlayerRoster(std::uint32_t pid, std::uint64_t world) {
   }
   std::uint64_t array_raw = 0u;
   std::uint32_t count = 0u;
-  if (!ReadCounted(game_state + coord_current::GameStatePlayerArrayOffset,
+  if (!ReadCounted(game_state + position_current::GameStatePlayerArrayOffset,
                    &array_raw, sizeof(array_raw), g_roster_reads) ||
-      !ReadCounted(game_state + coord_current::GameStatePlayerArrayOffset + 8u,
+      !ReadCounted(game_state + position_current::GameStatePlayerArrayOffset + 8u,
                    &count, sizeof(count), g_roster_reads)) {
     return;
   }
@@ -374,7 +373,7 @@ void RefreshPlayerRoster(std::uint32_t pid, std::uint64_t world) {
       const std::uint64_t ps = ResolvePtr40(ps_raw);
       if (!Ptr40Ok(ps)) continue;
       std::uint64_t pawn_raw = 0u;
-      if (!ReadCounted(ps + coord_current::PlayerStatePawnOffset, &pawn_raw,
+      if (!ReadCounted(ps + position_current::PlayerStatePawnOffset, &pawn_raw,
                        sizeof(pawn_raw), g_roster_reads)) {
         continue;
       }
@@ -391,7 +390,7 @@ void RefreshPlayerRoster(std::uint32_t pid, std::uint64_t world) {
         std::uint64_t root_raw = 0u;
         if (ReadCounted(pawn + 0x180ULL, &root_raw, sizeof(root_raw),
                         g_roster_reads)) {
-          root = GameCoordinates::ResolveRootComponent(pawn, root_raw);
+          root = GamePositions::ResolveRootComponent(pawn, root_raw);
         }
       }
       std::uint64_t mesh = 0u;
@@ -399,7 +398,7 @@ void RefreshPlayerRoster(std::uint32_t pid, std::uint64_t world) {
         std::uint64_t mesh_raw = 0u;
         if (ReadCounted(pawn + Off.USkeletalMeshComponent, &mesh_raw,
                         sizeof(mesh_raw), g_roster_reads)) {
-          mesh = GameCoordinates::ResolveProtectedPointer(
+          mesh = GamePositions::ResolveProtectedPointer(
               mesh_raw, [pawn](std::uint64_t component) {
                 std::uint64_t outer = 0u;
                 return ReadCounted(component + 0x10ULL, &outer,
@@ -589,7 +588,7 @@ void ProcessPollPayload(const std::uint8_t* payload,
         std::memcpy(&ry, evt.exit_xmm0 + 4, sizeof(ry));
         std::memcpy(&rz, evt.exit_xmm0 + 8, sizeof(rz));
         std::fprintf(stderr,
-                     "[COORD-CAPTURE] reject sample reason=%u seq=%llu "
+                     "[POSITION-CAPTURE] reject sample reason=%u seq=%llu "
                      "flags=0x%X rdx=0x%llX comp=0x%llX xyz=(%.3f,%.3f,%.3f) "
                      "rax=0x%llX exit_rdx=0x%llX ret=0x%llX tid=%u\n",
                      static_cast<unsigned>(decode_failure),
@@ -720,7 +719,7 @@ void ProcessPollPayload(const std::uint8_t* payload,
                   ? g_state.players.find(link->second)
                   : g_state.players.end();
           std::fprintf(stderr,
-                       "[COORD-CAPTURE][dbg] event cat=0 comp=0x%llX pawn=0x%llX "
+                       "[POSITION-CAPTURE][dbg] event cat=0 comp=0x%llX pawn=0x%llX "
                        "root=0x%llX mesh=0x%llX pos=(%.1f,%.1f,%.1f) seq=%llu\n",
                        static_cast<unsigned long long>(sample.component),
                        static_cast<unsigned long long>(link->second),
@@ -923,7 +922,7 @@ void LogStats(std::uint32_t pid, std::uint64_t capture_id,
   }
   std::fprintf(
       stderr,
-      "[COORD-CAPTURE] pid=%u capId=%llu target=0x%llX exits=%u "
+      "[POSITION-CAPTURE] pid=%u capId=%llu target=0x%llX exits=%u "
       "players=%zu comps=%zu cached=%zu "
       "poll/s=%.1f poll_ok=%llu errors=%llu avg_ms=%.3f max_ms=%.3f "
       "events/s=%.1f player/s=%.1f other/s=%.1f rejected=%llu dropped=%llu(+%llu) "
@@ -957,7 +956,7 @@ void LogStats(std::uint32_t pid, std::uint64_t capture_id,
       static_cast<unsigned long long>(g_last_seq.load()));
   std::fprintf(
       stderr,
-      "[COORD-CAPTURE] cost roster_reads/s=%.1f roster_ms=%.2f "
+      "[POSITION-CAPTURE] cost roster_reads/s=%.1f roster_ms=%.2f "
       "probe_reads/s=%.1f parse_ms=%.2f poll_busy=%.1f%% "
       "hit_age_avg=%.1fms hit_age_max=%llums\n",
       static_cast<double>(d_roster_reads) / elapsed_s,
@@ -976,7 +975,7 @@ void LogStats(std::uint32_t pid, std::uint64_t capture_id,
     const std::uint64_t ev = cur.events_by[i];
     if (req != 0u || hit != 0u || ev != 0u) {
       std::fprintf(stderr,
-                   "[COORD-CAPTURE] route[%d] events/s=%.1f req=%llu hit=%llu "
+                   "[POSITION-CAPTURE] route[%d] events/s=%.1f req=%llu hit=%llu "
                    "miss=%llu stale=%llu hit=%.1f%%\n",
                    i,
                    static_cast<double>(Delta(ev, prev_events_by[i])) /
@@ -992,7 +991,7 @@ void LogStats(std::uint32_t pid, std::uint64_t capture_id,
   }
   if (d_rejected != 0u) {
     std::fprintf(stderr,
-                 "[COORD-CAPTURE] reject detail [cap=%llu pid=%llu target=%llu "
+                 "[POSITION-CAPTURE] reject detail [cap=%llu pid=%llu target=%llu "
                  "unpaired=%llu no_entry=%llu no_xmm=%llu decode=%llu "
                  "parse=%llu rdx=%llu comp=%llu pos_bad=%llu pos_zero=%llu]\n",
                  static_cast<unsigned long long>(d_rej_capture),
@@ -1055,7 +1054,7 @@ void ThreadMain() {
         if (!atk_xstate::CaptureAvailable()) {
           if (!unavailable_logged) {
             std::fprintf(stderr,
-                         "[COORD-CAPTURE] unavailable (ATK capture exports / "
+                         "[POSITION-CAPTURE] unavailable (ATK capture exports / "
                          "VT / non-L2 spec not ready)\n");
             unavailable_logged = true;
           }
@@ -1071,7 +1070,7 @@ void ThreadMain() {
             dropped_baseline_set = false;
             g_last_seq.store(0u, std::memory_order_relaxed);
             g_installed_pid.store(pid, std::memory_order_relaxed);
-            g_target_address.store(base + coord_current::DispatcherRva,
+            g_target_address.store(base + position_current::DispatcherRva,
                                    std::memory_order_relaxed);
             g_exit_count.store(kExitCount, std::memory_order_relaxed);
             g_capture_id.store(capture_id, std::memory_order_relaxed);
@@ -1120,7 +1119,7 @@ void ThreadMain() {
       last_prune_ms = now;
     }
 
-    const std::uint64_t target = base + coord_current::DispatcherRva;
+    const std::uint64_t target = base + position_current::DispatcherRva;
     bool more = true;
     bool poll_failed = false;
     int polls_this_round = 0;
@@ -1251,7 +1250,7 @@ bool ReadComponentFromCapture(std::uint64_t component, std::uint32_t pid,
               ? g_state.players.find(link->second)
               : g_state.players.end();
       std::fprintf(stderr,
-                   "[COORD-CAPTURE][dbg] request cat=0 comp=0x%llX pawn=0x%llX "
+                   "[POSITION-CAPTURE][dbg] request cat=0 comp=0x%llX pawn=0x%llX "
                    "root=0x%llX mesh=0x%llX in_positions=%d\n",
                    static_cast<unsigned long long>(component),
                    static_cast<unsigned long long>(

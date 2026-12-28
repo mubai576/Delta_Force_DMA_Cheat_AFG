@@ -93,7 +93,7 @@ flowchart TD
 │   └── libs/                      # vmmdll / leechcore 头文件与库
 ├── Read/                          # 采集线程与坐标解析
 │   ├── Read.h / Read.cpp          # GetData / ScatterData / ScatterBoxData / UpMode / 地图线程 / CR3 线程
-│   ├── Coordinates.* / PositionReader.hpp / PositionCapture.*
+│   ├── Positions.* / PositionReader.hpp / PositionCapture.*
 │   └── Position/                  # 位置解密实现（decoder / key / shadow / 类型与槽表）
 ├── Update/                        # 游戏对象模型与状态更新（GameData、GActor、Character、Pickup、Box 等）
 ├── AimBot/                        # 目标筛选、弹道预测与输入控制线程

@@ -1981,7 +1981,7 @@ void BodyHitboxSelector(const char* id, bool* hitboxArr, float width) {
             }
         }
 
-        // Aspect-fit body coordinate frame inside stage
+        // Aspect-fit body position frame inside stage
         const float bodyW = (std::min)(width - 28.0f, 220.0f);
         const float bodyX0 = sMin.x + (width - bodyW) * 0.5f;
         const float bodyY0 = sMin.y + 6.0f;

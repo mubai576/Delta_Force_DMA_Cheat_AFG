@@ -38,7 +38,7 @@ assert.deepEqual(app.camera, { u: 0, v: 0.25 });
 saved = JSON.stringify({
   osdShowStatus: 'false', osdShowLegend: '1', osdShowTelemetry: 0,
   osdShowDiag: [], osdShowHighLoot: null,
-  zoom: { toString: true }, markerSize: 'Infinity', osdOpacity: ' ', coordLimit: 0,
+  zoom: { toString: true }, markerSize: 'Infinity', osdOpacity: ' ', positionLimit: 0,
   camera: { u: [], v: '0.75' }
 });
 loadCfg();
@@ -50,7 +50,7 @@ assert.equal(controls.get('osdShowHighLoot').checked, DEFAULTS.osdShowHighLoot);
 for (const id of ['zoom', 'markerSize', 'osdOpacity']) {
   assert.equal(controls.get(id).value, DEFAULTS[id]);
 }
-assert.equal(controls.get('coordLimit').value, '0');
+assert.equal(controls.get('positionLimit').value, '0');
 assert.deepEqual(app.camera, { u: 0, v: 0.75 });
 
 const RealDate = Date;

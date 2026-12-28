@@ -2,7 +2,7 @@
 // 血量环、标签文本、位置坐标换算与区域匹配。
 // 调用关系：render.js（绘制/命中测试）与 panels.js/ui.js 都从这里读取派生数据；
 // 本模块读取 app.state、dom.c 以及 assets.js 的资源查询结果。
-import { COORD_CACHE_MS, TEAM_COLORS, qualityColors } from './constants.js';
+import { POSITION_CACHE_MS, TEAM_COLORS, qualityColors } from './constants.js';
 import { c } from './dom.js';
 import { app } from './state.js';
 import {
@@ -29,7 +29,7 @@ export function pointKey(p) {
   );
 }
 
-export function coordValid(p, lim) {
+export function positionValid(p, lim) {
   return (
     Number.isFinite(p.x) &&
     Number.isFinite(p.y) &&
@@ -39,7 +39,7 @@ export function coordValid(p, lim) {
 }
 
 export function renderXYZ(p) {
-  if (p._coordCached) return p;
+  if (p._positionCached) return p;
   const q = p.player ? app.smoothPos.get(String(p.actor)) : null;
   return q || p;
 }
@@ -60,27 +60,27 @@ export function nearestRegion(p) {
   return best ? best.name : '';
 }
 
-// 原始点视图：校验坐标并写入缓存；坐标越界时复用最后有效缓存并标记 _coordCached/_fog。
+// 原始点视图：校验坐标并写入缓存；坐标越界时复用最后有效缓存并标记 _positionCached/_fog。
 // 调用方：visiblePoints()/localPoint()/panels.js/ui.js；缓存 key 消失超过 TTL 才清理。
 export function rawPoints() {
   if (!app.state) return [];
-  const lim = Number(c.coordLimit.value);
+  const lim = Number(c.positionLimit.value);
   const now = performance.now();
   const seen = new Set();
   const out = [];
   for (const p of app.state.points || []) {
     const k = pointKey(p);
     seen.add(k);
-    if (coordValid(p, lim)) {
-      app.coordCache.set(k, { p: { ...p }, t: now });
+    if (positionValid(p, lim)) {
+      app.positionCache.set(k, { p: { ...p }, t: now });
       out.push(p);
     } else {
-      const rec = app.coordCache.get(k);
-      if (rec) out.push({ ...p, x: rec.p.x, y: rec.p.y, z: rec.p.z, _coordCached: true, _fog: true });
+      const rec = app.positionCache.get(k);
+      if (rec) out.push({ ...p, x: rec.p.x, y: rec.p.y, z: rec.p.z, _positionCached: true, _fog: true });
     }
   }
-  for (const [k, rec] of app.coordCache) {
-    if (!seen.has(k) && now - rec.t > COORD_CACHE_MS) app.coordCache.delete(k);
+  for (const [k, rec] of app.positionCache) {
+    if (!seen.has(k) && now - rec.t > POSITION_CACHE_MS) app.positionCache.delete(k);
   }
   return out;
 }

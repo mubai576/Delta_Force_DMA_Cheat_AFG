@@ -4,7 +4,7 @@
 //   ShadowContext::Init/IsCurrent/ClearKey / ProbeDriverThreadSnapshots ->
 //   VerifyYmm15Mac/SetKey
 //   CollectorContext::DecodeRoot() 将 &shadow_ctx 传入 ExternalSnapshotDecoder
-//   与 DecodeRootCoordinate。
+//   与 DecodeRootPosition。
 #include <intrin.h>
 #include <wmmintrin.h>
 
@@ -22,7 +22,7 @@
 
 // ACE shadow 坐标密钥上下文：负责发现并校验当前密钥、驱动线程快照线索和
 // 槽位变换表；为外部快照解码提供只读验证依据，不修改游戏进程状态。
-namespace coord_shadow {
+namespace position_shadow {
 
 inline std::uint32_t Ror32(std::uint32_t v, unsigned s) noexcept {
   return (v >> s) | (v << (32u - s));
@@ -231,7 +231,7 @@ class ShadowContext {
   // 初始化影子上下文：定位回调匿名区 base、重建 r13 管理器指针、读取 MAC
   // 标签与类别映射；
   // 调用方：CollectorContext::RefreshShadowKey()（版本匹配且上下文失效时）。
-  bool Init(const dfcoord::Reader &reader, Address base,
+  bool Init(const dfposition::Reader &reader, Address base,
             const std::array<std::uint8_t, 16> *cli_ymm15 = nullptr) {
     *this = ShadowContext{};
     if (!Ptr(base)) {
@@ -240,7 +240,7 @@ class ShadowContext {
     }
 
     Address callback_entry_slot = 0;
-    if (!reader(base + coord_current::CallbackSlotRva, &callback_entry_slot,
+    if (!reader(base + position_current::CallbackSlotRva, &callback_entry_slot,
                 sizeof(callback_entry_slot)) ||
         !Ptr(callback_entry_slot)) {
       init_error = "callback slot unreadable";
@@ -337,19 +337,19 @@ class ShadowContext {
 
   // 检查当前影子上下文/密钥代际是否仍与进程内存一致；
   // 调用方：CollectorContext::RefreshShadowKey()、DecodeRoot()、ProbeDriverThreadSnapshots()。
-  bool IsCurrent(const dfcoord::Reader &reader, Address base) const {
+  bool IsCurrent(const dfposition::Reader &reader, Address base) const {
     if (!valid)
       return false;
     Address callback = 0, anchor = 0;
     std::uint64_t mac = 0;
-    const Address callback_addr = base + coord_current::CallbackSlotRva;
+    const Address callback_addr = base + position_current::CallbackSlotRva;
     const Address anchor_addr = anon_base + layout.anchor_thread_handle_offset;
     const Address mac_addr = anon_base + layout.ymm15_mac_tag_offset;
     // These three fields live in two blocks; fetch both in one scatter batch
     // instead of two sequential round trips (called once per decoded component
     // when the ACE shadow route is active).
     if (reader.prefetch) {
-      const dfcoord::ReadSpan spans[3] = {
+      const dfposition::ReadSpan spans[3] = {
           {callback_addr, sizeof(callback)},
           {anchor_addr, sizeof(anchor)},
           {mac_addr, sizeof(mac)}};
@@ -375,7 +375,7 @@ class ShadowContext {
   // 校验 crypto/pxor/core 三个代码基线块的
   // SHA-256，用于启动时诊断版本是否漂移； 调用方：Traverse() 初始化打印 ACE
   // baseline。
-  BaselineHashResult CheckBaselineHashes(const dfcoord::Reader &reader) const {
+  BaselineHashResult CheckBaselineHashes(const dfposition::Reader &reader) const {
     BaselineHashResult res{};
     if (!valid)
       return res;
@@ -491,13 +491,13 @@ class ShadowContext {
     if (!has_key || !key_mac_ok || !AesNiSupported())
       return false;
     const auto layer1 = AesNiLayer1Decrypt(input);
-    return dfcoord::slots::ApplySlotArx(slot, layer1.data(), output.data());
+    return dfposition::slots::ApplySlotArx(slot, layer1.data(), output.data());
   }
 
-  bool ReadSlotValue(const dfcoord::Reader &reader, std::uint32_t slot,
+  bool ReadSlotValue(const dfposition::Reader &reader, std::uint32_t slot,
                      Address map_addr, std::uint64_t index,
                      std::array<std::uint8_t, 16> &out) const {
-    const auto *info = dfcoord::slots::FindSlotInfo(slot);
+    const auto *info = dfposition::slots::FindSlotInfo(slot);
     if (!info || !Ptr(map_addr))
       return false;
     std::uint64_t cap = 0;
@@ -506,7 +506,7 @@ class ShadowContext {
     bool found_seg = false;
     std::uint32_t chunk = 0, local = 0;
     for (std::uint32_t i = 0; i < info->seg_count; ++i) {
-      const auto &seg = dfcoord::slots::kSlotSegments[info->seg_begin + i];
+      const auto &seg = dfposition::slots::kSlotSegments[info->seg_begin + i];
       if (index >= seg.start && index - seg.start < seg.count) {
         if (seg.stride == 0)
           break;
@@ -541,7 +541,7 @@ class ShadowContext {
 
   // Reconstructs 0x94FDA5DE30 segment-base deobfuscator.
   bool DeobfSegmentBase1DE30(const std::array<std::uint8_t, 16> &enc_hdr,
-                             const dfcoord::Reader &reader,
+                             const dfposition::Reader &reader,
                              std::array<std::uint8_t, 16> &out) const {
     std::uint64_t lo = 0, hi = 0;
     std::memcpy(&lo, enc_hdr.data(), 8);
@@ -659,7 +659,7 @@ class ShadowContext {
     return category_map[category_id - CategoryMin];
   }
 
-  LookupStatus FindInShadowMap(const dfcoord::Reader &reader, Address map_addr,
+  LookupStatus FindInShadowMap(const dfposition::Reader &reader, Address map_addr,
                                Address key_array_offset,
                                std::uint64_t target_key,
                                std::uint64_t &out_index) const {
@@ -709,7 +709,7 @@ class ShadowContext {
     return LookupStatus::NotFound;
   }
 
-  bool TryHandleCallback(const dfcoord::Reader &reader,
+  bool TryHandleCallback(const dfposition::Reader &reader,
                          const std::array<std::uint8_t, 0x28> &record,
                          const std::array<std::uint8_t, 16> &input,
                          std::array<std::uint8_t, 16> &out_value,
@@ -743,7 +743,7 @@ class ShadowContext {
     if (out_slot)
       *out_slot = slot;
     const auto *info =
-        dfcoord::slots::FindSlotInfo(static_cast<std::uint32_t>(slot));
+        dfposition::slots::FindSlotInfo(static_cast<std::uint32_t>(slot));
     if (!info) {
       out_value = input;
       out_reason = "ace-shadow-slot-passthrough";
@@ -802,12 +802,12 @@ class ShadowContext {
       std::memcpy(out_value.data(), plain.data(), n);
       out_transformed =
           std::memcmp(out_value.data(), input.data(), out_value.size()) != 0;
-      out_reason = dfcoord::slots::kSlotReasons[slot < 0x32 ? slot : 0]
-                       ? dfcoord::slots::kSlotReasons[slot]
+      out_reason = dfposition::slots::kSlotReasons[slot < 0x32 ? slot : 0]
+                       ? dfposition::slots::kSlotReasons[slot]
                        : "ace-shadow-slot-decoded";
       return true;
     }
   }
 };
 
-}  // namespace coord_shadow
+}  // namespace position_shadow

@@ -7,8 +7,8 @@
 #include <cstring>
 
 // Only the arithmetic of the supplied 2026-11-05 +317B900 dump.
-// This is NOT a complete replacement for coordinate routing/key acquisition.
-namespace coord_20261105 {
+// This is NOT a complete replacement for position routing/key acquisition.
+namespace position_20261105 {
 using Block = std::array<std::uint8_t, 16>;
 inline std::uint64_t Rol64(std::uint64_t value, unsigned bits) {
   bits &= 63u;
@@ -46,4 +46,4 @@ inline Block DecodeFastInline(Block input, std::uint64_t key,
     DecodePair(input.data() + 8, key);  // +317BC35
   return input;
 }
-}  // namespace coord_20261105
+}  // namespace position_20261105

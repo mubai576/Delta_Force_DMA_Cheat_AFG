@@ -277,6 +277,18 @@ bool TestDispatcherDecode() {
     return true;
 }
 
+bool TestCaptureActivationPolicy() {
+    using namespace position_capture;
+    CHECK(!CaptureEnabledFromEnvValue(nullptr));
+    CHECK(!CaptureEnabledFromEnvValue(""));
+    CHECK(!CaptureEnabledFromEnvValue("0"));
+    CHECK(CaptureEnabledFromEnvValue("1"));
+    CHECK(!CaptureEnabledFromEnvValue("true"));
+    CHECK(!CaptureEnabledFromEnvValue("01"));
+    CHECK(!CaptureEnabledFromEnvValue(" 1"));
+    return true;
+}
+
 bool TestPagination() {
     using namespace atk_xstate;
     WirePageInfo page{};
@@ -369,6 +381,7 @@ int main() {
     CHECK(TestCaptureAbi());
     CHECK(TestCaptureRecordParsing());
     CHECK(TestDispatcherDecode());
+    CHECK(TestCaptureActivationPolicy());
     CHECK(TestQueryFields());
     CHECK(TestPagination());
     CHECK(TestCandidateFiltering());

@@ -1,4 +1,4 @@
-﻿#include "Coordinates.h"
+﻿#include "Positions.h"
 #include "PositionReader.hpp"
 #include "PositionCapture.h"
 #include "../Game/Offsets.h"
@@ -19,38 +19,38 @@
 #include <thread>
 #include <vector>
 
-namespace GameCoordinates {
+namespace GamePositions {
 namespace {
-bool CoordDiagEnabled() {
+bool PositionDiagEnabled() {
     static const bool enabled = []() {
-        const char* v = std::getenv("AFG_COORD_DIAG");
+        const char* v = std::getenv("AFG_POSITION_DIAG");
         return v && v[0] && std::strcmp(v, "0") != 0;
     }();
     return enabled;
 }
 bool PositionCaptureVerifyEnabled() {
     static const bool enabled = []() {
-        const char* v = std::getenv("AFG_COORD_CAPTURE_VERIFY");
+        const char* v = std::getenv("AFG_POSITION_CAPTURE_VERIFY");
         return v && v[0] && std::strcmp(v, "0") != 0;
     }();
     return enabled;
 }
 constexpr std::uint64_t kPointerMask40 = 0xFFFFFFFFFFULL;
 std::mutex protected_key_mutex;
-std::atomic<std::uint64_t> protected_ptr_key{coord_current::ProtectedPointerXorKey};
+std::atomic<std::uint64_t> protected_ptr_key{position_current::ProtectedPointerXorKey};
 std::atomic<std::uint64_t> protected_ptr_key_world{0};
 std::atomic<ULONGLONG> protected_key_last_discovery{0};
 std::atomic<std::uint64_t> active_world{0};
 std::atomic<float> world_origin_x{0.f}, world_origin_y{0.f}, world_origin_z{0.f};
 std::atomic<bool> world_origin_valid{false};
-std::atomic<int> coord_enc_state{0};   // 0 unknown 1 plaintext 2 encrypted
+std::atomic<int> position_enc_state{0};   // 0 unknown 1 plaintext 2 encrypted
 struct DecoderState {
     int pid=0;
     std::uint64_t base=0,world=0;
     std::uint64_t identity=0;
     bool isCr3=false;
-    std::unique_ptr<game_coordinates::PositionReader> decoder;
-    coord_shadow::ShadowContext shadow;
+    std::unique_ptr<game_positions::PositionReader> decoder;
+    position_shadow::ShadowContext shadow;
     bool shadow_logged=false;
     bool shadow_init_attempted=false;
     ULONGLONG last_shadow_init=0;
@@ -87,8 +87,8 @@ struct SharedShadowState {
     std::uint64_t identity = 0;
     std::uint64_t world = 0;
     bool isCr3 = false;
-    coord_shadow::ShadowContext shadow;
-    coord_shadow::ShadowContext last_generation;
+    position_shadow::ShadowContext shadow;
+    position_shadow::ShadowContext last_generation;
     ULONGLONG last_init = 0;
     ULONGLONG last_probe_attempt = 0;
     ULONGLONG last_init_fail_log = 0;
@@ -101,8 +101,8 @@ bool SharedMatches(const SharedShadowState& shared, const DecoderState& st) {
            shared.isCr3 == st.isCr3;
 }
 
-bool SameShadowGeneration(const coord_shadow::ShadowContext& left,
-                          const coord_shadow::ShadowContext& right) {
+bool SameShadowGeneration(const position_shadow::ShadowContext& left,
+                          const position_shadow::ShadowContext& right) {
     return left.valid && right.valid && left.anon_base == right.anon_base &&
            left.callback_entry == right.callback_entry &&
            left.manager_r13 == right.manager_r13 &&
@@ -133,7 +133,7 @@ bool SessionMatches(int pid, std::uint64_t base, std::uint64_t identity,
            isCr3==mem::isCr3 && world==active_world.load(std::memory_order_relaxed);
 }
 
-// Coordinate decoding reads many small fields from the same structures
+// Position decoding reads many small fields from the same structures
 // (root+0x220/+0x228/+0x240, the 0x2C0-byte bank/frame, shadow maps, ...).
 // Over vt_hook every single-address read is one IOCTL, so fetch aligned 1 KiB
 // blocks instead: one READ_BATCH IOCTL covers all fields of a structure. The
@@ -186,11 +186,11 @@ struct ReadBlockCache {
         pinned_bases.clear();
         blocks.erase(std::remove_if(blocks.begin(), blocks.end(),
             [](const ReadBlock& b) { return b.pinned; }), blocks.end());
-        PinBlock(base + coord_current::BackendGlobalRva);
-        PinBlock(base + coord_current::ExpectedBackendRva);
-        PinBlock(base + coord_current::SnapshotAccessorSlotRva);
-        PinBlock(base + coord_current::SnapshotAccessorRva);
-        PinBlock(base + coord_current::DispatcherRva);
+        PinBlock(base + position_current::BackendGlobalRva);
+        PinBlock(base + position_current::ExpectedBackendRva);
+        PinBlock(base + position_current::SnapshotAccessorSlotRva);
+        PinBlock(base + position_current::SnapshotAccessorRva);
+        PinBlock(base + position_current::DispatcherRva);
     }
     void ClearAll() { blocks.clear(); exact.clear(); }
     void ClearVolatile() {
@@ -244,7 +244,7 @@ struct ReadBlockCache {
     // the hop address equals ResolvedAddress, so cache that raw pointer too.
     // Normal Read()/Prefetch() callers then hit the spans; Watch::stable()
     // clears them via invalidateAll() before its ABA re-reads.
-    void ChainPrefetch(const dfcoord::ReadChain* chains, std::size_t count) {
+    void ChainPrefetch(const dfposition::ReadChain* chains, std::size_t count) {
         if (!chains || !count || !atk_chain::Available()) return;
         struct Pending {
             std::size_t offset = 0;
@@ -259,7 +259,7 @@ struct ReadBlockCache {
         for (std::size_t i = 0; i < count; ++i) {
             const auto& chain = chains[i];
             if (chain.finalLength > atk_chain::kMaxFinalBytes ||
-                chain.hopCount > dfcoord::kMaxReadChainHops ||
+                chain.hopCount > dfposition::kMaxReadChainHops ||
                 items.size() >= atk_chain::kMaxItems) continue;
             const bool hasParent = chain.parentIndex >= 0;
             int parentNew = 0;
@@ -353,7 +353,7 @@ struct ReadBlockCache {
     // Fetch every missing 1 KiB block touched by `spans` in one scatter batch
     // (chunked to 64 items = driver max). Failed blocks are simply left
     // uncached so the normal Read() path retries them individually.
-    void Prefetch(const dfcoord::ReadSpan* spans, std::size_t count) {
+    void Prefetch(const dfposition::ReadSpan* spans, std::size_t count) {
         if (!spans || !count) return;
         std::vector<std::uint64_t> bases;
         bases.reserve(count * 2);
@@ -480,49 +480,49 @@ struct ReadBlockCache {
 thread_local ReadBlockCache g_read_cache;
 
 bool ReadRootHandler(std::uint64_t c, std::uint8_t handler[4]) {
-    if (!coord_new::Ptr(c) || (c & 7)) return false;
+    if (!position_new::Ptr(c) || (c & 7)) return false;
     return mem::Read(c + 0x240, handler, 4);
 }
 
-dfcoord::Reader MakeSessionReader(int pid, std::uint64_t base,
+dfposition::Reader MakeSessionReader(int pid, std::uint64_t base,
                                   std::uint64_t identity, bool isCr3,
                                   std::uint64_t world) {
-    if (coord_new::Ptr(base)) g_read_cache.PinModule(pid, base, identity, isCr3);
-    dfcoord::Reader reader;
-    reader.fn = [=](dfcoord::Address a, void* out, std::size_t n) -> bool {
+    if (position_new::Ptr(base)) g_read_cache.PinModule(pid, base, identity, isCr3);
+    dfposition::Reader reader;
+    reader.fn = [=](dfposition::Address a, void* out, std::size_t n) -> bool {
         if (!SessionMatches(pid,base,identity,isCr3,world)) return false;
         if (!g_read_cache.Read(a, out, n)) return false;
         return SessionMatches(pid,base,identity,isCr3,world);
     };
     reader.invalidate = []() { g_read_cache.ClearVolatile(); };
     reader.invalidateAll = []() { g_read_cache.ClearAll(); };
-    reader.prefetch = [=](const dfcoord::ReadSpan* spans, std::size_t count) {
+    reader.prefetch = [=](const dfposition::ReadSpan* spans, std::size_t count) {
         if (!spans || !count) return;
         if (!SessionMatches(pid,base,identity,isCr3,world)) return;
         g_read_cache.Prefetch(spans, count);
     };
-    reader.chainPrefetch = [=](const dfcoord::ReadChain* chains, std::size_t count) {
+    reader.chainPrefetch = [=](const dfposition::ReadChain* chains, std::size_t count) {
         if (!chains || !count) return;
         if (!SessionMatches(pid,base,identity,isCr3,world)) return;
         g_read_cache.ChainPrefetch(chains, count);
         if (!SessionMatches(pid,base,identity,isCr3,world)) g_read_cache.ClearAll();
     };
-    reader.pin = [](dfcoord::Address address) { g_read_cache.PinBlock(address); };
+    reader.pin = [](dfposition::Address address) { g_read_cache.PinBlock(address); };
     return reader;
 }
 
 bool ValidGameStateStructure(std::uint64_t c, std::uint64_t& arr, std::uint32_t& cnt) {
     arr = 0; cnt = 0;
-    if (!coord_new::Ptr(c) || (c & 7)) return false;
+    if (!position_new::Ptr(c) || (c & 7)) return false;
     if (!mem::Read(c + 0x388, &arr, sizeof(arr)) ||
         !mem::Read(c + 0x390, &cnt, sizeof(cnt))) return false;
     if (cnt > 4096u) return false;
     if (cnt > 0) {
-        if (!coord_new::Ptr(arr) || (arr & 7)) return false;
+        if (!position_new::Ptr(arr) || (arr & 7)) return false;
         std::uint64_t first = 0;
         if (!mem::Read(arr, &first, sizeof(first))) return false;
         const auto ps = first & kPointerMask40;
-        if (!coord_new::Ptr(ps) || (ps & 7)) return false;
+        if (!position_new::Ptr(ps) || (ps & 7)) return false;
         std::uint32_t name_id = 0;
         if (!mem::Read(ps + 0x1C, &name_id, sizeof(name_id))) return false;
     }
@@ -568,21 +568,21 @@ bool ValidateProtectedKeyWithPlayers(std::uint64_t arr, std::uint32_t cnt, std::
 // Controller+0x3F0 (APawn) is protected with the same XOR key as the actor
 // components. XORing the two gives the 40-bit key directly.
 std::uint64_t DiscoverKeyFromLocalController(std::uint64_t arr, std::uint32_t cnt) {
-    if (!coord_new::Ptr(arr) || cnt == 0) return 0;
+    if (!position_new::Ptr(arr) || cnt == 0) return 0;
     const std::uint32_t scan = cnt < 64u ? cnt : 64u;
     for (std::uint32_t i = 0; i < scan; ++i) {
         std::uint64_t ps_raw = 0;
         if (!mem::Read(arr + static_cast<std::uint64_t>(i) * 8ULL, &ps_raw, sizeof(ps_raw))) continue;
         const auto ps = ps_raw & kPointerMask40;
-        if (!coord_new::Ptr(ps) || (ps & 7)) continue;
+        if (!position_new::Ptr(ps) || (ps & 7)) continue;
         std::uint64_t pawn_raw = 0;
         if (!mem::Read(ps + 0x3F8, &pawn_raw, sizeof(pawn_raw))) continue;
         const auto pawn = pawn_raw & kPointerMask40;
-        if (!coord_new::Ptr(pawn) || (pawn & 7)) continue;
+        if (!position_new::Ptr(pawn) || (pawn & 7)) continue;
         std::uint64_t ctl_raw = 0;
         if (!mem::Read(pawn + 0x120, &ctl_raw, sizeof(ctl_raw))) continue;
         const auto ctl = ctl_raw & kPointerMask40;
-        if (!coord_new::Ptr(ctl) || (ctl & 7)) continue;
+        if (!position_new::Ptr(ctl) || (ctl & 7)) continue;
         std::uint64_t apawn_raw = 0;
         if (!mem::Read(ctl + 0x3F0, &apawn_raw, sizeof(apawn_raw))) continue;
         const auto apawn_low = apawn_raw & kPointerMask40;
@@ -595,8 +595,8 @@ std::uint64_t DiscoverKeyFromLocalController(std::uint64_t arr, std::uint32_t cn
 }
 
 std::uint64_t DiscoverProtectedPointerKey(std::uint64_t world) {
-    constexpr std::uint64_t kDefaultKey = coord_current::ProtectedPointerXorKey;
-    if (!coord_new::Ptr(world)) return kDefaultKey;
+    constexpr std::uint64_t kDefaultKey = position_current::ProtectedPointerXorKey;
+    if (!position_new::Ptr(world)) return kDefaultKey;
     std::uint64_t plain_gs = 0, plain_arr = 0;
     std::uint32_t plain_cnt = 0;
     std::uint64_t seen[16]{};
@@ -641,8 +641,8 @@ std::uint64_t DiscoverProtectedPointerKey(std::uint64_t world) {
 
 // Initialize/refresh the ACE shadow context and obtain the YMM15_hi key via
 // remote XState probing / driver thread snapshots, matching the 解密1203 collector flow.
-void ReinitShadowPreservingKey(coord_shadow::ShadowContext& shadow,
-                               const dfcoord::Reader& reader,
+void ReinitShadowPreservingKey(position_shadow::ShadowContext& shadow,
+                               const dfposition::Reader& reader,
                                std::uint64_t base) {
     std::array<std::uint8_t, 16> old_key{};
     const bool had_key =
@@ -692,7 +692,7 @@ bool EnsureShadowKey(DecoderState& st, bool force = false) {
         } else {
             // Adopt the process-wide generation refreshed by another worker
             // before re-initializing or probing on our own.
-            coord_shadow::ShadowContext candidate;
+            position_shadow::ShadowContext candidate;
             bool have_candidate = false;
             {
                 std::lock_guard<std::mutex> lock(shared_shadow_mutex);
@@ -727,7 +727,7 @@ bool EnsureShadowKey(DecoderState& st, bool force = false) {
     // generation or acquired the key while we waited.
     bool shared_current = false;
     if (SharedMatches(shared_shadow, st) && shared_shadow.shadow.valid) {
-        coord_shadow::ShadowContext candidate = shared_shadow.shadow;
+        position_shadow::ShadowContext candidate = shared_shadow.shadow;
         if (candidate.IsCurrent(reader, base)) {
             shared_current = true;
             st.shadow = candidate;
@@ -788,12 +788,12 @@ bool EnsureShadowKey(DecoderState& st, bool force = false) {
                 tick - shared_shadow.last_init_fail_log >= 2000) {
                 shared_shadow.last_init_fail_log = tick;
                 std::uint64_t cb=0;
-                reader(base+coord_current::CallbackSlotRva,&cb,sizeof(cb));
+                reader(base+position_current::CallbackSlotRva,&cb,sizeof(cb));
                 fprintf(stderr,
                         "[ACE-shadow] init failed reason=%s callback=0x%llX slotRva=0x%llX\n",
                         st.shadow.init_error ? st.shadow.init_error : "?",
                         (unsigned long long)cb,
-                        (unsigned long long)coord_current::CallbackSlotRva);
+                        (unsigned long long)position_current::CallbackSlotRva);
             }
             StoreSharedLocked(st, tick);
             return false;
@@ -950,11 +950,11 @@ bool WorldOrigin(float& x, float& y) {
     float z=0.f;
     return WorldOrigin(x,y,z);
 }
-int CoordEncryptionState() { return coord_enc_state.load(std::memory_order_relaxed); }
+int PositionEncryptionState() { return position_enc_state.load(std::memory_order_relaxed); }
 
 std::uint64_t ProtectedPointerKey() {
     const auto world=active_world.load(std::memory_order_relaxed);
-    if (!world) return coord_current::ProtectedPointerXorKey;
+    if (!world) return position_current::ProtectedPointerXorKey;
     if (protected_ptr_key_world.load(std::memory_order_acquire)==world)
         return protected_ptr_key.load(std::memory_order_relaxed);
     std::lock_guard<std::mutex> lock(protected_key_mutex);
@@ -964,7 +964,7 @@ std::uint64_t ProtectedPointerKey() {
     protected_ptr_key.store(key,std::memory_order_relaxed);
     protected_ptr_key_world.store(world,std::memory_order_release);
     protected_key_last_discovery.store(GetTickCount64(),std::memory_order_relaxed);
-    if (CoordDiagEnabled()) {
+    if (PositionDiagEnabled()) {
         fprintf(stderr,"[Position] protected pointer key=0x%llX world=0x%llX\n",
             (unsigned long long)key,(unsigned long long)world);
     }
@@ -981,7 +981,7 @@ void InvalidateProtectedPointerKey() {
 std::uint64_t ResolveRootComponent(std::uint64_t actor, std::uint64_t raw) {
     if (!CurrentBuild()) return raw;
     g_read_cache.ClearVolatile();
-    const auto mask=game_coordinates::RootPointerMask;
+    const auto mask=game_positions::RootPointerMask;
     const auto low=raw & mask;
     const auto handler_ok=[&](std::uint64_t c) {
         std::uint8_t handler[4]{};
@@ -1019,7 +1019,7 @@ std::uint64_t ResolveRootComponent(std::uint64_t actor, std::uint64_t raw) {
             }
         }
     }
-    if (CoordDiagEnabled() && (actor==GData::APawn || resolved==0)) {
+    if (PositionDiagEnabled() && (actor==GData::APawn || resolved==0)) {
         static thread_local auto last_diag=std::chrono::steady_clock::now()-std::chrono::seconds(9);
         const auto nowd=std::chrono::steady_clock::now();
         if (nowd-last_diag>=std::chrono::seconds(1)) {
@@ -1027,7 +1027,7 @@ std::uint64_t ResolveRootComponent(std::uint64_t actor, std::uint64_t raw) {
             if (!key) key=ProtectedPointerKey();
             std::uint8_t h[4]{};
             if (resolved) mem::Read(resolved+0x240,h,sizeof(h));
-            printf("[COORD-DIAG] root actor=0x%llX raw=0x%llX low=0x%llX xor=0x%llX key=0x%llX ownerLow=%d resolved=0x%llX h=%02X%02X%02X%02X\n",
+            printf("[POSITION-DIAG] root actor=0x%llX raw=0x%llX low=0x%llX xor=0x%llX key=0x%llX ownerLow=%d resolved=0x%llX h=%02X%02X%02X%02X\n",
                 (unsigned long long)actor,(unsigned long long)raw,(unsigned long long)low,
                 (unsigned long long)((low ^ key) & mask),(unsigned long long)key,
                 (int)low_owner,(unsigned long long)resolved,h[0],h[1],h[2],h[3]);
@@ -1038,7 +1038,7 @@ std::uint64_t ResolveRootComponent(std::uint64_t actor, std::uint64_t raw) {
 
 std::uint64_t RootComponent(std::uint64_t actor) {
     std::uint64_t root=0;
-    if (!coord_new::Ptr(actor) || !mem::Read(actor+Off.RootComponent,&root,sizeof(root))) return 0;
+    if (!position_new::Ptr(actor) || !mem::Read(actor+Off.RootComponent,&root,sizeof(root))) return 0;
     return ResolveRootComponent(actor, root);
 }
 
@@ -1055,7 +1055,7 @@ bool ReadClientAckedLocationImpl(std::uint64_t actor, FVector& position) {
     if (actor < 0x10000 || actor > 0x7FFFFFFFFFFFULL - kGPMovementFromActor) return false;
     std::uint64_t movement=0;
     if (!mem::Read(actor+kGPMovementFromActor,&movement,sizeof(movement))) return false;
-    movement &= game_coordinates::RootPointerMask;
+    movement &= game_positions::RootPointerMask;
     if (movement < 0x10000 || movement > 0x7FFFFFFFFFFFULL - kLastClientAckedLocation) return false;
     float x=0.f,y=0.f,z=0.f;
     if (!mem::Read(movement+kLastClientAckedLocation,&x,sizeof(x)) ||
@@ -1079,9 +1079,9 @@ bool ReadRepMovementLocationImpl(std::uint64_t actor, FVector& position) {
     if (plain) {
         std::memcpy(decoded,raw,sizeof(decoded));
     } else {
-        coord_20261105::Block in{};
+        position_20261105::Block in{};
         std::memcpy(in.data(),raw,sizeof(raw));
-        const auto out=coord_20261105::DecodeBackend3187660(in,index,index);
+        const auto out=position_20261105::DecodeBackend3187660(in,index,index);
         std::memcpy(decoded,out.data(),sizeof(decoded));
     }
     float x,y,z;
@@ -1134,7 +1134,7 @@ static bool ReadComponentInternal(std::uint64_t component, FVector& position, bo
     if (!CurrentBuild()) {
         const bool ok = mem::IsValidPointer(component) &&
             mem::Read(component+Off.RelativeLocation,&position,sizeof(position));
-        if (ok) coord_enc_state.store(1,std::memory_order_relaxed);
+        if (ok) position_enc_state.store(1,std::memory_order_relaxed);
         return ok;
     }
     const auto world=active_world.load(std::memory_order_relaxed);
@@ -1142,7 +1142,7 @@ static bool ReadComponentInternal(std::uint64_t component, FVector& position, bo
         state.world!=world || state.identity!=mem::ReaderIdentity() || state.isCr3!=mem::isCr3) {
         state.pid=DmaData::PID; state.base=mem::Baseaddr; state.world=world; state.identity=mem::ReaderIdentity();
         state.isCr3=mem::isCr3;
-        state.shadow=coord_shadow::ShadowContext{};
+        state.shadow=position_shadow::ShadowContext{};
         state.shadow_logged=false;
         state.shadow_init_attempted=false;
         state.last_shadow_init=0;
@@ -1153,14 +1153,13 @@ static bool ReadComponentInternal(std::uint64_t component, FVector& position, bo
         const auto base=state.base;
         const auto identity=state.identity;
         const bool isCr3=state.isCr3;
-        state.decoder=std::make_unique<game_coordinates::PositionReader>(
+        state.decoder=std::make_unique<game_positions::PositionReader>(
             MakeSessionReader(pid,base,identity,isCr3,world),
             state.base, &state.shadow);
     }
-    // Unified ATK capture (dispatcher return value) is tried first: it reads
-    // the decrypted FVector already produced by the game's own function and
-    // avoids the shadow/key AES path while values are fresh. Any miss/stale
-    // entry falls through to the existing local decode below.
+    // ATK 捕获是默认关闭的可选加速特性；只有 AFG_POSITION_CAPTURE=1 显式开启且
+    // 缓存中有新鲜样本时，才使用游戏分发器已经解密的 FVector。未启用、未安装、
+    // 未命中或样本过期时，继续走下方的本地 AES/shadow 解密与字段回退。
     if (position_capture::ReadComponentFromCapture(
             component, static_cast<std::uint32_t>(state.pid), state.base,
             state.world, position)) {
@@ -1170,7 +1169,7 @@ static bool ReadComponentInternal(std::uint64_t component, FVector& position, bo
             (std::fabs(position.X) >= 1.f || std::fabs(position.Y) >= 1.f ||
              (allowZeroXY && std::fabs(position.Z) >= 1.f));
         if (captured_xy_ok) {
-            coord_enc_state.store(2, std::memory_order_relaxed);
+            position_enc_state.store(2, std::memory_order_relaxed);
             if (PositionCaptureVerifyEnabled()) {
                 static thread_local auto last_verify =
                     std::chrono::steady_clock::now() -
@@ -1186,7 +1185,7 @@ static bool ReadComponentInternal(std::uint64_t component, FVector& position, bo
                         const float dy = position.Y - rxyz[1];
                         const float dz = position.Z - rxyz[2];
                         fprintf(stderr,
-                                "[COORD-CAPTURE-VERIFY] component=0x%llX "
+                                "[POSITION-CAPTURE-VERIFY] component=0x%llX "
                                 "capture=(%.2f,%.2f,%.2f) "
                                 "local=(%.2f,%.2f,%.2f) diff=(%.3f,%.3f,%.3f) "
                                 "route=%s\n",
@@ -1196,7 +1195,7 @@ static bool ReadComponentInternal(std::uint64_t component, FVector& position, bo
                                 ref.reason ? ref.reason : "?");
                     } else {
                         fprintf(stderr,
-                                "[COORD-CAPTURE-VERIFY] component=0x%llX "
+                                "[POSITION-CAPTURE-VERIFY] component=0x%llX "
                                 "capture=(%.2f,%.2f,%.2f) local_ok=0 reason=%s\n",
                                 (unsigned long long)component, position.X,
                                 position.Y, position.Z,
@@ -1242,7 +1241,7 @@ static bool ReadComponentInternal(std::uint64_t component, FVector& position, bo
         const auto nowb=std::chrono::steady_clock::now();
         if (nowb-last_branch>=std::chrono::seconds(2)) {
             last_branch=nowb;
-            printf("[COORD-BRANCH] component=0x%llX reason=%s ok=%d\n",
+            printf("[POSITION-BRANCH] component=0x%llX reason=%s ok=%d\n",
                 (unsigned long long)component,decoded.reason,(int)decoded.ok);
         }
     }
@@ -1252,16 +1251,16 @@ static bool ReadComponentInternal(std::uint64_t component, FVector& position, bo
         (std::fabs(xyz[0]) >= 1.f || std::fabs(xyz[1]) >= 1.f ||
          (allowZeroXY && std::fabs(xyz[2]) >= 1.f));
     if (decoded_xy_ok) {
-        if (std::strcmp(decoded.reason,"plaintext")!=0) coord_enc_state.store(2,std::memory_order_relaxed);
-        else if (coord_enc_state.load(std::memory_order_relaxed)==0) coord_enc_state.store(1,std::memory_order_relaxed);
-        if (CoordDiagEnabled()) {
+        if (std::strcmp(decoded.reason,"plaintext")!=0) position_enc_state.store(2,std::memory_order_relaxed);
+        else if (position_enc_state.load(std::memory_order_relaxed)==0) position_enc_state.store(1,std::memory_order_relaxed);
+        if (PositionDiagEnabled()) {
             static thread_local auto last_diag=std::chrono::steady_clock::now()-std::chrono::seconds(9);
             const auto nowd=std::chrono::steady_clock::now();
             if (nowd-last_diag>=std::chrono::seconds(1)) {
                 last_diag=nowd;
                 std::uint8_t h[4]{};
                 mem::Read(component+0x240,h,sizeof(h));
-                printf("[COORD-DIAG] decode component=0x%llX route=%s xyz=(%.2f,%.2f,%.2f) transformed=%d shadow_cat=0x%X shadow_slot=0x%llX key_step=%u h=%02X%02X%02X%02X shadow_valid=%d key_mac_ok=%d key_src=%s\n",
+                printf("[POSITION-DIAG] decode component=0x%llX route=%s xyz=(%.2f,%.2f,%.2f) transformed=%d shadow_cat=0x%X shadow_slot=0x%llX key_step=%u h=%02X%02X%02X%02X shadow_valid=%d key_mac_ok=%d key_src=%s\n",
                     (unsigned long long)component,decoded.reason,xyz[0],xyz[1],xyz[2],
                     (int)decoded.transformed,decoded.shadow_category,
                     (unsigned long long)decoded.shadow_slot,decoded.key_step,
@@ -1275,9 +1274,9 @@ static bool ReadComponentInternal(std::uint64_t component, FVector& position, bo
     }
     std::uint64_t owner=0;
     if (mem::Read(component+0xE8,&owner,sizeof(owner))) {
-        owner &= game_coordinates::RootPointerMask;
+        owner &= game_positions::RootPointerMask;
         if (ReadRepMovementLocationImpl(owner,position)) {
-            coord_enc_state.store(2,std::memory_order_relaxed);
+            position_enc_state.store(2,std::memory_order_relaxed);
             position_capture::NoteLocalFallback();
             return true;
         }
@@ -1301,7 +1300,7 @@ bool ReadMeshComponent(std::uint64_t component, FVector& position) {
 }
 
 bool ReadActor(std::uint64_t actor, FVector& position, int legacy_delta) {
-    if (!coord_new::Ptr(actor)) { position=FVector(0,0,0); return false; }
+    if (!position_new::Ptr(actor)) { position=FVector(0,0,0); return false; }
     const auto root=RootComponent(actor);
     if (!CurrentBuild() && legacy_delta) {
         position=FVector(0,0,0);
@@ -1316,4 +1315,4 @@ bool ReadActor(std::uint64_t actor, FVector& position, int legacy_delta) {
     }
     return ReadReplicatedLocation(actor, position);
 }
-} // namespace GameCoordinates
+} // namespace GamePositions

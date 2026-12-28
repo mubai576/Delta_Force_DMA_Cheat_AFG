@@ -2,7 +2,7 @@
 #include "Update.h"
 #include "../Function/Function.h"
 #include "../Function/Logger.h"
-#include "../Read/Coordinates.h"
+#include "../Read/Positions.h"
 #include "../Read/PositionReader.hpp"
 #include "../Game/Offsets.h"
 #include "../Memory/AtkChain.h"
@@ -257,7 +257,7 @@ static void ClearCharacterCaches() {
 // XOR 保护，密钥按对局动态派生（GameState 明/密文样本），需用 outer==Pawn
 // 或结构校验选出生效的明文/解码候选。
 static uint64_t ResolveOwnedComponent(uint64_t owner, uint64_t raw) {
-    return GameCoordinates::ResolveProtectedPointer(raw, [owner](uint64_t c) {
+    return GamePositions::ResolveProtectedPointer(raw, [owner](uint64_t c) {
         if (!mem::IsValidPointer(c) || (c & 7)) return false;
         uint64_t outer = 0;
         if (!mem::Read(c + 0x10, &outer, sizeof(outer))) return false;
@@ -266,7 +266,7 @@ static uint64_t ResolveOwnedComponent(uint64_t owner, uint64_t raw) {
 }
 
 static uint64_t ResolveHealthSetPointer(uint64_t raw) {
-    return GameCoordinates::ResolveProtectedPointer(raw, [](uint64_t c) {
+    return GamePositions::ResolveProtectedPointer(raw, [](uint64_t c) {
         if (!mem::IsValidPointer(c) || (c & 7)) return false;
         float h = 0.f, mh = 0.f;
         if (!mem::Read(c + Off.Health, &h, sizeof(h)) ||
@@ -277,7 +277,7 @@ static uint64_t ResolveHealthSetPointer(uint64_t raw) {
 }
 
 static uint64_t ResolveWeaponPointer(uint64_t raw) {
-    return GameCoordinates::ResolveProtectedPointer(raw, [](uint64_t c) {
+    return GamePositions::ResolveProtectedPointer(raw, [](uint64_t c) {
         if (!mem::IsValidPointer(c) || (c & 7)) return false;
         uint64_t nodes = 0; uint32_t count = 0;
         if (!mem::Read(c + Off.WeaponPartNodes, &nodes, sizeof(nodes)) ||
@@ -310,9 +310,9 @@ static bool ReadRepMovementLocation(uint64_t actor, FVector& out) {
     } else {
         // 保留旧 backend 的直接 index 路线；如果当前 key 不是 index，
         // 下面的范围校验会拒绝，再走 LastCrouchLocation 兜底。
-        coord_20261105::Block in{};
+        position_20261105::Block in{};
         std::memcpy(in.data(), raw.data(), 16);
-        const auto out_block = coord_20261105::DecodeBackend3187660(in, index, index);
+        const auto out_block = position_20261105::DecodeBackend3187660(in, index, index);
         std::memcpy(decoded.data(), out_block.data(), 16);
     }
     float x,y,z;
@@ -321,7 +321,7 @@ static bool ReadRepMovementLocation(uint64_t actor, FVector& out) {
     std::memcpy(&z, decoded.data()+8, 4);
     if (fabsf(x) < 1.f && fabsf(y) < 1.f) return false;
     float ox,oy;
-    if (!GameCoordinates::WorldOrigin(ox,oy)) return false;
+    if (!GamePositions::WorldOrigin(ox,oy)) return false;
     x-=ox; y-=oy;
     if (!std::isfinite(x) || !std::isfinite(y) || !std::isfinite(z)) return false;
     if (fabsf(x) > 2000000.f || fabsf(y) > 2000000.f || fabsf(z) > 200000.f) return false;
@@ -344,9 +344,9 @@ static bool ReadReplicatedLocation(uint64_t actor, FVector& out, int* source = n
             std::array<uint8_t, 16> decoded{};
             if (index == 0xFFFF || encrypted == 0) decoded = raw;
             else {
-                coord_20261105::Block in{};
+                position_20261105::Block in{};
                 std::memcpy(in.data(), raw.data(), 16);
-                const auto d = coord_20261105::DecodeBackend3187660(in, index, index);
+                const auto d = position_20261105::DecodeBackend3187660(in, index, index);
                 std::memcpy(decoded.data(), d.data(), 16);
             }
             float x, y, z;
@@ -501,12 +501,12 @@ void GameData::UpdateData(uintptr_t Base)
     // 该函数只更新世界级索引；角色属性由 Character 系列方法继续解析。
     UpOff();
     //开关.调试模式 = true;
-    const bool current = GameCoordinates::CurrentBuild();
+    const bool current = GamePositions::CurrentBuild();
     uintptr_t _prefetchGameInstance = 0;
     static uint64_t s_cacheWorld = 0;
     if (current) {
         if (!mem::Read(Base + Off.Uworld, &Uworld, sizeof(Uworld))) Uworld = 0;
-        GameCoordinates::SetWorld(Uworld);
+        GamePositions::SetWorld(Uworld);
         if (!mem::IsValidPointer(Uworld)) {
             Uworld = 0;
             return;
@@ -535,11 +535,11 @@ void GameData::UpdateData(uintptr_t Base)
                     return true;
                 };
                 if (valid(low)) return low;
-                auto key = GameCoordinates::ProtectedPointerKey();
+                auto key = GamePositions::ProtectedPointerKey();
                 auto decoded = (low ^ key) & 0xFFFFFFFFFFULL;
                 if (decoded != low && valid(decoded)) return decoded;
-                GameCoordinates::InvalidateProtectedPointerKey();
-                const auto key2 = GameCoordinates::ProtectedPointerKey();
+                GamePositions::InvalidateProtectedPointerKey();
+                const auto key2 = GamePositions::ProtectedPointerKey();
                 if (key2 != key) {
                     decoded = (low ^ key2) & 0xFFFFFFFFFFULL;
                     if (decoded != low && valid(decoded)) return decoded;
@@ -556,7 +556,7 @@ void GameData::UpdateData(uintptr_t Base)
                     !mem::Read(c + Off.LocalPlayers + 8, &cnt, sizeof(cnt))) return false;
                 return mem::IsValidPointer(lp) && (lp & 7) == 0 && cnt > 0 && cnt <= 16;
             };
-            auto gi = GameCoordinates::ResolveProtectedPointer(_gi, gi_valid);
+            auto gi = GamePositions::ResolveProtectedPointer(_gi, gi_valid);
             if (!gi) gi = _gi & 0xFFFFFFFFFFULL;
             _prefetchGameInstance = gi;
         }
@@ -677,7 +677,7 @@ void GameData::UpdateData(uintptr_t Base)
     if (current && mem::IsValidPointer(GameInstance)) {
         LocalPlayers = mem::ReadEx<uintptr_t>(GameInstance + Off.LocalPlayers) & 0xFFFFFFFFFFULL;
         if (!mem::IsValidPointer(LocalPlayers)) {
-            LocalPlayers = GameCoordinates::ResolveProtectedPointer(
+            LocalPlayers = GamePositions::ResolveProtectedPointer(
                 mem::ReadEx<uintptr_t>(GameInstance + Off.LocalPlayers),
                 [](std::uint64_t c) { return mem::IsValidPointer(c) && (c & 7) == 0; });
         }
@@ -701,7 +701,7 @@ void GameData::UpdateData(uintptr_t Base)
             return mem::Read(ps + 0x1C, &name_id, sizeof(name_id));
         };
         if (mem::IsValidPointer(LocalPlayers)) {
-            const auto key = GameCoordinates::ProtectedPointerKey();
+            const auto key = GamePositions::ProtectedPointerKey();
             const uint64_t up_raw = mem::ReadEx<uintptr_t>(LocalPlayers + Off.UPlayer);
             const uint64_t up_cands[2] = {up_raw & 0xFFFFFFFFFFULL,
                 ((up_raw & 0xFFFFFFFFFFULL) ^ key) & 0xFFFFFFFFFFULL};
@@ -1013,7 +1013,7 @@ void Character::Update()
     USkeletalMeshComponent = objValid ? ResolveOwnedComponent(obj, l0.USkeletalMeshComponent) : 0;
     CharacterEquip = objValid ? ResolveOwnedComponent(obj, l0.CharacterEquip) : 0;
     CharacterMovement = objValid ? ResolveOwnedComponent(obj, l0.CharacterMovement) : 0;
-    RootComponent = GameCoordinates::ResolveRootComponent(obj, l0.Root);
+    RootComponent = GamePositions::ResolveRootComponent(obj, l0.Root);
     AICharacterTags = l0.AICharacterTags & 0xFFFFFFFFFFULL;
     bIsAI = !mem::IsValidPointer(APlayerState);
 
@@ -1032,10 +1032,10 @@ void Character::Update()
     if (mem::IsValidPointer(CharacterEquip)) {
         r1.push_back({ CharacterEquip + Off.EquipedArmorInfoArray, &l1.EquipedArmorInfoArray, sizeof(uintptr_t) });
         r1.push_back({ CharacterEquip + Off.EquipedArmorInfoArray + 0x8, &l1.EquipedArmorInfoArrayCount, sizeof(int) });
-        if (GameCoordinates::CurrentBuild()) {
-            r1.push_back({ CharacterEquip + coord_current::CharacterEquipEquipmentArrayOffset,
+        if (GamePositions::CurrentBuild()) {
+            r1.push_back({ CharacterEquip + position_current::CharacterEquipEquipmentArrayOffset,
                            &l1.EquipmentInfoArray, sizeof(uintptr_t) });
-            r1.push_back({ CharacterEquip + coord_current::CharacterEquipEquipmentArrayOffset + 0x8,
+            r1.push_back({ CharacterEquip + position_current::CharacterEquipEquipmentArrayOffset + 0x8,
                            &l1.EquipmentInfoArrayCount, sizeof(int) });
         }
     }
@@ -1103,22 +1103,22 @@ void Character::Update()
             }
         }
         if (mem::IsValidPointer(equipmentInfoArray)) {
-            const int helmetIndex = coord_current::EquipmentSlotHelmet;
-            const int armorIndex = coord_current::EquipmentSlotBodyArmor;
+            const int helmetIndex = position_current::EquipmentSlotHelmet;
+            const int armorIndex = position_current::EquipmentSlotBodyArmor;
             if (armor_data::HasInfoSlot(equipmentInfoCount, static_cast<size_t>(helmetIndex))) {
                 const uintptr_t item = equipmentInfoArray + static_cast<uintptr_t>(helmetIndex) *
-                    coord_current::EquipmentInfoStride;
-                r2.push_back({ item + coord_current::EquipmentInfoItemIdOffset,
+                    position_current::EquipmentInfoStride;
+                r2.push_back({ item + position_current::EquipmentInfoItemIdOffset,
                                &l2.equipmentHelmet.itemId, sizeof(l2.equipmentHelmet.itemId) });
-                r2.push_back({ item + coord_current::EquipmentInfoDurabilityOffset,
+                r2.push_back({ item + position_current::EquipmentInfoDurabilityOffset,
                                &l2.equipmentHelmet.durability, sizeof(l2.equipmentHelmet.durability) });
             }
             if (armor_data::HasInfoSlot(equipmentInfoCount, static_cast<size_t>(armorIndex))) {
                 const uintptr_t item = equipmentInfoArray + static_cast<uintptr_t>(armorIndex) *
-                    coord_current::EquipmentInfoStride;
-                r2.push_back({ item + coord_current::EquipmentInfoItemIdOffset,
+                    position_current::EquipmentInfoStride;
+                r2.push_back({ item + position_current::EquipmentInfoItemIdOffset,
                                &l2.equipmentArmor.itemId, sizeof(l2.equipmentArmor.itemId) });
-                r2.push_back({ item + coord_current::EquipmentInfoDurabilityOffset,
+                r2.push_back({ item + position_current::EquipmentInfoDurabilityOffset,
                                &l2.equipmentArmor.durability, sizeof(l2.equipmentArmor.durability) });
             }
         }
@@ -1137,7 +1137,7 @@ void Character::Update()
         const ArmorStats armor = ResolveArmorStats(static_cast<int>(EquipedArmorInfoArray_Count), l2.armor,
             l2.BodyArmorAttr, l2.HelmetArmorAttr);
         ArmorStats resolvedArmor = armor;
-        if (GameCoordinates::CurrentBuild()) {
+        if (GamePositions::CurrentBuild()) {
             PreferEquipmentSlot(resolvedArmor, l2.equipmentHelmet, true);
             PreferEquipmentSlot(resolvedArmor, l2.equipmentArmor, false);
         }
@@ -1191,7 +1191,7 @@ void Character::UpdateBatch(std::vector<Character>& list,
         c.USkeletalMeshComponent = objValid ? ResolveOwnedComponent(c.Objaddr, l0[i].USkeletalMeshComponent) : 0;
         c.CharacterEquip = objValid ? ResolveOwnedComponent(c.Objaddr, l0[i].CharacterEquip) : 0;
         c.CharacterMovement = objValid ? ResolveOwnedComponent(c.Objaddr, l0[i].CharacterMovement) : 0;
-        c.RootComponent = GameCoordinates::ResolveRootComponent(c.Objaddr, l0[i].Root);
+        c.RootComponent = GamePositions::ResolveRootComponent(c.Objaddr, l0[i].Root);
         c.AICharacterTags = l0[i].AICharacterTags & 0xFFFFFFFFFFULL;
         c.bIsAI = !mem::IsValidPointer(c.APlayerState);
     }
@@ -1214,10 +1214,10 @@ void Character::UpdateBatch(std::vector<Character>& list,
         if (mem::IsValidPointer(c.CharacterEquip)) {
             specs.push_back({ c.CharacterEquip + Off.EquipedArmorInfoArray, &l1[i].EquipedArmorInfoArray, sizeof(uintptr_t) });
             specs.push_back({ c.CharacterEquip + Off.EquipedArmorInfoArray + 0x8, &l1[i].EquipedArmorInfoArrayCount, sizeof(int) });
-            if (GameCoordinates::CurrentBuild()) {
-                specs.push_back({ c.CharacterEquip + coord_current::CharacterEquipEquipmentArrayOffset,
+            if (GamePositions::CurrentBuild()) {
+                specs.push_back({ c.CharacterEquip + position_current::CharacterEquipEquipmentArrayOffset,
                                   &l1[i].EquipmentInfoArray, sizeof(uintptr_t) });
-                specs.push_back({ c.CharacterEquip + coord_current::CharacterEquipEquipmentArrayOffset + 0x8,
+                specs.push_back({ c.CharacterEquip + position_current::CharacterEquipEquipmentArrayOffset + 0x8,
                                   &l1[i].EquipmentInfoArrayCount, sizeof(int) });
             }
         }
@@ -1298,26 +1298,26 @@ void Character::UpdateBatch(std::vector<Character>& list,
                 specs.push_back({ item + kArmorInfoLevel, &slot.level, sizeof(slot.level) });
             }
         }
-        if (GameCoordinates::CurrentBuild()) {
+        if (GamePositions::CurrentBuild()) {
             const uintptr_t equipmentInfoArray = l1[i].EquipmentInfoArray & 0xFFFFFFFFFFULL;
             const int equipmentInfoCount = armor_data::ValidInfoCount(l1[i].EquipmentInfoArrayCount);
             if (mem::IsValidPointer(equipmentInfoArray)) {
-                const int helmetIndex = coord_current::EquipmentSlotHelmet;
-                const int armorIndex = coord_current::EquipmentSlotBodyArmor;
+                const int helmetIndex = position_current::EquipmentSlotHelmet;
+                const int armorIndex = position_current::EquipmentSlotBodyArmor;
                 if (armor_data::HasInfoSlot(equipmentInfoCount, static_cast<size_t>(helmetIndex))) {
                     const uintptr_t item = equipmentInfoArray + static_cast<uintptr_t>(helmetIndex) *
-                        coord_current::EquipmentInfoStride;
-                    specs.push_back({ item + coord_current::EquipmentInfoItemIdOffset,
+                        position_current::EquipmentInfoStride;
+                    specs.push_back({ item + position_current::EquipmentInfoItemIdOffset,
                                       &l2[i].equipmentHelmet.itemId, sizeof(l2[i].equipmentHelmet.itemId) });
-                    specs.push_back({ item + coord_current::EquipmentInfoDurabilityOffset,
+                    specs.push_back({ item + position_current::EquipmentInfoDurabilityOffset,
                                       &l2[i].equipmentHelmet.durability, sizeof(l2[i].equipmentHelmet.durability) });
                 }
                 if (armor_data::HasInfoSlot(equipmentInfoCount, static_cast<size_t>(armorIndex))) {
                     const uintptr_t item = equipmentInfoArray + static_cast<uintptr_t>(armorIndex) *
-                        coord_current::EquipmentInfoStride;
-                    specs.push_back({ item + coord_current::EquipmentInfoItemIdOffset,
+                        position_current::EquipmentInfoStride;
+                    specs.push_back({ item + position_current::EquipmentInfoItemIdOffset,
                                       &l2[i].equipmentArmor.itemId, sizeof(l2[i].equipmentArmor.itemId) });
-                    specs.push_back({ item + coord_current::EquipmentInfoDurabilityOffset,
+                    specs.push_back({ item + position_current::EquipmentInfoDurabilityOffset,
                                       &l2[i].equipmentArmor.durability, sizeof(l2[i].equipmentArmor.durability) });
                 }
             }
@@ -1355,7 +1355,7 @@ void Character::UpdateBatch(std::vector<Character>& list,
             const ArmorStats armor = ResolveArmorStats(static_cast<int>(c.EquipedArmorInfoArray_Count), l2[i].armor,
                 l2[i].BodyArmorAttr, l2[i].HelmetArmorAttr);
             ArmorStats resolvedArmor = armor;
-            if (GameCoordinates::CurrentBuild()) {
+            if (GamePositions::CurrentBuild()) {
                 PreferEquipmentSlot(resolvedArmor, l2[i].equipmentHelmet, true);
                 PreferEquipmentSlot(resolvedArmor, l2[i].equipmentArmor, false);
             }
@@ -1652,46 +1652,46 @@ void Pickup::UpPickupData()
 {
     // 拾取物更新包含两步：先解析实例位置和物品行，再把行数据展开为名称与价值。
     // 无效对象地址会被清零，防止后续循环继续请求已失效的指针。
-    if (GameCoordinates::CurrentBuild()) {
+    if (GamePositions::CurrentBuild()) {
         if (!mem::IsValidPointer(Objaddr)) {
             Objaddr = 0;
             return;
         }
-        FDFMCommonItemRow = mem::ReadEx<uintptr_t>(Objaddr + coord_current::PickupItemRowOffset);
-        ItemCount = mem::ReadEx<uint32_t>(Objaddr + coord_current::PickupItemInfoOffset + coord_current::InventoryItemCountOffset);
+        FDFMCommonItemRow = mem::ReadEx<uintptr_t>(Objaddr + position_current::PickupItemRowOffset);
+        ItemCount = mem::ReadEx<uint32_t>(Objaddr + position_current::PickupItemInfoOffset + position_current::InventoryItemCountOffset);
         if (!ItemCount) ItemCount = 1;
-        GameCoordinates::ReadActor(Objaddr, RelativeLocation);
-        UpItemRow(FDFMCommonItemRow, Objaddr + coord_current::PickupItemInfoOffset);
+        GamePositions::ReadActor(Objaddr, RelativeLocation);
+        UpItemRow(FDFMCommonItemRow, Objaddr + position_current::PickupItemInfoOffset);
         return;
     }
 
     FDFMCommonItemRow = mem::ReadEx<uintptr_t>(Objaddr + Off.FDFMCommonItemRow);
-    GameCoordinates::ReadActor(Objaddr, RelativeLocation);
+    GamePositions::ReadActor(Objaddr, RelativeLocation);
 }
 
 void Pickup::UpItemRow(uint64_t FDFMCommonItemRow, uint64_t inventoryItemInfo)
 {
     // 物品行与背包实例可能来自不同版本布局；当前构建先校验物品 ID 与实例归属，
     // 不通过时丢弃该条目，避免用错位数据覆盖缓存中的已知物品。
-    if (GameCoordinates::CurrentBuild()) {
+    if (GamePositions::CurrentBuild()) {
         if (inventoryItemInfo) {
-            const uint32_t category = mem::ReadEx<uint32_t>(inventoryItemInfo + coord_current::InventoryItemIdCategoryOffset);
-            const uint32_t sequence = mem::ReadEx<uint32_t>(inventoryItemInfo + coord_current::InventoryItemIdSequenceOffset);
+            const uint32_t category = mem::ReadEx<uint32_t>(inventoryItemInfo + position_current::InventoryItemIdCategoryOffset);
+            const uint32_t sequence = mem::ReadEx<uint32_t>(inventoryItemInfo + position_current::InventoryItemIdSequenceOffset);
             if (category == 0 || sequence >= 10000u) {
                 Objaddr = 0;
                 return;
             }
             if (mem::IsValidPointer(Objaddr) &&
-                inventoryItemInfo == Objaddr + coord_current::PickupItemInfoOffset) {
-                const uint64_t inventoryGid = mem::ReadEx<uint64_t>(Objaddr + coord_current::PickupInventoryGidOffset);
-                const uint64_t itemGid = mem::ReadEx<uint64_t>(inventoryItemInfo + coord_current::InventoryItemGidOffset);
+                inventoryItemInfo == Objaddr + position_current::PickupItemInfoOffset) {
+                const uint64_t inventoryGid = mem::ReadEx<uint64_t>(Objaddr + position_current::PickupInventoryGidOffset);
+                const uint64_t itemGid = mem::ReadEx<uint64_t>(inventoryItemInfo + position_current::InventoryItemGidOffset);
                 if (inventoryGid == 0 || itemGid == 0 || itemGid != inventoryGid) {
                     Objaddr = 0;
                     return;
                 }
             }
             ItemID = std::to_string(static_cast<uint64_t>(category) * 10000ULL + sequence);
-            ItemCount = mem::ReadEx<uint32_t>(inventoryItemInfo + coord_current::InventoryItemCountOffset);
+            ItemCount = mem::ReadEx<uint32_t>(inventoryItemInfo + position_current::InventoryItemCountOffset);
             if (!ItemCount) ItemCount = 1;
         }
         if (ItemID.empty()) {
@@ -1706,19 +1706,19 @@ void Pickup::UpItemRow(uint64_t FDFMCommonItemRow, uint64_t inventoryItemInfo)
         InitialGuidePrice = itemData.InitialGuidePrice;
         if (Name == u8"未录入") Name += ItemID;
 
-        const uint64_t resolvedRow = GameCoordinates::ResolveProtectedPointer(
+        const uint64_t resolvedRow = GamePositions::ResolveProtectedPointer(
             FDFMCommonItemRow,
             [](uint64_t row) {
                 int32_t quality = 0;
                 int32_t price = 0;
-                if (!mem::Read(row + coord_current::ItemRowQualityOffset, &quality, sizeof(quality)) ||
-                    !mem::Read(row + coord_current::ItemRowInitialGuidePriceOffset, &price, sizeof(price))) return false;
+                if (!mem::Read(row + position_current::ItemRowQualityOffset, &quality, sizeof(quality)) ||
+                    !mem::Read(row + position_current::ItemRowInitialGuidePriceOffset, &price, sizeof(price))) return false;
                 return quality >= 1 && quality <= 6 && price >= 0 && price <= 1000000000;
             });
         FDFMCommonItemRow = resolvedRow;
         if (resolvedRow) {
-            const int32_t rowQuality = mem::ReadEx<int32_t>(resolvedRow + coord_current::ItemRowQualityOffset);
-            const int32_t rowPrice = mem::ReadEx<int32_t>(resolvedRow + coord_current::ItemRowInitialGuidePriceOffset);
+            const int32_t rowQuality = mem::ReadEx<int32_t>(resolvedRow + position_current::ItemRowQualityOffset);
+            const int32_t rowPrice = mem::ReadEx<int32_t>(resolvedRow + position_current::ItemRowInitialGuidePriceOffset);
             if (rowQuality >= 1 && rowQuality <= 6) Quality = rowQuality;
             if (rowPrice >= 0 && rowPrice <= 1000000000) InitialGuidePrice = rowPrice;
         }
@@ -1797,7 +1797,7 @@ void Pickup::UpItemRow(uint64_t FDFMCommonItemRow, uint64_t inventoryItemInfo)
 
 void Box::UpBoxData() {
     // 容器位置独立读取；内部物品列表和开启状态由 ScatterBoxData 按需补充。
-    GameCoordinates::ReadActor(Objaddr, RelativeLocation);
+    GamePositions::ReadActor(Objaddr, RelativeLocation);
 }
 
 static bool ScatterPositionInvalid(const FVector& p) {
@@ -1818,7 +1818,7 @@ static bool FetchBoundsPosition(std::uint64_t meshComponent, std::uint64_t objad
         std::fabs(bz) < 5.0e5f &&
         (std::fabs(bx) >= 1.f || std::fabs(by) >= 1.f)) {
         float ox = 0.f, oy = 0.f, oz = 0.f;
-        GameCoordinates::WorldOrigin(ox, oy, oz);
+        GamePositions::WorldOrigin(ox, oy, oz);
         out = FVector(bx - ox, by - oy, bz - oz);
         return true;
     }
@@ -1826,7 +1826,7 @@ static bool FetchBoundsPosition(std::uint64_t meshComponent, std::uint64_t objad
 }
 
 namespace {
-constexpr std::size_t kCoordDecodeWorkerCount = 4u;
+constexpr std::size_t kPositionDecodeWorkerCount = 4u;
 
 void DecodeOneCharacterPosition(const CharacterDecodeTask& task,
                                 CharacterDecodeResult& result) {
@@ -1840,7 +1840,7 @@ void DecodeOneCharacterPosition(const CharacterDecodeTask& task,
     // 1) Mesh component decode. A valid X/Y result skips RootComponent.
     if (task.meshComponent != 0) {
         FVector dec{};
-        if (GameCoordinates::ReadMeshComponent(task.meshComponent, dec)) {
+        if (GamePositions::ReadMeshComponent(task.meshComponent, dec)) {
             if (ScatterDecodedMeshFiniteInBounds(dec)) {
                 if (ScatterDecodedMeshStrongXY(dec)) {
                     position = dec;
@@ -1855,7 +1855,7 @@ void DecodeOneCharacterPosition(const CharacterDecodeTask& task,
     // 2) RootComponent fallback (also accepts a Z-only decode).
     if (!meshOk && task.rootComponent != 0) {
         FVector rp2{};
-        if (GameCoordinates::ReadComponent(task.rootComponent, rp2)) {
+        if (GamePositions::ReadComponent(task.rootComponent, rp2)) {
             position = rp2;
             if (haveMeshZ) position.Z = meshZ;
             meshOk = true;
@@ -1897,11 +1897,11 @@ void DecodeOneCharacterPosition(const CharacterDecodeTask& task,
     result.position = position;
 }
 
-class CoordinateDecodePool {
+class PositionDecodePool {
 public:
-    CoordinateDecodePool() {
-        workers_.reserve(kCoordDecodeWorkerCount);
-        for (std::size_t i = 0; i < kCoordDecodeWorkerCount; ++i) {
+    PositionDecodePool() {
+        workers_.reserve(kPositionDecodeWorkerCount);
+        for (std::size_t i = 0; i < kPositionDecodeWorkerCount; ++i) {
             try {
                 workers_.emplace_back([this]() { WorkerLoop(); });
             } catch (...) {
@@ -1911,13 +1911,13 @@ public:
         workerCount_ = workers_.size();
     }
 
-    // The pool is intentionally leaked (see SharedCoordinateDecodePool): a
+    // The pool is intentionally leaked (see SharedPositionDecodePool): a
     // worker blocked inside a slow/remote read must never block process exit
     // in a static destructor join.
-    ~CoordinateDecodePool() = default;
+    ~PositionDecodePool() = default;
 
-    CoordinateDecodePool(const CoordinateDecodePool&) = delete;
-    CoordinateDecodePool& operator=(const CoordinateDecodePool&) = delete;
+    PositionDecodePool(const PositionDecodePool&) = delete;
+    PositionDecodePool& operator=(const PositionDecodePool&) = delete;
 
     void Run(const std::vector<CharacterDecodeTask>& tasks,
              std::vector<CharacterDecodeResult>& results) {
@@ -1978,7 +1978,7 @@ public:
             const auto now = std::chrono::steady_clock::now();
             if (now - lastTimeoutLog_ >= std::chrono::seconds(2)) {
                 lastTimeoutLog_ = now;
-                fprintf(stderr, "[CoordPool] slow decode batch took %lldms (job=%llu)\n",
+                fprintf(stderr, "[PositionPool] slow decode batch took %lldms (job=%llu)\n",
                         static_cast<long long>(waitMs),
                         static_cast<unsigned long long>(job->id));
             }
@@ -2049,10 +2049,10 @@ private:
     bool stop_ = false;
 };
 
-CoordinateDecodePool& SharedCoordinateDecodePool() {
+PositionDecodePool& SharedPositionDecodePool() {
     // Leak on purpose: never join potentially backend-blocked workers during
     // static destruction/process shutdown.
-    static CoordinateDecodePool* pool = new CoordinateDecodePool();
+    static PositionDecodePool* pool = new PositionDecodePool();
     return *pool;
 }
 }  // namespace
@@ -2061,13 +2061,13 @@ void DecodeCharacterPositions(const std::vector<CharacterDecodeTask>& tasks,
                               std::vector<CharacterDecodeResult>& results) {
     // 共享工作池复用线程及其 thread_local 缓存；一批任务必须等待全部完成后再返回，
     // 但结果只写回调用线程提供的 results，避免工作线程直接改共享 Character。
-    SharedCoordinateDecodePool().Run(tasks, results);
+    SharedPositionDecodePool().Run(tasks, results);
 }
 
-CharacterDecodeTask Character::PrepareCoordinateDecode(VMMDLL_SCATTER_HANDLE Handle) const {
+CharacterDecodeTask Character::PreparePositionDecode(VMMDLL_SCATTER_HANDLE Handle) const {
     // 只收集本角色已通过批次读取拿到的组件指针，不在这里执行昂贵的坐标解密。
     CharacterDecodeTask task{};
-    if (SkipDecode || !GameCoordinates::CurrentBuild()) return task;
+    if (SkipDecode || !GamePositions::CurrentBuild()) return task;
     const ScatterBlockLayout skelLayout = SkeletalFieldBlockLayout();
     const bool useSkelBlock = skelLayout.valid && mem::IsValidPointer(USkeletalMeshComponent);
     FTransform rawXf{};
@@ -2272,7 +2272,7 @@ void Character::Scatter_Read(VMMDLL_SCATTER_HANDLE Handle, bool haveCachedSpatia
         FActor.Scale3D = rawXf.Scale3D;
     }
     PositionValid = rawXfOk;
-    if (GameCoordinates::CurrentBuild()) {
+    if (GamePositions::CurrentBuild()) {
         FVector position;
         const bool c2wSane = rawXfOk && ScatterRawXfC2WSane(rawXf);
         const bool hasPredecode = predecoded && predecoded->ran;
@@ -2298,7 +2298,7 @@ void Character::Scatter_Read(VMMDLL_SCATTER_HANDLE Handle, bool haveCachedSpatia
             // invokes Scatter_Read directly). Priority: every live source
             // before the cached snapshot.
             FVector dec;
-            if (GameCoordinates::ReadMeshComponent(USkeletalMeshComponent, dec)) {
+            if (GamePositions::ReadMeshComponent(USkeletalMeshComponent, dec)) {
                 if (ScatterDecodedMeshFiniteInBounds(dec)) {
                     if (ScatterDecodedMeshStrongXY(dec)) {
                         position = dec;
@@ -2311,7 +2311,7 @@ void Character::Scatter_Read(VMMDLL_SCATTER_HANDLE Handle, bool haveCachedSpatia
             }
             if (!meshOk && RootComponent) {
                 FVector rp2;
-                if (GameCoordinates::ReadComponent(RootComponent, rp2)) {
+                if (GamePositions::ReadComponent(RootComponent, rp2)) {
                     position = rp2;
                     if (haveMeshZ) position.Z = meshZ;
                     meshOk = true;
@@ -2440,7 +2440,7 @@ void Character::Scatter_Read(VMMDLL_SCATTER_HANDLE Handle, bool haveCachedSpatia
     }
     // [血量抗闪] 合法则写入持久缓存；非法(非有限/负/0但未死)则回退上次有效值。
     // Must cover teammates too: big-map/OSD renders teammate health while the
-    // coordinate LOD skips them on some frames.
+    // position LOD skips them on some frames.
     {
         const bool hpBad = !std::isfinite(CurHealth) || CurHealth < 0.f || (CurHealth == 0.f && IsAlive != 2.f);
         std::lock_guard<std::mutex> lk(g_charCacheMutex);

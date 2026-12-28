@@ -29,7 +29,7 @@
 
 // ACE shadow 布局扫描：固定偏移失效时，通过回调槽、稳定字节签名和槽位表结构
 // 重新定位匿名区域内的字段；只处理布局漂移，不推导新增的加密算法。
-namespace coord_shadow {
+namespace position_shadow {
 
 struct ShadowLayout {
   Address callback_entry_offset = CallbackEntryOffset;
@@ -104,7 +104,7 @@ inline Address AddSigned(Address base, std::int64_t delta) noexcept {
   return base + static_cast<Address>(delta);
 }
 
-inline bool ReadWindow(const dfcoord::Reader &reader, Address anon_base,
+inline bool ReadWindow(const dfposition::Reader &reader, Address anon_base,
                        std::vector<std::uint8_t> &out) {
   out.assign(kScanWindowSize, 0);
   const Address start = anon_base + kScanWindowStart;
@@ -167,7 +167,7 @@ inline bool IsCategorySlotMap(const std::uint8_t *p) noexcept {
 }
 
 template <class ManagerDecoder>
-bool ValidateLayout(const dfcoord::Reader &reader, Address anon_base,
+bool ValidateLayout(const dfposition::Reader &reader, Address anon_base,
                     const ShadowLayout &layout, ManagerDecoder &&decode) {
   Address self = 0;
   std::uint8_t l1 = 0, l2 = 0;
@@ -204,7 +204,7 @@ bool ValidateLayout(const dfcoord::Reader &reader, Address anon_base,
 }
 
 template <class ManagerDecoder>
-bool ResolveBySignature(const dfcoord::Reader &reader, Address base,
+bool ResolveBySignature(const dfposition::Reader &reader, Address base,
                         Address callback_entry, ManagerDecoder &&decode,
                         ShadowLayout &out_layout, Address &out_anon_base) {
   if (!base || !callback_entry)
@@ -337,4 +337,4 @@ bool ResolveBySignature(const dfcoord::Reader &reader, Address base,
 
 }  // namespace layout_scan
 
-}  // namespace coord_shadow
+}  // namespace position_shadow

@@ -9,7 +9,7 @@
 #include "../Draw/Draw.h"
 #include "../RTModel/RTModel.h"
 #include "../Radar/Radar.h"
-#include "Coordinates.h"
+#include "Positions.h"
 #include "PositionReader.hpp"
 #include "../Game/Offsets.h"
 #include <atomic>
@@ -236,7 +236,7 @@ namespace Map {
             s_MapRectReady = 0;
             s_PlayerUV = FVector2D{ 0,0 };
         }
-        GameCoordinates::ResetWorldOrigin();
+        GamePositions::ResetWorldOrigin();
         BigMapResetPlayerCache();
     }
 }
@@ -356,7 +356,7 @@ void GetData() {
             GData::Game = Game;
         }
         (void)afg::runtime::advance_observation_world(Game.Uworld);
-        if (GameCoordinates::CurrentBuild()) {
+        if (GamePositions::CurrentBuild()) {
             static uint64_t previousWorld = 0;
             if (previousWorld != Game.Uworld) {
                 AFPrt.clear(); ValidArrayAddrs.clear(); ValidArrayCounts.clear();
@@ -384,7 +384,7 @@ void GetData() {
                 [&]() {
                     Pickup p(objaddr);
                     p.UpPickupData();
-                    if (!GameCoordinates::CurrentBuild()) {
+                    if (!GamePositions::CurrentBuild()) {
                         p.UpItemRow(p.FDFMCommonItemRow);
                     }
                     return p;
@@ -407,7 +407,7 @@ void GetData() {
 
         
 
-        if (GameCoordinates::CurrentBuild()) {
+        if (GamePositions::CurrentBuild()) {
             // 与参考(解密1203)一致：只遍历 ULevels[0] 单关卡的 Actor 数组。
             // (Update.cpp 已把 Game.WorldArray/WorldArray_Count 算成 ULevels[0]->Actors)
             // 之前遍历全部 ULevelsCount(可多达数百)子关卡 → 数千污染 actor，scatter 批被打爆，
@@ -564,7 +564,7 @@ void GetData() {
         }
 
 
-        if (!GameCoordinates::CurrentBuild() && 开关.已加密)
+        if (!GamePositions::CurrentBuild() && 开关.已加密)
         {
             // 融合
             if (!ValidArrayAddrs.empty()) {
@@ -660,7 +660,7 @@ void GetData() {
                         viewer, 45.f,
                         [&]() {
                             CodedLock lock(Actor.Objaddr);
-                            if (!GameCoordinates::ReadActor(Actor.Objaddr, lock.RelativeLocation)) {
+                            if (!GamePositions::ReadActor(Actor.Objaddr, lock.RelativeLocation)) {
                                 lock.Objaddr = 0;
                                 return lock;
                             }
@@ -763,7 +763,7 @@ void GetData() {
                         [&]() {
                             Box box(Actor.Objaddr);
                             box.bHasOpened = false;
-                            if (!GameCoordinates::ReadActor(Actor.Objaddr, box.RelativeLocation) ||
+                            if (!GamePositions::ReadActor(Actor.Objaddr, box.RelativeLocation) ||
                                 ZeroPosition(box.RelativeLocation)) {
                                 box.Objaddr = 0;
                                 return box;
@@ -814,7 +814,7 @@ void GetData() {
                                     uint64_t owner = mem::ReadEx<uint64_t>(Actor.Objaddr + Off.DeadBodyOwner);
                                     if (!mem::IsValidPointer(owner))
                                     {
-                                        const auto key = GameCoordinates::ProtectedPointerKey();
+                                        const auto key = GamePositions::ProtectedPointerKey();
                                         owner = ((owner & 0xFFFFFFFFFFULL) ^ key) & 0xFFFFFFFFFFULL;
                                     }
                                     if (mem::IsValidPointer(owner))
@@ -888,7 +888,7 @@ void GetData() {
                             viewer, 0.f,
                             [&]() {
                                 Exit exitObj(Actor.Objaddr);
-                                if (!GameCoordinates::ReadActor(Actor.Objaddr, exitObj.RelativeLocation) ||
+                                if (!GamePositions::ReadActor(Actor.Objaddr, exitObj.RelativeLocation) ||
                                     ZeroPosition(exitObj.RelativeLocation)) {
                                     exitObj.Objaddr = 0;
                                     return exitObj;
@@ -921,22 +921,22 @@ void GetData() {
             }
         }
 
-        if (GameCoordinates::CurrentBuild() && !开关.靶场 && !开关.大战场 &&
+        if (GamePositions::CurrentBuild() && !开关.靶场 && !开关.大战场 &&
             mem::IsValidPointer(Game.ADFMGameState)) {
             const uint64_t rawInteractSystem = mem::ReadEx<uint64_t>(
-                Game.ADFMGameState + coord_current::GameStateInteractSystemOffset);
-            const uint64_t interactSystem = GameCoordinates::ResolveProtectedPointer(
+                Game.ADFMGameState + position_current::GameStateInteractSystemOffset);
+            const uint64_t interactSystem = GamePositions::ResolveProtectedPointer(
                 rawInteractSystem,
                 [](uint64_t candidate) {
                     uint64_t data = 0;
                     int32_t count = 0;
-                    if (!mem::Read(candidate + coord_current::InteractSystemCachedPickupsOffset, &data, sizeof(data)) ||
-                        !mem::Read(candidate + coord_current::InteractSystemCachedPickupsOffset + sizeof(uint64_t), &count, sizeof(count))) return false;
+                    if (!mem::Read(candidate + position_current::InteractSystemCachedPickupsOffset, &data, sizeof(data)) ||
+                        !mem::Read(candidate + position_current::InteractSystemCachedPickupsOffset + sizeof(uint64_t), &count, sizeof(count))) return false;
                     return count >= 0 && count <= 8192 &&
                         (count == 0 || (mem::IsValidPointer(data) && (data & 7ULL) == 0));
                 });
             if (interactSystem) {
-                const uint64_t arrayOffset = coord_current::InteractSystemCachedPickupsOffset;
+                const uint64_t arrayOffset = position_current::InteractSystemCachedPickupsOffset;
                 const uint64_t pickupData = mem::ReadEx<uint64_t>(interactSystem + arrayOffset);
                 const int32_t pickupCount = mem::ReadEx<int32_t>(interactSystem + arrayOffset + sizeof(uint64_t));
                 if (pickupCount > 0 && pickupCount <= 8192 && mem::IsValidPointer(pickupData)) {
@@ -1035,7 +1035,7 @@ void GetData() {
             auto _gNow = std::chrono::steady_clock::now();
             if (_gNow - _gLast >= std::chrono::seconds(1)) {
                 double _gw = std::chrono::duration<double, std::milli>(_gNow - _gLast).count();
-                LOG_DEBUG("GETDATA-IO", "cyc/s=%.1f upd=%.0f list=%.0f cls=%.0f pub=%.0f coord=%.0f (IOCTL/周期)",
+                LOG_DEBUG("GETDATA-IO", "cyc/s=%.1f upd=%.0f list=%.0f cls=%.0f pub=%.0f position=%.0f (IOCTL/周期)",
                     _gN * 1000.0 / _gw, _gU / _gN, _gL / _gN, _gC / _gN, _gP / _gN, _gCo / _gN);
                 _gLast = _gNow; _gU=_gL=_gC=_gP=_gCo=0; _gN=0;
             }
@@ -1060,7 +1060,7 @@ void GetData() {
 // +0x640 = OriginLocation(X,Y,Z)，+0x64C = RequestedOriginLocation(X,Y,Z)；
 // 两者一致才写入，避免偏移失效时写入脏值。
 static void UpdateWorldOriginFromWorld(uint64_t world) {
-    if (!GameCoordinates::CurrentBuild()) return;
+    if (!GamePositions::CurrentBuild()) return;
     constexpr uint64_t kOriginOffset = 0x640ULL;
     constexpr uint64_t kOriginBytes = 0x18ULL;
     if (world < 0x10000ULL || world > 0x7FFFFFFFFFFFULL - (kOriginOffset + kOriginBytes) || (world & 7ULL) != 0) return;
@@ -1071,18 +1071,18 @@ static void UpdateWorldOriginFromWorld(uint64_t world) {
         if (origin[i] <= -10000000 || origin[i] >= 10000000) return;
     }
     if (origin[0] == 0 && origin[1] == 0 && origin[2] == 0) {
-        GameCoordinates::ResetWorldOrigin();
+        GamePositions::ResetWorldOrigin();
         return;
     }
-    GameCoordinates::SetWorldOrigin((float)origin[0], (float)origin[1], (float)origin[2]);
+    GamePositions::SetWorldOrigin((float)origin[0], (float)origin[1], (float)origin[2]);
 }
 
 namespace {
-std::atomic<float> g_coordinate_collect_fps{ 0.0f };
+std::atomic<float> g_position_collect_fps{ 0.0f };
 }
 
-float CoordinateCollectFps() {
-    return g_coordinate_collect_fps.load(std::memory_order_relaxed);
+float PositionCollectFps() {
+    return g_position_collect_fps.load(std::memory_order_relaxed);
 }
 
 // 周期批量读取玩家属性和装备，解析后发布角色与坐标快照，并处理阵亡通知和世界切换。
@@ -1162,7 +1162,7 @@ void ScatterData() {
             // 不能用摄像机位置（第一人称相机与胶囊体有约 3k 单位偏移）。
             FVector lpPos{};
             const bool haveLpPos =
-                GameCoordinates::ReadActor(pawn, lpPos) &&
+                GamePositions::ReadActor(pawn, lpPos) &&
                 std::isfinite(lpPos.X) && std::isfinite(lpPos.Y) &&
                 (std::fabs(lpPos.X) >= 1.f || std::fabs(lpPos.Y) >= 1.f);
 
@@ -1200,12 +1200,12 @@ void ScatterData() {
                 };
                 s_chain.controller = controller & 0xFFFFFFFFFFULL;
                 if (!mem::IsValidPointer(s_chain.controller)) {
-                    const auto key = GameCoordinates::ProtectedPointerKey();
+                    const auto key = GamePositions::ProtectedPointerKey();
                     s_chain.controller = ((controller & 0xFFFFFFFFFFULL) ^ key) & 0xFFFFFFFFFFULL;
                 }
                 s_chain.playerState = playerState & 0xFFFFFFFFFFULL;
-                s_chain.healthComp = GameCoordinates::ResolveProtectedPointer(healthComp, owned);
-                s_chain.blackBoard = GameCoordinates::ResolveProtectedPointer(blackBoard, owned);
+                s_chain.healthComp = GamePositions::ResolveProtectedPointer(healthComp, owned);
+                s_chain.blackBoard = GamePositions::ResolveProtectedPointer(blackBoard, owned);
                 s_chain.lastOwnerUin = lastOwner;
 
                 uint64_t camMgr = 0, gpaHealth = 0, currentWeapon = 0; DWORD32 teamId = 0, camp = 0;
@@ -1266,9 +1266,9 @@ void ScatterData() {
                     return mem::Read(c, &id, sizeof(id)) &&
                            id >= 10000000000ULL && id <= 99999999999ULL;
                 };
-                s_chain.camMgr = GameCoordinates::ResolveProtectedPointer(camMgr, cam_valid);
-                s_chain.gpaHealth = GameCoordinates::ResolveProtectedPointer(gpaHealth, hs_valid);
-                s_chain.currentWeapon = GameCoordinates::ResolveProtectedPointer(currentWeapon, weapon_valid);
+                s_chain.camMgr = GamePositions::ResolveProtectedPointer(camMgr, cam_valid);
+                s_chain.gpaHealth = GamePositions::ResolveProtectedPointer(gpaHealth, hs_valid);
+                s_chain.currentWeapon = GamePositions::ResolveProtectedPointer(currentWeapon, weapon_valid);
                 s_chain.teamId = teamId; s_chain.camp = camp;
 
                 uint64_t weaponID = s_chain.weaponID, weaponGUID = s_chain.weaponGUID;
@@ -1284,11 +1284,11 @@ void ScatterData() {
                 mem::ReadBatch(_c, 6);   // [离散读] 第3层 6 读 -> 1 IOCTL
                 // 12-25 ACE 更新后这些缓存指针也会以 40 位 XOR 保护形式返回；
                 // 只截断低 40 位会得到未对齐地址，导致弹药/开火模式恒为 0。
-                s_chain.fireModeSet = GameCoordinates::ResolveProtectedPointer(fireModeSet, fire_mode_valid);
-                s_chain.ammoSet = GameCoordinates::ResolveProtectedPointer(ammoSet, ammo_set_valid);
-                s_chain.currentWeaponDesc = GameCoordinates::ResolveProtectedPointer(weaponDesc, weapon_desc_valid);
+                s_chain.fireModeSet = GamePositions::ResolveProtectedPointer(fireModeSet, fire_mode_valid);
+                s_chain.ammoSet = GamePositions::ResolveProtectedPointer(ammoSet, ammo_set_valid);
+                s_chain.currentWeaponDesc = GamePositions::ResolveProtectedPointer(weaponDesc, weapon_desc_valid);
                 const uint64_t resolvedWeaponNodes =
-                    GameCoordinates::ResolveProtectedPointer(weaponPartNodes, weapon_nodes_valid);
+                    GamePositions::ResolveProtectedPointer(weaponPartNodes, weapon_nodes_valid);
                 if (resolvedWeaponNodes) {
                     uint64_t nodeWeaponId = mem::ReadEx<uint64_t>(resolvedWeaponNodes);
                     if (nodeWeaponId) weaponID = nodeWeaponId;
@@ -1339,7 +1339,7 @@ void ScatterData() {
                     s_selfPosMiss = 0;
                 } else if (pawn == 0 || ++s_selfPosMiss >= 30) {
                     // Self read failed persistently (or pawn gone): drop the stale
-                    // coordinate so Draw falls back to the camera instead of freezing.
+                    // position so Draw falls back to the camera instead of freezing.
                     GData::LPlayere.RelativeLocation = FVector{ 0, 0, 0 };
                 }
                 GData::LPlayere.LastOwnerUin = s_chain.lastOwnerUin;
@@ -1453,7 +1453,7 @@ void ScatterData() {
                 c.BoneArray = e.boneArray;
             }
 
-            // 2) Decode real players in real time every frame so coordinates
+            // 2) Decode real players in real time every frame so positions
             //    (overlay, big map markers, teammate vitals) never freeze/skip.
             //    The 64-player cap is only a safety bound; normal matches have
             //    fewer than 20 real players and decode all of them.
@@ -1669,7 +1669,7 @@ void ScatterData() {
             else if (gotMiniMap) Map::CurrentScale = CurrentScale;
         }
         if (prepMap && gotMapInfo && mapInfoSane(bigMapInfo))
-            GameCoordinates::SetWorldOrigin((float)bigMapInfo.MapX, (float)bigMapInfo.MapY, (float)bigMapInfo.MapZ);
+            GamePositions::SetWorldOrigin((float)bigMapInfo.MapX, (float)bigMapInfo.MapY, (float)bigMapInfo.MapZ);
         {
             const bool recoilSane = gotRecoil &&
                 std::isfinite(recoilTarget.X) && std::isfinite(recoilTarget.Y) &&
@@ -1704,7 +1704,7 @@ void ScatterData() {
                                 std::unique_lock<std::shared_mutex> ml(MapLock);
                                 Map::Map = fallback;
                             }
-                            GameCoordinates::SetWorldOrigin((float)fallback.MapX, (float)fallback.MapY, (float)fallback.MapZ);
+                            GamePositions::SetWorldOrigin((float)fallback.MapX, (float)fallback.MapY, (float)fallback.MapZ);
                         }
                     }
                     // 直读覆盖：scatter 批被数百角色读打爆时地图字段常读不回(返回0)，这里用单条直读兜底
@@ -1738,25 +1738,25 @@ void ScatterData() {
         auto _rdS0 = std::chrono::steady_clock::now();
         const long long _ioS0 = 0;
         {
-            // Prepare each real player's coordinate task from the already
+            // Prepare each real player's position task from the already
             // executed scatter results, then decode independent players on the
             // persistent 4-worker pool. All Character writes and cache updates
             // stay on this thread after the batch completes.
-            std::vector<CharacterDecodeTask> coordTasks(ACharacter.size());
-            std::vector<CharacterDecodeResult> coordResults(ACharacter.size());
-            bool anyCoordDecode = false;
+            std::vector<CharacterDecodeTask> positionTasks(ACharacter.size());
+            std::vector<CharacterDecodeResult> positionResults(ACharacter.size());
+            bool anyPositionDecode = false;
             for (size_t ci = 0; ci < ACharacter.size(); ++ci) {
-                coordTasks[ci] = ACharacter[ci].PrepareCoordinateDecode(data);
-                anyCoordDecode = anyCoordDecode || coordTasks[ci].needDecode;
+                positionTasks[ci] = ACharacter[ci].PreparePositionDecode(data);
+                anyPositionDecode = anyPositionDecode || positionTasks[ci].needDecode;
             }
-            if (anyCoordDecode) {
-                DecodeCharacterPositions(coordTasks, coordResults);
+            if (anyPositionDecode) {
+                DecodeCharacterPositions(positionTasks, positionResults);
             }
             for (size_t ci = 0; ci < ACharacter.size(); ++ci) {
                 auto& c = ACharacter[ci];
                 if (!scatterActive[ci]) continue;
                 c.Scatter_Read(data, !c.SkipDecode && hasSpatial[ci] != 0,
-                               &coordResults[ci]);
+                               &positionResults[ci]);
             }
 
             // Persist the latest AI snapshot and refresh stamp for the early
@@ -2124,7 +2124,7 @@ void ScatterData() {
                 _lastBytes = _curB;
                 _lastIoctl = _cur;
                 const double _hz = _rdN * 1000.0 / _wall;
-                g_coordinate_collect_fps.store(static_cast<float>(_hz), std::memory_order_relaxed);
+                g_position_collect_fps.store(static_cast<float>(_hz), std::memory_order_relaxed);
                 LOG_DEBUG("READ-FPS", "Hz=%.1f S1prep=%.1f S2execD=%.1f S3mid=%.1f Sread=%.1f S4execB=%.1f S5tail=%.1f IOCTL/cyc=%.0f IOCTL/s=%.0f BYTES/cyc=%.0f KB/s=%.0f BATCH=%d",
                     _hz, _s1 / _rdN, _s2 / _rdN, _s3 / _rdN, _sS / _rdN, _s4 / _rdN, _s5 / _rdN, _ioPerCycle, _ioPerSec, _bytesPerCycle, _kbps,
                     0);
@@ -2226,15 +2226,15 @@ void ScatterBoxData() {
                         {
                             for (size_t d = 0; d < AABox.RepItemCount; d++)
                             {
-                                const uint64_t itemStride = GameCoordinates::CurrentBuild()
-                                    ? coord_current::ContainerItemStride : Off.FInventoryItemInfo;
+                                const uint64_t itemStride = GamePositions::CurrentBuild()
+                                    ? position_current::ContainerItemStride : Off.FInventoryItemInfo;
                                 const uint64_t itemBase = AABox.RepItemArray + itemStride * d;
-                                const uint64_t rowOffset = GameCoordinates::CurrentBuild()
-                                    ? coord_current::InventoryItemRowOffset : Off.FFDFMCommonItemRow;
+                                const uint64_t rowOffset = GamePositions::CurrentBuild()
+                                    ? position_current::InventoryItemRowOffset : Off.FFDFMCommonItemRow;
                                 const uint64_t row = mem::ReadEx<uintptr_t>(itemBase + rowOffset);
                                 Pickup Item = Pickup(row);
-                                Item.UpItemRow(row, GameCoordinates::CurrentBuild() ? itemBase : 0);
-                                if (!GameCoordinates::CurrentBuild())
+                                Item.UpItemRow(row, GamePositions::CurrentBuild() ? itemBase : 0);
+                                if (!GamePositions::CurrentBuild())
                                     Item.ItemCount = mem::ReadEx<uint32_t>(itemBase + 0x38);
                                 Item.InitialGuidePrice = Item.InitialGuidePrice * Item.ItemCount;
                                 //这里制定过滤规则
@@ -2280,15 +2280,15 @@ void ScatterBoxData() {
                         {
                             for (size_t d = 0; d < AADBox.RepItemCount; d++)
                             {
-                                const uint64_t itemStride = GameCoordinates::CurrentBuild()
-                                    ? coord_current::ContainerItemStride : Off.FInventoryItemInfo;
+                                const uint64_t itemStride = GamePositions::CurrentBuild()
+                                    ? position_current::ContainerItemStride : Off.FInventoryItemInfo;
                                 const uint64_t itemBase = RepItemArray + itemStride * d;
-                                const uint64_t rowOffset = GameCoordinates::CurrentBuild()
-                                    ? coord_current::InventoryItemRowOffset : Off.FFDFMCommonItemRow;
+                                const uint64_t rowOffset = GamePositions::CurrentBuild()
+                                    ? position_current::InventoryItemRowOffset : Off.FFDFMCommonItemRow;
                                 const uint64_t row = mem::ReadEx<uintptr_t>(itemBase + rowOffset);
                                 Pickup Item = Pickup(row);
-                                Item.UpItemRow(row, GameCoordinates::CurrentBuild() ? itemBase : 0);
-                                if (!GameCoordinates::CurrentBuild())
+                                Item.UpItemRow(row, GamePositions::CurrentBuild() ? itemBase : 0);
+                                if (!GamePositions::CurrentBuild())
                                     Item.ItemCount = mem::ReadEx<uint32_t>(itemBase + 0x38);
                                 Item.InitialGuidePrice = Item.InitialGuidePrice * Item.ItemCount;
                                 //这里制定过滤规则

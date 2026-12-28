@@ -9,7 +9,7 @@
 #include "../KmBox/Net/kmboxNet.h"
 #include "../Memory/Mem.h"
 #include "../Memory/AtkBackend.h"
-#include "../Read/Coordinates.h"
+#include "../Read/Positions.h"
 #include "../Read/Read.h"
 #include "../Update/Update.h"
 #include <algorithm>
@@ -125,7 +125,7 @@ void AutoLoadConfigs() {
 
 void RenderWatermark() {
     const int drawFps = static_cast<int>(ImGui::GetIO().Framerate + 0.5f);
-    const int collectDps = static_cast<int>(CoordinateCollectFps() + 0.5f);
+    const int collectDps = static_cast<int>(PositionCollectFps() + 0.5f);
     std::string fpsLine = u8"FPS: " + std::to_string(drawFps) +
                           u8"  DPS: " + std::to_string(collectDps);
 
@@ -134,7 +134,7 @@ void RenderWatermark() {
 
     std::string mapLine = u8"当前游玩地图: " + 开关.当前地图.get();
 
-    const int es = GameCoordinates::CoordEncryptionState();
+    const int es = GamePositions::PositionEncryptionState();
     const bool enc = (es == 2) || (es == 0 && 开关.已加密);
     std::string encLine = std::string(u8"账号加密状态: ") + (enc ? u8"已加密 " : u8"未加密 ");
 
@@ -289,7 +289,7 @@ void RenderMenuWindow() {
         MenuUI::SidebarNav("main_nav", kNavItems, 5, g_activePage, sbW - 28.0f);
 
         // ---- Sidebar Footer: Live Status Card + Save Button + Hotkey Hint (14px rail) ----
-        const int es = GameCoordinates::CoordEncryptionState();
+        const int es = GamePositions::PositionEncryptionState();
         const bool enc = (es == 2) || (es == 0 && 开关.已加密);
         const char* backendShort = atk_backend::ActiveModeLabel();
         char fpsBuf[24]{};

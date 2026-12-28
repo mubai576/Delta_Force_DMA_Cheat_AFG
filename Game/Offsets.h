@@ -7,7 +7,7 @@
 
 // DeltaForceClient-Win64-Shipping.exe offsets verified from the 2026-12-17 CE
 // live capture.
-namespace coord_current {
+namespace position_current {
 using Address = std::uint64_t;
 
 constexpr Address ImageBase = 0x140000000ULL;
@@ -160,13 +160,13 @@ constexpr Address ContainerBaseItemSearchTimeOffset = 0x23E4ULL;
 constexpr Address ContainerHasEndAudioOffset = 0x256CULL;
 constexpr Address ContainerIsEmptyOffset = 0x2628ULL;
 constexpr Address ContainerSceneEquipOffset = 0x2629ULL;
-}  // namespace coord_current
+}  // namespace position_current
 
 // ACE 影子回调匿名区偏移与 0 号表槽位；被 Position/shadow.hpp 的 ShadowContext
 // 使用。 ACE shadow callback anonymous region offsets (2026-12-25 live
-// capture). Runtime region base = [Base + coord_current::CallbackSlotRva] -
+// capture). Runtime region base = [Base + position_current::CallbackSlotRva] -
 // CallbackEntryOffset.
-namespace coord_shadow {
+namespace position_shadow {
 using Address = std::uint64_t;
 
 constexpr Address CallbackEntryOffset = 0x6A210ULL;
@@ -222,4 +222,4 @@ constexpr std::uint64_t Slot09PxorOffset = 0x107410ULL;
 constexpr std::uint64_t Slot09PxorValue = 0x020F1F81C0A30E04ULL;
 constexpr std::uint32_t Slot09Capacity = 0x14Du;
 constexpr std::uint64_t Slot09ChunkTableOffset = 0x50ULL;
-}  // namespace coord_shadow
+}  // namespace position_shadow

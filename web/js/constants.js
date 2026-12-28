@@ -190,7 +190,7 @@ export const DEFAULTS = {
   outliers: false,
   labels: true,
   refreshRate: '15',
-  coordLimit: '100000',
+  positionLimit: '100000',
   osdShowStatus: true,
   osdShowHighLoot: true,
   osdShowTelemetry: true,
@@ -200,4 +200,4 @@ export const DEFAULTS = {
 };
 
 // 坐标缓存清理 TTL：仅用于清理已从 state 中消失的玩家缓存，迷雾玩家保留最后有效坐标。
-export const COORD_CACHE_MS = 30000;
+export const POSITION_CACHE_MS = 30000;

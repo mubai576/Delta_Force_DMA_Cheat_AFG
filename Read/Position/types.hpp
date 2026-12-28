@@ -10,7 +10,7 @@
 #include <type_traits>
 #include <utility>
 
-namespace dfcoord {
+namespace dfposition {
 using Address = std::uint64_t;
 struct ReadSpan {
   Address address = 0;
@@ -32,7 +32,7 @@ struct ReadChain {
   std::int64_t offsets[kMaxReadChainHops] = {};
 };
 // Reader is callable like the old std::function alias, and carries optional
-// hooks for cached readers (see Coordinates.cpp):
+// hooks for cached readers (see Positions.cpp):
 //  - invalidate()      drop volatile blocks, keep session-static module blocks
 //  - invalidateAll()   drop every cached block (used by Watch::stable ABA checks)
 //  - prefetch()        fetch all needed blocks in one scatter batch
@@ -68,4 +68,4 @@ struct Block {
   bool operator==(const Block &other) const { return bytes == other.bytes; }
 };
 static_assert(sizeof(Block) == 16, "Block must contain exactly 16 bytes");
-}  // namespace dfcoord
+}  // namespace dfposition

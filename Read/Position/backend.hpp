@@ -3,7 +3,7 @@
 // 直接索引分支调用。
 #include "core.hpp"
 
-namespace coord_20261105 {
+namespace position_20261105 {
 // 精确对应本次提供的 +3187660 backend 算术，不负责外层分流或获取密钥。
 // input 对应入口 XMM1 的完整 16 字节，key 对应入口 R8，packedAux 对应入口 R9。
 // 本函数已拿到 key，因此不需要 RootComponent、bank、context 或线程 TLS 指针。
@@ -22,4 +22,4 @@ inline Block DecodeBackend3187660(Block input, std::uint64_t key,
   }
   return input;
 }
-}  // namespace coord_20261105
+}  // namespace position_20261105

@@ -110,15 +110,15 @@ bool BigMapOnScreen(const FVector2D& s)
            !(s.X == 0.f && s.Y == 0.f);
 }
 
-// 与 1203 网页雷达 coordLimit=100000 一致：坐标绝对值越界视为迷雾玩家。
+// 与 1203 网页雷达 positionLimit=100000 一致：位置绝对值越界视为迷雾玩家。
 // 游戏对超出网络相关性的远端玩家会把 Root Z 写成 -200000（mesh 约 -200086）
 // 并停止更新该 Actor 的 Transform，客户端内存里不再有其实时位置。
 bool BigMapIsFog(const FVector& Pos)
 {
-    constexpr float kCoordLimit = 100000.f;
+    constexpr float kPositionLimit = 100000.f;
     return !std::isfinite(Pos.X) || !std::isfinite(Pos.Y) || !std::isfinite(Pos.Z) ||
-           std::fabs(Pos.X) > kCoordLimit || std::fabs(Pos.Y) > kCoordLimit ||
-           std::fabs(Pos.Z) > kCoordLimit;
+           std::fabs(Pos.X) > kPositionLimit || std::fabs(Pos.Y) > kPositionLimit ||
+           std::fabs(Pos.Z) > kPositionLimit;
 }
 
 struct BigMapResolveEntry { FVector pos; std::chrono::steady_clock::time_point seen; };

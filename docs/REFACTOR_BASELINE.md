@@ -57,7 +57,7 @@
 ## 4. 性能采集入口
 
 - `Read/Read.cpp` 的 `GETDATA-IO` 与 `SIO` 调试日志提供周期和每周期 IOCTL 信息。
-- `Read/CoordinateCollectFps()` 提供包含解密开销的坐标采集频率。
+- `Read/PositionCollectFps()` 提供包含解密开销的位置采集频率。
 - `Read/PositionCapture.cpp` 的统计输出提供请求、命中、未命中、过期、回退、捕获事件和分类计数。
 - `GetStats()` 提供进程内坐标捕获累计值。
 - 外部对比需要同时固定关闭其他高占用程序，并记录游戏构建、ATK 连接模式和采样时长。

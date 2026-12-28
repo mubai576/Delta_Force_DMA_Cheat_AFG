@@ -2,7 +2,7 @@
 #include "../Function/Logger.h"
 #include "../App/LegacyCameraAccess.h"
 #include "../Update/Update.h"
-#include "../Read/Coordinates.h"
+#include "../Read/Positions.h"
 #include <atomic>
 std::atomic<bool> 已有模型加载{ false };
 std::atomic<bool> 模型可卸载{ false };
@@ -415,7 +415,7 @@ struct PxShape : public Buffer<0x100>
 // 查询碰撞场景前统一加回世界原点，避免不同地图因原点偏移导致射线全部落空。
 physx::PxVec3 ToScenePoint(float x, float y, float z) {
     float ox = 0.0f, oy = 0.0f, oz = 0.0f;
-    if (GameCoordinates::WorldOrigin(ox, oy, oz)) {
+    if (GamePositions::WorldOrigin(ox, oy, oz)) {
         x += ox;
         y += oy;
         z += oz;
@@ -477,7 +477,7 @@ static void RayVisLoop()
         {
             std::lock_guard<std::mutex> plock(gPhysXMutex); // 与模型加载/卸载互斥，保证 gScene 生命周期安全
             float ox = 0.0f, oy = 0.0f, oz = 0.0f;
-            const bool hasOrigin = GameCoordinates::WorldOrigin(ox, oy, oz);
+            const bool hasOrigin = GamePositions::WorldOrigin(ox, oy, oz);
             const float originX = hasOrigin ? ox : 0.0f;
             const float originY = hasOrigin ? oy : 0.0f;
             const float originZ = hasOrigin ? oz : 0.0f;
@@ -666,7 +666,7 @@ public:
     }
 
     //删除指定模型
-    void deleteModelByCoordinatesInFile(std::string& filename, Ver pzmode) {
+    void deleteModelByPositionInFile(std::string& filename, Ver pzmode) {
         // 打开文件进行读取
         std::ifstream inFile(filename, std::ios::binary);
         if (!inFile) {

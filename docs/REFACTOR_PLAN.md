@@ -146,7 +146,7 @@ R3 可以先于完整 `WorldStream` 实施：R1 提供最小的 `RuntimeSessionC
 
 1. 梳理当前坐标路径的全部来源和优先级：ATK `PROBE_PAIR` 捕获缓存、本地 shadow/current-value 解密、明文、replicated movement 和缓存回退。
 2. 将 `Game.Decode` 中的纯变换、校验算法与探测/会话逻辑分离。纯解码器不读内存、不启动线程、不读取全局开关，输入字节/密钥/参数，输出结果和原因。
-3. 建立 `Game.Coordinates.PositionResolver`，对外只提供批量解析组件位置；调用方提交组件集合、获得每项结果，不知道本次命中哪条来源。
+3. 建立 `Game.Positions.PositionResolver`，对外只提供批量解析组件位置；调用方提交组件集合、获得每项结果，不知道本次命中哪条来源。
 4. 拆分为内部来源：`CaptureSource`、`LocalDecodeSource`、`ReplicatedMovementSource`。来源可以返回可用、缺失、过期或失败，由 Resolver 统一决策。
 5. 捕获的安装/轮询命令通过 `Memory.Contracts` 的可选线程上下文能力实现，Wire、RVA 安装命令和 ATK 类型留在平台层；捕获策略、玩家名单映射、TTL、世界重置和统计留在坐标模块。
 6. 会话密钥、版本验证、保护指针恢复、重试和缓存按 `WorldEpoch` 管理。坐标模块不能直接依赖 `AtkThreadXState`、`AtkChain` 或 `DmaData`。

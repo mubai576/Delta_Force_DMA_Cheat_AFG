@@ -3,7 +3,7 @@
 #pragma once
 #include <cstdint>
 #include <cstring>
-namespace dfcoord::slots {
+namespace dfposition::slots {
 static inline uint64_t SlotRol64(uint64_t v, unsigned n) noexcept { n &= 63u; return n ? ((v << n) | (v >> (64u - n))) : v; }
 static inline uint64_t SlotRor64(uint64_t v, unsigned n) noexcept { n &= 63u; return n ? ((v >> n) | (v << (64u - n))) : v; }
 static inline uint32_t SlotRol32(uint32_t v, unsigned n) noexcept { n &= 31u; return n ? ((v << n) | (v >> (32u - n))) : v; }
@@ -2228,4 +2228,4 @@ static constexpr const char* kSlotReasons[0x32] = {
     "ace-shadow-slot30-decoded",
     "ace-shadow-slot31-decoded",
 };
-} // namespace dfcoord::slots
+} // namespace dfposition::slots

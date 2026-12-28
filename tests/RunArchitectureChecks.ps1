@@ -111,6 +111,36 @@ foreach ($source in $legacyCameraSources) {
     }
 }
 
+$legacyPositionRoots = @(
+    (Join-Path $root 'AimBot'),
+    (Join-Path $root 'Draw'),
+    (Join-Path $root 'Game'),
+    (Join-Path $root 'Memory'),
+    (Join-Path $root 'Menu'),
+    (Join-Path $root 'Read'),
+    (Join-Path $root 'RTModel'),
+    (Join-Path $root 'Update'),
+    (Join-Path $root 'web')
+)
+$legacyPositionExtensions = @('.h', '.hpp', '.cpp', '.js', '.html')
+$legacyPositionPattern =
+    '(?i)\b(?:GameCoordinates|game_coordinates|coord_current|coord_shadow|' +
+    'coord_new|coord_20261105|dfcoord|CoordinateCollectFps|' +
+    'PrepareCoordinateDecode|CoordEncryptionState|AFG_COORD_[A-Z0-9_]+|' +
+    'CoordinateDecodePool|SharedCoordinateDecodePool|' +
+    'COORD_CACHE_MS|coordCache|coordValid|coordLimit|realCoordinate|' +
+    'aimCoordinate|kCoordLimit)\b|\[COORD-[A-Z-]+\]'
+$legacyPositionSources = Get-ChildItem -Path $legacyPositionRoots -Recurse -File |
+    Where-Object { $legacyPositionExtensions -contains $_.Extension }
+foreach ($source in $legacyPositionSources) {
+    $relative = $source.FullName.Substring($root.Length).TrimStart('\', '/')
+    $text = Get-Content -LiteralPath $source.FullName -Raw -Encoding UTF8
+    $legacyPosition = [regex]::Match($text, $legacyPositionPattern)
+    if ($legacyPosition.Success) {
+        Add-Violation "$relative`: legacy position name '$($legacyPosition.Value)' reintroduced"
+    }
+}
+
 if ($violations.Count -gt 0) {
     foreach ($violation in $violations) {
         Write-Output "FAIL: $violation"
@@ -118,4 +148,4 @@ if ($violations.Count -gt 0) {
     throw "Architecture checks failed with $($violations.Count) violation(s)."
 }
 
-Write-Output 'PASS: Core/Data/Features dependency and legacy camera checks'
+Write-Output 'PASS: Core/Data/Features dependency and legacy naming checks'

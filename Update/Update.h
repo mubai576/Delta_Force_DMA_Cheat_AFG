@@ -310,7 +310,7 @@ public:
     // 按武器描述估算弹速，供 AimBot 的前置量与弹道预测使用。
     float GetBulletSpeed();
     // 在主读取线程准备解密输入，CPU 密集的坐标解码由工作池完成。
-    CharacterDecodeTask PrepareCoordinateDecode(VMMDLL_SCATTER_HANDLE Handle) const;
+    CharacterDecodeTask PreparePositionDecode(VMMDLL_SCATTER_HANDLE Handle) const;
     // 两阶段分散读取：Prepare 只登记请求，Read 在批量提交后解析结果。
     void Scatter_Prepare(VMMDLL_SCATTER_HANDLE Handle);
     void Scatter_Read(VMMDLL_SCATTER_HANDLE Handle, bool haveCachedSpatial = false,

@@ -1,13 +1,13 @@
 ﻿#pragma once
 // 坐标捕获接入：通过 ATK 统一捕获 API 观测游戏坐标解密分发器，
 // 将成对的入口/出口寄存器事件转换为组件坐标，并为坐标读取器提供带新鲜度校验的缓存。
-// Coordinate capture integration for the ATK unified capture API.
+// Position capture integration for the ATK unified capture API.
 //
 // Installs a short-lived PROBE_PAIR group on the game encrypted-vector
 // dispatcher (RVA 0x3187F60), polls `ExitXmm0` results into a component-keyed
 // cache, associates components with players through the GameState PlayerArray
 // (PlayerState+0x3F8 -> Pawn -> RootComponent/MeshComponent), and exposes a
-// fresh-value lookup for the coordinate reader. Any miss/stale entry lets the
+// fresh-value lookup for the position reader. Any miss/stale entry lets the
 // existing AES-NI / ACE shadow decode path take over.
 #include <cstddef>
 #include <cstdint>
@@ -42,8 +42,9 @@ struct Stats {
   std::uint64_t fallbacks = 0;
 };
 
-// Returns a fresh captured position for a component when available. Lazily
-// starts the capture poll thread (first call is only from CurrentBuild paths).
+// Returns a fresh captured position for a component when the opt-in capture
+// feature is enabled and available. The first eligible request lazily starts
+// the capture poll thread; disabled or unavailable capture returns false.
 bool ReadComponentFromCapture(std::uint64_t component, std::uint32_t pid,
                               std::uint64_t base, std::uint64_t world,
                               FVector& position);
@@ -51,7 +52,7 @@ bool ReadComponentFromCapture(std::uint64_t component, std::uint32_t pid,
 // Local decode fallback counter (only counted while capture is running).
 void NoteLocalFallback();
 
-// Called by GameCoordinates::SetWorld. Clears per-world caches and asks the
+// Called by GamePositions::SetWorld. Clears per-world caches and asks the
 // poll thread to discard events queued for the previous world.
 void OnWorldChanged(std::uint64_t world);
 

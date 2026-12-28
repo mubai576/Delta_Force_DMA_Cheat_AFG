@@ -16,7 +16,7 @@ namespace atk_chain {
 
 // Process-wide serialization for ATK LcCommand calls issued by the client
 // (chain reads and remote XState probes). Serializing avoids saturating the
-// backend's finite QUIC substream pool when coordinate workers run in parallel.
+// backend's finite QUIC substream pool when position workers run in parallel.
 std::mutex& CommandLock();
 
 // True when the active backend is ATK, the process DTB is available and the

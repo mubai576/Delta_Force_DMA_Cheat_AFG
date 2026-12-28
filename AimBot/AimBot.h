@@ -66,45 +66,45 @@ inline double calculateDistance3D(FVector A, FVector B) {
 
 inline FVector predictTarget(FVector enemy, FVector self, FVector enemySpeedOffset, double speed) {
     const double allowedError = 0.01; // 允许的误差范围
-    FVector realCoordinate = enemy; // 真实坐标（初始值为敌人坐标）
-    FVector aimCoordinate = realCoordinate; // 瞄准坐标
+    FVector realPosition = enemy; // 真实位置（初始值为敌人位置）
+    FVector aimPosition = realPosition; // 瞄准位置
     double totalDistance, flightTime; // 总距离和飞行时间
     double weaponDrop = 0; // 武器下坠（默认设置为 0，可根据武器特性调整）
     int iterationCount = 0; // 迭代计数
 
     // 计算初始的预判值
-    totalDistance = calculateDistance3D(aimCoordinate, self); // 计算自身到目标的总距离
+    totalDistance = calculateDistance3D(aimPosition, self); // 计算自身到目标的总距离
     flightTime = calculateBulletFlightTime(totalDistance, speed); // 计算子弹飞行时间
 
     // 根据敌人速度偏移和飞行时间预测目标位置
-    realCoordinate.X = enemy.X + enemySpeedOffset.X * flightTime;
-    realCoordinate.Y = enemy.Y + enemySpeedOffset.Y * flightTime;
+    realPosition.X = enemy.X + enemySpeedOffset.X * flightTime;
+    realPosition.Y = enemy.Y + enemySpeedOffset.Y * flightTime;
     if (totalDistance > weaponDrop) {
         // 如果距离大于武器下坠范围，计算下坠高度
-        realCoordinate.Z = enemy.Z + enemySpeedOffset.Z * flightTime +
+        realPosition.Z = enemy.Z + enemySpeedOffset.Z * flightTime +
             calculateBulletDrop(flightTime * (totalDistance - weaponDrop) / totalDistance);
     }
     else {
         // 否则忽略下坠
-        realCoordinate.Z = enemy.Z + enemySpeedOffset.Z * flightTime;
+        realPosition.Z = enemy.Z + enemySpeedOffset.Z * flightTime;
     }
 
     // 迭代计算，直到误差小于允许范围或超过最大迭代次数
-    while (calculateDistance3D(aimCoordinate, realCoordinate) > allowedError) {
-        totalDistance = calculateDistance3D(aimCoordinate, self); // 更新总距离
+    while (calculateDistance3D(aimPosition, realPosition) > allowedError) {
+        totalDistance = calculateDistance3D(aimPosition, self); // 更新总距离
         flightTime = calculateBulletFlightTime(totalDistance, speed); // 更新飞行时间
 
         // 更新真实坐标
-        realCoordinate.X = enemy.X + enemySpeedOffset.X * flightTime;
-        realCoordinate.Y = enemy.Y + enemySpeedOffset.Y * flightTime;
+        realPosition.X = enemy.X + enemySpeedOffset.X * flightTime;
+        realPosition.Y = enemy.Y + enemySpeedOffset.Y * flightTime;
         if (totalDistance > weaponDrop) {
             // 计算下坠高度
-            realCoordinate.Z = enemy.Z + enemySpeedOffset.Z * flightTime +
+            realPosition.Z = enemy.Z + enemySpeedOffset.Z * flightTime +
                 calculateBulletDrop(flightTime * (totalDistance - weaponDrop) / totalDistance);
         }
         else {
             // 忽略下坠
-            realCoordinate.Z = enemy.Z + enemySpeedOffset.Z * flightTime;
+            realPosition.Z = enemy.Z + enemySpeedOffset.Z * flightTime;
         }
 
         iterationCount++; // 迭代计数增加
@@ -113,7 +113,7 @@ inline FVector predictTarget(FVector enemy, FVector self, FVector enemySpeedOffs
         }
     }
 
-    return realCoordinate; // 返回预判后的坐标
+    return realPosition; // 返回预判后的位置
 }
 
 float 计算距离到准星(FVector 部位坐标);

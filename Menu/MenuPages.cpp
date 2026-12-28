@@ -11,7 +11,7 @@
 #include "../Memory/Mem.h"
 #include "../Memory/AtkBackend.h"
 #include "../Radar/Radar.h"
-#include "../Read/Coordinates.h"
+#include "../Read/Positions.h"
 #include "../RTModel/RTModel.h"
 #include "../Update/Update.h"
 #include <Windows.h>
@@ -1098,7 +1098,7 @@ void RenderSystemPage(float availWidth) {
     char pidBuf[32]{};
     std::snprintf(pidBuf, sizeof(pidBuf), "%d", DmaData::PID);
     const std::string curMap = 开关.当前地图.get();
-    const int es = GameCoordinates::CoordEncryptionState();
+    const int es = GamePositions::PositionEncryptionState();
     const bool enc = (es == 2) || (es == 0 && 开关.已加密);
     char fpsBuf[32]{};
     std::snprintf(fpsBuf, sizeof(fpsBuf), "%.0f FPS", ImGui::GetIO().Framerate);

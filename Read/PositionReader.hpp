@@ -6,26 +6,26 @@
 #include <cmath>
 #include <chrono>
 
-namespace game_coordinates {
+namespace game_positions {
 // Layout shared by the 2026-12-03 reference traverser and the DMA adapter.
-constexpr dfcoord::Address RootPointerMask = 0xFFFFFFFFFFULL;
-constexpr dfcoord::Address ActorRootOffset = 0x180;
-constexpr dfcoord::Address ActorNameOffset = 0x1C;
-constexpr dfcoord::Address LevelActorsOffset = 0x98;
-constexpr dfcoord::Address LevelActorCountOffset = 0xA0;
-constexpr dfcoord::Address PositionOffset = 0x220;
-constexpr dfcoord::Address HandlerOffset = 0x240;
+constexpr dfposition::Address RootPointerMask = 0xFFFFFFFFFFULL;
+constexpr dfposition::Address ActorRootOffset = 0x180;
+constexpr dfposition::Address ActorNameOffset = 0x1C;
+constexpr dfposition::Address LevelActorsOffset = 0x98;
+constexpr dfposition::Address LevelActorCountOffset = 0xA0;
+constexpr dfposition::Address PositionOffset = 0x220;
+constexpr dfposition::Address HandlerOffset = 0x240;
 
 // 单个组件的坐标读取器：先校验目标构建特征，再按明文、外部快照或
 // 当前值/ACE shadow 解码路径解析坐标；缓存和读取回调由外部 Reader 提供。
 class PositionReader {
-    dfcoord::Reader read_;
-    dfcoord::Address base_;
-    coord_new::ExternalSnapshotDecoder snapshot_;
-    const coord_shadow::ShadowContext* shadow_ = nullptr;
+    dfposition::Reader read_;
+    dfposition::Address base_;
+    position_new::ExternalSnapshotDecoder snapshot_;
+    const position_shadow::ShadowContext* shadow_ = nullptr;
     bool version_verified_ = false;
 
-    template<class T> bool Read(dfcoord::Address a, T& value) const {
+    template<class T> bool Read(dfposition::Address a, T& value) const {
         return read_(a, &value, sizeof(value));
     }
     bool VerifyVersion() {
@@ -37,27 +37,27 @@ class PositionReader {
             0x40,0x53,0x48,0x83,0xEC,0x30,0x44,0x0F,0xB6,0x4A,0x03};
         std::array<std::uint8_t,11> code{};
         std::array<std::uint8_t,4> accessor_code{};
-        dfcoord::Address accessor=0;
-        version_verified_ = coord_new::Ptr(base_) && Read(base_,mz) && mz==0x5A4D &&
+        dfposition::Address accessor=0;
+        version_verified_ = position_new::Ptr(base_) && Read(base_,mz) && mz==0x5A4D &&
             Read(base_+0x3C,nt) && nt>=0x40 && nt<0x100000 &&
             Read(base_+nt,pe) && pe==0x4550 && Read(base_+nt+4,machine) && machine==0x8664 &&
-            read_(base_+coord_current::DispatcherRva,code.data(),code.size()) && code==signature &&
-            Read(base_+coord_current::SnapshotAccessorSlotRva,accessor) &&
-            accessor==base_+coord_current::SnapshotAccessorRva &&
+            read_(base_+position_current::DispatcherRva,code.data(),code.size()) && code==signature &&
+            Read(base_+position_current::SnapshotAccessorSlotRva,accessor) &&
+            accessor==base_+position_current::SnapshotAccessorRva &&
             read_(accessor,accessor_code.data(),accessor_code.size()) &&
             accessor_code==std::array<std::uint8_t,4>{0x48,0x8B,0x01,0xC3};
         return version_verified_;
     }
 public:
-    PositionReader(dfcoord::Reader read, dfcoord::Address base,
-                   const coord_shadow::ShadowContext* shadow = nullptr)
+    PositionReader(dfposition::Reader read, dfposition::Address base,
+                   const position_shadow::ShadowContext* shadow = nullptr)
         : read_(std::move(read)), base_(base), snapshot_(read_, base, shadow),
           shadow_(shadow) {}
 
-    coord_new::Result Decode(dfcoord::Address component) {
-        coord_new::Result result;
+    position_new::Result Decode(dfposition::Address component) {
+        position_new::Result result;
         if (read_.invalidate) read_.invalidate();
-        if (!coord_new::Ptr(component) || (component&7) ||
+        if (!position_new::Ptr(component) || (component&7) ||
             component>0x7FFFFFFFFFFFULL-HandlerOffset-4) {
             result.reason="invalid component"; return result;
         }
@@ -77,7 +77,7 @@ public:
             const int snap_ok=result.ok; const unsigned snap_ks=result.key_step; const unsigned long long snap_ea=(unsigned long long)result.error_address;
             if (!result.ok) {
                 if (read_.invalidate) read_.invalidate();
-                result=coord_new::DecodeCurrentValue(read_,base_,component,shadow_);
+                result=position_new::DecodeCurrentValue(read_,base_,component,shadow_);
                 static thread_local auto last_dbg=std::chrono::steady_clock::now()-std::chrono::seconds(9);
                 const auto nowd=std::chrono::steady_clock::now();
                 if (nowd-last_dbg>=std::chrono::seconds(2)) {
@@ -102,16 +102,16 @@ public:
         if (plaintextPath || needShadowCheck) {
             if (read_.invalidate) read_.invalidate();
             if (read_.prefetch) {
-                dfcoord::ReadSpan spans[4]{};
+                dfposition::ReadSpan spans[4]{};
                 std::size_t spanCount = 0;
-                spans[spanCount++] = dfcoord::ReadSpan{component + HandlerOffset, 4};
+                spans[spanCount++] = dfposition::ReadSpan{component + HandlerOffset, 4};
                 if (needShadowCheck) {
-                    spans[spanCount++] = dfcoord::ReadSpan{
-                        base_ + coord_current::CallbackSlotRva, sizeof(std::uint64_t)};
-                    spans[spanCount++] = dfcoord::ReadSpan{
+                    spans[spanCount++] = dfposition::ReadSpan{
+                        base_ + position_current::CallbackSlotRva, sizeof(std::uint64_t)};
+                    spans[spanCount++] = dfposition::ReadSpan{
                         shadow_->anon_base + shadow_->layout.anchor_thread_handle_offset,
                         sizeof(std::uint64_t)};
-                    spans[spanCount++] = dfcoord::ReadSpan{
+                    spans[spanCount++] = dfposition::ReadSpan{
                         shadow_->anon_base + shadow_->layout.ymm15_mac_tag_offset,
                         sizeof(std::uint64_t)};
                 }
@@ -134,10 +134,10 @@ public:
             result.ok=false; result.reason="non-finite position";
         } else if (xyz[0]==0 && xyz[1]==0 && xyz[2]==0) {
             // TenProtect on the current build may zero X/Y while leaving Z;
-            // Coordinates.cpp also applies the near-zero XY filter.
+            // Positions.cpp also applies the near-zero XY filter.
             result.ok=false; result.reason="zero position";
         }
         return result;
     }
 };
-} // namespace game_coordinates
+} // namespace game_positions

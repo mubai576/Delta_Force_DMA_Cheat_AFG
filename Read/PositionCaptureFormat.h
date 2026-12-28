@@ -18,6 +18,12 @@ namespace position_capture {
 
 inline constexpr std::uint64_t kComponentHandlerOffset = 0x240ULL;
 
+// ATK 坐标捕获是显式启用的可选加速特性，只有精确值 "1" 才开启；
+// 未设置、空值、0 或其他值都保持默认的本地解密路径。
+inline bool CaptureEnabledFromEnvValue(const char* value) {
+  return value != nullptr && std::strcmp(value, "1") == 0;
+}
+
 struct DispatcherSample {
   std::uint64_t component = 0;
   float x = 0.f;

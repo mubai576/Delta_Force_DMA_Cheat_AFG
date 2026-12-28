@@ -13,7 +13,7 @@
 - 解决方案包含两个独立可执行程序：桌面客户端 `AFG-Cheat-SJZ.exe` 和雷达服务端 `RadarServer.exe`。二者不共享进程内存、全局对象或数据库，只通过 WebSocket/HTTP 网络协议协作。
 - 桌面端是单进程、多线程的数据采集与控制程序。各采集线程把结果发布到进程内的 `GData` 共享区，绘制、瞄准、可见性计算和雷达上传分别消费这些快照。
 - 服务端只负责接收雷达快照、按房间保存最新状态并托管网页；浏览器不直接连接桌面端，也不使用 WebSocket，而是轮询 `/api/state`。
-- 坐标获取存在两条路径：ATK 捕获缓存是优先路径，本地坐标解码和已有字段回退是后备路径。捕获线程按需启动，不阻塞正常启动流程。
+- 位置获取默认走本地位置解码及已有字段回退；ATK 捕获缓存是由 `AFG_POSITION_CAPTURE=1` 显式开启的可选加速特性。只有显式启用且读取触发时才懒启动捕获线程，因此默认流程不安装探针、不启动该线程。
 - 当前模块划分主要依靠目录、线程和锁约定，而不是严格的接口层。尤其需要注意：**瞄准目标的选择发生在渲染线程 `Draw()` 中，`AimThread` 只消费选择结果**。
 
 ## 2. 部署视图与系统边界
@@ -112,7 +112,7 @@ flowchart LR
 | 雷达线程 | `Read/Read.cpp` | 读取快照、转换为雷达 DTO、调用 WebSocket 发送 | 基础等待 `10 + 雷达传输延迟` ms；由 `main` 启动并回收 |
 | `CR3线程` | `Read/Read.cpp` | 监控并修补页表上下文 | 正常约 5 s、异常分支约 50 ms；由 `main` 启动并回收 |
 | RTModel 射线线程 | `RTModel/RTModel.cpp` | 读取快照和相机，计算模型/射线可见性 | 约 2 ms；单独启动和停止 |
-| 位置捕获轮询线程 | `Read/PositionCapture.cpp` | 安装捕获、轮询事件、维护组件到玩家和位置的缓存 | 首次请求时懒启动，约 4 ms；退出末尾显式 `Shutdown` |
+| 位置捕获轮询线程 | `Read/PositionCapture.cpp` | 安装捕获、轮询事件、维护组件到玩家和位置的缓存 | 默认不启动；仅 `AFG_POSITION_CAPTURE=1` 且读取触发时懒启动，约 4 ms；退出末尾显式 `Shutdown` |
 | 坐标解码工作池 | `Update/Update.cpp` | 并行处理每轮角色坐标解码任务 | 固定 4 个持久线程；按进程生命周期保留，不参与常规 join |
 | 服务端连接线程 | `Server/RadarServer.cpp` | 每个客户端一个线程，处理一次/长连接 HTTP 或 WebSocket | 独立进程；受最大连接数约束 |
 
@@ -167,13 +167,15 @@ flowchart LR
 
 角色坐标不在 `GetData` 中逐对象同步读取，而是在 `ScatterData` 阶段作为批量任务准备并交给坐标解码池处理，之后再发布角色快照。相机快照与角色快照独立更新，因此它们不是同一帧的强一致事务。
 
-### 5.3 坐标捕获快路径与回退
+### 5.3 位置获取：本地默认路径与可选捕获快路径
 
 ```mermaid
 flowchart TD
-    Req["ScatterData 准备角色坐标任务"] --> Capture{"ATK 捕获可用且缓存命中？"}
+    Req["ScatterData 准备角色位置任务"] --> Enabled{"AFG_POSITION_CAPTURE=1？"}
+    Enabled -->|"否（默认）"| Local["本地位置解码"]
+    Enabled -->|"是"| Capture{"ATK 捕获已安装且缓存命中？"}
     Capture -->|"是"| Use["使用组件地址对应的已解密 FVector"]
-    Capture -->|"否 / miss / 过期"| Local["现有本地坐标解码"]
+    Capture -->|"否 / miss / 过期"| Local
     Local --> Plain["明文或 replicated movement 等回退来源"]
     Plain --> End["缓存或边界回退"]
     Use --> Publish["进入角色快照"]
@@ -182,13 +184,14 @@ flowchart TD
 
 捕获路径的实现边界位于 `Read/PositionCapture.cpp`：
 
-1. 首次需要坐标时懒启动捕获线程，避免启动阶段常驻工作。
-2. 安装短生命周期的 ATK `PROBE_PAIR`，轮询游戏加密向量分发器的事件；当前目标位置依赖特定游戏构建的 RVA。
-3. 通过 `PlayerArray → PlayerState → Pawn → Root/MeshComponent` 建立组件到玩家的映射，再按组件地址缓存捕获到的位置。
-4. 缓存带 TTL；世界变化时清空运行时缓存。默认参数为 4 ms 轮询、120 ms TTL、约 1 s 玩家名单刷新，并可由 `AFG_COORD_CAPTURE*` 环境变量覆盖；环境变量在进程内首次读取后固定。
-5. `Coordinates.cpp` 先查询捕获缓存。捕获未启用、未安装、未命中或数据过期时，继续使用现有 AES-NI/ACE shadow 密钥解码及明文/移动数据回退，不改变上层角色快照结构。
+1. `AFG_POSITION_CAPTURE` 默认关闭；只有值精确为 `1` 时才开启，未设置、空值、`0`、`true` 或带空格的值都保持关闭。该开关在进程内首次读取后固定。
+2. 仅在特性已显式开启时，`Positions.cpp` 才查询捕获缓存；首次需要位置时才懒启动捕获线程，因此默认流程不创建该线程。
+3. 捕获线程安装短生命周期的 ATK `PROBE_PAIR`，轮询游戏加密向量分发器的事件；当前目标位置依赖特定游戏构建的 RVA。
+4. 通过 `PlayerArray → PlayerState → Pawn → Root/MeshComponent` 建立组件到玩家的映射，再按组件地址缓存捕获到的位置。
+5. 缓存带 TTL；世界变化时清空运行时缓存。捕获启用后的默认参数为 4 ms 轮询、120 ms TTL、约 1 s 玩家名单刷新，并可由 `AFG_POSITION_CAPTURE_*` 环境变量覆盖。
+6. 显式启用后，捕获未安装、不可用、未命中或数据过期时仍继续使用现有 AES-NI/ACE shadow 密钥解码及明文/移动数据回退，不改变上层角色快照结构。
 
-这条路重要地说明：`PositionCapture` 并不是独立的通用读取后端，而是依赖 ATK 能力和当前游戏构建布局的加速支路。替换读取后端或更新游戏构建时，必须同时评估这条路径。
+这条路重要地说明：`PositionCapture` 不是默认读取链路，也不是独立的通用读取后端，而是依赖 ATK 能力和当前游戏构建布局的可选加速特性。替换读取后端或更新游戏构建时，必须单独评估这条特性。
 
 ### 5.4 相机、本人状态与角色快照
 
@@ -295,7 +298,7 @@ flowchart LR
 | `Backend.ini` | `main.cpp` 启动时读取，连接成功后保存 ATK 模式和设备串 | 读取后端连接；必须在采集线程启动前确定 |
 | `Config.ini` | `main` 读取日志级别；`Menu` 自动加载功能开关和显示配置；菜单保存时更新 | 日志、绘制、功能和运行开关 |
 | `WeaponConfig.ini` | `Menu` 加载和保存 | 瞄准/武器相关参数 |
-| `AFG_COORD_CAPTURE*` 环境变量 | `PositionCapture.cpp` 首次调用时读取 | 捕获开关、轮询、TTL、诊断；进程内固定 |
+| `AFG_POSITION_CAPTURE*` 环境变量 | `PositionCapture.cpp` 首次调用时读取 | `AFG_POSITION_CAPTURE=1` 显式开启捕获，其他值默认关闭；其余变量控制轮询、TTL、诊断；进程内固定 |
 | 模型与图片 | `LModes/`、`avatars/`、`Physx 4.1/`、`web/maps/` 等 | RTModel、桌面菜单、网页渲染 |
 | 日志 | 桌面端统一 `Function/Logger.h`；服务端使用标准输出 | 各进程内独立，不跨进程汇总 |
 
@@ -337,7 +340,7 @@ flowchart LR
 - 世界枚举/角色/Box/相机/雷达/CR3 线程：`Read/Read.cpp:312`、`1083`、`2144`、`2388`、`2527`、`2625`
 - 坐标解码工作池入口：`Update/Update.cpp:1808`、`2039`
 - 位置捕获配置与读路径：`Read/PositionCapture.cpp:68`、`1185`、`1200`、`1313`
-- 坐标回退入口：`Read/Coordinates.cpp:1159`
+- 位置回退入口：`Read/Positions.cpp:1156`
 - 绘制入口与目标写回：`Draw/Draw.cpp:844`、`2037-2215`
 - 瞄准线程与目标快照：`AimBot/AimBot.cpp:17`、`601`
 - 雷达客户端发送：`Radar/Radar.cpp:148-214`

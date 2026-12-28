@@ -171,8 +171,8 @@ export function loadCfg() {
     }
   }
   for (const axis of ['u', 'v']) {
-    const coordinate = configNumber(o.camera?.[axis]);
-    if (coordinate !== undefined) app.camera[axis] = coordinate;
+    const position = configNumber(o.camera?.[axis]);
+    if (position !== undefined) app.camera[axis] = position;
   }
   applyUiState();
 }

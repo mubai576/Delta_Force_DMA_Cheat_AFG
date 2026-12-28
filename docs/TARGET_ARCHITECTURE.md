@@ -41,7 +41,7 @@ flowchart TD
     Game["游戏进程内存"]
     Backend["Memory.Backend<br/>ATK / VMM 实现"]
     Readers["Game.Readers<br/>世界、角色、相机、容器、场景读取"]
-    Codecs["Decode / Coordinates<br/>纯算法、会话密钥、捕获与回退"]
+    Codecs["Decode / Positions<br/>纯算法、会话密钥、捕获与回退"]
     Pipeline["Acquisition.Pipelines<br/>读取计划、批量执行、规范化"]
     Plane[("Observation Data Plane<br/>版本化只读快照")]
     Control[("Control Plane<br/>目标与动作状态")]
@@ -115,7 +115,7 @@ flowchart TD
 │   │   ├── PositionCodec.*           # 坐标块变换
 │   │   ├── PointerCodec.*            # 保护指针恢复
 │   │   └── NameCodec.*               # FName 解码
-│   ├── Coordinates/                  # 坐标解析策略，不依赖 ATK 全局状态
+│   ├── Positions/                    # 位置解析策略，不依赖 ATK 全局状态
 │   │   ├── PositionResolver.*        # 对上层提供批量解析
 │   │   ├── CaptureSource.*           # 可选捕获能力
 │   │   ├── LocalDecodeSource.*
@@ -176,12 +176,12 @@ flowchart LR
     GameReaders --> DataModel["Data.Model"]
     GameReaders --> GameBuild["Game.Build"]
     GameReaders --> GameDecode["Game.Decode"]
-    GameReaders --> Coordinates
+    GameReaders --> Positions
     GameReaders --> MemoryContracts["Memory.Contracts"]
 
-    Coordinates --> GameDecode
-    Coordinates --> GameBuild
-    Coordinates --> MemoryContracts
+    Positions --> GameDecode
+    Positions --> GameBuild
+    Positions --> MemoryContracts
 
     MemoryAtk["Memory.Atk"] -. "实现" .-> MemoryContracts
     DataPlane --> DataModel
@@ -198,7 +198,7 @@ flowchart LR
 1. `Platform.Memory.Atk` 是实现，只由 `App` 链接；读取规划、功能和数据模型不链接它。
 2. `Data.Observation` 不依赖 `Game`、`Memory`、`Platform` 或任何 `Feature`。
 3. `Game.Decode` 不调用内存读取、不启动线程、不读写全局数据面，只接受输入参数并返回结果。
-4. `Game.Coordinates` 决定捕获、本地解码和回退的顺序，但通过 `Memory.Contracts` 和可选能力访问环境，不引用 ATK 全局变量。
+4. `Game.Positions` 决定捕获、本地解码和回退的顺序，但通过 `Memory.Contracts` 和可选能力访问环境，不引用 ATK 全局变量。
 5. `Acquisition` 是唯一可取得 `ObservationPublisher` 的业务模块。
 6. `Features` 只取得 `ObservationReader`、`ControlReader/Writer` 和平台服务接口，不取得发布观测数据的能力。
 7. `Server` 不链接桌面静态库，只与桌面端通过网络共享 `Protocol/Radar` 约定。
@@ -251,7 +251,7 @@ StreamEnvelope<T>
 sequenceDiagram
     participant Scheduler as Pipeline Scheduler
     participant Reader as Game Reader
-    participant Coord as PositionResolver
+    participant Position as PositionResolver
     participant Batch as ReadPlanCoordinator
     participant Memory as MemorySession
     participant Plane as ObservationStore
@@ -259,8 +259,8 @@ sequenceDiagram
     Scheduler->>Plane: view() 获取当前 WorldStream 与 epoch
     Scheduler->>Reader: plan(world, epoch)
     Reader-->>Scheduler: ReadPlan（多轮、可依赖）
-    Scheduler->>Coord: appendPositionTasks(componentIds)
-    Coord-->>Scheduler: 捕获查询或本地解码子计划
+    Scheduler->>Position: appendPositionTasks(componentIds)
+    Position-->>Scheduler: 捕获查询或本地解码子计划
     Scheduler->>Batch: execute(mergedPlan)
     Batch->>Memory: execute(round 1...n)
     Memory-->>Batch: BatchResult（每项完成状态）
@@ -275,7 +275,7 @@ sequenceDiagram
 - `ReadPlanCoordinator` 在同一个采集节拍内合并读取请求，保留 Scatter 和链式批量读取的效率。
 - `CharacterReader`、`CameraReader` 等只负责“读哪些地址、如何解释字节、如何校验并转成领域对象”，不发布全局数据。
 - `PositionResolver` 把捕获、本地解密和明文/复制移动数据作为内部来源统一编排。调用方只提交组件集合、接收结果，不知道本次由哪条来源命中；来源仅记录到诊断。
-- 解码器保持为纯算法。会话密钥获取、重试、缓存、版本验证和回退选择由 `Game.Coordinates` 负责。
+- 解码器保持为纯算法。会话密钥获取、重试、缓存、版本验证和回退选择由 `Game.Positions` 负责。
 - Pipeline 只在完整构建某个流后发布新修订。已发布对象不可修改；下一次读取构建新对象再交换。
 
 ## 8. 上层消费流程
@@ -334,7 +334,7 @@ flowchart LR
 | `Update/` 的领域对象 | `Data/Model` | 移除 `Scatter_Prepare/Read` 和直接内存访问 |
 | `Update/` 中世界、角色、物品读取 | `Game/Readers`、`Game/Build` | 转成计划/结果式 Reader，不更新 `GData` |
 | `Read/Read.cpp` 的各采集线程 | `Acquisition/Pipelines` | 线程只调度 Reader 并发布数据流 |
-| `Read/Coordinates.*`、`PositionCapture.*`、`Read/Position/` | `Game/Positions`、`Game/Decode`、`Game/Build` | 算法、来源、会话策略和世界生命周期分离 |
+| `Read/Positions.*`、`PositionCapture.*`、`Read/Position/` | `Game/Positions`、`Game/Decode`、`Game/Build` | 算法、来源、会话策略和世界生命周期分离 |
 | `Read/Position/types.hpp` 的 Reader 回调 | `Platform/Memory/Contracts` | 泛化声明式 Span/批处理；ATK Chain 作为后端能力实现 |
 | `Function/GetFname` 及名称解密 | `Game/Readers/PlayerNameReader`、`Game/Decode/NameCodec`、`Data.Model` | `Function` 不再承担读取与解密 |
 | `Draw/Draw.cpp` | `Features/Overlay` 与 `Features/Aiming/TargetSelector` | 先拆目标选择，再迁移绘制读取 |

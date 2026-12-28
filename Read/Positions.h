@@ -2,9 +2,9 @@
 #include <cstdint>
 struct FVector;
 
-// 坐标读取门面：统一处理构建版本判定、世界原点、受保护指针解析、
-// 坐标缓存以及捕获/本地解密回退，向上层返回相对或绝对坐标。
-namespace GameCoordinates {
+// 位置读取门面：统一处理构建版本判定、世界原点、受保护指针解析、
+// 位置缓存以及捕获/本地解密回退，向上层返回相对或绝对位置。
+namespace GamePositions {
 bool CurrentBuild();
 void SetWorld(std::uint64_t world);
 // RepMovement.Location 是绝对世界坐标；AFG 的相机/旧字段使用
@@ -39,6 +39,6 @@ bool ReadMeshComponent(std::uint64_t component, FVector& position);
 bool ReadRepMovementLocation(std::uint64_t actor, FVector& position);
 bool ReadActor(std::uint64_t actor, FVector& position, int legacy_delta=0);
 // 实际解密状态：0=未知 1=明文(未加密) 2=加密
-int CoordEncryptionState();
+int PositionEncryptionState();
 }
 

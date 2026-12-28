@@ -131,7 +131,7 @@ namespace mem
     struct ReadSpec { uint64_t addr; void* buf; uint32_t size; };
     void ReadBatch(ReadSpec* specs, size_t count);
     // Same as ReadBatch but reports per-item completion; returns true only when
-    // every valid item completed its full size. Used by the coordinate block
+    // every valid item completed its full size. Used by the position block
     // prefetcher so failed blocks are not inserted into the cache.
     bool ReadBatchChecked(ReadSpec* specs, size_t count, bool* ok);
     void scatterPrep(VMMDLL_SCATTER_HANDLE h, uint64_t address, int size);
