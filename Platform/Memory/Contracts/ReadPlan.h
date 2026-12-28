@@ -83,6 +83,14 @@ struct ReadPlanResult {
     ReadPlanStatus status = ReadPlanStatus::invalid;
     SessionIdentity session;
     std::vector<ReadItemResult> items;
+    // 逻辑请求数与本轮实际提交给后端的请求数分开统计，便于观察相邻合并和去重收益。
+    struct Metrics {
+        std::uint32_t batches = 0;
+        std::uint32_t requests = 0;
+        std::uint32_t issued_requests = 0;
+        std::uint64_t requested_bytes = 0;
+        std::uint64_t issued_bytes = 0;
+    } metrics;
 };
 
 }  // namespace afg::memory

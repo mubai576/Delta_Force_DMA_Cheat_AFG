@@ -70,6 +70,7 @@ public:
     std::map<Address, Block> blocks;
     bool session_valid = true;
     bool transport_ok = true;
+    mutable bool report_incomplete_on_full = false;
     mutable bool change_session_after_batch = false;
     mutable int batch_calls = 0;
     mutable std::vector<std::vector<Address>> requested_addresses;
@@ -124,7 +125,8 @@ public:
                         found->second.bytes.data(),
                         bytes);
                     results[index].bytes_read = bytes;
-                    results[index].completed = bytes == request.size;
+                    results[index].completed =
+                        bytes == request.size && !report_incomplete_on_full;
                 }
                 if (change_session_after_batch) {
                     ++identity_.session;
@@ -166,6 +168,169 @@ void test_flat_batch_success() {
         "flat batch copied incorrect bytes");
     check(result.items.size() == 2 && result.items[0].completed() &&
         result.items[1].completed(), "flat batch item results must complete");
+}
+
+void test_adjacent_requests_are_coalesced() {
+    FakeMemorySession memory;
+    const std::array<std::uint8_t, 12> bytes{
+        1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12};
+    memory.set_block(0x20000, bytes.data(), bytes.size());
+
+    std::array<std::uint32_t, 3> values{};
+    ReadPlan plan;
+    plan.rounds.push_back(ReadRound{{
+        absolute_request(1, 0x20000,
+            reinterpret_cast<std::uint8_t*>(&values[0]), sizeof(values[0])),
+        absolute_request(2, 0x20004,
+            reinterpret_cast<std::uint8_t*>(&values[1]), sizeof(values[1])),
+        absolute_request(3, 0x20008,
+            reinterpret_cast<std::uint8_t*>(&values[2]), sizeof(values[2])),
+    }});
+
+    const auto result = memory.execute(plan);
+    check(result.status == ReadPlanStatus::ok,
+        "adjacent batch must complete");
+    check(memory.batch_calls == 1 &&
+        memory.requested_addresses.size() == 1 &&
+        memory.requested_addresses[0].size() == 1 &&
+        memory.requested_addresses[0][0] == 0x20000,
+        "adjacent requests must issue one contiguous backend span");
+    check(values[0] == 0x04030201u &&
+        values[1] == 0x08070605u &&
+        values[2] == 0x0C0B0A09u,
+        "coalesced batch copied incorrect slices");
+    check(result.metrics.batches == 1 &&
+        result.metrics.requests == 3 &&
+        result.metrics.issued_requests == 1 &&
+        result.metrics.requested_bytes == 12 &&
+        result.metrics.issued_bytes == 12,
+        "coalesced batch metrics are incorrect");
+}
+
+void test_overlapping_requests_share_one_span() {
+    FakeMemorySession memory;
+    const std::array<std::uint8_t, 8> bytes{
+        0x10, 0x20, 0x30, 0x40, 0x50, 0x60, 0x70, 0x80};
+    memory.set_block(0x20000, bytes.data(), bytes.size());
+
+    std::array<std::uint8_t, 8> wide{};
+    std::array<std::uint8_t, 4> narrow{};
+    ReadPlan plan;
+    plan.rounds.push_back(ReadRound{{
+        absolute_request(1, 0x20000, wide.data(),
+            static_cast<std::uint32_t>(wide.size())),
+        absolute_request(2, 0x20000, narrow.data(),
+            static_cast<std::uint32_t>(narrow.size())),
+    }});
+
+    const auto result = memory.execute(plan);
+    check(result.status == ReadPlanStatus::ok,
+        "overlapping batch must complete");
+    check(memory.requested_addresses.size() == 1 &&
+        memory.requested_addresses[0].size() == 1,
+        "overlapping requests must share one backend span");
+    check(wide == bytes &&
+        narrow[0] == 0x10 && narrow[1] == 0x20 &&
+        narrow[2] == 0x30 && narrow[3] == 0x40,
+        "overlapping requests copied incorrect bytes");
+    check(result.metrics.requests == 2 &&
+        result.metrics.issued_requests == 1 &&
+        result.metrics.requested_bytes == 12 &&
+        result.metrics.issued_bytes == 8,
+        "overlapping request metrics are incorrect");
+}
+
+void test_requests_do_not_merge_across_pages() {
+    FakeMemorySession memory;
+    const std::array<std::uint8_t, 4> firstBytes{1, 2, 3, 4};
+    const std::array<std::uint8_t, 4> secondBytes{5, 6, 7, 8};
+    memory.set_block(0x20FFC, firstBytes.data(), firstBytes.size());
+    memory.set_block(0x21000, secondBytes.data(), secondBytes.size());
+
+    std::array<std::uint8_t, 4> first{};
+    std::array<std::uint8_t, 4> second{};
+    ReadPlan plan;
+    plan.rounds.push_back(ReadRound{{
+        absolute_request(1, 0x20FFC, first.data(),
+            static_cast<std::uint32_t>(first.size())),
+        absolute_request(2, 0x21000, second.data(),
+            static_cast<std::uint32_t>(second.size())),
+    }});
+
+    const auto result = memory.execute(plan);
+    check(result.status == ReadPlanStatus::ok,
+        "adjacent cross-page requests must still complete independently");
+    check(memory.requested_addresses.size() == 1 &&
+        memory.requested_addresses[0].size() == 2,
+        "requests on opposite sides of a page boundary must not merge");
+    check(first == firstBytes && second == secondBytes,
+        "cross-page requests copied incorrect bytes");
+    check(result.metrics.issued_requests == 2 &&
+        result.metrics.issued_bytes == 8,
+        "cross-page request metrics are incorrect");
+}
+
+void test_partial_coalesced_read_distributes_bytes() {
+    FakeMemorySession memory;
+    const std::array<std::uint8_t, 8> bytes{1, 2, 3, 4, 5, 6, 7, 8};
+    memory.set_block(0x20000, bytes.data(), bytes.size(), 6);
+
+    std::array<std::uint8_t, 4> first{};
+    std::array<std::uint8_t, 4> second{0xAA, 0xAA, 0xAA, 0xAA};
+    ReadPlan plan;
+    plan.rounds.push_back(ReadRound{{
+        absolute_request(1, 0x20000, first.data(),
+            static_cast<std::uint32_t>(first.size()),
+            ReadRequirement::required, FailureFill::zero),
+        absolute_request(2, 0x20004, second.data(),
+            static_cast<std::uint32_t>(second.size()),
+            ReadRequirement::required, FailureFill::zero),
+    }});
+
+    const auto result = memory.execute(plan);
+    check(result.status == ReadPlanStatus::failed,
+        "partial required span must fail the plan");
+    check(result.items[0].completed() && result.items[0].bytes_read == 4,
+        "fully covered request in a partial span must complete");
+    check(result.items[1].status == ReadItemStatus::partial &&
+        result.items[1].bytes_read == 2,
+        "partially covered request must report its available bytes");
+    check(first[0] == 1 && first[3] == 4 &&
+        second[0] == 5 && second[1] == 6 &&
+        second[2] == 0 && second[3] == 0,
+        "partial coalesced span did not distribute bytes and zero-fill tail");
+    check(result.metrics.issued_requests == 1 &&
+        result.metrics.issued_bytes == 8,
+        "partial coalesced span metrics are incorrect");
+}
+
+void test_incomplete_coalesced_span_stays_partial() {
+    FakeMemorySession memory;
+    memory.report_incomplete_on_full = true;
+    const std::array<std::uint8_t, 8> bytes{1, 2, 3, 4, 5, 6, 7, 8};
+    memory.set_block(0x20000, bytes.data(), bytes.size());
+
+    std::array<std::uint8_t, 4> first{};
+    std::array<std::uint8_t, 4> second{};
+    ReadPlan plan;
+    plan.rounds.push_back(ReadRound{{
+        absolute_request(1, 0x20000, first.data(),
+            static_cast<std::uint32_t>(first.size())),
+        absolute_request(2, 0x20004, second.data(),
+            static_cast<std::uint32_t>(second.size())),
+    }});
+
+    const auto result = memory.execute(plan);
+    check(result.status == ReadPlanStatus::failed,
+        "incomplete backend span must not be promoted to completed");
+    check(result.items[0].status == ReadItemStatus::partial &&
+        result.items[0].bytes_read == 4 &&
+        result.items[1].status == ReadItemStatus::partial &&
+        result.items[1].bytes_read == 4,
+        "incomplete backend span item statuses are incorrect");
+    check(first == std::array<std::uint8_t, 4>{1, 2, 3, 4} &&
+        second == std::array<std::uint8_t, 4>{5, 6, 7, 8},
+        "incomplete backend span did not preserve returned bytes");
 }
 
 void test_optional_failure_fill_and_status() {
@@ -337,6 +502,11 @@ void test_session_change_and_transport_failure() {
 
 int main() {
     test_flat_batch_success();
+    test_adjacent_requests_are_coalesced();
+    test_overlapping_requests_share_one_span();
+    test_requests_do_not_merge_across_pages();
+    test_partial_coalesced_read_distributes_bytes();
+    test_incomplete_coalesced_span_stays_partial();
     test_optional_failure_fill_and_status();
     test_partial_read_reports_partial();
     test_derived_round_addresses();

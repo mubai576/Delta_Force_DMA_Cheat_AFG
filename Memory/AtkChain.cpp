@@ -5,7 +5,13 @@
 
 #include <cstdlib>
 #include <cstring>
+#include <atomic>
+#include <chrono>
+#include <condition_variable>
+#include <deque>
+#include <memory>
 #include <mutex>
+#include <thread>
 #include <unordered_map>
 #include <vector>
 
@@ -21,6 +27,8 @@ struct RuntimeState {
   ULONGLONG dtbStamp = 0;
   ULONGLONG backoffUntil = 0;
 };
+
+std::atomic<std::uint64_t> g_runtimeGeneration{ 1u };
 
 RuntimeState& State() {
   static RuntimeState state;
@@ -101,9 +109,198 @@ struct Component {
   std::size_t totalBytes = 0u;
 };
 
+using atk_chain::Item;
+using atk_chain::Result;
+
+struct CoalescedJob {
+  std::vector<Item> items;
+  std::vector<Result> results;
+  HANDLE lc = nullptr;
+  std::uint64_t defaultDtb = 0u;
+  std::uint64_t runtimeGeneration = 0u;
+  std::uint64_t totalBytes = 0u;
+  bool done = false;
+  bool transportOk = false;
+};
+
+struct CoalescedQueue {
+  std::mutex mutex;
+  std::condition_variable cv;
+  std::deque<std::shared_ptr<CoalescedJob>> pending;
+  bool leaderActive = false;
+};
+
+struct CoalesceHint {
+  std::size_t expectedCallers = 1u;
+  std::uint32_t gatherWindowMicros = 0u;
+};
+
+thread_local CoalesceHint g_threadCoalesceHint;
+
+CoalescedQueue& Queue() {
+  static CoalescedQueue* queue = new CoalescedQueue();
+  return *queue;
+}
+
+bool CanMergeCoalescedJob(const CoalescedJob& first,
+                          const CoalescedJob& next,
+                          std::size_t items,
+                          std::uint64_t bytes) {
+  return next.lc == first.lc &&
+         next.defaultDtb == first.defaultDtb &&
+         next.runtimeGeneration == first.runtimeGeneration &&
+         next.items.size() <= atk_chain::kMaxItems - items &&
+         next.totalBytes <= atk_chain::kMaxTotalBytes - bytes;
+}
+
+void GatherCoalescedPeers(CoalescedQueue& queue) {
+  const std::size_t expected = g_threadCoalesceHint.expectedCallers;
+  const std::uint32_t windowMicros = g_threadCoalesceHint.gatherWindowMicros;
+  if (expected <= 1u || windowMicros == 0u) return;
+
+  const auto deadline = std::chrono::steady_clock::now() +
+                        std::chrono::microseconds(windowMicros);
+  std::unique_lock<std::mutex> lock(queue.mutex);
+  for (;;) {
+    if (queue.pending.empty()) return;
+    const auto& first = *queue.pending.front();
+    std::size_t compatibleJobs = 0u;
+    std::size_t compatibleItems = 0u;
+    std::uint64_t compatibleBytes = 0u;
+    bool blockedByIncompatible = false;
+    for (const auto& pending : queue.pending) {
+      if (compatibleJobs == 0u) {
+        compatibleJobs = 1u;
+        compatibleItems = pending->items.size();
+        compatibleBytes = pending->totalBytes;
+      } else if (CanMergeCoalescedJob(
+                     first, *pending, compatibleItems, compatibleBytes)) {
+        ++compatibleJobs;
+        compatibleItems += pending->items.size();
+        compatibleBytes += pending->totalBytes;
+      } else {
+        blockedByIncompatible = true;
+        break;
+      }
+      if (compatibleJobs >= expected ||
+          compatibleItems >= atk_chain::kMaxItems ||
+          compatibleBytes >= atk_chain::kMaxTotalBytes) {
+        break;
+      }
+    }
+    if (compatibleJobs >= expected ||
+        compatibleItems >= atk_chain::kMaxItems ||
+        compatibleBytes >= atk_chain::kMaxTotalBytes ||
+        blockedByIncompatible ||
+        std::chrono::steady_clock::now() >= deadline) {
+      return;
+    }
+    lock.unlock();
+    std::this_thread::yield();
+    lock.lock();
+  }
+}
+
+bool ExecuteCoalescedGroup(
+    const std::vector<std::shared_ptr<CoalescedJob>>& jobs) {
+  if (jobs.empty()) return false;
+  const HANDLE lc = jobs.front()->lc;
+  const std::uint64_t defaultDtb = jobs.front()->defaultDtb;
+  // Jobs may have waited behind another backend command. Revalidate the
+  // runtime after dequeue so backoff and session changes fail fast instead of
+  // issuing work against a stale handle/DTB captured at enqueue time.
+  HANDLE currentLc = nullptr;
+  std::uint64_t currentDtb = 0u;
+  if (!SnapshotRuntime(&currentLc, &currentDtb) ||
+      currentLc != lc || currentDtb != defaultDtb ||
+      g_runtimeGeneration.load(std::memory_order_acquire) !=
+          jobs.front()->runtimeGeneration) {
+    return false;
+  }
+  std::size_t totalItems = 0u;
+  std::uint64_t totalBytes = 0u;
+  for (const auto& job : jobs) {
+    totalItems += job->items.size();
+    totalBytes += job->totalBytes;
+  }
+
+  std::vector<Item> combined;
+  combined.reserve(totalItems);
+  for (const auto& job : jobs) {
+    if (!atk_chain::AppendCoalescedBatch(
+            job->items.data(), job->items.size(), &combined)) {
+      return false;
+    }
+  }
+
+  std::vector<std::uint8_t> request;
+  if (!atk_chain::BuildRequest(
+          combined.data(), combined.size(), defaultDtb, &request)) {
+    MarkTransportFailure();
+    return false;
+  }
+
+  PBYTE outBuf = nullptr;
+  DWORD outBytes = 0u;
+  BOOL ok = FALSE;
+  {
+    std::lock_guard<std::mutex> commandLock(atk_chain::CommandLock());
+    mem::NoteBatchRead(combined.size(), totalBytes);
+    ok = LcCommand(
+        lc, atk_chain::kLcCommandReadChain,
+        static_cast<DWORD>(request.size()),
+        request.data(), &outBuf, &outBytes);
+  }
+  if (!ok) {
+    if (outBuf) LcMemFree(outBuf);
+    MarkTransportFailure();
+    return false;
+  }
+
+  std::vector<Result> combinedResults(combined.size());
+  bool parsed = false;
+  if (outBuf && outBytes != 0u) {
+    parsed = atk_chain::ParseResponse(
+        outBuf, static_cast<std::size_t>(outBytes),
+        combined.data(), combined.size(), combinedResults.data());
+  }
+  if (outBuf) LcMemFree(outBuf);
+  if (!parsed) {
+    MarkTransportFailure();
+    return false;
+  }
+
+  std::size_t offset = 0u;
+  for (const auto& job : jobs) {
+    job->results.assign(
+        combinedResults.begin() + static_cast<std::ptrdiff_t>(offset),
+        combinedResults.begin() +
+            static_cast<std::ptrdiff_t>(offset + job->items.size()));
+    offset += job->items.size();
+  }
+  return true;
+}
+
 }  // namespace
 
 namespace atk_chain {
+
+CoalesceScope::CoalesceScope(std::size_t expectedCallers,
+                             std::uint32_t gatherWindowMicros)
+    : previousExpectedCallers_(g_threadCoalesceHint.expectedCallers),
+      previousGatherWindowMicros_(
+          g_threadCoalesceHint.gatherWindowMicros) {
+  g_threadCoalesceHint.expectedCallers =
+      expectedCallers > 1u ? expectedCallers : 1u;
+  g_threadCoalesceHint.gatherWindowMicros =
+      expectedCallers > 1u ? gatherWindowMicros : 0u;
+}
+
+CoalesceScope::~CoalesceScope() {
+  g_threadCoalesceHint.expectedCallers = previousExpectedCallers_;
+  g_threadCoalesceHint.gatherWindowMicros =
+      previousGatherWindowMicros_;
+}
 
 std::mutex& CommandLock() {
   static std::mutex mutex;
@@ -123,6 +320,7 @@ void Reset() {
   state.dtb = 0;
   state.dtbStamp = 0;
   state.backoffUntil = 0;
+  g_runtimeGeneration.fetch_add(1u, std::memory_order_release);
 }
 
 std::uint64_t CurrentDtb() {
@@ -249,6 +447,7 @@ bool ReadBatch(Item* items, std::size_t count, Result* results) {
     BOOL ok = FALSE;
     {
       std::lock_guard<std::mutex> commandLock(CommandLock());
+      mem::NoteBatchRead(chunkItems.size(), chunkBytes);
       ok = LcCommand(
           lc, kLcCommandReadChain, static_cast<DWORD>(request.size()),
           request.data(), &outBuf, &outBytes);
@@ -276,6 +475,114 @@ bool ReadBatch(Item* items, std::size_t count, Result* results) {
     }
   }
   return true;
+}
+
+bool ReadBatchCoalesced(Item* items, std::size_t count, Result* results) {
+  if (!items || !results) return false;
+  if (count == 0u) return true;
+  for (std::size_t i = 0u; i < count; ++i) results[i] = Result{};
+  if (count > kMaxItems) return ReadBatch(items, count, results);
+
+  std::uint64_t totalBytes = 0u;
+  for (std::size_t i = 0u; i < count; ++i) {
+    const Item& item = items[i];
+    if (!IsValidItem(item)) return ReadBatch(items, count, results);
+    if (HasParent(item)) {
+      if (static_cast<std::size_t>(item.parentIndex) >= i) {
+        return ReadBatch(items, count, results);
+      }
+    } else if (item.parentIndex != 0) {
+      return ReadBatch(items, count, results);
+    }
+    totalBytes += item.finalLength;
+    if (totalBytes > kMaxTotalBytes) {
+      return ReadBatch(items, count, results);
+    }
+  }
+
+  HANDLE lc = nullptr;
+  std::uint64_t defaultDtb = 0u;
+  if (!SnapshotRuntime(&lc, &defaultDtb) || !lc) return false;
+
+  auto job = std::make_shared<CoalescedJob>();
+  job->items.assign(items, items + count);
+  job->results.assign(count, Result{});
+  job->lc = lc;
+  job->defaultDtb = defaultDtb;
+  job->runtimeGeneration = g_runtimeGeneration.load(std::memory_order_acquire);
+  job->totalBytes = totalBytes;
+
+  CoalescedQueue& queue = Queue();
+  bool leader = false;
+  {
+    std::lock_guard<std::mutex> lock(queue.mutex);
+    queue.pending.push_back(job);
+    // When older jobs are already waiting for a handoff, only the queue front
+    // may become the next leader; a fresh caller must never overtake them and
+    // risk returning before its own job has been dispatched.
+    if (!queue.leaderActive && queue.pending.size() == 1u) {
+      queue.leaderActive = true;
+      leader = true;
+    }
+  }
+
+  if (!leader) {
+    std::unique_lock<std::mutex> lock(queue.mutex);
+    queue.cv.wait(lock, [&]() {
+      return job->done ||
+             (!queue.leaderActive && !queue.pending.empty() &&
+              queue.pending.front() == job);
+    });
+    if (!job->done) {
+      queue.leaderActive = true;
+      leader = true;
+    }
+  }
+
+  if (leader) GatherCoalescedPeers(queue);
+
+  while (leader && !job->done) {
+    std::vector<std::shared_ptr<CoalescedJob>> batch;
+    std::size_t totalItems = 0u;
+    std::uint64_t groupBytes = 0u;
+    {
+      std::lock_guard<std::mutex> lock(queue.mutex);
+      while (!queue.pending.empty()) {
+        const auto& next = queue.pending.front();
+        if (!batch.empty() &&
+            !CanMergeCoalescedJob(*batch.front(), *next, totalItems,
+                                  groupBytes)) {
+          break;
+        }
+        batch.push_back(next);
+        queue.pending.pop_front();
+        totalItems += next->items.size();
+        groupBytes += next->totalBytes;
+      }
+    }
+
+    bool transportOk = false;
+    try {
+      transportOk = ExecuteCoalescedGroup(batch);
+    } catch (...) {
+      // Never leave queued callers waiting on a dead leader after an
+      // allocation/protocol helper throws.
+      transportOk = false;
+    }
+    {
+      std::lock_guard<std::mutex> lock(queue.mutex);
+      for (const auto& completed : batch) {
+        completed->transportOk = transportOk;
+        completed->done = true;
+      }
+      queue.leaderActive = false;
+      queue.cv.notify_all();
+    }
+    leader = false;
+  }
+
+  for (std::size_t i = 0u; i < count; ++i) results[i] = job->results[i];
+  return job->transportOk;
 }
 
 bool Read(Item& item, Result* result) {

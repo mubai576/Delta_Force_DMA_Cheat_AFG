@@ -56,8 +56,8 @@ memory::ReadRequest make_request(
 memory::ReadPlan make_encrypted_plan(
     memory::Address entry,
     RawCameraSample& sample) {
-    // 加密来源按字段地址分别发出请求，由底层后端完成解密；
-    // 同一轮中的请求共享一次会话检查。
+    // 计划保留各逻辑字段，执行器会把同轮相邻字段合并为连续块，
+    // 同时保持一次会话检查和逐字段完成状态。
     memory::ReadPlan plan;
     plan.rounds.push_back(memory::ReadRound{{
         make_request(1, entry + 0x00, &sample.location_x, sizeof(float)),

@@ -7,7 +7,6 @@
 #include <cstring>
 #include <functional>
 #include <limits>
-#include <unordered_map>
 #include <utility>
 #include <vector>
 
@@ -73,6 +72,25 @@ inline Address load_u64(const std::uint8_t* source) noexcept {
     return value;
 }
 
+struct RequestIndexEntry {
+    RequestId id = 0;
+    std::size_t flat_index = 0;
+    std::size_t round_index = 0;
+};
+
+inline const RequestIndexEntry* find_request_index(
+    const std::vector<RequestIndexEntry>& entries,
+    RequestId id) noexcept {
+    const auto found = std::lower_bound(
+        entries.begin(),
+        entries.end(),
+        id,
+        [](const RequestIndexEntry& entry, RequestId value) {
+            return entry.id < value;
+        });
+    return found != entries.end() && found->id == id ? &*found : nullptr;
+}
+
 }  // namespace detail
 
 // 执行整份读取计划。batch_reader 只负责把一轮具体地址交给设备并返回逐项结果；
@@ -96,16 +114,16 @@ inline ReadPlanResult execute_read_plan(
         return output;
     }
 
+    output.metrics.requests = static_cast<std::uint32_t>(total_requests);
     output.items.resize(total_requests);
     std::vector<const ReadRequest*> flat_requests;
+    std::vector<detail::RequestIndexEntry> request_index;
     flat_requests.reserve(total_requests);
-    std::unordered_map<RequestId, std::size_t> ids;
-    std::unordered_map<RequestId, std::size_t> earlier_ids;
-    ids.reserve(total_requests);
-    earlier_ids.reserve(total_requests);
+    request_index.reserve(total_requests);
 
     bool valid_plan = true;
     std::size_t flat_index = 0;
+    std::size_t round_index = 0;
     for (const auto& round : plan.rounds) {
         if (round.requests.empty()) {
             valid_plan = false;
@@ -115,39 +133,63 @@ inline ReadPlanResult execute_read_plan(
             flat_requests.push_back(&request);
             auto& item = output.items[flat_index];
             item.id = request.id;
+            output.metrics.requested_bytes += request.size;
+            request_index.push_back(detail::RequestIndexEntry{
+                request.id,
+                flat_index,
+                round_index,
+            });
+            ++flat_index;
+        }
+        ++round_index;
+    }
+
+    if (valid_plan) {
+        std::sort(
+            request_index.begin(),
+            request_index.end(),
+            [](const detail::RequestIndexEntry& left,
+               const detail::RequestIndexEntry& right) {
+                return left.id < right.id;
+            });
+        for (std::size_t index = 1; index < request_index.size(); ++index) {
+            if (request_index[index - 1].id == request_index[index].id) {
+                valid_plan = false;
+                break;
+            }
+        }
+    }
+
+    if (valid_plan) {
+        for (const auto& entry : request_index) {
+            const auto& request = *flat_requests[entry.flat_index];
             bool request_valid =
                 request.id != 0 &&
                 request.destination != nullptr &&
-                request.size != 0 &&
-                ids.find(request.id) == ids.end();
-
+                request.size != 0;
             if (request_valid && request.derive_address) {
-                const auto source = earlier_ids.find(request.derived.source_id);
-                request_valid = source != earlier_ids.end();
+                const auto* source = detail::find_request_index(
+                    request_index, request.derived.source_id);
+                request_valid =
+                    source != nullptr &&
+                    source->round_index < entry.round_index;
                 if (request_valid) {
-                    const auto& source_request = *flat_requests[source->second];
+                    const auto& source_request =
+                        *flat_requests[source->flat_index];
                     request_valid =
                         request.derived.source_offset <= 7 &&
-                        static_cast<std::size_t>(request.derived.source_offset) + 8 <=
+                        static_cast<std::size_t>(
+                            request.derived.source_offset) + 8 <=
                             source_request.size;
                 }
             } else if (request_valid) {
                 request_valid = detail::absolute_address_valid(
                     request.address, request.size);
             }
-
             if (!request_valid) {
                 valid_plan = false;
-            } else {
-                ids.emplace(request.id, flat_index);
+                break;
             }
-            ++flat_index;
-        }
-        if (!valid_plan) {
-            break;
-        }
-        for (const auto& request : round.requests) {
-            earlier_ids.emplace(request.id, ids.at(request.id));
         }
     }
 
@@ -163,34 +205,59 @@ inline ReadPlanResult execute_read_plan(
         return output;
     }
 
-    flat_index = 0;
-    for (const auto& round : plan.rounds) {
-        std::vector<ConcreteReadRequest> concrete;
-        std::vector<std::size_t> concrete_flat_indices;
-        concrete.reserve(round.requests.size());
-        concrete_flat_indices.reserve(round.requests.size());
+    struct PendingRead {
+        std::size_t item_index = 0;
+        Address address = 0;
+        std::uint32_t size = 0;
+    };
+    struct MergedSpan {
+        RequestId id = 0;
+        Address address = 0;
+        std::uint32_t size = 0;
+        std::size_t begin = 0;
+        std::size_t end = 0;
+        std::size_t staging_offset = 0;
+        bool direct = false;
+    };
 
-        for (const auto& request : round.requests) {
-            auto& item = output.items[flat_index];
-            const auto* request_ptr = flat_requests[flat_index];
+    std::size_t round_flat_begin = 0;
+    for (const auto& round : plan.rounds) {
+        const std::size_t round_flat_end =
+            round_flat_begin + round.requests.size();
+        std::vector<PendingRead> pending;
+        pending.reserve(round.requests.size());
+
+        for (std::size_t item_index = round_flat_begin;
+             item_index < round_flat_end;
+             ++item_index) {
+            const auto& request = *flat_requests[item_index];
+            auto& item = output.items[item_index];
             if (request.failure_fill == FailureFill::zero) {
-                detail::zero_destination(*request_ptr);
+                detail::zero_destination(request);
             }
 
             Address resolved = request.address;
             bool address_ok = !request.derive_address;
             if (request.derive_address) {
-                const auto source_index = ids.at(request.derived.source_id);
-                const auto& source_item = output.items[source_index];
-                const auto* source_request = flat_requests[source_index];
-                if (source_item.completed() &&
-                    static_cast<std::size_t>(request.derived.source_offset) + 8 <=
-                        source_item.bytes_read) {
-                    const Address pointer = detail::load_u64(
-                        source_request->destination + request.derived.source_offset);
-                    address_ok = detail::add_signed(
-                        pointer, request.derived.addend, resolved) &&
-                        detail::absolute_address_valid(resolved, request.size);
+                const auto* source = detail::find_request_index(
+                    request_index, request.derived.source_id);
+                if (source != nullptr) {
+                    const auto& source_item =
+                        output.items[source->flat_index];
+                    const auto& source_request =
+                        *flat_requests[source->flat_index];
+                    if (source_item.completed() &&
+                        static_cast<std::size_t>(
+                            request.derived.source_offset) + 8 <=
+                            source_item.bytes_read) {
+                        const Address pointer = detail::load_u64(
+                            source_request.destination +
+                            request.derived.source_offset);
+                        address_ok = detail::add_signed(
+                            pointer, request.derived.addend, resolved) &&
+                            detail::absolute_address_valid(
+                                resolved, request.size);
+                    }
                 }
             }
 
@@ -198,57 +265,196 @@ inline ReadPlanResult execute_read_plan(
                 item.status = request.derive_address
                     ? ReadItemStatus::dependency_unavailable
                     : ReadItemStatus::invalid_request;
-                detail::zero_destination(*request_ptr);
-                ++flat_index;
+                detail::zero_destination(request);
                 continue;
             }
 
-            concrete.push_back(ConcreteReadRequest{
-                request.id,
+            pending.push_back(PendingRead{
+                item_index,
                 resolved,
-                request.destination,
                 request.size,
             });
-            concrete_flat_indices.push_back(flat_index);
-            ++flat_index;
         }
+        round_flat_begin = round_flat_end;
 
-        if (concrete.empty()) {
+        if (pending.empty()) {
             continue;
         }
+
+        std::sort(
+            pending.begin(),
+            pending.end(),
+            [](const PendingRead& left, const PendingRead& right) {
+                if (left.address != right.address) {
+                    return left.address < right.address;
+                }
+                return left.item_index < right.item_index;
+            });
+
+        constexpr std::uint64_t kMaxMergedReadBytes = 256;
+        constexpr Address kPageSize = 0x1000;
+        constexpr Address kPageMask = kPageSize - 1;
+        std::vector<MergedSpan> spans;
+        spans.reserve(pending.size());
+        for (std::size_t begin = 0; begin < pending.size();) {
+            const Address span_start = pending[begin].address;
+            const Address page_end =
+                (span_start & ~kPageMask) + kPageSize;
+            std::uint64_t span_end =
+                span_start + pending[begin].size;
+            std::size_t end = begin + 1;
+            // Never turn two independently valid requests into one span that
+            // crosses a page boundary: one unmapped tail page would otherwise
+            // fail (or be zero-filled) for a request on the mapped prefix.
+            while (span_end <= page_end && end < pending.size()) {
+                const auto& next = pending[end];
+                if (next.address > span_end) {
+                    break;
+                }
+                const std::uint64_t next_end =
+                    next.address + next.size;
+                if (next_end > page_end) {
+                    break;
+                }
+                const std::uint64_t merged_end =
+                    (std::max)(span_end, next_end);
+                if (merged_end - span_start > kMaxMergedReadBytes) {
+                    break;
+                }
+                span_end = merged_end;
+                ++end;
+            }
+            spans.push_back(MergedSpan{
+                flat_requests[pending[begin].item_index]->id,
+                span_start,
+                static_cast<std::uint32_t>(span_end - span_start),
+                begin,
+                end,
+                0,
+                end - begin == 1,
+            });
+            begin = end;
+        }
+
+        std::size_t staging_size = 0;
+        for (auto& span : spans) {
+            if (span.direct) {
+                continue;
+            }
+            span.staging_offset = staging_size;
+            staging_size += span.size;
+        }
+        std::vector<std::uint8_t> staging(staging_size);
+
+        std::vector<ConcreteReadRequest> concrete;
+        concrete.reserve(spans.size());
+        for (const auto& span : spans) {
+            std::uint8_t* destination = nullptr;
+            if (span.direct) {
+                destination = flat_requests[
+                    pending[span.begin].item_index]->destination;
+            } else {
+                destination = staging.data() + span.staging_offset;
+            }
+            concrete.push_back(ConcreteReadRequest{
+                span.id,
+                span.address,
+                destination,
+                span.size,
+            });
+            output.metrics.issued_bytes += span.size;
+        }
+        output.metrics.issued_requests +=
+            static_cast<std::uint32_t>(concrete.size());
+        ++output.metrics.batches;
 
         std::vector<ConcreteReadResult> concrete_results;
         const bool transport_ok =
             batch_reader(concrete, concrete_results) &&
             concrete_results.size() == concrete.size();
-        for (std::size_t index = 0; index < concrete.size(); ++index) {
-            const std::size_t item_index = concrete_flat_indices[index];
-            auto& item = output.items[item_index];
-            const auto* request = flat_requests[item_index];
-            const auto& concrete_item = concrete[index];
+        for (std::size_t span_index = 0;
+             span_index < spans.size();
+             ++span_index) {
+            const auto& span = spans[span_index];
             const auto result = transport_ok
-                ? concrete_results[index]
+                ? concrete_results[span_index]
                 : ConcreteReadResult{};
-            if (transport_ok && result.completed &&
-                result.bytes_read >= concrete_item.size) {
-                item.status = ReadItemStatus::completed;
-                item.bytes_read = concrete_item.size;
-                continue;
-            }
+            const bool full = transport_ok && result.completed &&
+                result.bytes_read >= span.size;
+            const bool incomplete_full_span =
+                transport_ok && !result.completed &&
+                result.bytes_read >= span.size;
+            const std::uint32_t available = full
+                ? span.size
+                : (transport_ok
+                    ? (std::min)(result.bytes_read, span.size)
+                    : 0u);
 
-            const auto bytes = (std::min)(result.bytes_read, concrete_item.size);
-            item.bytes_read = bytes;
-            if (bytes > 0) {
-                item.status = ReadItemStatus::partial;
-                if (request->failure_fill == FailureFill::zero) {
-                    std::memset(
-                        concrete_item.destination + bytes,
-                        0,
-                        concrete_item.size - bytes);
+            for (std::size_t pending_index = span.begin;
+                 pending_index < span.end;
+                 ++pending_index) {
+                const auto& pending_read = pending[pending_index];
+                auto& item = output.items[pending_read.item_index];
+                const auto& request =
+                    *flat_requests[pending_read.item_index];
+                const std::uint64_t member_offset =
+                    request.address - span.address;
+
+                if (full) {
+                    if (!span.direct) {
+                        std::memcpy(
+                            request.destination,
+                            staging.data() + span.staging_offset +
+                                static_cast<std::size_t>(member_offset),
+                            request.size);
+                    }
+                    item.status = ReadItemStatus::completed;
+                    item.bytes_read = request.size;
+                    continue;
                 }
-            } else {
-                item.status = ReadItemStatus::failed;
-                detail::zero_destination(*request);
+
+                const std::uint32_t bytes =
+                    member_offset >= available
+                        ? 0u
+                        : (std::min)(
+                            request.size,
+                            available -
+                                static_cast<std::uint32_t>(member_offset));
+                item.bytes_read = bytes;
+                // A coalesced member can be fully covered by a shorter span.
+                // When the backend returned the whole span but still marked
+                // it incomplete, keep the direct-read contract and report
+                // partial instead of upgrading it to completed.
+                if (!span.direct && bytes == request.size &&
+                    !incomplete_full_span) {
+                    std::memcpy(
+                        request.destination,
+                        staging.data() + span.staging_offset +
+                            static_cast<std::size_t>(member_offset),
+                        request.size);
+                    item.status = ReadItemStatus::completed;
+                    continue;
+                }
+                if (bytes > 0) {
+                    item.status = ReadItemStatus::partial;
+                    if (!span.direct) {
+                        std::memcpy(
+                            request.destination,
+                            staging.data() + span.staging_offset +
+                                static_cast<std::size_t>(member_offset),
+                            bytes);
+                    }
+                    if (request.failure_fill == FailureFill::zero &&
+                        bytes < request.size) {
+                        std::memset(
+                            request.destination + bytes,
+                            0,
+                            request.size - bytes);
+                    }
+                } else {
+                    item.status = ReadItemStatus::failed;
+                    detail::zero_destination(request);
+                }
             }
         }
 
@@ -262,8 +468,9 @@ inline ReadPlanResult execute_read_plan(
             return output;
         }
         if (!transport_ok) {
-            for (std::size_t remaining = flat_index;
-                 remaining < output.items.size(); ++remaining) {
+            for (std::size_t remaining = round_flat_end;
+                 remaining < output.items.size();
+                 ++remaining) {
                 auto& item = output.items[remaining];
                 const auto* request = flat_requests[remaining];
                 item.status = request->derive_address

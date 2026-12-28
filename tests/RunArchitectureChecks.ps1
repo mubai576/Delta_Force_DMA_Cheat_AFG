@@ -141,6 +141,20 @@ foreach ($source in $legacyPositionSources) {
     }
 }
 
+$positionDecodeSource = Join-Path $root 'Update\Update.cpp'
+$positionDecodeText =
+    Get-Content -LiteralPath $positionDecodeSource -Raw -Encoding UTF8
+$retiredPositionPoolPattern =
+    '\b(?:PositionDecodePool|SharedPositionDecodePool|kPositionDecodeWorkerCount)\b'
+$retiredPositionPool =
+    [regex]::Match($positionDecodeText, $retiredPositionPoolPattern)
+if ($retiredPositionPool.Success) {
+    Add-Violation "Update/Update.cpp: retired concurrent position worker '$($retiredPositionPool.Value)' reintroduced"
+}
+if ($positionDecodeText -notmatch 'GamePositions::RunCooperativePositionDecode') {
+    Add-Violation 'Update/Update.cpp: position decode must enter RunCooperativePositionDecode'
+}
+
 if ($violations.Count -gt 0) {
     foreach ($violation in $violations) {
         Write-Output "FAIL: $violation"

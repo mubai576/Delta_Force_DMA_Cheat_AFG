@@ -294,11 +294,72 @@ bool TestResponseParsing() {
     return true;
 }
 
+bool TestCoalescedAppend() {
+    using namespace atk_chain;
+    std::array<std::uint8_t, 8> out[4]{};
+    Item first[2]{};
+    first[0].baseAddress = 0x400000ULL;
+    first[0].hopCount = 1;
+    first[0].offsets[0] = 0x20;
+    first[0].finalLength = 8;
+    first[0].outputBuffer = out[0].data();
+    first[1].flags = kFlagVirtual | kFlagHasParent;
+    first[1].parentIndex = 0;
+    first[1].finalOffset = 0x10;
+    first[1].finalLength = 8;
+    first[1].outputBuffer = out[1].data();
+
+    Item second[2]{};
+    second[0].baseAddress = 0x500000ULL;
+    second[0].hopCount = 1;
+    second[0].offsets[0] = 0x30;
+    second[0].finalLength = 8;
+    second[0].outputBuffer = out[2].data();
+    second[1].flags = kFlagVirtual | kFlagHasParent;
+    second[1].parentIndex = 0;
+    second[1].finalOffset = 0x18;
+    second[1].finalLength = 8;
+    second[1].outputBuffer = out[3].data();
+
+    std::vector<Item> combined;
+    CHECK(AppendCoalescedBatch(first, 2, &combined));
+    CHECK(AppendCoalescedBatch(second, 2, &combined));
+    CHECK(combined.size() == 4);
+    CHECK(combined[1].parentIndex == 0);
+    CHECK(combined[2].parentIndex == 0);
+    CHECK(combined[3].parentIndex == 2);
+    CHECK(combined[3].outputBuffer == out[3].data());
+
+    std::vector<std::uint8_t> request;
+    CHECK(BuildRequest(combined.data(), combined.size(), 0x10000ULL,
+                       &request));
+    WireRequestHeader header{};
+    std::memcpy(&header, request.data(), sizeof(header));
+    CHECK(header.itemCount == 4);
+    CHECK(header.totalFinalBytes == 32);
+
+    Item invalid[2]{};
+    invalid[0].finalLength = 4;
+    invalid[0].outputBuffer = out[0].data();
+    invalid[1].flags = kFlagVirtual | kFlagHasParent;
+    invalid[1].parentIndex = 1;
+    invalid[1].finalLength = 4;
+    invalid[1].outputBuffer = out[1].data();
+    const std::size_t before = combined.size();
+    CHECK(!AppendCoalescedBatch(invalid, 2, &combined));
+    CHECK(combined.size() == before);
+
+    std::vector<Item> full(kMaxItems);
+    CHECK(!AppendCoalescedBatch(first, 2, &full));
+    return true;
+}
+
 }  // namespace
 
 int main() {
     CHECK(TestRequestLayout());
     CHECK(TestResponseParsing());
+    CHECK(TestCoalescedAppend());
     if (g_failures != 0) {
         std::cerr << "AtkChainTests: " << g_failures << " failures\n";
         return 1;

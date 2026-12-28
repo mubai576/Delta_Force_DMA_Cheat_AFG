@@ -12,6 +12,7 @@
 #include <atomic>
 #include <chrono>
 #include <cmath>
+#include <condition_variable>
 #include <cstdlib>
 #include <cstring>
 #include <memory>
@@ -36,7 +37,28 @@ bool PositionCaptureVerifyEnabled() {
     return enabled;
 }
 constexpr std::uint64_t kPointerMask40 = 0xFFFFFFFFFFULL;
-std::mutex protected_key_mutex;
+constexpr std::uint64_t kReadBlockSize = 0x400ULL;
+struct FiberSlot;
+thread_local FiberSlot* g_current_fiber_slot = nullptr;
+
+// Mutex that lets fibers yielded inside one cooperative scheduler wait without
+// blocking the single OS thread that runs the whole batch.
+class CooperativeMutex {
+public:
+    void lock();
+    void unlock();
+    bool LockedByOtherFiber(FiberSlot* self) const;
+
+private:
+    mutable std::mutex mutex_;
+    std::condition_variable cv_;
+    bool locked_ = false;
+    FiberSlot* owner_fiber_ = nullptr;
+    DWORD owner_thread_ = 0;
+    std::size_t recursion_ = 0;
+};
+
+CooperativeMutex protected_key_mutex;
 std::atomic<std::uint64_t> protected_ptr_key{position_current::ProtectedPointerXorKey};
 std::atomic<std::uint64_t> protected_ptr_key_world{0};
 std::atomic<ULONGLONG> protected_key_last_discovery{0};
@@ -71,15 +93,13 @@ ULONGLONG ShadowCheckIntervalMs() {
     return interval;
 }
 
-thread_local DecoderState state;
-
-// All worker threads (GetData / Scatter* / Aim / radar) decode through their
-// own thread_local DecoderState and ReadBlockCache, but the ACE shadow
-// generation and YMM15 key are process-wide.  Without this shared cache every
-// worker independently installs an EPT probe after each generation change and
-// logs its own key=none / key acquired pair.  Serialize refresh/probing here
-// and let the other threads adopt the already-verified generation.
-std::mutex shared_shadow_mutex;
+// All decode contexts (cooperative fibers and direct callers) use their own
+// DecoderState and ReadBlockCache, but the ACE shadow generation and YMM15
+// key are process-wide.  Without this shared cache every context independently
+// installs an EPT probe after each generation change and logs its own
+// key=none / key acquired pair.  Serialize refresh/probing here and let the
+// other contexts adopt the already-verified generation.
+CooperativeMutex shared_shadow_mutex;
 struct SharedShadowState {
     bool valid = false;
     int pid = 0;
@@ -124,8 +144,8 @@ void StoreSharedLocked(const DecoderState& st, ULONGLONG init_tick) {
 // only the anchor thread handle changed (ACE updates the MAC and anchor handle
 // in two steps during a rotation).  Without this, the same key is probed twice
 // and a transient anchor=0 generation can be captured mid-rotation.
-// Defined after g_read_cache so every Init attempt observes live shadow fields
-// instead of a stale 1 KiB read-cache block containing anchor=0.
+// Defined after ReadBlockCache so every Init attempt observes live shadow
+// fields instead of a stale 1 KiB read-cache block containing anchor=0.
 
 bool SessionMatches(int pid, std::uint64_t base, std::uint64_t identity,
                     bool isCr3, std::uint64_t world) {
@@ -143,7 +163,6 @@ bool SessionMatches(int pid, std::uint64_t base, std::uint64_t identity,
 // Session-static module blocks (backend binding + snapshot getter code) are
 // pinned across volatile invalidations; Watch::stable() still clears and
 // re-reads them live on every attempt, so pinning cannot mask a change.
-constexpr std::uint64_t kReadBlockSize = 0x400ULL;
 struct ReadBlock {
     std::uint64_t base = 0;
     bool pinned = false;
@@ -153,7 +172,18 @@ struct ExactSpan {
     std::uint64_t address = 0;
     std::vector<std::uint8_t> bytes;
 };
+
+struct CooperativeBackend {
+    FiberSlot* slot = nullptr;
+    bool Read(std::uint64_t address, void* out, std::size_t size);
+    bool ReadSpans(mem::ReadSpec* specs, std::size_t count, bool* ok);
+    bool ReadChains(const atk_chain::Item* items, std::size_t count,
+                    atk_chain::Result* results);
+    void Delay(std::chrono::milliseconds duration);
+};
+
 struct ReadBlockCache {
+    CooperativeBackend* io = nullptr;
     std::vector<ReadBlock> blocks;
     std::vector<ExactSpan> exact;
     std::vector<std::uint64_t> pinned_bases;
@@ -294,7 +324,13 @@ struct ReadBlockCache {
                 ? staging.data() + pending[i].offset : nullptr;
         }
         std::vector<atk_chain::Result> results(items.size());
-        if (!atk_chain::ReadBatch(items.data(), items.size(), results.data())) return;
+        const bool transportOk = io
+            ? io->ReadChains(items.data(), items.size(), results.data())
+            : atk_chain::ReadBatchCoalesced(
+                  items.data(), items.size(), results.data());
+        if (!transportOk) {
+            return;
+        }
         for (std::size_t i = 0; i < items.size(); ++i) {
             if (results[i].status != atk_chain::kStatusOk ||
                 results[i].bytesRead != items[i].finalLength) continue;
@@ -350,9 +386,10 @@ struct ReadBlockCache {
         }
         return nullptr;
     }
-    // Fetch every missing 1 KiB block touched by `spans` in one scatter batch
-    // (chunked to 64 items = driver max). Failed blocks are simply left
-    // uncached so the normal Read() path retries them individually.
+    // Fetch every missing 1 KiB block touched by `spans` in one scattered-chain
+    // batch when ATK is active, falling back to scatter when ATK is unavailable
+    // (chunked to 64 items = driver max). Failed blocks are left uncached so
+    // Read() retries through the normal backend path.
     void Prefetch(const dfposition::ReadSpan* spans, std::size_t count) {
         if (!spans || !count) return;
         std::vector<std::uint64_t> bases;
@@ -413,7 +450,34 @@ struct ReadBlockCache {
                 offset += bytes;
             }
             std::array<bool, 64> ok{};
-            mem::ReadBatchChecked(specs.data(), n, ok.data());
+            if (io) {
+                io->ReadSpans(specs.data(), n, ok.data());
+            } else if (atk_chain::Available()) {
+                std::vector<atk_chain::Item> items(n);
+                std::vector<atk_chain::Result> results(n);
+                offset = 0;
+                for (std::size_t i = 0; i < n; ++i) {
+                    const Run& r = runs[runPos + i];
+                    const std::size_t bytes =
+                        static_cast<std::size_t>(r.blocks) * kReadBlockSize;
+                    items[i].baseAddress = r.first;
+                    items[i].hopCount = 0;
+                    items[i].finalOffset = 0;
+                    items[i].finalLength = static_cast<std::uint32_t>(bytes);
+                    items[i].outputBuffer = buffer.data() + offset;
+                    items[i].flags = atk_chain::kFlagVirtual;
+                    offset += bytes;
+                }
+                if (atk_chain::ReadBatchCoalesced(
+                        items.data(), items.size(), results.data())) {
+                    for (std::size_t i = 0; i < n; ++i) {
+                        ok[i] = results[i].status == atk_chain::kStatusOk &&
+                                results[i].bytesRead == items[i].finalLength;
+                    }
+                }
+            } else {
+                mem::ReadBatchChecked(specs.data(), n, ok.data());
+            }
             offset = 0;
             for (std::size_t i = 0; i < n; ++i) {
                 const Run& r = runs[runPos + i];
@@ -431,6 +495,7 @@ struct ReadBlockCache {
     }
     bool Read(std::uint64_t address, void* out, std::size_t size) {
         if (!out || size == 0) return false;
+        if (address > UINT64_MAX - (size - 1ULL)) return false;
         if (size <= kReadBlockSize) {
             const std::uint8_t* exactBytes = nullptr;
             if (FindExact(address, size, &exactBytes)) {
@@ -438,12 +503,16 @@ struct ReadBlockCache {
                 return true;
             }
         }
-        if (size > kReadBlockSize) return mem::Read(address, out, size);
+        if (size > kReadBlockSize) {
+            return io ? io->Read(address, out, size)
+                      : mem::Read(address, out, size);
+        }
         const std::uint64_t first = address & ~(kReadBlockSize - 1ULL);
         const std::uint64_t last = (address + size - 1ULL) & ~(kReadBlockSize - 1ULL);
         const std::uint64_t span = last - first + kReadBlockSize;
         if (first < 0x10000ULL || span > 4ULL * kReadBlockSize) {
-            return mem::Read(address, out, size);
+            return io ? io->Read(address, out, size)
+                      : mem::Read(address, out, size);
         }
         bool allCached = true;
         for (std::uint64_t b = first; b <= last; b += kReadBlockSize) {
@@ -452,8 +521,11 @@ struct ReadBlockCache {
         if (!allCached) {
             std::array<std::uint8_t, 4ULL * kReadBlockSize> tmp{};
             const std::size_t n = static_cast<std::size_t>(span);
-            if (!mem::Read(first, tmp.data(), n)) {
-                return mem::Read(address, out, size);
+            const bool blockOk = io ? io->Read(first, tmp.data(), n)
+                                    : mem::Read(first, tmp.data(), n);
+            if (!blockOk) {
+                return io ? io->Read(address, out, size)
+                          : mem::Read(address, out, size);
             }
             blocks.erase(std::remove_if(blocks.begin(), blocks.end(),
                 [&](const ReadBlock& b) { return b.base >= first && b.base <= last; }),
@@ -467,7 +539,10 @@ struct ReadBlockCache {
             const std::uint64_t cur = address + off;
             const std::uint64_t b = cur & ~(kReadBlockSize - 1ULL);
             const auto* blk = Find(b);
-            if (!blk) return mem::Read(address, out, size);
+            if (!blk) {
+                return io ? io->Read(address, out, size)
+                          : mem::Read(address, out, size);
+            }
             const std::size_t in = static_cast<std::size_t>(cur - b);
             const std::size_t take = (std::min)(size - off,
                 static_cast<std::size_t>(kReadBlockSize - in));
@@ -477,54 +552,708 @@ struct ReadBlockCache {
         return true;
     }
 };
-thread_local ReadBlockCache g_read_cache;
+
+struct DecodeContext {
+    DecoderState state;
+    ReadBlockCache cache;
+};
+
+DWORD DecodeContextFlsIndex() {
+    static const DWORD index = FlsAlloc(nullptr);
+    return index;
+}
+
+DecodeContext& CurrentDecodeContext() {
+    const DWORD index = DecodeContextFlsIndex();
+    if (index != FLS_OUT_OF_INDEXES) {
+        if (void* value = FlsGetValue(index))
+            return *static_cast<DecodeContext*>(value);
+    }
+    thread_local DecodeContext fallback;
+    return fallback;
+}
+
+bool ReadDecodeMemory(std::uint64_t address, void* out, std::size_t size) {
+    if (!out || size == 0u || address < 0x10000ULL ||
+        address > UINT64_MAX - (size - 1ULL)) {
+        return false;
+    }
+    return CurrentDecodeContext().cache.Read(address, out, size);
+}
+
+bool ReadDecodeMemoryLive(std::uint64_t address, void* out,
+                          std::size_t size) {
+    if (!out || size == 0u || address < 0x10000ULL ||
+        address > UINT64_MAX - (size - 1ULL)) {
+        return false;
+    }
+    ReadBlockCache& cache = CurrentDecodeContext().cache;
+    return cache.io ? cache.io->Read(address, out, size)
+                    : mem::Read(address, out, size);
+}
+
+struct FiberIoRequest {
+    enum class Kind { None, Single, Spans, Chains, Delay };
+    Kind kind = Kind::None;
+    std::uint64_t address = 0;
+    void* output = nullptr;
+    std::size_t size = 0;
+    std::chrono::steady_clock::time_point readyAt{};
+    bool ok = false;
+    bool transportOk = false;
+    std::vector<mem::ReadSpec> spans;
+    std::vector<bool> spanOk;
+    std::vector<atk_chain::Item> chains;
+    std::vector<atk_chain::Result> chainResults;
+
+    void Reset() {
+        kind = Kind::None;
+        address = 0;
+        output = nullptr;
+        size = 0;
+        readyAt = {};
+        ok = false;
+        transportOk = false;
+        spans.clear();
+        spanOk.clear();
+        chains.clear();
+        chainResults.clear();
+    }
+};
+
+struct CooperativeRun {
+    const std::function<void(std::size_t)>* runTask = nullptr;
+    std::size_t taskCount = 0;
+    std::atomic<std::size_t> nextTask{0u};
+};
+
+constexpr std::size_t kMaxCooperativeFibers = 16u;
+
+// Decode contexts are kept per scheduler thread and rebound to the fiber slots
+// of each round. Reusing them preserves the ACE shadow generation state, the
+// PositionReader and the pinned module blocks across frames instead of
+// reallocating and re-reading everything on every ScatterData pass. Volatile
+// blocks are cleared at each task boundary so live positions never leak across
+// frames.
+std::array<DecodeContext, kMaxCooperativeFibers>& CooperativeDecodeContexts() {
+    thread_local std::array<DecodeContext, kMaxCooperativeFibers> contexts;
+    return contexts;
+}
+
+struct FiberSlot {
+    DecodeContext* context = nullptr;
+    CooperativeBackend backend;
+    FiberIoRequest request;
+    CooperativeRun* run = nullptr;
+    LPVOID fiber = nullptr;
+    LPVOID schedulerFiber = nullptr;
+    CooperativeMutex* waitingMutex = nullptr;
+    bool done = false;
+    bool failed = false;
+
+    void YieldToScheduler() {
+        SwitchToFiber(schedulerFiber);
+    }
+};
+
+bool CooperativeBackend::Read(std::uint64_t address, void* out,
+                              std::size_t size) {
+    FiberSlot* self = slot;
+    self->request.Reset();
+    self->request.kind = FiberIoRequest::Kind::Single;
+    self->request.address = address;
+    self->request.output = out;
+    self->request.size = size;
+    self->YieldToScheduler();
+    return self->request.ok;
+}
+
+bool CooperativeBackend::ReadSpans(mem::ReadSpec* specs, std::size_t count,
+                                   bool* ok) {
+    if (ok) {
+        for (std::size_t i = 0; i < count; ++i) ok[i] = false;
+    }
+    if (!specs || count == 0u) return false;
+    FiberSlot* self = slot;
+    self->request.Reset();
+    self->request.kind = FiberIoRequest::Kind::Spans;
+    self->request.spans.assign(specs, specs + count);
+    self->request.spanOk.assign(count, false);
+    self->YieldToScheduler();
+    bool allOk = true;
+    for (std::size_t i = 0; i < count; ++i) {
+        const bool itemOk = self->request.spanOk[i];
+        if (ok) ok[i] = itemOk;
+        allOk = allOk && itemOk;
+    }
+    return allOk;
+}
+
+bool CooperativeBackend::ReadChains(const atk_chain::Item* items,
+                                    std::size_t count,
+                                    atk_chain::Result* results) {
+    if (!items || !results || count == 0u) return false;
+    FiberSlot* self = slot;
+    self->request.Reset();
+    self->request.kind = FiberIoRequest::Kind::Chains;
+    self->request.chains.assign(items, items + count);
+    self->request.chainResults.assign(count, atk_chain::Result{});
+    self->YieldToScheduler();
+    for (std::size_t i = 0; i < count; ++i) {
+        results[i] = self->request.chainResults[i];
+    }
+    return self->request.transportOk;
+}
+
+void CooperativeBackend::Delay(std::chrono::milliseconds duration) {
+    FiberSlot* self = slot;
+    self->request.Reset();
+    self->request.kind = FiberIoRequest::Kind::Delay;
+    self->request.readyAt = std::chrono::steady_clock::now() + duration;
+    self->YieldToScheduler();
+}
+
+void CooperativeDelay(std::chrono::milliseconds duration) {
+    if (duration.count() <= 0) return;
+    if (FiberSlot* self = g_current_fiber_slot;
+        self && self->backend.slot == self) {
+        self->backend.Delay(duration);
+        return;
+    }
+    std::this_thread::sleep_for(duration);
+}
+
+void CooperativeMutex::lock() {
+    for (;;) {
+        std::unique_lock<std::mutex> lock(mutex_);
+        if (!locked_) {
+            locked_ = true;
+            owner_fiber_ = g_current_fiber_slot;
+            owner_thread_ = GetCurrentThreadId();
+            recursion_ = 1u;
+            return;
+        }
+        if (owner_thread_ == GetCurrentThreadId() &&
+            owner_fiber_ == g_current_fiber_slot) {
+            ++recursion_;
+            return;
+        }
+        FiberSlot* self = g_current_fiber_slot;
+        if (self) {
+            self->waitingMutex = this;
+            lock.unlock();
+            self->YieldToScheduler();
+            self->waitingMutex = nullptr;
+            continue;
+        }
+        cv_.wait(lock, [this]() { return !locked_; });
+    }
+}
+
+void CooperativeMutex::unlock() {
+    {
+        std::lock_guard<std::mutex> lock(mutex_);
+        if (recursion_ > 1u) {
+            --recursion_;
+            return;
+        }
+        locked_ = false;
+        owner_fiber_ = nullptr;
+        owner_thread_ = 0;
+        recursion_ = 0;
+    }
+    cv_.notify_all();
+}
+
+bool CooperativeMutex::LockedByOtherFiber(FiberSlot* self) const {
+    std::lock_guard<std::mutex> lock(mutex_);
+    return locked_ && owner_fiber_ != self;
+}
+
+void ExecuteStandaloneRequest(FiberSlot& slot) {
+    FiberIoRequest& request = slot.request;
+    if (request.kind == FiberIoRequest::Kind::Single) {
+        request.ok = request.address >= 0x10000ULL &&
+                     request.output != nullptr &&
+                     request.size != 0u &&
+                     mem::Read(request.address, request.output,
+                               request.size);
+    } else if (request.kind == FiberIoRequest::Kind::Spans) {
+        request.spanOk.assign(request.spans.size(), false);
+        std::unique_ptr<bool[]> spanOk(
+            new bool[request.spans.size()]());
+        request.transportOk = mem::ReadBatchChecked(
+            request.spans.data(), request.spans.size(), spanOk.get());
+        for (std::size_t i = 0; i < request.spans.size(); ++i) {
+            request.spanOk[i] = spanOk[i];
+        }
+    } else if (request.kind == FiberIoRequest::Kind::Chains) {
+        request.chainResults.assign(request.chains.size(),
+                                    atk_chain::Result{});
+        request.transportOk = atk_chain::ReadBatch(
+            request.chains.data(), request.chains.size(),
+            request.chainResults.data());
+    }
+    request.kind = FiberIoRequest::Kind::None;
+}
+
+void FailFiberRequest(FiberSlot& slot) {
+    FiberIoRequest& request = slot.request;
+    if (request.kind == FiberIoRequest::Kind::None) return;
+    request.ok = false;
+    request.transportOk = false;
+    if (request.kind == FiberIoRequest::Kind::Spans) {
+        request.spanOk.assign(request.spans.size(), false);
+    } else if (request.kind == FiberIoRequest::Kind::Chains) {
+        request.chainResults.assign(request.chains.size(),
+                                    atk_chain::Result{});
+    }
+    request.kind = FiberIoRequest::Kind::None;
+}
+
+bool ExecuteAtkWave(const std::vector<FiberSlot*>& pending) {
+    struct Plan {
+        FiberSlot* slot = nullptr;
+        std::size_t itemOffset = 0;
+        std::size_t itemCount = 0;
+        bool singleCopy = false;
+        std::vector<std::size_t> spanMap;
+    };
+    struct SingleKey {
+        std::uint64_t address = 0;
+        std::size_t size = 0;
+        std::size_t itemIndex = 0;
+    };
+
+    constexpr std::size_t kNoItem = static_cast<std::size_t>(-1);
+    std::vector<atk_chain::Item> combined;
+    std::vector<Plan> plans;
+    std::vector<SingleKey> singles;
+    std::uint64_t combinedBytes = 0;
+    bool consumedRequest = false;
+
+    for (FiberSlot* slot : pending) {
+        FiberIoRequest& request = slot->request;
+        if (request.kind == FiberIoRequest::Kind::Single &&
+            request.size > atk_chain::kMaxFinalBytes) {
+            ExecuteStandaloneRequest(*slot);
+            consumedRequest = true;
+            continue;
+        }
+        if (request.kind == FiberIoRequest::Kind::Single &&
+            request.address >= 0x10000ULL && request.output &&
+            request.size != 0u &&
+            request.size <= atk_chain::kMaxFinalBytes) {
+            const auto duplicate = std::find_if(
+                singles.begin(), singles.end(),
+                [&](const SingleKey& key) {
+                    return key.address == request.address &&
+                           key.size == request.size;
+                });
+            if (duplicate != singles.end()) {
+                Plan plan;
+                plan.slot = slot;
+                plan.itemOffset = duplicate->itemIndex;
+                plan.singleCopy = true;
+                plans.push_back(std::move(plan));
+                continue;
+            }
+        }
+        std::vector<atk_chain::Item> items;
+        std::vector<std::size_t> spanMap;
+        std::uint64_t bytes = 0;
+
+        if (request.kind == FiberIoRequest::Kind::Single) {
+            if (request.address >= 0x10000ULL && request.output &&
+                request.size != 0u &&
+                request.size <= atk_chain::kMaxFinalBytes) {
+                atk_chain::Item item{};
+                item.baseAddress = request.address;
+                item.flags = atk_chain::kFlagVirtual;
+                item.finalLength = static_cast<std::uint32_t>(request.size);
+                item.outputBuffer = request.output;
+                items.push_back(item);
+                bytes = request.size;
+            }
+        } else if (request.kind == FiberIoRequest::Kind::Spans) {
+            spanMap.assign(request.spans.size(), kNoItem);
+            for (std::size_t i = 0; i < request.spans.size(); ++i) {
+                const mem::ReadSpec& spec = request.spans[i];
+                if (spec.addr < 0x10000ULL || !spec.buf || spec.size == 0u ||
+                    spec.size > atk_chain::kMaxFinalBytes) {
+                    continue;
+                }
+                atk_chain::Item item{};
+                item.baseAddress = spec.addr;
+                item.flags = atk_chain::kFlagVirtual;
+                item.finalLength = spec.size;
+                item.outputBuffer = spec.buf;
+                spanMap[i] = items.size();
+                items.push_back(item);
+                bytes += spec.size;
+            }
+        } else if (request.kind == FiberIoRequest::Kind::Chains) {
+            items = request.chains;
+            for (const auto& item : items) bytes += item.finalLength;
+        }
+
+        if (items.empty()) {
+            request.ok = false;
+            if (request.kind == FiberIoRequest::Kind::Spans)
+                request.spanOk.assign(request.spans.size(), false);
+            if (request.kind == FiberIoRequest::Kind::Chains)
+                request.chainResults.assign(request.chains.size(),
+                                            atk_chain::Result{});
+            request.kind = FiberIoRequest::Kind::None;
+            consumedRequest = true;
+            continue;
+        }
+
+        if (items.size() > atk_chain::kMaxItems ||
+            bytes > atk_chain::kMaxTotalBytes) {
+            if (!combined.empty()) break;
+            ExecuteStandaloneRequest(*slot);
+            return true;
+        }
+
+        if (!combined.empty() &&
+            (combined.size() + items.size() > atk_chain::kMaxItems ||
+             combinedBytes + bytes > atk_chain::kMaxTotalBytes)) {
+            break;
+        }
+
+        Plan plan;
+        plan.slot = slot;
+        plan.itemOffset = combined.size();
+        plan.itemCount = items.size();
+        plan.spanMap = std::move(spanMap);
+        if (!atk_chain::AppendCoalescedBatch(
+                items.data(), items.size(), &combined)) {
+            request.ok = false;
+            if (request.kind == FiberIoRequest::Kind::Spans)
+                request.spanOk.assign(request.spans.size(), false);
+            if (request.kind == FiberIoRequest::Kind::Chains)
+                request.chainResults.assign(request.chains.size(),
+                                            atk_chain::Result{});
+            request.kind = FiberIoRequest::Kind::None;
+            consumedRequest = true;
+            continue;
+        }
+        combinedBytes += bytes;
+        if (request.kind == FiberIoRequest::Kind::Single) {
+            singles.push_back(
+                SingleKey{request.address, request.size, plan.itemOffset});
+        }
+        plans.push_back(std::move(plan));
+    }
+
+    if (combined.empty()) return consumedRequest || !plans.empty();
+
+    std::vector<atk_chain::Result> results(combined.size());
+    const bool transportOk = atk_chain::ReadBatch(
+        combined.data(), combined.size(), results.data());
+    if (!transportOk) {
+        for (const Plan& plan : plans) {
+            if (plan.slot->request.kind == FiberIoRequest::Kind::Single ||
+                plan.slot->request.kind == FiberIoRequest::Kind::Spans) {
+                ExecuteStandaloneRequest(*plan.slot);
+            } else {
+                FailFiberRequest(*plan.slot);
+            }
+        }
+        return true;
+    }
+
+    for (const Plan& plan : plans) {
+        FiberIoRequest& request = plan.slot->request;
+        request.transportOk = transportOk;
+        if (request.kind == FiberIoRequest::Kind::Single) {
+            const atk_chain::Result& result =
+                results[plan.itemOffset];
+            request.ok = transportOk &&
+                         result.status == atk_chain::kStatusOk &&
+                         result.bytesRead == request.size;
+            if (request.ok && plan.singleCopy) {
+                std::memmove(request.output,
+                             combined[plan.itemOffset].outputBuffer,
+                             request.size);
+            }
+        } else if (request.kind == FiberIoRequest::Kind::Spans) {
+            request.spanOk.assign(request.spans.size(), false);
+            for (std::size_t i = 0; i < request.spans.size(); ++i) {
+                if (plan.spanMap[i] == kNoItem) continue;
+                const atk_chain::Result& result =
+                    results[plan.itemOffset + plan.spanMap[i]];
+                request.spanOk[i] =
+                    transportOk && result.status == atk_chain::kStatusOk &&
+                    result.bytesRead == request.spans[i].size;
+            }
+        } else if (request.kind == FiberIoRequest::Kind::Chains) {
+            request.chainResults.assign(
+                results.begin() +
+                    static_cast<std::ptrdiff_t>(plan.itemOffset),
+                results.begin() +
+                    static_cast<std::ptrdiff_t>(
+                        plan.itemOffset + plan.itemCount));
+        }
+        request.kind = FiberIoRequest::Kind::None;
+    }
+    return true;
+}
+
+thread_local bool g_in_cooperative_decode = false;
+
+struct CooperativeThreadGuard {
+    bool converted = false;
+    bool previousInCooperative = false;
+
+    explicit CooperativeThreadGuard(bool convertedThread)
+        : converted(convertedThread),
+          previousInCooperative(g_in_cooperative_decode) {
+        g_in_cooperative_decode = true;
+    }
+
+    ~CooperativeThreadGuard() {
+        g_current_fiber_slot = nullptr;
+        g_in_cooperative_decode = previousInCooperative;
+        if (converted && IsThreadAFiber()) ConvertFiberToThread();
+    }
+
+    CooperativeThreadGuard(const CooperativeThreadGuard&) = delete;
+    CooperativeThreadGuard& operator=(const CooperativeThreadGuard&) =
+        delete;
+};
+
+struct CooperativeFiberGuard {
+    std::vector<FiberSlot>& slots;
+
+    explicit CooperativeFiberGuard(std::vector<FiberSlot>& target)
+        : slots(target) {}
+
+    ~CooperativeFiberGuard() {
+        for (FiberSlot& slot : slots) {
+            if (slot.fiber) {
+                DeleteFiber(slot.fiber);
+                slot.fiber = nullptr;
+            }
+            if (slot.context) {
+                slot.context->cache.io = nullptr;
+                slot.context = nullptr;
+            }
+        }
+    }
+
+    CooperativeFiberGuard(const CooperativeFiberGuard&) = delete;
+    CooperativeFiberGuard& operator=(const CooperativeFiberGuard&) = delete;
+};
+
+void CALLBACK CooperativeFiberProc(LPVOID parameter) {
+    FiberSlot* slot = static_cast<FiberSlot*>(parameter);
+    const DWORD fls = DecodeContextFlsIndex();
+    if (fls == FLS_OUT_OF_INDEXES ||
+        !FlsSetValue(fls, slot->context)) {
+        slot->failed = true;
+        slot->done = true;
+        slot->YieldToScheduler();
+    }
+    for (;;) {
+        const std::size_t task =
+            slot->run->nextTask.fetch_add(1u, std::memory_order_relaxed);
+        if (task >= slot->run->taskCount) {
+            slot->done = true;
+            slot->YieldToScheduler();
+            continue;
+        }
+        try {
+            slot->context->cache.ClearVolatile();
+            (*slot->run->runTask)(task);
+        } catch (...) {
+            slot->failed = true;
+        }
+    }
+}
+
+void RunCooperativePositionDecodeImpl(
+    std::size_t taskCount,
+    const std::function<void(std::size_t)>& runTask) {
+    if (!taskCount || !runTask) return;
+    const DWORD fls = DecodeContextFlsIndex();
+    if (taskCount == 1u || g_in_cooperative_decode ||
+        fls == FLS_OUT_OF_INDEXES) {
+        const bool nested = g_in_cooperative_decode;
+        for (std::size_t i = 0; i < taskCount; ++i) {
+            if (!nested) CurrentDecodeContext().cache.ClearVolatile();
+            runTask(i);
+        }
+        return;
+    }
+
+    const bool converted = !IsThreadAFiber();
+    LPVOID schedulerFiber = converted
+        ? ConvertThreadToFiberEx(nullptr, FIBER_FLAG_FLOAT_SWITCH)
+        : GetCurrentFiber();
+    if (!schedulerFiber) {
+        for (std::size_t i = 0; i < taskCount; ++i) {
+            CurrentDecodeContext().cache.ClearVolatile();
+            runTask(i);
+        }
+        return;
+    }
+
+    CooperativeThreadGuard threadCleanup(converted);
+    constexpr SIZE_T kFiberCommit = 128u * 1024u;
+    constexpr SIZE_T kFiberReserve = 512u * 1024u;
+    CooperativeRun run;
+    run.runTask = &runTask;
+    run.taskCount = taskCount;
+    std::vector<FiberSlot> slots(
+        (std::min)(taskCount, kMaxCooperativeFibers));
+    CooperativeFiberGuard fiberCleanup(slots);
+    auto& contexts = CooperativeDecodeContexts();
+    std::size_t created = 0u;
+    for (std::size_t i = 0; i < slots.size(); ++i) {
+        FiberSlot& slot = slots[i];
+        slot.context = &contexts[i];
+        slot.backend.slot = &slot;
+        slot.context->cache.io = &slot.backend;
+        slot.run = &run;
+        slot.schedulerFiber = schedulerFiber;
+        slot.fiber = CreateFiberEx(
+            kFiberCommit, kFiberReserve, FIBER_FLAG_FLOAT_SWITCH,
+            CooperativeFiberProc, &slot);
+        if (!slot.fiber) {
+            slot.context->cache.io = nullptr;
+            slot.context = nullptr;
+            break;
+        }
+        ++created;
+    }
+    if (created == 0u) {
+        for (std::size_t i = 0; i < taskCount; ++i) {
+            CurrentDecodeContext().cache.ClearVolatile();
+            runTask(i);
+        }
+        return;
+    }
+    slots.resize(created);
+
+    for (;;) {
+        bool allDone = true;
+        bool ranAny = false;
+        const auto now = std::chrono::steady_clock::now();
+        for (FiberSlot& slot : slots) {
+            if (slot.done) continue;
+            allDone = false;
+            if (slot.request.kind == FiberIoRequest::Kind::Delay) {
+                if (slot.request.readyAt > now) continue;
+                slot.request.Reset();
+            }
+            if (slot.request.kind != FiberIoRequest::Kind::None) continue;
+            if (slot.waitingMutex &&
+                slot.waitingMutex->LockedByOtherFiber(&slot)) {
+                continue;
+            }
+            g_current_fiber_slot = &slot;
+            SwitchToFiber(slot.fiber);
+            g_current_fiber_slot = nullptr;
+            ranAny = true;
+        }
+        if (allDone) break;
+
+        std::vector<FiberSlot*> pending;
+        for (FiberSlot& slot : slots) {
+            if (!slot.done &&
+                slot.request.kind != FiberIoRequest::Kind::None &&
+                slot.request.kind != FiberIoRequest::Kind::Delay) {
+                pending.push_back(&slot);
+            }
+        }
+        bool executed = false;
+        if (!pending.empty()) {
+            try {
+                if (atk_chain::Available()) {
+                    executed = ExecuteAtkWave(pending);
+                } else {
+                    for (FiberSlot* slot : pending)
+                        ExecuteStandaloneRequest(*slot);
+                    executed = true;
+                }
+            } catch (...) {
+                for (FiberSlot* slot : pending) FailFiberRequest(*slot);
+                executed = true;
+            }
+        }
+        if (!ranAny && !executed) {
+            auto earliestDelay =
+                (std::chrono::steady_clock::time_point::max)();
+            for (const FiberSlot& slot : slots) {
+                if (!slot.done &&
+                    slot.request.kind == FiberIoRequest::Kind::Delay) {
+                    earliestDelay = (std::min)(earliestDelay,
+                                               slot.request.readyAt);
+                }
+            }
+            if (earliestDelay !=
+                (std::chrono::steady_clock::time_point::max)()) {
+                std::this_thread::sleep_until(earliestDelay);
+            } else {
+                Sleep(1u);
+            }
+        }
+    }
+}
 
 bool ReadRootHandler(std::uint64_t c, std::uint8_t handler[4]) {
     if (!position_new::Ptr(c) || (c & 7)) return false;
-    return mem::Read(c + 0x240, handler, 4);
+    return ReadDecodeMemory(c + 0x240, handler, 4);
 }
 
 dfposition::Reader MakeSessionReader(int pid, std::uint64_t base,
                                   std::uint64_t identity, bool isCr3,
                                   std::uint64_t world) {
-    if (position_new::Ptr(base)) g_read_cache.PinModule(pid, base, identity, isCr3);
+    ReadBlockCache* cache = &CurrentDecodeContext().cache;
+    if (position_new::Ptr(base)) cache->PinModule(pid, base, identity, isCr3);
     dfposition::Reader reader;
     reader.fn = [=](dfposition::Address a, void* out, std::size_t n) -> bool {
         if (!SessionMatches(pid,base,identity,isCr3,world)) return false;
-        if (!g_read_cache.Read(a, out, n)) return false;
+        if (!cache->Read(a, out, n)) return false;
         return SessionMatches(pid,base,identity,isCr3,world);
     };
-    reader.invalidate = []() { g_read_cache.ClearVolatile(); };
-    reader.invalidateAll = []() { g_read_cache.ClearAll(); };
+    reader.invalidate = [cache]() { cache->ClearVolatile(); };
+    reader.invalidateAll = [cache]() { cache->ClearAll(); };
     reader.prefetch = [=](const dfposition::ReadSpan* spans, std::size_t count) {
         if (!spans || !count) return;
         if (!SessionMatches(pid,base,identity,isCr3,world)) return;
-        g_read_cache.Prefetch(spans, count);
+        cache->Prefetch(spans, count);
     };
     reader.chainPrefetch = [=](const dfposition::ReadChain* chains, std::size_t count) {
         if (!chains || !count) return;
         if (!SessionMatches(pid,base,identity,isCr3,world)) return;
-        g_read_cache.ChainPrefetch(chains, count);
-        if (!SessionMatches(pid,base,identity,isCr3,world)) g_read_cache.ClearAll();
+        cache->ChainPrefetch(chains, count);
+        if (!SessionMatches(pid,base,identity,isCr3,world)) cache->ClearAll();
     };
-    reader.pin = [](dfposition::Address address) { g_read_cache.PinBlock(address); };
+    reader.pin = [cache](dfposition::Address address) {
+        cache->PinBlock(address);
+    };
     return reader;
 }
 
 bool ValidGameStateStructure(std::uint64_t c, std::uint64_t& arr, std::uint32_t& cnt) {
     arr = 0; cnt = 0;
     if (!position_new::Ptr(c) || (c & 7)) return false;
-    if (!mem::Read(c + 0x388, &arr, sizeof(arr)) ||
-        !mem::Read(c + 0x390, &cnt, sizeof(cnt))) return false;
+    std::uint8_t raw[12]{};
+    if (!ReadDecodeMemory(c + 0x388, raw, sizeof(raw))) return false;
+    std::memcpy(&arr, raw, sizeof(arr));
+    std::memcpy(&cnt, raw + 8, sizeof(cnt));
     if (cnt > 4096u) return false;
     if (cnt > 0) {
         if (!position_new::Ptr(arr) || (arr & 7)) return false;
         std::uint64_t first = 0;
-        if (!mem::Read(arr, &first, sizeof(first))) return false;
+        if (!ReadDecodeMemory(arr, &first, sizeof(first))) return false;
         const auto ps = first & kPointerMask40;
         if (!position_new::Ptr(ps) || (ps & 7)) return false;
         std::uint32_t name_id = 0;
-        if (!mem::Read(ps + 0x1C, &name_id, sizeof(name_id))) return false;
+        if (!ReadDecodeMemory(ps + 0x1C, &name_id, sizeof(name_id))) return false;
     }
     return true;
 }
@@ -537,26 +1266,26 @@ bool ValidateProtectedKeyWithPlayers(std::uint64_t arr, std::uint32_t cnt, std::
     const std::uint32_t scan = cnt < 64u ? cnt : 64u;
     for (std::uint32_t i = 0; i < scan; ++i) {
         std::uint64_t ps_raw = 0;
-        if (!mem::Read(arr + static_cast<std::uint64_t>(i) * 8ULL, &ps_raw, sizeof(ps_raw))) continue;
+        if (!ReadDecodeMemory(arr + static_cast<std::uint64_t>(i) * 8ULL, &ps_raw, sizeof(ps_raw))) continue;
         const auto ps = ps_raw & kPointerMask40;
         if (!ptr_ok(ps)) continue;
         std::uint64_t pawn_raw = 0;
-        if (!mem::Read(ps + 0x3F8, &pawn_raw, sizeof(pawn_raw))) continue;
+        if (!ReadDecodeMemory(ps + 0x3F8, &pawn_raw, sizeof(pawn_raw))) continue;
         const auto pawn_low = pawn_raw & kPointerMask40;
         const std::uint64_t pawn_cands[2] = {pawn_low, (pawn_low ^ key) & kPointerMask40};
         for (auto pawn : pawn_cands) {
             if (!ptr_ok(pawn)) continue;
             std::uint64_t root_raw = 0;
-            if (!mem::Read(pawn + 0x180, &root_raw, sizeof(root_raw))) continue;
+            if (!ReadDecodeMemory(pawn + 0x180, &root_raw, sizeof(root_raw))) continue;
             const auto root_low = root_raw & kPointerMask40;
             const std::uint64_t root_cands[2] = {root_low, (root_low ^ key) & kPointerMask40};
             for (auto root : root_cands) {
                 if (!ptr_ok(root)) continue;
                 std::uint64_t outer = 0;
-                if (!mem::Read(root + 0x10, &outer, sizeof(outer))) continue;
+                if (!ReadDecodeMemory(root + 0x10, &outer, sizeof(outer))) continue;
                 if ((outer & kPointerMask40) != pawn) continue;
                 std::uint8_t handler[4]{};
-                if (mem::Read(root + 0x240, handler, sizeof(handler))) return true;
+                if (ReadDecodeMemory(root + 0x240, handler, sizeof(handler))) return true;
             }
         }
     }
@@ -572,19 +1301,19 @@ std::uint64_t DiscoverKeyFromLocalController(std::uint64_t arr, std::uint32_t cn
     const std::uint32_t scan = cnt < 64u ? cnt : 64u;
     for (std::uint32_t i = 0; i < scan; ++i) {
         std::uint64_t ps_raw = 0;
-        if (!mem::Read(arr + static_cast<std::uint64_t>(i) * 8ULL, &ps_raw, sizeof(ps_raw))) continue;
+        if (!ReadDecodeMemory(arr + static_cast<std::uint64_t>(i) * 8ULL, &ps_raw, sizeof(ps_raw))) continue;
         const auto ps = ps_raw & kPointerMask40;
         if (!position_new::Ptr(ps) || (ps & 7)) continue;
         std::uint64_t pawn_raw = 0;
-        if (!mem::Read(ps + 0x3F8, &pawn_raw, sizeof(pawn_raw))) continue;
+        if (!ReadDecodeMemory(ps + 0x3F8, &pawn_raw, sizeof(pawn_raw))) continue;
         const auto pawn = pawn_raw & kPointerMask40;
         if (!position_new::Ptr(pawn) || (pawn & 7)) continue;
         std::uint64_t ctl_raw = 0;
-        if (!mem::Read(pawn + 0x120, &ctl_raw, sizeof(ctl_raw))) continue;
+        if (!ReadDecodeMemory(pawn + 0x120, &ctl_raw, sizeof(ctl_raw))) continue;
         const auto ctl = ctl_raw & kPointerMask40;
         if (!position_new::Ptr(ctl) || (ctl & 7)) continue;
         std::uint64_t apawn_raw = 0;
-        if (!mem::Read(ctl + 0x3F0, &apawn_raw, sizeof(apawn_raw))) continue;
+        if (!ReadDecodeMemory(ctl + 0x3F0, &apawn_raw, sizeof(apawn_raw))) continue;
         const auto apawn_low = apawn_raw & kPointerMask40;
         const auto key = (apawn_low ^ pawn) & kPointerMask40;
         if (!key) continue;
@@ -603,7 +1332,7 @@ std::uint64_t DiscoverProtectedPointerKey(std::uint64_t world) {
     int seen_n = 0;
     for (int i = 0; i < 1024; ++i) {
         std::uint64_t raw = 0;
-        if (!mem::Read(world + 0x140, &raw, sizeof(raw))) break;
+        if (!ReadDecodeMemoryLive(world + 0x140, &raw, sizeof(raw))) break;
         const auto low = raw & kPointerMask40;
         if (!plain_gs) {
             std::uint64_t arr = 0; std::uint32_t cnt = 0;
@@ -651,7 +1380,7 @@ void ReinitShadowPreservingKey(position_shadow::ShadowContext& shadow,
     const char* old_source = shadow.key_source;
     if (had_key) old_key = shadow.ymm15_key;
     const auto init_once = [&]() {
-        g_read_cache.ClearVolatile();
+        CurrentDecodeContext().cache.ClearVolatile();
         shadow.Init(reader, base, nullptr);
     };
     init_once();
@@ -661,7 +1390,7 @@ void ReinitShadowPreservingKey(position_shadow::ShadowContext& shadow,
     // that still contains anchor=0.
     for (int settle = 0;
          settle < 20 && shadow.valid && shadow.anchor_handle == 0; ++settle) {
-        std::this_thread::sleep_for(std::chrono::milliseconds(2));
+        CooperativeDelay(std::chrono::milliseconds(2));
         init_once();
     }
     if (had_key && shadow.valid && shadow.mac_tag == old_mac) {
@@ -671,7 +1400,7 @@ void ReinitShadowPreservingKey(position_shadow::ShadowContext& shadow,
 
 bool EnsureShadowKey(DecoderState& st, bool force = false) {
     if (!CurrentBuild()) return false;
-    g_read_cache.ClearVolatile();
+    CurrentDecodeContext().cache.ClearVolatile();
     const int pid=st.pid;
     const auto base=st.base;
     const auto identity=st.identity;
@@ -690,12 +1419,12 @@ bool EnsureShadowKey(DecoderState& st, bool force = false) {
         if (st.shadow.valid && st.shadow.IsCurrent(reader, base)) {
             if (st.shadow.has_key && st.shadow.key_mac_ok) return true;
         } else {
-            // Adopt the process-wide generation refreshed by another worker
-            // before re-initializing or probing on our own.
+            // Adopt the process-wide generation refreshed by another decode
+            // context before re-initializing or probing on our own.
             position_shadow::ShadowContext candidate;
             bool have_candidate = false;
             {
-                std::lock_guard<std::mutex> lock(shared_shadow_mutex);
+                std::lock_guard<CooperativeMutex> lock(shared_shadow_mutex);
                 if (SharedMatches(shared_shadow, st) && shared_shadow.shadow.valid) {
                     candidate = shared_shadow.shadow;
                     have_candidate = true;
@@ -721,7 +1450,7 @@ bool EnsureShadowKey(DecoderState& st, bool force = false) {
         return true;
     }
 
-    std::lock_guard<std::mutex> lock(shared_shadow_mutex);
+    std::lock_guard<CooperativeMutex> lock(shared_shadow_mutex);
     st.last_shadow_check = tick;
     // Re-check under the lock: another thread may have refreshed the
     // generation or acquired the key while we waited.
@@ -800,7 +1529,7 @@ bool EnsureShadowKey(DecoderState& st, bool force = false) {
         }
     } else if (!shared_current) {
         // Local generation is still current (valid but missing the key):
-        // publish it so other workers do not duplicate the probe.
+        // publish it so other decode contexts do not duplicate the probe.
         const bool same_gen = SameShadowGeneration(
             shared_shadow.last_generation, st.shadow);
         StoreSharedLocked(st, st.last_shadow_init ? st.last_shadow_init : tick);
@@ -893,7 +1622,7 @@ bool EnsureShadowKey(DecoderState& st, bool force = false) {
             }
             (void)matched;
         }
-        g_read_cache.ClearVolatile();
+        CurrentDecodeContext().cache.ClearVolatile();
         if (!st.shadow.IsCurrent(reader, base)) {
             ReinitShadowPreservingKey(st.shadow, reader, base);
             if (st.shadow.valid) continue;
@@ -917,6 +1646,13 @@ bool EnsureShadowKey(DecoderState& st, bool force = false) {
     return false;
 }
 }
+
+void RunCooperativePositionDecode(
+    std::size_t taskCount,
+    const std::function<void(std::size_t)>& runTask) {
+    RunCooperativePositionDecodeImpl(taskCount, runTask);
+}
+
 bool CurrentBuild() { return !开关.国际服 && !开关.台服; }
 void SetWorld(std::uint64_t world) {
     const auto prev=active_world.exchange(world,std::memory_order_relaxed);
@@ -957,7 +1693,7 @@ std::uint64_t ProtectedPointerKey() {
     if (!world) return position_current::ProtectedPointerXorKey;
     if (protected_ptr_key_world.load(std::memory_order_acquire)==world)
         return protected_ptr_key.load(std::memory_order_relaxed);
-    std::lock_guard<std::mutex> lock(protected_key_mutex);
+    std::lock_guard<CooperativeMutex> lock(protected_key_mutex);
     if (protected_ptr_key_world.load(std::memory_order_relaxed)==world)
         return protected_ptr_key.load(std::memory_order_relaxed);
     const auto key=DiscoverProtectedPointerKey(world);
@@ -980,7 +1716,7 @@ void InvalidateProtectedPointerKey() {
 
 std::uint64_t ResolveRootComponent(std::uint64_t actor, std::uint64_t raw) {
     if (!CurrentBuild()) return raw;
-    g_read_cache.ClearVolatile();
+    CurrentDecodeContext().cache.ClearVolatile();
     const auto mask=game_positions::RootPointerMask;
     const auto low=raw & mask;
     const auto handler_ok=[&](std::uint64_t c) {
@@ -991,7 +1727,8 @@ std::uint64_t ResolveRootComponent(std::uint64_t actor, std::uint64_t raw) {
         std::uint8_t handler[4]{};
         if (!ReadRootHandler(c,handler)) return false;
         std::uint64_t outer=0;
-        if (!g_read_cache.Read(c+0x10,&outer,sizeof(outer))) return false;
+        if (!CurrentDecodeContext().cache.Read(
+                c+0x10,&outer,sizeof(outer))) return false;
         return (outer & mask)==(actor & mask);
     };
     std::uint64_t resolved=0, key=0;
@@ -1026,7 +1763,7 @@ std::uint64_t ResolveRootComponent(std::uint64_t actor, std::uint64_t raw) {
             last_diag=nowd;
             if (!key) key=ProtectedPointerKey();
             std::uint8_t h[4]{};
-            if (resolved) mem::Read(resolved+0x240,h,sizeof(h));
+            if (resolved) ReadDecodeMemory(resolved+0x240,h,sizeof(h));
             printf("[POSITION-DIAG] root actor=0x%llX raw=0x%llX low=0x%llX xor=0x%llX key=0x%llX ownerLow=%d resolved=0x%llX h=%02X%02X%02X%02X\n",
                 (unsigned long long)actor,(unsigned long long)raw,(unsigned long long)low,
                 (unsigned long long)((low ^ key) & mask),(unsigned long long)key,
@@ -1038,7 +1775,8 @@ std::uint64_t ResolveRootComponent(std::uint64_t actor, std::uint64_t raw) {
 
 std::uint64_t RootComponent(std::uint64_t actor) {
     std::uint64_t root=0;
-    if (!position_new::Ptr(actor) || !mem::Read(actor+Off.RootComponent,&root,sizeof(root))) return 0;
+    if (!position_new::Ptr(actor) ||
+        !ReadDecodeMemory(actor+Off.RootComponent,&root,sizeof(root))) return 0;
     return ResolveRootComponent(actor, root);
 }
 
@@ -1050,17 +1788,44 @@ namespace {
 // +0x1108 LastClientAckedLocation is the server-acked plaintext fallback.
 constexpr std::uintptr_t kGPMovementFromActor = 0x1BE0ULL;
 constexpr std::uintptr_t kLastClientAckedLocation = 0x1108ULL;
+constexpr std::uintptr_t kRemoteLocationOffset = 0x1CD4ULL;
+
+bool DecodePositionBlock(const std::uint8_t raw[16], float& x, float& y,
+                         float& z) {
+    const std::uint16_t index =
+        static_cast<std::uint16_t>(raw[12] | (raw[13] << 8));
+    const std::int8_t encrypted = static_cast<std::int8_t>(raw[14]);
+    const bool plain = (index == 0xFFFF) || encrypted == 0;
+    std::uint8_t decoded[16]{};
+    if (plain) {
+        std::memcpy(decoded, raw, sizeof(decoded));
+    } else {
+        position_20261105::Block in{};
+        std::memcpy(in.data(), raw, sizeof(raw));
+        const auto out =
+            position_20261105::DecodeBackend3187660(in, index, index);
+        std::memcpy(decoded, out.data(), sizeof(decoded));
+    }
+    std::memcpy(&x, decoded + 0, sizeof(x));
+    std::memcpy(&y, decoded + 4, sizeof(y));
+    std::memcpy(&z, decoded + 8, sizeof(z));
+    return true;
+}
 
 bool ReadClientAckedLocationImpl(std::uint64_t actor, FVector& position) {
     if (actor < 0x10000 || actor > 0x7FFFFFFFFFFFULL - kGPMovementFromActor) return false;
     std::uint64_t movement=0;
-    if (!mem::Read(actor+kGPMovementFromActor,&movement,sizeof(movement))) return false;
+    if (!ReadDecodeMemory(actor+kGPMovementFromActor,&movement,sizeof(movement))) return false;
     movement &= game_positions::RootPointerMask;
-    if (movement < 0x10000 || movement > 0x7FFFFFFFFFFFULL - kLastClientAckedLocation) return false;
-    float x=0.f,y=0.f,z=0.f;
-    if (!mem::Read(movement+kLastClientAckedLocation,&x,sizeof(x)) ||
-        !mem::Read(movement+kLastClientAckedLocation+4,&y,sizeof(y)) ||
-        !mem::Read(movement+kLastClientAckedLocation+8,&z,sizeof(z))) return false;
+    if (movement < 0x10000 ||
+        movement > 0x7FFFFFFFFFFFULL -
+                       (kLastClientAckedLocation + sizeof(float) * 3u)) {
+        return false;
+    }
+    float xyz[3]{};
+    if (!ReadDecodeMemory(movement+kLastClientAckedLocation, xyz,
+                          sizeof(xyz))) return false;
+    const float x=xyz[0], y=xyz[1], z=xyz[2];
     if (!std::isfinite(x) || !std::isfinite(y) || !std::isfinite(z)) return false;
     if (std::fabs(x) > 2000000.f || std::fabs(y) > 2000000.f || std::fabs(z) > 200000.f) return false;
     if (std::fabs(x) < 1.f && std::fabs(y) < 1.f) return false;
@@ -1068,26 +1833,59 @@ bool ReadClientAckedLocationImpl(std::uint64_t actor, FVector& position) {
     return true;
 }
 
+bool ReadCharacterMovementLocationImpl(std::uint64_t actor,
+                                       FVector& position) {
+    if (actor < 0x10000 ||
+        actor > 0x7FFFFFFFFFFFULL - Off.CharacterMovement) {
+        return false;
+    }
+    std::uint64_t movement = 0;
+    if (!ReadDecodeMemory(actor + Off.CharacterMovement, &movement,
+                          sizeof(movement))) {
+        return false;
+    }
+    movement &= kPointerMask40;
+    if (movement < 0x10000) return false;
+
+    if (movement <= UINT64_MAX - Off.CharacterMovementLastUpdate - 16u) {
+        std::uint8_t raw[16]{};
+        if (ReadDecodeMemory(movement + Off.CharacterMovementLastUpdate,
+                             raw, sizeof(raw))) {
+            float x = 0.f, y = 0.f, z = 0.f;
+            DecodePositionBlock(raw, x, y, z);
+            if (std::isfinite(x) && std::isfinite(y) && std::isfinite(z) &&
+                std::fabs(x) < 1.0e6f && std::fabs(y) < 1.0e6f &&
+                std::fabs(z) < 5.0e5f &&
+                (std::fabs(x) >= 1.f || std::fabs(y) >= 1.f)) {
+                position = FVector(x, y, z);
+                return true;
+            }
+        }
+    }
+
+    if (movement <= UINT64_MAX - Off.CharacterMovementLocation - 12u) {
+        float xyz[3]{};
+        if (ReadDecodeMemory(movement + Off.CharacterMovementLocation, xyz,
+                             sizeof(xyz))) {
+            const float x = xyz[0], y = xyz[1], z = xyz[2];
+            if (std::isfinite(x) && std::isfinite(y) && std::isfinite(z) &&
+                std::fabs(x) < 1.0e6f && std::fabs(y) < 1.0e6f &&
+                std::fabs(z) < 5.0e5f &&
+                (std::fabs(x) >= 1.f || std::fabs(y) >= 1.f)) {
+                position = FVector(x, y, z);
+                return true;
+            }
+        }
+    }
+    return false;
+}
+
 bool ReadRepMovementLocationImpl(std::uint64_t actor, FVector& position) {
     if (actor < 0x10000 || actor > 0x7FFFFFFFFFFFULL - 0xC8) return false;
     std::uint8_t raw[16]{};
-    if (!mem::Read(actor+0xB4, raw, sizeof(raw))) return false;
-    const std::uint16_t index=std::uint16_t(raw[12] | (raw[13] << 8));
-    const std::int8_t encrypted=std::int8_t(raw[14]);
-    const bool plain=(index==0xFFFF) || encrypted==0;
-    std::uint8_t decoded[16]{};
-    if (plain) {
-        std::memcpy(decoded,raw,sizeof(decoded));
-    } else {
-        position_20261105::Block in{};
-        std::memcpy(in.data(),raw,sizeof(raw));
-        const auto out=position_20261105::DecodeBackend3187660(in,index,index);
-        std::memcpy(decoded,out.data(),sizeof(decoded));
-    }
-    float x,y,z;
-    std::memcpy(&x,decoded+0,4);
-    std::memcpy(&y,decoded+4,4);
-    std::memcpy(&z,decoded+8,4);
+    if (!ReadDecodeMemory(actor+0xB4, raw, sizeof(raw))) return false;
+    float x=0.f,y=0.f,z=0.f;
+    DecodePositionBlock(raw, x, y, z);
     if (std::fabs(x) < 1.f && std::fabs(y) < 1.f) return false;
     float ox,oy,oz;
     if (!WorldOrigin(ox,oy,oz)) return false;
@@ -1099,21 +1897,17 @@ bool ReadRepMovementLocationImpl(std::uint64_t actor, FVector& position) {
     return true;
 }
 
-bool ReadReplicatedLocation(std::uint64_t actor, FVector& position) {
-    const auto root=RootComponent(actor);
-    if (root && ReadComponent(root,position)) {
-        const bool ok=std::isfinite(position.X)&&std::isfinite(position.Y)&&std::isfinite(position.Z)&&
-            std::fabs(position.X)<1.0e6f&&std::fabs(position.Y)<1.0e6f&&
-            (std::fabs(position.X)>=1.f||std::fabs(position.Y)>=1.f);
-        if (ok) return true;
-    }
+bool ReadReplicatedLocationImpl(std::uint64_t actor, FVector& position) {
+    if (ReadCharacterMovementLocationImpl(actor, position)) return true;
     if (ReadClientAckedLocationImpl(actor,position)) return true;
     if (ReadRepMovementLocationImpl(actor,position)) return true;
-    if (actor < 0x10000 || actor > 0x7FFFFFFFFFFFULL - 0x1CE0) return false;
-    constexpr std::uintptr_t kRemoteLoc = 0x1CD4ULL;
-    const float x=mem::ReadEx<float>(actor+kRemoteLoc);
-    const float y=mem::ReadEx<float>(actor+kRemoteLoc+4);
-    const float z=mem::ReadEx<float>(actor+kRemoteLoc+8);
+    if (actor < 0x10000 ||
+        actor > 0x7FFFFFFFFFFFULL -
+                    (kRemoteLocationOffset + sizeof(float) * 3u)) return false;
+    float xyz[3]{};
+    if (!ReadDecodeMemory(actor+kRemoteLocationOffset, xyz,
+                          sizeof(xyz))) return false;
+    const float x=xyz[0], y=xyz[1], z=xyz[2];
     if (!std::isfinite(x) || !std::isfinite(y) || !std::isfinite(z)) return false;
     if (std::fabs(x) > 200000.f || std::fabs(y) > 200000.f || std::fabs(z) > 50000.f) return false;
     if (std::fabs(x) < 1.f && std::fabs(y) < 1.f) return false;
@@ -1126,6 +1920,27 @@ bool ReadRepMovementLocation(std::uint64_t actor, FVector& position) {
     return ReadRepMovementLocationImpl(actor,position);
 }
 
+bool ReadReplicatedLocation(std::uint64_t actor, FVector& position) {
+    return ReadReplicatedLocationImpl(actor, position);
+}
+
+bool ReadMeshBounds(std::uint64_t component, FVector& position) {
+    if (!position_new::Ptr(component)) return false;
+    float xyz[3]{};
+    if (!ReadDecodeMemory(component + 0x8F8, xyz, sizeof(xyz))) return false;
+    const float x = xyz[0], y = xyz[1], z = xyz[2];
+    if (!std::isfinite(x) || !std::isfinite(y) || !std::isfinite(z) ||
+        std::fabs(x) >= 1.0e6f || std::fabs(y) >= 1.0e6f ||
+        std::fabs(z) >= 5.0e5f ||
+        (std::fabs(x) < 1.f && std::fabs(y) < 1.f)) {
+        return false;
+    }
+    float ox = 0.f, oy = 0.f, oz = 0.f;
+    WorldOrigin(ox, oy, oz);
+    position = FVector(x - ox, y - oy, z - oz);
+    return true;
+}
+
 // allowZeroXY: mesh ComponentToWorld may have X/Y zeroed by TenProtect while
 // its Z still holds the component origin height. Accept that Z-only decode so
 // the caller can pair it with fallback X/Y without shifting the skeleton.
@@ -1133,11 +1948,13 @@ static bool ReadComponentInternal(std::uint64_t component, FVector& position, bo
     position=FVector(0,0,0);
     if (!CurrentBuild()) {
         const bool ok = mem::IsValidPointer(component) &&
-            mem::Read(component+Off.RelativeLocation,&position,sizeof(position));
+            ReadDecodeMemory(component+Off.RelativeLocation,&position,
+                             sizeof(position));
         if (ok) position_enc_state.store(1,std::memory_order_relaxed);
         return ok;
     }
     const auto world=active_world.load(std::memory_order_relaxed);
+    DecoderState& state = CurrentDecodeContext().state;
     if (!state.decoder || state.pid!=DmaData::PID || state.base!=mem::Baseaddr ||
         state.world!=world || state.identity!=mem::ReaderIdentity() || state.isCr3!=mem::isCr3) {
         state.pid=DmaData::PID; state.base=mem::Baseaddr; state.world=world; state.identity=mem::ReaderIdentity();
@@ -1259,7 +2076,7 @@ static bool ReadComponentInternal(std::uint64_t component, FVector& position, bo
             if (nowd-last_diag>=std::chrono::seconds(1)) {
                 last_diag=nowd;
                 std::uint8_t h[4]{};
-                mem::Read(component+0x240,h,sizeof(h));
+                ReadDecodeMemory(component+0x240,h,sizeof(h));
                 printf("[POSITION-DIAG] decode component=0x%llX route=%s xyz=(%.2f,%.2f,%.2f) transformed=%d shadow_cat=0x%X shadow_slot=0x%llX key_step=%u h=%02X%02X%02X%02X shadow_valid=%d key_mac_ok=%d key_src=%s\n",
                     (unsigned long long)component,decoded.reason,xyz[0],xyz[1],xyz[2],
                     (int)decoded.transformed,decoded.shadow_category,
@@ -1273,7 +2090,7 @@ static bool ReadComponentInternal(std::uint64_t component, FVector& position, bo
         return true;
     }
     std::uint64_t owner=0;
-    if (mem::Read(component+0xE8,&owner,sizeof(owner))) {
+    if (ReadDecodeMemory(component+0xE8,&owner,sizeof(owner))) {
         owner &= game_positions::RootPointerMask;
         if (ReadRepMovementLocationImpl(owner,position)) {
             position_enc_state.store(2,std::memory_order_relaxed);
@@ -1305,7 +2122,8 @@ bool ReadActor(std::uint64_t actor, FVector& position, int legacy_delta) {
     if (!CurrentBuild() && legacy_delta) {
         position=FVector(0,0,0);
         return mem::IsValidPointer(root) &&
-            mem::Read(root+Off.RelativeLocation+legacy_delta,&position,sizeof(position));
+            ReadDecodeMemory(root+Off.RelativeLocation+legacy_delta,
+                             &position,sizeof(position));
     }
     if (ReadComponent(root,position)) {
         if (std::isfinite(position.X) && std::isfinite(position.Y) && std::isfinite(position.Z) &&

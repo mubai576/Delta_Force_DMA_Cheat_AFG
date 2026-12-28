@@ -217,8 +217,8 @@ void test_reader_encrypted_batch() {
         "encrypted camera roll mismatch");
     check(same_float(result.state.vertical_fov_degrees, 90.0f),
         "encrypted camera FOV mismatch");
-    check(memory.batch_calls == 1 && memory.last_batch_size == 7,
-        "encrypted camera must use one batch for seven floats");
+    check(memory.batch_calls == 1 && memory.last_batch_size == 2,
+        "encrypted camera must coalesce seven fields into two contiguous spans");
 }
 
 void test_reader_plain_batch() {

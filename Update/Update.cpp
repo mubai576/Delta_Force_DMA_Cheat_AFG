@@ -7,8 +7,6 @@
 #include "../Game/Offsets.h"
 #include "../Memory/AtkChain.h"
 #include "ArmorArrayLayout.h"
-#include <condition_variable>
-#include <thread>
 
 // Update 模块把“对象发现”之后的地址转换为当前帧领域对象。
 // 这里保留旧的批量/分散读取、坐标解密和防闪烁缓存；新采集链路应逐步用
@@ -289,91 +287,6 @@ static uint64_t ResolveWeaponPointer(uint64_t raw) {
         if (!mem::Read(nodes, &id, sizeof(id))) return false;
         return id >= 10000000000ULL && id <= 99999999999ULL;
     });
-}
-
-// 2026-12-06 当前版本：TenProtect 会把模拟代理/部分 Mesh 的
-// ComponentToWorld 平移 (X,Y) 清零；服务端复制位置在
-// AActor::ReplicatedMovement(actor+0x9C).Location(actor+0xB4, EncVector)。
-// actor+0x1CD4 只是 LastCrouchLocation，仅作旧字段兜底。
-static bool ReadRepMovementLocation(uint64_t actor, FVector& out) {
-    if (actor < 0x10000 || actor > 0x7FFFFFFFFFFFULL - 0xC8) return false;
-    // AActor::ReplicatedMovement = actor + 0x9C; RepMovement.Location =
-    // +0x18 -> actor + 0xB4. EncVector = {X,Y,Z, EncHandler}.
-    std::array<uint8_t,16> raw{};
-    if (!mem::Read(actor + 0xB4, raw.data(), raw.size())) return false;
-    const uint16_t index = uint16_t(raw[12] | (raw[13] << 8));
-    const int8_t encrypted = int8_t(raw[14]);
-    const bool plain = (index == 0xFFFF) || encrypted == 0;
-    std::array<uint8_t,16> decoded{};
-    if (plain) {
-        decoded = raw;
-    } else {
-        // 保留旧 backend 的直接 index 路线；如果当前 key 不是 index，
-        // 下面的范围校验会拒绝，再走 LastCrouchLocation 兜底。
-        position_20261105::Block in{};
-        std::memcpy(in.data(), raw.data(), 16);
-        const auto out_block = position_20261105::DecodeBackend3187660(in, index, index);
-        std::memcpy(decoded.data(), out_block.data(), 16);
-    }
-    float x,y,z;
-    std::memcpy(&x, decoded.data()+0, 4);
-    std::memcpy(&y, decoded.data()+4, 4);
-    std::memcpy(&z, decoded.data()+8, 4);
-    if (fabsf(x) < 1.f && fabsf(y) < 1.f) return false;
-    float ox,oy;
-    if (!GamePositions::WorldOrigin(ox,oy)) return false;
-    x-=ox; y-=oy;
-    if (!std::isfinite(x) || !std::isfinite(y) || !std::isfinite(z)) return false;
-    if (fabsf(x) > 2000000.f || fabsf(y) > 2000000.f || fabsf(z) > 200000.f) return false;
-    if (fabsf(x) < 1.f && fabsf(y) < 1.f) return false;
-    out = FVector(x, y, z);
-    return true;
-}
-
-static bool ReadReplicatedLocation(uint64_t actor, FVector& out, int* source = nullptr) {
-    // 参考布局：RootComponent(+0x180)；EncTransform 在 +0x210，
-    // translation 在 +0x220，EncHandler 在 +0x240。
-    // 远端 Pawn 的 X/Y 实测会被清零，因此先取 CharacterMovement 的
-    // LastUpdateLocation / 缓存位置，再回退 RepMovement。
-    uint64_t cm = mem::ReadEx<uint64_t>(actor + Off.CharacterMovement) & 0xFFFFFFFFFFULL;
-    if (cm) {
-        std::array<uint8_t, 16> raw{};
-        if (mem::Read(cm + Off.CharacterMovementLastUpdate, raw.data(), raw.size())) {
-            const uint16_t index = uint16_t(raw[12] | (raw[13] << 8));
-            const int8_t encrypted = int8_t(raw[14]);
-            std::array<uint8_t, 16> decoded{};
-            if (index == 0xFFFF || encrypted == 0) decoded = raw;
-            else {
-                position_20261105::Block in{};
-                std::memcpy(in.data(), raw.data(), 16);
-                const auto d = position_20261105::DecodeBackend3187660(in, index, index);
-                std::memcpy(decoded.data(), d.data(), 16);
-            }
-            float x, y, z;
-            std::memcpy(&x, decoded.data() + 0, 4);
-            std::memcpy(&y, decoded.data() + 4, 4);
-            std::memcpy(&z, decoded.data() + 8, 4);
-            if (std::isfinite(x) && std::isfinite(y) && std::isfinite(z) &&
-                std::fabs(x) < 1.0e6f && std::fabs(y) < 1.0e6f && std::fabs(z) < 5.0e5f &&
-                (std::fabs(x) >= 1.f || std::fabs(y) >= 1.f)) {
-                out = FVector(x, y, z);
-                if (source) *source = 5;
-                return true;
-            }
-        }
-        const float x = mem::ReadEx<float>(cm + Off.CharacterMovementLocation);
-        const float y = mem::ReadEx<float>(cm + Off.CharacterMovementLocation + 4);
-        const float z = mem::ReadEx<float>(cm + Off.CharacterMovementLocation + 8);
-        if (std::isfinite(x) && std::isfinite(y) && std::isfinite(z) &&
-            std::fabs(x) < 1.0e6f && std::fabs(y) < 1.0e6f && std::fabs(z) < 5.0e5f &&
-            (std::fabs(x) >= 1.f || std::fabs(y) >= 1.f)) {
-            out = FVector(x, y, z);
-            if (source) *source = 4;
-            return true;
-        }
-    }
-    if (ReadRepMovementLocation(actor, out)) { if (source) *source = 2; return true; }
-    return false;
 }
 
 #include <wininet.h>      // WinINet 库的核心头文件
@@ -1810,24 +1723,10 @@ static bool ScatterPositionInvalid(const FVector& p) {
 static bool FetchBoundsPosition(std::uint64_t meshComponent, std::uint64_t objaddr,
                                 FVector& out) {
     if (!objaddr || !meshComponent) return false;
-    const float bx = mem::ReadEx<float>(meshComponent + 0x8F8);
-    const float by = mem::ReadEx<float>(meshComponent + 0x8FC);
-    const float bz = mem::ReadEx<float>(meshComponent + 0x900);
-    if (std::isfinite(bx) && std::isfinite(by) && std::isfinite(bz) &&
-        std::fabs(bx) < 1.0e6f && std::fabs(by) < 1.0e6f &&
-        std::fabs(bz) < 5.0e5f &&
-        (std::fabs(bx) >= 1.f || std::fabs(by) >= 1.f)) {
-        float ox = 0.f, oy = 0.f, oz = 0.f;
-        GamePositions::WorldOrigin(ox, oy, oz);
-        out = FVector(bx - ox, by - oy, bz - oz);
-        return true;
-    }
-    return false;
+    return GamePositions::ReadMeshBounds(meshComponent, out);
 }
 
 namespace {
-constexpr std::size_t kPositionDecodeWorkerCount = 4u;
-
 void DecodeOneCharacterPosition(const CharacterDecodeTask& task,
                                 CharacterDecodeResult& result) {
     result = CharacterDecodeResult{};
@@ -1865,7 +1764,7 @@ void DecodeOneCharacterPosition(const CharacterDecodeTask& task,
     if (!meshOk && task.actor != 0 && !task.bIsAI) {
         result.triedReplicated = true;
         FVector replicated{};
-        if (ReadReplicatedLocation(task.actor, replicated)) {
+        if (GamePositions::ReadReplicatedLocation(task.actor, replicated)) {
             position = replicated;
             if (haveMeshZ) position.Z = meshZ;
             meshOk = true;
@@ -1886,7 +1785,7 @@ void DecodeOneCharacterPosition(const CharacterDecodeTask& task,
         !result.triedReplicated) {
         result.triedReplicated = true;
         FVector replicated{};
-        if (ReadReplicatedLocation(task.actor, replicated)) {
+        if (GamePositions::ReadReplicatedLocation(task.actor, replicated)) {
             position = replicated;
             if (haveMeshZ) position.Z = meshZ;
         }
@@ -1897,171 +1796,33 @@ void DecodeOneCharacterPosition(const CharacterDecodeTask& task,
     result.position = position;
 }
 
-class PositionDecodePool {
-public:
-    PositionDecodePool() {
-        workers_.reserve(kPositionDecodeWorkerCount);
-        for (std::size_t i = 0; i < kPositionDecodeWorkerCount; ++i) {
-            try {
-                workers_.emplace_back([this]() { WorkerLoop(); });
-            } catch (...) {
-                break;
-            }
-        }
-        workerCount_ = workers_.size();
-    }
-
-    // The pool is intentionally leaked (see SharedPositionDecodePool): a
-    // worker blocked inside a slow/remote read must never block process exit
-    // in a static destructor join.
-    ~PositionDecodePool() = default;
-
-    PositionDecodePool(const PositionDecodePool&) = delete;
-    PositionDecodePool& operator=(const PositionDecodePool&) = delete;
-
-    void Run(const std::vector<CharacterDecodeTask>& tasks,
-             std::vector<CharacterDecodeResult>& results) {
-        if (results.size() < tasks.size()) results.resize(tasks.size());
-        for (std::size_t i = 0; i < tasks.size(); ++i) {
-            results[i] = CharacterDecodeResult{};
-        }
-        if (tasks.empty()) return;
-        bool any = false;
-        for (const auto& task : tasks) {
-            if (task.needDecode) {
-                any = true;
-                break;
-            }
-        }
-        if (!any) return;
-        if (workerCount_ == 0) {
-            for (std::size_t i = 0; i < tasks.size(); ++i) {
-                if (tasks[i].needDecode) {
-                    try {
-                        DecodeOneCharacterPosition(tasks[i], results[i]);
-                    } catch (...) {
-                        results[i] = CharacterDecodeResult{};
-                        results[i].ran = true;
-                        results[i].triedReplicated = true;
-                    }
-                }
-            }
-            return;
-        }
-
-        std::lock_guard<std::mutex> runLock(runMutex_);
-        std::shared_ptr<DecodeJob> job;
-        {
-            std::lock_guard<std::mutex> lock(mutex_);
-            active_.reset();
-            job = std::make_shared<DecodeJob>();
-            job->id = ++nextJobId_;
-            job->tasks = tasks;
-            job->results.resize(tasks.size());
-            job->remainingWorkers = workerCount_;
-            active_ = job;
-            cv_.notify_all();
-        }
-
-        // Wait for the whole batch before returning. A short timeout here used
-        // to discard completed work and hand back unresolved results every
-        // frame when remote/ATK decodes took longer than the budget, which
-        // left every encrypted player without a position (all overlay markers vanished).
-        // Blocking matches the previous inline decode behavior while the four
-        // workers still split the players in parallel.
-        const auto waitStart = std::chrono::steady_clock::now();
-        std::unique_lock<std::mutex> lock(mutex_);
-        doneCv_.wait(lock, [&job]() { return job->finished; });
-        const auto waitMs = std::chrono::duration_cast<std::chrono::milliseconds>(
-            std::chrono::steady_clock::now() - waitStart).count();
-        if (waitMs >= 500) {
-            const auto now = std::chrono::steady_clock::now();
-            if (now - lastTimeoutLog_ >= std::chrono::seconds(2)) {
-                lastTimeoutLog_ = now;
-                fprintf(stderr, "[PositionPool] slow decode batch took %lldms (job=%llu)\n",
-                        static_cast<long long>(waitMs),
-                        static_cast<unsigned long long>(job->id));
-            }
-        }
-        // All workers decremented remainingWorkers before setting finished;
-        // their writes to job->results happen-before this lock acquisition.
-        results = std::move(job->results);
-        active_.reset();
-    }
-
-private:
-    struct DecodeJob {
-        std::uint64_t id = 0u;
-        std::vector<CharacterDecodeTask> tasks;
-        std::vector<CharacterDecodeResult> results;
-        std::atomic<std::size_t> nextIndex{ 0u };
-        std::size_t remainingWorkers = 0u;
-        bool finished = false;
-    };
-
-    void WorkerLoop() {
-        std::uint64_t lastJobId = 0u;
-        for (;;) {
-            std::shared_ptr<DecodeJob> job;
-            {
-                std::unique_lock<std::mutex> lock(mutex_);
-                cv_.wait(lock, [this, lastJobId]() {
-                    return stop_ || (active_ && active_->id != lastJobId);
-                });
-                if (stop_) return;
-                job = active_;
-                lastJobId = job->id;
-            }
-            const std::size_t count = job->tasks.size();
-            for (;;) {
-                const std::size_t idx =
-                    job->nextIndex.fetch_add(1u, std::memory_order_relaxed);
-                if (idx >= count) break;
-                if (!job->tasks[idx].needDecode) continue;
-                try {
-                    DecodeOneCharacterPosition(job->tasks[idx], job->results[idx]);
-                } catch (...) {
-                    job->results[idx] = CharacterDecodeResult{};
-                    job->results[idx].ran = true;
-                    job->results[idx].triedReplicated = true;
-                }
-            }
-            {
-                std::lock_guard<std::mutex> lock(mutex_);
-                if (job->remainingWorkers > 0u) --job->remainingWorkers;
-                if (job->remainingWorkers == 0u) {
-                    job->finished = true;
-                    doneCv_.notify_all();
-                }
-            }
-        }
-    }
-
-    std::mutex runMutex_;
-    std::mutex mutex_;
-    std::condition_variable cv_;
-    std::condition_variable doneCv_;
-    std::vector<std::thread> workers_;
-    std::size_t workerCount_ = 0u;
-    std::shared_ptr<DecodeJob> active_;
-    std::uint64_t nextJobId_ = 0u;
-    std::chrono::steady_clock::time_point lastTimeoutLog_{};
-    bool stop_ = false;
-};
-
-PositionDecodePool& SharedPositionDecodePool() {
-    // Leak on purpose: never join potentially backend-blocked workers during
-    // static destruction/process shutdown.
-    static PositionDecodePool* pool = new PositionDecodePool();
-    return *pool;
-}
 }  // namespace
 
 void DecodeCharacterPositions(const std::vector<CharacterDecodeTask>& tasks,
                               std::vector<CharacterDecodeResult>& results) {
-    // 共享工作池复用线程及其 thread_local 缓存；一批任务必须等待全部完成后再返回，
-    // 但结果只写回调用线程提供的 results，避免工作线程直接改共享 Character。
-    SharedPositionDecodePool().Run(tasks, results);
+    results.assign(tasks.size(), CharacterDecodeResult{});
+    if (tasks.empty()) return;
+
+    std::vector<std::size_t> decodeIndices;
+    decodeIndices.reserve(tasks.size());
+    for (std::size_t i = 0; i < tasks.size(); ++i) {
+        if (tasks[i].needDecode) decodeIndices.push_back(i);
+    }
+    if (decodeIndices.empty()) return;
+
+    // 单线程协作调度：每个玩家在内存读取点挂起，调度器把同一轮的分散链式
+    // 请求合并成共享 READ_CHAIN，再恢复对应玩家继续解密。
+    GamePositions::RunCooperativePositionDecode(
+        decodeIndices.size(), [&](std::size_t slot) {
+            const std::size_t index = decodeIndices[slot];
+            try {
+                DecodeOneCharacterPosition(tasks[index], results[index]);
+            } catch (...) {
+                results[index] = CharacterDecodeResult{};
+                results[index].ran = true;
+                results[index].triedReplicated = true;
+            }
+        });
 }
 
 CharacterDecodeTask Character::PreparePositionDecode(VMMDLL_SCATTER_HANDLE Handle) const {
@@ -2157,7 +1918,10 @@ void Character::Scatter_Read(VMMDLL_SCATTER_HANDLE Handle, bool haveCachedSpatia
         if (!Objaddr) return false;
         if (!bIsAI) {
             FVector repl;
-            if (ReadReplicatedLocation(Objaddr, repl)) { out = repl; return true; }
+            if (GamePositions::ReadReplicatedLocation(Objaddr, repl)) {
+                out = repl;
+                return true;
+            }
         }
         return fetchBoundsPos(out);
     };
@@ -2285,9 +2049,8 @@ void Character::Scatter_Read(VMMDLL_SCATTER_HANDLE Handle, bool haveCachedSpatia
             position = rawXf.Translation;
             meshOk = true;
         } else if (hasPredecode) {
-            // The persistent pool resolved all live sources for this player in
-            // parallel with other players. Only per-character cached/raw
-            // fallback remains on this thread.
+            // The cooperative decode batch resolved all live sources for this
+            // player. Only per-character cached/raw fallback remains here.
             meshOk = predecoded->resolved;
             haveMeshZ = predecoded->haveMeshZ;
             meshZ = predecoded->meshZ;
@@ -2320,7 +2083,7 @@ void Character::Scatter_Read(VMMDLL_SCATTER_HANDLE Handle, bool haveCachedSpatia
             if (!meshOk && Objaddr && !bIsAI) {
                 triedReplicated = true;
                 FVector replicated;
-                if (ReadReplicatedLocation(Objaddr, replicated)) {
+                if (GamePositions::ReadReplicatedLocation(Objaddr, replicated)) {
                     position = replicated;
                     if (haveMeshZ) position.Z = meshZ;
                     meshOk = true;
@@ -2345,7 +2108,7 @@ void Character::Scatter_Read(VMMDLL_SCATTER_HANDLE Handle, bool haveCachedSpatia
         bool posInvalid = ScatterPositionInvalid(position);
         if (posInvalid && Objaddr && !triedReplicated) {
             FVector replicated;
-            if (ReadReplicatedLocation(Objaddr, replicated)) {
+            if (GamePositions::ReadReplicatedLocation(Objaddr, replicated)) {
                 position = replicated;
                 if (haveMeshZ) position.Z = meshZ;
                 meshOk = true;

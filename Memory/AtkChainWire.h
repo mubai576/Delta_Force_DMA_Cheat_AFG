@@ -197,6 +197,36 @@ inline bool BuildRequest(const Item* items, std::size_t count,
   return true;
 }
 
+// Appends one already-validated caller batch to a coalesced request while
+// rebasing its parent indices. Validation happens before mutation so a bad
+// source batch never leaves a partially appended destination.
+inline bool AppendCoalescedBatch(const Item* items, std::size_t count,
+                                 std::vector<Item>* destination) {
+  if (!items || !destination || count == 0u ||
+      destination->size() > kMaxItems ||
+      count > kMaxItems - destination->size()) {
+    return false;
+  }
+  for (std::size_t i = 0u; i < count; ++i) {
+    const Item& item = items[i];
+    if (!IsValidItem(item)) return false;
+    if (HasParent(item) &&
+        static_cast<std::size_t>(item.parentIndex) >= i) {
+      return false;
+    }
+  }
+  const std::size_t base = destination->size();
+  destination->reserve(base + count);
+  for (std::size_t i = 0u; i < count; ++i) {
+    Item item = items[i];
+    if (HasParent(item)) {
+      item.parentIndex += static_cast<std::int32_t>(base);
+    }
+    destination->push_back(item);
+  }
+  return true;
+}
+
 // Validates a wire response and copies successful item payloads into
 // items[i].outputBuffer (zero-length items read no data). On protocol error
 // returns false; results may have been partially filled and should be

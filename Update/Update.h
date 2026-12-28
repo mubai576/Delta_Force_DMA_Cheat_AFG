@@ -172,7 +172,7 @@ extern std::vector<uintptr_t> ValidArrayAddrs;
 extern std::vector<int> ValidArrayCounts;
 
 struct CharacterDecodeTask {
-    // 单个角色的坐标解密任务：由主读取线程准备，工作线程上下文独立执行。
+    // 单个角色的坐标解密任务：由主读取线程准备，协作调度器在 Fiber 上执行。
     bool needDecode = false;
     std::uint64_t meshComponent = 0;
     std::uint64_t rootComponent = 0;
@@ -181,7 +181,7 @@ struct CharacterDecodeTask {
 };
 
 struct CharacterDecodeResult {
-    // 工作线程只返回候选坐标与来源信息；最终写入 Character 仍由调用线程完成。
+    // 解码任务只返回候选坐标与来源信息；最终写入 Character 仍由调用线程完成。
     bool ran = false;
     bool resolved = false;
     bool haveMeshZ = false;
@@ -190,8 +190,8 @@ struct CharacterDecodeResult {
     FVector position{};
 };
 
-// 使用常驻工作线程并行为多个角色解密坐标。每个线程拥有线程本地的解码器块缓存，
-// 只并行处理互不依赖的角色；调用线程负责把结果统一写回 Character。
+// 在单个调度线程上协作式解码多个角色；各角色的读取在批次边界合并提交，
+// 调用线程负责把结果统一写回 Character。
 void DecodeCharacterPositions(const std::vector<CharacterDecodeTask>& tasks,
                               std::vector<CharacterDecodeResult>& results);
 
@@ -309,7 +309,7 @@ public:
 
     // 按武器描述估算弹速，供 AimBot 的前置量与弹道预测使用。
     float GetBulletSpeed();
-    // 在主读取线程准备解密输入，CPU 密集的坐标解码由工作池完成。
+    // 在主读取线程准备解密输入，坐标解码由单线程 Fiber 协作调度完成。
     CharacterDecodeTask PreparePositionDecode(VMMDLL_SCATTER_HANDLE Handle) const;
     // 两阶段分散读取：Prepare 只登记请求，Read 在批量提交后解析结果。
     void Scatter_Prepare(VMMDLL_SCATTER_HANDLE Handle);

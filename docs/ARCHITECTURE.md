@@ -69,7 +69,7 @@ flowchart LR
 | `struct.h` | 配置结构、偏移、共享基础结构和运行开关 | 被采集、绘制和菜单等模块广泛包含 |
 | `Memory/` | ATK 后端、VMM/LeechCore 封装、批量读取、链式读取、线程上下文探测 | 对上层提供进程/模块/内存读取能力 |
 | `Read/` | 世界与 Actor 枚举、角色/相机/容器采集、坐标解码、捕获、雷达与 CR3 线程 | 生产 `GData` 候选集和最终快照 |
-| `Update/` | 游戏对象模型、共享全局 `GData`、锁、状态定义和坐标解码工作池 | 桌面端模块间的数据中枢 |
+| `Update/` | 游戏对象模型、共享全局 `GData`、锁、状态定义和坐标解码任务编排 | 桌面端模块间的数据中枢 |
 | `Draw/` | 从快照做投影与 ESP/地图绘制，同时计算并发布瞄准目标 | 写 `TargetLock`，向 ImGui 提交绘制 |
 | `ImguiBase/`、`Menu/` | DX11/Win32/ImGui 生命周期、主渲染循环、配置界面 | 驱动主线程帧循环，读取和修改运行配置 |
 | `AimBot/`、`KmBox/` | 消费目标/相机/玩家快照，执行预判、平滑、压枪、扳机及外部输入 | 读取 `TargetLock`、`CamLock`、`PlayerLock`，调用输入后端 |
@@ -113,7 +113,7 @@ flowchart LR
 | `CR3线程` | `Read/Read.cpp` | 监控并修补页表上下文 | 正常约 5 s、异常分支约 50 ms；由 `main` 启动并回收 |
 | RTModel 射线线程 | `RTModel/RTModel.cpp` | 读取快照和相机，计算模型/射线可见性 | 约 2 ms；单独启动和停止 |
 | 位置捕获轮询线程 | `Read/PositionCapture.cpp` | 安装捕获、轮询事件、维护组件到玩家和位置的缓存 | 默认不启动；仅 `AFG_POSITION_CAPTURE=1` 且读取触发时懒启动，约 4 ms；退出末尾显式 `Shutdown` |
-| 坐标解码工作池 | `Update/Update.cpp` | 并行处理每轮角色坐标解码任务 | 固定 4 个持久线程；按进程生命周期保留，不参与常规 join |
+| 坐标解码协作调度 | `Update/Update.cpp` → `Read/Positions.cpp` | 在单个 OS 线程上以 Fiber 暂停各角色解码，并把同一轮读取合并为 ATK 链式批次 | 随 `ScatterData` 每轮调用创建/回收 Fiber；解码上下文跨轮复用，无持久 worker 线程 |
 | 服务端连接线程 | `Server/RadarServer.cpp` | 每个客户端一个线程，处理一次/长连接 HTTP 或 WebSocket | 独立进程；受最大连接数约束 |
 
 源码中保留了部分历史节拍注释：例如 `ScatterData` 注释出现过 120 Hz，实际循环常量为约 60 Hz；`ScatterCamera` 注释出现过 240 Hz，实际常量为约 120 Hz。评估吞吐时应以循环代码为准，而不是注释中的旧上限。
@@ -149,7 +149,7 @@ flowchart LR
 
     CA --> SD["ScatterData<br/>属性、骨骼、装备、位置、可见性"]
     CB --> SBD["ScatterBoxData<br/>容器与死亡盒"]
-    SD --> Decode["DecodeCharacterPositions<br/>4 线程解码池"]
+    SD --> Decode["DecodeCharacterPositions<br/>单线程 Fiber 协作调度"]
     Decode --> SD
 
     SD -->|"DrawB"| FB["GData::DrawACharacter<br/>DrawTacticalDead"]
@@ -165,7 +165,7 @@ flowchart LR
 1. `GetData` 解决“有哪些对象”，主要做世界遍历、类型识别和候选列表刷新。
 2. `ScatterData`、`ScatterCamera`、`ScatterBoxData` 解决“对象当前是什么状态”，把候选对象物化为供多个消费者读取的最终快照。
 
-角色坐标不在 `GetData` 中逐对象同步读取，而是在 `ScatterData` 阶段作为批量任务准备并交给坐标解码池处理，之后再发布角色快照。相机快照与角色快照独立更新，因此它们不是同一帧的强一致事务。
+角色坐标不在 `GetData` 中逐对象同步读取，而是在 `ScatterData` 阶段准备为批量任务，交由单线程协作调度器处理：各角色遇到读取点时挂起，调度器汇总同一轮的请求并提交分散链式批次，之后再发布角色快照。调度线程复用解码上下文以保留 ACE 阴影状态和固定模块块，同时每轮清理易变缓存。相机快照与角色快照独立更新，因此它们不是同一帧的强一致事务。
 
 ### 5.3 位置获取：本地默认路径与可选捕获快路径
 
@@ -281,7 +281,7 @@ flowchart LR
 
 - `Radar/Radar.cpp` 用互斥量保护 WebSocket 连接、配置和发送；它不把连接对象暴露给采集线程。
 - `PositionCapture` 用原子停止/统计字段和内部互斥量维护安装状态、组件映射与位置缓存。
-- `Update` 的坐标解码池用队列、条件变量和任务完成计数协调 4 个工作线程；工作池按进程生命周期保留。
+- `Update` 的坐标解码使用 `ScatterData` 调用线程上的 Fiber 协作调度；每个 Fiber 绑定独立复用的解码上下文，调度器负责合并 I/O 和恢复任务，批次结束后统一回收 Fiber。
 - `RTModel` 自己保护模型加载状态和可见性结果。
 - `RadarServer` 用一把进程级 `g_rooms_mutex` 保护所有房间状态及序号。
 
@@ -314,7 +314,7 @@ flowchart LR
 | 全局快照总线 | `GData` 字段和 `extern` 锁散布于模块，所有权靠约定 | 增加/移动字段容易遗漏锁、清理路径或多个消费者 |
 | 多速率快照非原子 | 角色、相机、Box、物品独立发布，没有统一帧号 | 未来若要求严格帧一致，需要引入帧快照或版本化读取，而不是继续拼锁 |
 | 后端能力外泄 | 通用 `mem::` 之上存在 ATK 专用的批量链、线程上下文和 `PROBE_PAIR` 捕获路径 | 新增或替换读取后端不能只实现一个简单读写适配器 |
-| 线程生命周期不统一 | 8 个主工作线程可 join，RTModel 单独停止，捕获线程懒启动，解码池按进程存活 | 运行中重连、热切换后端或失败重启会受不可重入线程/缓存影响 |
+| 线程生命周期不统一 | 8 个主工作线程可 join，RTModel 单独停止，捕获线程懒启动，坐标解码在调用线程内按轮创建 Fiber | 运行中重连、热切换后端或失败重启会受不可重入线程/缓存影响 |
 | 游戏构建强绑定 | 偏移、类名特征、投影/坐标解码和捕获分发器位置依赖具体构建 | 游戏更新可能同时触及 `struct.h`、`Read`、`Update` 和捕获模块 |
 | 雷达协议跨三端复制 | 桌面 DTO、服务端 `BuildStateFromSnapshot`、网页字段读取分散在三种语言/模块 | 字段变化需要三端同步，缺少集中的版本化 schema |
 | 服务端粗粒度锁 | 单次快照转换和 JSON dump 位于 `g_rooms_mutex` 临界区 | 房间数或快照体量增长时，接收和所有房间查询会互相阻塞 |
@@ -338,7 +338,7 @@ flowchart LR
 - 桌面入口与线程启动/回收：`main.cpp:347-602`
 - 共享状态与锁定义：`Update/Update.cpp:378-440`
 - 世界枚举/角色/Box/相机/雷达/CR3 线程：`Read/Read.cpp:312`、`1083`、`2144`、`2388`、`2527`、`2625`
-- 坐标解码工作池入口：`Update/Update.cpp:1808`、`2039`
+- 坐标解码协作调度入口：`Update/Update.cpp` 的 `DecodeCharacterPositions`、`Read/Positions.cpp` 的 `RunCooperativePositionDecode`
 - 位置捕获配置与读路径：`Read/PositionCapture.cpp:68`、`1185`、`1200`、`1313`
 - 位置回退入口：`Read/Positions.cpp:1156`
 - 绘制入口与目标写回：`Draw/Draw.cpp:844`、`2037-2215`

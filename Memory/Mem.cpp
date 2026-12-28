@@ -17,6 +17,56 @@ uint8_t previous_state_bitmap[256 / 8]{ };
 bool 主机鼠标控制中 = false;
 std::shared_mutex mutexDec;
 
+namespace {
+thread_local mem::ReadIoStats g_threadReadIoStats;
+thread_local uint64_t g_pendingScatterItems = 0;
+thread_local uint64_t g_pendingScatterBytes = 0;
+std::atomic<uint64_t> g_globalReadBatches{ 0 };
+std::atomic<uint64_t> g_globalReadItems{ 0 };
+std::atomic<uint64_t> g_globalReadBytes{ 0 };
+
+void AddGlobalReadIo(uint64_t items, uint64_t bytes) {
+    g_globalReadBatches.fetch_add(1u, std::memory_order_relaxed);
+    g_globalReadItems.fetch_add(items, std::memory_order_relaxed);
+    g_globalReadBytes.fetch_add(bytes, std::memory_order_relaxed);
+}
+}
+
+mem::ReadIoStats mem::ThreadReadIoStats() {
+    return g_threadReadIoStats;
+}
+
+mem::ReadIoStats mem::GlobalReadIoStats() {
+    return ReadIoStats{
+        g_globalReadBatches.load(std::memory_order_relaxed),
+        g_globalReadItems.load(std::memory_order_relaxed),
+        g_globalReadBytes.load(std::memory_order_relaxed),
+    };
+}
+
+void mem::ResetThreadReadIoStats() {
+    g_threadReadIoStats = {};
+    g_pendingScatterItems = 0;
+    g_pendingScatterBytes = 0;
+}
+
+void mem::ResetGlobalReadIoStats() {
+    g_globalReadBatches.store(0u, std::memory_order_relaxed);
+    g_globalReadItems.store(0u, std::memory_order_relaxed);
+    g_globalReadBytes.store(0u, std::memory_order_relaxed);
+}
+
+void mem::NoteSingleRead(size_t bytes) {
+    NoteBatchRead(1u, static_cast<uint64_t>(bytes));
+}
+
+void mem::NoteBatchRead(uint64_t items, uint64_t bytes) {
+    ++g_threadReadIoStats.batches;
+    g_threadReadIoStats.items += items;
+    g_threadReadIoStats.bytes += bytes;
+    AddGlobalReadIo(items, bytes);
+}
+
 //初始化DMA
 VMM_HANDLE mem::DMA_Initialize()
 {
@@ -112,6 +162,7 @@ bool mem::Read(uintptr_t address, void* buffer, size_t size)
     const auto pid = DmaData::PID;
     const bool physicalMode = isCr3;
     if (!handle || !pid) return false;
+    NoteSingleRead(size);
     const auto sameSession = [=]() {
         return handle == DmaData::vHandle && pid == DmaData::PID && physicalMode == isCr3;
     };
@@ -321,6 +372,7 @@ bool mem::FixCr3()
 void mem::ReadTArry(uint64_t Adr, int Count, uint64_t* actors) {
 
 
+    if (Count > 0) NoteSingleRead(static_cast<size_t>(Count) * sizeof(uint64_t));
     VMMDLL_MemReadEx(DmaData::vHandle, DmaData::PID, (uint64_t)Adr, (PBYTE)actors, Count * sizeof(uint64_t), 0, VMMDLL_FLAG_NOCACHE);
 
 
@@ -672,6 +724,8 @@ bool c_keys::IsKeyDown(uint32_t virtual_key_code)
 
 void mem::scatterClear(VMMDLL_SCATTER_HANDLE h) {
     VMMDLL_Scatter_Clear(h, DmaData::PID, VMMDLL_FLAG_NOCACHE | VMMDLL_FLAG_ZEROPAD_ON_FAIL);
+    g_pendingScatterItems = 0;
+    g_pendingScatterBytes = 0;
 }
 
 bool mem::IsValidPointer(uint64_t Ptr)
@@ -681,6 +735,12 @@ bool mem::IsValidPointer(uint64_t Ptr)
 
 void mem::scatterExec(VMMDLL_SCATTER_HANDLE h) {
     VMMDLL_Scatter_ExecuteRead(h);
+    ++g_threadReadIoStats.batches;
+    g_threadReadIoStats.items += g_pendingScatterItems;
+    g_threadReadIoStats.bytes += g_pendingScatterBytes;
+    AddGlobalReadIo(g_pendingScatterItems, g_pendingScatterBytes);
+    g_pendingScatterItems = 0;
+    g_pendingScatterBytes = 0;
 }
 
 VMMDLL_SCATTER_HANDLE mem::scatterInit() {
@@ -725,7 +785,11 @@ void mem::scatterDestroy(VMMDLL_SCATTER_HANDLE h) {
 }
 
 void mem::scatterPrep(VMMDLL_SCATTER_HANDLE h, uint64_t address, int size) {
-    VMMDLL_Scatter_Prepare(h, address, size);
+    if (size <= 0) return;
+    if (VMMDLL_Scatter_Prepare(h, address, size)) {
+        ++g_pendingScatterItems;
+        g_pendingScatterBytes += static_cast<uint64_t>(size);
+    }
 }
 
 void mem::scatterRead(VMMDLL_SCATTER_HANDLE hS, QWORD addr, DWORD size, PBYTE pb, PDWORD pcbRead)

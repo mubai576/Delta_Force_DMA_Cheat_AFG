@@ -340,8 +340,9 @@ void GetData() {
         ++getDataFrameNo;
         FVector viewer{};
         (void)afg::runtime::snapshot_legacy_camera_location(viewer);
-        const long long _gi0 = 0;
-        const long long _gc0 = 0;
+        const auto _gIo0 = mem::ThreadReadIoStats();
+        const long long _gi0 = static_cast<long long>(_gIo0.batches);
+        const long long _gc0 = static_cast<long long>(_gIo0.bytes);
         // 世界枚举每轮都做：降频会让角色发现/消失滞后于转身，画面出现名单抖动(闪烁)。
         // 读取吞吐已由坐标/骨骼 LOD + 快照控制，这块不再降频，保证列表每帧稳定。
         //auto start = std::chrono::high_resolution_clock::now();
@@ -349,8 +350,8 @@ void GetData() {
         GameData Game;
 
         Game.UpdateData(mem::Baseaddr);
-        const long long _gi1 = 0;
-        const long long _gc1 = 0;
+        const auto _gIo1 = mem::ThreadReadIoStats();
+        const long long _gi1 = static_cast<long long>(_gIo1.batches);
         {
             std::unique_lock<std::shared_mutex> gl(GameLock);
             GData::Game = Game;
@@ -621,8 +622,8 @@ void GetData() {
                 }
             }
         }
-        const long long _gi2 = 0;
-        const long long _gc2 = 0;
+        const auto _gIo2 = mem::ThreadReadIoStats();
+        const long long _gi2 = static_cast<long long>(_gIo2.batches);
 
         for (size_t i = 0; i < AFPrt.size(); i++) {
             const GActor& Actor = AFPrt[i];
@@ -964,8 +965,8 @@ void GetData() {
             }
         }
 
-        const long long _gi3 = 0;
-        const long long _gc3 = 0;
+        const auto _gIo3 = mem::ThreadReadIoStats();
+        const long long _gi3 = static_cast<long long>(_gIo3.batches);
         //缓存数据给到交换区
         // 仅当本次枚举产出非空角色列表时才替换，避免偶发的空枚举帧把绘制清空 → 闪烁。
         {
@@ -1026,8 +1027,9 @@ void GetData() {
             lastResetTime = now; // 重置计时器
             //std::cout << "已重置 AFPt 和 uniqueObjAddresses" << std::endl;
         }
-        const long long _gi4 = 0;
-        const long long _gc4 = 0;
+        const auto _gIo4 = mem::ThreadReadIoStats();
+        const long long _gi4 = static_cast<long long>(_gIo4.batches);
+        const long long _gc4 = static_cast<long long>(_gIo4.bytes);
         {
             static double _gU=0,_gL=0,_gC=0,_gP=0,_gCo=0; static int _gN=0;
             static auto _gLast = std::chrono::steady_clock::now();
@@ -1149,7 +1151,7 @@ void ScatterData() {
         auto _rd0 = std::chrono::steady_clock::now();
         FMinimalViewInfo camSnap{};
         camSnap = afg::runtime::snapshot_legacy_camera();
-        const long long _io0 = 0;
+        const auto _io0 = mem::ThreadReadIoStats();
         //创建一个临时的数据，从交换区拿数据
         std::vector<Character> ACharacter;
         DWORD bytesRead = 0;
@@ -1581,11 +1583,11 @@ void ScatterData() {
         }
 
         auto _rdData0 = std::chrono::steady_clock::now();
-        const long long _ioD0 = 0;
+        const auto _ioD0 = mem::ThreadReadIoStats();
         if (anyPrep)
             mem::scatterExec(data);
         auto _rdData1 = std::chrono::steady_clock::now();
-        const long long _ioD1 = 0;
+        const auto _ioD1 = mem::ThreadReadIoStats();
 
         char DrawMap = false;
         FVector bigWC = { 0,0,0 };
@@ -1736,12 +1738,12 @@ void ScatterData() {
         // Real-time decode: no wall-clock cutoff may turn a player into
         // SkipDecode after Scatter_Prepare (that made map markers vanish).
         auto _rdS0 = std::chrono::steady_clock::now();
-        const long long _ioS0 = 0;
+        const auto _ioS0 = mem::ThreadReadIoStats();
         {
             // Prepare each real player's position task from the already
             // executed scatter results, then decode independent players on the
-            // persistent 4-worker pool. All Character writes and cache updates
-            // stay on this thread after the batch completes.
+            // cooperative single-thread batch scheduler. All Character writes
+            // and cache updates stay on this thread after the batch completes.
             std::vector<CharacterDecodeTask> positionTasks(ACharacter.size());
             std::vector<CharacterDecodeResult> positionResults(ACharacter.size());
             bool anyPositionDecode = false;
@@ -1857,7 +1859,7 @@ void ScatterData() {
             }
         }
         auto _rdS1 = std::chrono::steady_clock::now();
-        const long long _ioS1 = 0;
+        const auto _ioS1 = mem::ThreadReadIoStats();
         // 不再在这里删除 PositionValid=false 的角色：保留到快照阶段，用"上次有效快照"补位，
         // 否则单帧解密失败会让角色从绘制列表里消失 → 闪烁。有效判定在快照阶段处理。
 
@@ -1910,11 +1912,11 @@ void ScatterData() {
         }
 
         auto _rdBone0 = std::chrono::steady_clock::now();
-        const long long _ioB0 = 0;
+        const auto _ioB0 = mem::ThreadReadIoStats();
         if (anyBonePrep)
             mem::scatterExec(bone);
         auto _rdBone1 = std::chrono::steady_clock::now();
-        const long long _ioB1 = 0;
+        const auto _ioB1 = mem::ThreadReadIoStats();
 
         for (size_t i = 0; i < ACharacter.size(); i++)
         {
@@ -2099,11 +2101,21 @@ void ScatterData() {
 
         {
             auto _rd1 = std::chrono::steady_clock::now();
-        const long long _io1 = 0;
+            const auto _io1 = mem::ThreadReadIoStats();
+            const auto _allIo = mem::GlobalReadIoStats();
             static auto _rdLast = std::chrono::steady_clock::now();
             static double _s1 = 0, _s2 = 0, _s3 = 0, _s4 = 0, _s5 = 0, _sS = 0; static int _rdN = 0;
             static double _iO1=0,_iO2=0,_iO3=0,_iO4=0,_iO5=0,_iOS=0;
-            _iO1 += (double)(_ioD0-_io0); _iO2 += (double)(_ioD1-_ioD0); _iO3 += (double)(_ioB0-_ioD1); _iO4 += (double)(_ioB1-_ioB0); _iO5 += (double)(_io1-_ioB1); _iOS += (double)(_ioS1-_ioS0);
+            const auto batchDelta = [](const mem::ReadIoStats& left,
+                                       const mem::ReadIoStats& right) {
+                return static_cast<double>(right.batches - left.batches);
+            };
+            _iO1 += batchDelta(_io0, _ioD0);
+            _iO2 += batchDelta(_ioD0, _ioD1);
+            _iO3 += batchDelta(_ioD1, _ioB0);
+            _iO4 += batchDelta(_ioB0, _ioB1);
+            _iO5 += batchDelta(_ioB1, _io1);
+            _iOS += batchDelta(_ioS0, _ioS1);
             _s1 += std::chrono::duration<double, std::milli>(_rdData0 - _rd0).count();
             _s2 += std::chrono::duration<double, std::milli>(_rdData1 - _rdData0).count();
             _s3 += std::chrono::duration<double, std::milli>(_rdBone0 - _rdData1).count();
@@ -2111,23 +2123,33 @@ void ScatterData() {
             _s5 += std::chrono::duration<double, std::milli>(_rd1 - _rdBone1).count();
             _sS += std::chrono::duration<double, std::milli>(_rdS1 - _rdS0).count();
             _rdN++;
-            static long long _lastIoctl = 0;
-            static long long _lastBytes = 0;
+            static long long _lastIoctl = -1;
+            static long long _lastBytes = -1;
+            static long long _lastItems = -1;
             if (_rd1 - _rdLast >= std::chrono::seconds(1)) {
                 double _wall = std::chrono::duration<double, std::milli>(_rd1 - _rdLast).count();
-                long long _cur = 0;
+                const long long _cur = static_cast<long long>(_allIo.batches);
+                const long long _curB = static_cast<long long>(_allIo.bytes);
+                const long long _curItems = static_cast<long long>(_allIo.items);
+                if (_lastIoctl < 0) {
+                    _lastIoctl = _cur;
+                    _lastBytes = _curB;
+                    _lastItems = _curItems;
+                }
                 double _ioPerCycle = (double)(_cur - _lastIoctl) / (_rdN ? _rdN : 1);
                 double _ioPerSec = (double)(_cur - _lastIoctl) * 1000.0 / _wall;
-                long long _curB = 0;
                 double _bytesPerCycle = (double)(_curB - _lastBytes) / (_rdN ? _rdN : 1);
                 double _kbps = (double)(_curB - _lastBytes) / 1024.0 * 1000.0 / _wall;
+                const double _itemsPerSec =
+                    (double)(_curItems - _lastItems) * 1000.0 / _wall;
                 _lastBytes = _curB;
                 _lastIoctl = _cur;
+                _lastItems = _curItems;
                 const double _hz = _rdN * 1000.0 / _wall;
                 g_position_collect_fps.store(static_cast<float>(_hz), std::memory_order_relaxed);
-                LOG_DEBUG("READ-FPS", "Hz=%.1f S1prep=%.1f S2execD=%.1f S3mid=%.1f Sread=%.1f S4execB=%.1f S5tail=%.1f IOCTL/cyc=%.0f IOCTL/s=%.0f BYTES/cyc=%.0f KB/s=%.0f BATCH=%d",
+                LOG_DEBUG("READ-FPS", "Hz=%.1f S1prep=%.1f S2execD=%.1f S3mid=%.1f Sread=%.1f S4execB=%.1f S5tail=%.1f IOCTL/cyc=%.0f IOCTL/s=%.0f BYTES/cyc=%.0f KB/s=%.0f BATCH=%d ITEMS/s=%.0f",
                     _hz, _s1 / _rdN, _s2 / _rdN, _s3 / _rdN, _sS / _rdN, _s4 / _rdN, _s5 / _rdN, _ioPerCycle, _ioPerSec, _bytesPerCycle, _kbps,
-                    0);
+                    _itemsPerSec);
                 LOG_DEBUG("SIO", "prep=%.0f execD=%.0f mid=%.0f read=%.0f execB=%.0f tail=%.0f (IOCTL/周期)",
                     _iO1 / _rdN, _iO2 / _rdN, _iO3 / _rdN, _iOS / _rdN, _iO4 / _rdN, _iO5 / _rdN);
                 _rdLast = _rd1; _s1 = _s2 = _s3 = _s4 = _s5 = _sS = 0; _rdN = 0; _iO1=_iO2=_iO3=_iO4=_iO5=_iOS=0;

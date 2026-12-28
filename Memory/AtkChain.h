@@ -16,7 +16,7 @@ namespace atk_chain {
 
 // Process-wide serialization for ATK LcCommand calls issued by the client
 // (chain reads and remote XState probes). Serializing avoids saturating the
-// backend's finite QUIC substream pool when position workers run in parallel.
+// backend's finite QUIC substream pool when decode contexts issue I/O.
 std::mutex& CommandLock();
 
 // True when the active backend is ATK, the process DTB is available and the
@@ -36,6 +36,30 @@ std::uint64_t CurrentDtb();
 // Returns false on transport/protocol failure; per-item failures are reported
 // through results[i].status when true is returned.
 bool ReadBatch(Item* items, std::size_t count, Result* results);
+
+// Coalesces concurrently submitted scattered-chain batches into shared
+// READ_CHAIN commands. Decode contexts keep their independent buffers and
+// results; only the backend submission is merged. Callers outside a
+// CoalesceScope are dispatched without an artificial wait window.
+bool ReadBatchCoalesced(Item* items, std::size_t count, Result* results);
+
+// Marks the calling thread as one of a known group of concurrent callers.
+// Within the scope, ReadBatchCoalesced gathers compatible peer batches for up
+// to gatherWindowMicros (or until expectedCallers arrive) before submission.
+// The previous thread-local hint is restored on destruction.
+class CoalesceScope {
+ public:
+  CoalesceScope(std::size_t expectedCallers,
+                std::uint32_t gatherWindowMicros);
+  ~CoalesceScope();
+
+  CoalesceScope(const CoalesceScope&) = delete;
+  CoalesceScope& operator=(const CoalesceScope&) = delete;
+
+ private:
+  std::size_t previousExpectedCallers_;
+  std::uint32_t previousGatherWindowMicros_;
+};
 
 // Convenience single-item wrapper.
 bool Read(Item& item, Result* result);

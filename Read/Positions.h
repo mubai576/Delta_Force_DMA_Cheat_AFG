@@ -1,10 +1,19 @@
 ﻿#pragma once
+#include <cstddef>
 #include <cstdint>
+#include <functional>
 struct FVector;
 
 // 位置读取门面：统一处理构建版本判定、世界原点、受保护指针解析、
 // 位置缓存以及捕获/本地解密回退，向上层返回相对或绝对位置。
 namespace GamePositions {
+// Runs one logical position decode per task on a single OS thread. Each task
+// can suspend at memory reads; the scheduler submits compatible reads from all
+// runnable tasks as one global scattered-chain wave.
+void RunCooperativePositionDecode(
+    std::size_t taskCount,
+    const std::function<void(std::size_t)>& runTask);
+
 bool CurrentBuild();
 void SetWorld(std::uint64_t world);
 // RepMovement.Location 是绝对世界坐标；AFG 的相机/旧字段使用
@@ -37,6 +46,8 @@ bool ReadComponent(std::uint64_t component, FVector& position);
 // zeroes X/Y (returns position with X/Y == 0 and valid Z).
 bool ReadMeshComponent(std::uint64_t component, FVector& position);
 bool ReadRepMovementLocation(std::uint64_t actor, FVector& position);
+bool ReadReplicatedLocation(std::uint64_t actor, FVector& position);
+bool ReadMeshBounds(std::uint64_t component, FVector& position);
 bool ReadActor(std::uint64_t actor, FVector& position, int legacy_delta=0);
 // 实际解密状态：0=未知 1=明文(未加密) 2=加密
 int PositionEncryptionState();

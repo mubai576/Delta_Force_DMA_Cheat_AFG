@@ -108,6 +108,20 @@ namespace mem
     inline bool isCr3 = false;
     inline bool NewisCr3 = false;
     inline uint64_t Baseaddr = 0;
+    // 逻辑读取统计：ThreadReadIoStats 只覆盖当前线程，GlobalReadIoStats
+    // 汇总全部线程（含坐标解码调度与链式命令）。批次数是提交给后端的
+    // scatter/single/chain 读次数，驱动内部再分片时不会在这里展开。
+    struct ReadIoStats {
+        uint64_t batches = 0;
+        uint64_t items = 0;
+        uint64_t bytes = 0;
+    };
+    ReadIoStats ThreadReadIoStats();
+    ReadIoStats GlobalReadIoStats();
+    void ResetThreadReadIoStats();
+    void ResetGlobalReadIoStats();
+    void NoteSingleRead(size_t bytes);
+    void NoteBatchRead(uint64_t items, uint64_t bytes);
     VMM_HANDLE DMA_Initialize();
     bool SetFPGA();
     bool DMA_Init();
@@ -150,6 +164,7 @@ namespace mem
     {
         T Novalue = {};
         VMMDLL_MemReadEx(DmaData::vHandle, PID, addr, (PBYTE)&Novalue, sizeof(T), 0, VMMDLL_FLAG_NOCACHE);
+        NoteSingleRead(sizeof(T));
         return Novalue;
     }
 
@@ -176,10 +191,12 @@ namespace mem
         {
             uint64_t tmpaddr = FindAddr(addr);
             VMMDLL_MemRead(DmaData::vHandle,-1, tmpaddr, (PBYTE)&Novalue, sizeof(T));
+            NoteSingleRead(sizeof(T));
             return Novalue;
         }
 
         VMMDLL_MemRead(DmaData::vHandle, DmaData::PID, addr, (PBYTE)&Novalue, sizeof(T));
+        NoteSingleRead(sizeof(T));
         return Novalue;
     }
 
@@ -187,6 +204,7 @@ namespace mem
     {
         T Novalue = {};
         VMMDLL_MemRead(DmaData::vHandle, pid, addr, (PBYTE)&Novalue, sizeof(T));
+        NoteSingleRead(sizeof(T));
         return Novalue;
     }
 
