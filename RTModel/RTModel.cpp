@@ -19,6 +19,9 @@ std::atomic<bool> 模型可卸载{ false };
 #include <algorithm>
 #include <cstring>
 
+// RTModel 将“世界几何”与“业务读取”解耦：输入是网格或在线关卡 Actor，
+// 输出是射线可见性查询。加载、射线与共享缓存之间的锁只保护 PhysX 与快照生命周期。
+
 namespace {
 std::mutex g_modelLoadMutex;
 std::atomic<bool> g_offlineLoading{ false };
@@ -773,6 +776,8 @@ struct CookedMeshData {
 
 
 CookedMeshData CookModelMesh(const Ver& temp) {
+    // PhysX 烹饪会生成可序列化的三角网格二进制块；工作线程只计算各自的块，
+    // 创建场景资源仍由 OfflineUpdate 在主线程统一执行。
     CookedMeshData result;
 
     physx::PxTriangleMeshDesc meshDesc;
@@ -887,6 +892,8 @@ namespace RTModel
 
     void Init()
     {
+        // 这是本地查询场景，不参与游戏物理模拟；只需要 Foundation、Physics、
+        // Cooking、材质和一个单场景容器来承载离线/在线提取出的静态网格。
         gFoundation = PxCreateFoundation(PX_PHYSICS_VERSION, gAllocator, gErrorCallback);
         gPhysics = PxCreatePhysics(PX_PHYSICS_VERSION, *gFoundation, physx::PxTolerancesScale(), true);
 
@@ -905,6 +912,8 @@ namespace RTModel
 
 
     bool DelModelUnlocked() {
+        // 先在锁内销毁旧 PhysX 资源，再在锁外重建空场景，
+        // 防止射线线程持有已释放的 gScene 指针。
         {
             std::lock_guard<std::mutex> lock(gPhysXMutex); // 加锁，阻塞IsVisible执行
 
@@ -961,6 +970,7 @@ namespace RTModel
 
     bool OfflineUpdate(std::string Name) {
         // 每次加载都从干净的管理器状态开始，避免失败重试或重复加载时叠加模型。
+        // 网格读取后并行烹饪，最终只在主线程一次性写入场景，缩短写锁持有时长。
         manager.delModel();
         if (!manager.loadAllFromBinary(Name)) {
             manager.delModel();
@@ -1248,6 +1258,8 @@ namespace RTModel
     uint32_t s_Time = 0;
     void OfflineUpdate3(uint64_t PxScene)
     {
+        // 在线路径按关卡时间戳去重：只有场景版本 Time 变化时才重新枚举 Actor。
+        // 大网格会拆成 uint16 子网格，逐块烹饪后更新本地 PhysX 场景。
         auto start = std::chrono::high_resolution_clock::now();
 
         if (s_Time == Time && Time != 0)
@@ -1476,11 +1488,13 @@ namespace RTModel
     }
 
     uint64_t ResolvePxScene(uint32_t* outSceneTime) {
+        // 对外只暴露解析结果，内部会缓存目标进程、模块基址和偏移扫描结果。
         return ResolvePxSceneInternal(outSceneTime);
     }
 
     bool IsVisible(FVector Start, FVector End)
     {
+        // 用户关闭障碍判断时直接视为可见，避免无意义的射线查询。
         if (开关.武器.忽略障碍)
             return true;
 
@@ -1488,6 +1502,8 @@ namespace RTModel
     }
 
     bool DeBugIsVisible(FVector Start, FVector End) {
+        // 调试查询不加全局模型锁，只在调用时短暂持有场景读锁；
+        // 无效坐标按可见处理，异常时不能把整帧目标全部过滤掉。
         if (!gScene) return false;
 
         physx::PxVec3 start1 = ToScenePoint(Start.X, Start.Y, Start.Z);
@@ -1513,6 +1529,7 @@ namespace RTModel
     }
 
     void addmodels() {
+        // 采集产物先追加到 models.bin，再去重并清空内存管理器，避免长期占用。
 
 
         for (int i = 0; i < vccc.size(); i++)
@@ -1543,6 +1560,8 @@ namespace RTModel
     };
 
     bool LoadOfflineMap(const char* path, const char* displayName) {
+        // OfflineLoadingScope 保证同一时刻只有一个地图后台加载者；
+        // 成功后同时更新模型名、可卸载标志和界面显示的当前地图。
         OfflineLoadingScope guard;
         if (!guard.acquired) return false;
 
@@ -1566,6 +1585,7 @@ namespace RTModel
     } // namespace
 
     void bachang() {
+        // 地图快捷入口只封装固定资源路径，实际加载与状态切换统一交给 LoadOfflineMap。
         LoadOfflineMap("LModes/bachang", u8"靶场");
     }
     void linghaodaba() {
