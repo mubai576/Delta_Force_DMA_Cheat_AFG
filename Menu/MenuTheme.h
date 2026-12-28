@@ -4,7 +4,7 @@
 
 namespace MenuTheme {
 
-// Pure light / white modern palette (Apple / Fluent inspired)
+// 菜单统一浅色主题。颜色集中于此处，页面与控件不应自行硬编码视觉值。
 inline const ImVec4 kSidebarBg     = ImVec4(0.937f, 0.949f, 0.969f, 1.00f); // #EFF2F7
 inline const ImVec4 kCanvasBg      = ImVec4(0.965f, 0.973f, 0.984f, 1.00f); // #F6F8FB
 inline const ImVec4 kCanvasTop     = ImVec4(0.976f, 0.984f, 0.996f, 1.00f); // #F9FBFE
@@ -48,7 +48,7 @@ inline const ImVec4 kGoldBorder     = ImVec4(0.992f, 0.902f, 0.541f, 1.00f); // 
 inline const ImVec4 kViolet         = ImVec4(0.486f, 0.227f, 0.929f, 1.00f); // #7C3AED
 inline const ImVec4 kVioletSoft     = ImVec4(0.961f, 0.953f, 1.000f, 1.00f); // #F5F3FF
 
-// Layout metrics
+// 固定窗口和卡片布局度量，供 Menu.cpp 与复合控件共同使用。
 inline constexpr float kWindowWidth     = 1080.0f;
 inline constexpr float kWindowHeight    = 700.0f;
 inline constexpr float kSidebarWidth    = 216.0f;
@@ -59,7 +59,7 @@ inline constexpr float kControlRounding = 8.0f;
 inline constexpr float kCardPadding     = 18.0f;
 inline constexpr float kGridGap         = 18.0f;
 
-// Normalize legacy color arrays that may store 0..255 instead of 0..1.
+// 兼容旧配置中以 0..255 保存的颜色数组，并统一夹紧到 ImGui 使用的 0..1。
 inline ImVec4 NormalizeColor(const float col[4]) {
     const bool byteScale = (col[0] > 1.001f || col[1] > 1.001f || col[2] > 1.001f || col[3] > 1.001f);
     const float div = byteScale ? 255.0f : 1.0f;
@@ -80,6 +80,8 @@ inline void NormalizeColorInPlace(float col[4]) {
 }
 
 inline void Apply() {
+    // 同时设置原生 ImGui 样式和旧版 c::* 主题令牌，
+    // 保证分叉控件、提示框与新版页面的视觉状态一致。
     ImGuiStyle& style = ImGui::GetStyle();
     style.WindowPadding     = ImVec2(0.0f, 0.0f);
     style.FramePadding      = ImVec2(12.0f, 7.0f);

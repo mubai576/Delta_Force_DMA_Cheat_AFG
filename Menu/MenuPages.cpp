@@ -29,6 +29,8 @@
 namespace MenuPages {
 namespace {
 
+// 模型加载 future 和二维码纹理都只允许 ImGui 主线程访问；
+// 后台任务只运行模型加载函数，不直接触碰菜单状态。
 std::future<void> g_modelLoad;
 ID3D11ShaderResourceView* g_radarQrTexture = nullptr;
 Radar::QRCodeImage g_radarQrImage{};
@@ -68,6 +70,8 @@ void ReleaseQrTexture() {
 void RefreshRadarQr(const std::string& host, const std::string& ip,
                     const std::string& port, const std::string& roomId,
                     const std::string& accessToken) {
+    // URL 由 Radar 适配层统一构造；相同地址在生成失败后按两秒间隔重试，
+    // 新地址生成失败则先释放旧纹理，避免界面展示过期二维码。
     const std::string url = Radar::BuildWebUrl(host, ip, port, roomId, accessToken);
     const auto now = std::chrono::steady_clock::now();
     if (url == g_radarQrUrl) {
@@ -86,7 +90,7 @@ void RefreshRadarQr(const std::string& host, const std::string& ip,
     }
 }
 
-// The UI thread owns the future and observes loader exceptions here or on exit.
+// UI 线程拥有 future，并在按钮轮询或关闭菜单时统一观察加载异常。
 bool FinishModelLoad(bool wait) {
     if (!g_modelLoad.valid()) return true;
     if (!wait && g_modelLoad.wait_for(std::chrono::seconds(0)) != std::future_status::ready)
@@ -102,6 +106,7 @@ bool FinishModelLoad(bool wait) {
 }
 
 void LaunchOfflineModelLoader(void (*loader)()) {
+    // 不允许并发启动第二个加载任务；旧任务完成并取走异常后才能创建新任务。
     if (!loader || !FinishModelLoad(false)) return;
     try {
         g_modelLoad = std::async(std::launch::async, loader);
@@ -112,7 +117,7 @@ void LaunchOfflineModelLoader(void (*loader)()) {
     }
 }
 
-// Streamlined triggerbot hitbox preset helpers (strictly valid 17 indices, never 7 or 11).
+// 扳机命中框预设只允许当前有效的 17 个骨骼索引，排除不存在或无效的 7、11。
 constexpr int kAllValidBones[17] = { 0, 1, 2, 3, 4, 5, 6, 8, 9, 10, 12, 13, 14, 15, 16, 17, 18 };
 
 void ApplyTriggerPreset(bool hb[19], int preset) {
@@ -185,6 +190,7 @@ std::vector<ContainerEntry> GetContainerEntries() {
 } // namespace
 
 void Shutdown() {
+    // 退出前等待异步模型任务，并显式释放由菜单持有的 D3D 纹理对象。
     FinishModelLoad(true);
     ReleaseQrTexture();
     g_radarQrImage = {};
@@ -193,6 +199,7 @@ void Shutdown() {
 }
 
 void SaveAllConfigs() {
+    // 旧版功能字段在保存前强制关闭；扳机距离始终跟随自瞄距离。
     开关.自定义样式 = false;
     开关.在线模型 = false;
     for (auto& w : 武器) {
@@ -212,6 +219,7 @@ void SaveAllConfigs() {
 }
 
 void ReloadAllConfigs() {
+    // 两个配置文件分别记录加载结果，任一缺失或格式无效都要明确告警。
     bool configLoaded = false;
     bool weaponsLoaded = false;
     std::ifstream cfg("Config.ini");
@@ -240,6 +248,7 @@ void ReloadAllConfigs() {
 }
 
 void ReconnectGame() {
+    // 重连只刷新进程会话，并清空名称缓存，避免新进程复用旧索引映射。
     static const char* kProcess = "DeltaForceClient-Win64-Shipping.exe";
     const bool ok = mem::ReconnectProcess(kProcess);
     ClearFnameCache();
@@ -594,6 +603,7 @@ void RenderLootPage(int subtab, float availWidth) {
 }
 
 void RenderRadarPage(float availWidth) {
+    // 雷达页面只编辑连接参数并展示二维码/网址；真正的网络外发由 Radar 与 Server 负责。
     const float gap = MenuTheme::kGridGap;
     const float colW = (availWidth - gap) * 0.5f;
     Radar::SetEnabled(开关.网页雷达);

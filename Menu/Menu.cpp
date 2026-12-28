@@ -21,10 +21,13 @@
 #include <string>
 #include <vector>
 
+// Menu 模块只构建本地配置界面。配置数据由 Function 的读写函数持久化，
+// 采集、渲染和控制模块通过各自的同步机制读取这些开关，不持有菜单对象。
 std::array<武器配置, 9> 武器 = {};
 
 namespace {
 
+// 首次进入菜单时惰性加载配置，避免在静态初始化阶段访问文件系统。
 bool g_configLoaded = false;
 bool g_weaponConfigLoaded = false;
 int g_activePage = 0;
@@ -35,6 +38,8 @@ int g_aimSubtab = 0;
 } // namespace
 
 void SanitizeWeaponConfig(武器配置& cfg) {
+    // 旧版本曾把像素半径保存为屏幕宽度量级；统一压回当前控件上限，
+    // 同时修正 NaN 与所有会影响瞄准数值稳定性的范围。
     auto clampRange = [](float& value, float def) {
         if (!std::isfinite(value)) value = def;
         value = std::clamp(value, 32.0f, 640.0f);
@@ -74,6 +79,7 @@ const char* PriorityBoneName(int idx) {
 }
 
 void AutoLoadConfigs() {
+    // 配置、武器槽和 KmBox 自动连接都只尝试一次；后续修改由保存/重载按钮显式触发。
     if (!g_configLoaded) {
         if (CheckFolderExists("LModes")) 模型文件存在 = true;
         std::ifstream file("Config.ini");
@@ -176,6 +182,8 @@ void RenderWatermark() {
 }
 
 void RenderMenuWindow() {
+    // ImGui 状态只存在于渲染线程。打开动画和页面切换动画使用当前帧 DeltaTime，
+    // 并夹紧长时间卡顿后的步长，避免动画瞬间跳到终点或产生负值。
     MenuTheme::Apply();
 
     const float dt = std::clamp(ImGui::GetIO().DeltaTime, 0.0f, 0.05f);
@@ -201,12 +209,12 @@ void RenderMenuWindow() {
         const float r = MenuTheme::kWindowRounding;
 
         ImDrawList* bg = ImGui::GetWindowDrawList();
-        // 2-layer soft outer drop shadow
+        // 两层柔和外阴影
         bg->AddRectFilled(ImVec2(winPos.x, winPos.y + 8.0f), ImVec2(winMax.x, winMax.y + 8.0f),
                           ImGui::GetColorU32(ImVec4(0.059f, 0.090f, 0.165f, 0.07f)), r + 2.0f);
         bg->AddRectFilled(ImVec2(winPos.x, winPos.y + 3.0f), ImVec2(winMax.x, winMax.y + 3.0f),
                           ImGui::GetColorU32(MenuTheme::kShadowWindow), r);
-        // Main canvas with a restrained vertical tint to separate the workspace from the white header.
+        // 主画布使用轻微纵向渐变，把工作区与白色标题栏区分开。
         bg->AddRectFilled(winPos, winMax, ImGui::GetColorU32(MenuTheme::kCanvasBg), r);
         bg->AddRectFilledMultiColor(ImVec2(winPos.x + sbW, winPos.y + hdH), winMax,
                                     ImGui::GetColorU32(MenuTheme::kCanvasTop),
@@ -214,10 +222,10 @@ void RenderMenuWindow() {
                                     ImGui::GetColorU32(MenuTheme::kCanvasBottom),
                                     ImGui::GetColorU32(MenuTheme::kCanvasBottom),
                                     r, ImDrawFlags_RoundCornersBottomRight);
-        // Left sidebar (#EFF2F7)
+        // 左侧导航栏
         bg->AddRectFilled(winPos, ImVec2(winPos.x + sbW, winMax.y),
                           ImGui::GetColorU32(MenuTheme::kSidebarBg), r, ImDrawFlags_RoundCornersLeft);
-        // Header bar (#FFFFFF)
+        // 顶部标题栏
         bg->AddRectFilled(ImVec2(winPos.x + sbW, winPos.y), ImVec2(winMax.x, winPos.y + hdH),
                           ImGui::GetColorU32(MenuTheme::kCardBg), r, ImDrawFlags_RoundCornersTopRight);
         // Hairline dividers & outer border
@@ -424,6 +432,7 @@ void RenderMenuWindow() {
 } // namespace
 
 void Menu() {
+    // 每帧同步当前武器的槽位配置；PlayerLock 只保护读取和回写单个字段。
     uint64_t menuWeaponId = 0;
     { std::shared_lock<std::shared_mutex> pl(PlayerLock); menuWeaponId = GData::LPlayere.WeaponID; }
     const int menuWeaponType = getWeaponType(menuWeaponId);
@@ -435,6 +444,7 @@ void Menu() {
     SetTacticalPanelVisible(key.IsKeyDown(VK_F1));
     AutoLoadConfigs();
 
+    // 菜单绘制与通知属于本地 ImGui 生命周期；即使菜单隐藏，仍继续输出水印和 ESP。
     if (开关.显示菜单) {
         RenderMenuWindow();
         ImGui::RenderNotifications();
