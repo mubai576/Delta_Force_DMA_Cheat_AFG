@@ -1,5 +1,6 @@
 ﻿#include "AimBot.h"
 #include "../Function/Logger.h"
+#include "../App/LegacyCameraAccess.h"
 #include "../RTModel/RTModel.h"
 #include <algorithm>
 #include <atomic>
@@ -29,15 +30,19 @@ constexpr int kMaxBones = 19;
 std::atomic<float> g_actualCrosshairX{ 0.0f };
 std::atomic<float> g_actualCrosshairY{ 0.0f };
 
-FMinimalViewInfo SnapshotCamera() {
-    std::shared_lock<std::shared_mutex> lk(CamLock);
-    return GData::ACamera;
+struct CameraSnapshot {
+    FMinimalViewInfo view{};
+    FMatrix matrix{};
+};
+
+CameraSnapshot SnapshotCameraFrame() {
+    CameraSnapshot frame;
+    (void)afg::runtime::snapshot_legacy_camera(frame.view, frame.matrix);
+    return frame;
 }
 
-void SnapshotCameraMatrix(FMinimalViewInfo& cam, FMatrix& mat) {
-    std::shared_lock<std::shared_mutex> lk(CamLock);
-    cam = GData::ACamera;
-    mat = GData::AMatrix;
+FMinimalViewInfo SnapshotCamera() {
+    return SnapshotCameraFrame().view;
 }
 
 struct PlayerSnapshot {
@@ -74,6 +79,23 @@ FVector2D CurrentCrosshairSnapshot() {
         return FVector2D{ px, py };
     }
     return FVector2D{ cx, cy };
+}
+
+float DistanceToCrosshairWithCamera(
+    const FVector& position,
+    const CameraSnapshot& camera) {
+    FVector2D screen{};
+    if (!WorldToScreen2D(position, screen, camera.matrix, camera.view)) {
+        return FLT_MAX;
+    }
+    if (!std::isfinite(screen.X) || !std::isfinite(screen.Y)) {
+        return FLT_MAX;
+    }
+    const FVector2D crosshair = CurrentCrosshairSnapshot();
+    const float dx = screen.X - crosshair.X;
+    const float dy = screen.Y - crosshair.Y;
+    const float distance = std::sqrt(dx * dx + dy * dy);
+    return std::isfinite(distance) ? distance : FLT_MAX;
 }
 
 struct TargetSnapshot {
@@ -162,14 +184,19 @@ int PickFirstVisible(const TargetSnapshot& target, const bool* hitbox) {
     return -1;
 }
 
-int PickNearestVisible(const TargetSnapshot& target, const bool* hitbox) {
+int PickNearestVisible(
+    const TargetSnapshot& target,
+    const bool* hitbox,
+    const CameraSnapshot& camera) {
     if (!target.Objaddr) return -1;
     int best = -1;
     float bestDist = FLT_MAX;
     for (int d = 0; d < target.BoneCount && d < kMaxBones; ++d) {
         if (hitbox && !hitbox[d]) continue;
         if (!RTModel::GetBoneVis(target.Objaddr, d)) continue;
-        const float dist = 计算距离到准星(target.BonePos[d]);
+        const float dist = DistanceToCrosshairWithCamera(
+            target.BonePos[d],
+            camera);
         if (dist < bestDist) {
             bestDist = dist;
             best = d;
@@ -188,7 +215,13 @@ int MapPriorityBone(int part) {
     }
 }
 
-int SelectAimBone(const TargetSnapshot& target, const 武器配置& cfg, bool firing, bool forceHead, BoneLock& lock) {
+int SelectAimBone(
+    const TargetSnapshot& target,
+    const 武器配置& cfg,
+    bool firing,
+    bool forceHead,
+    BoneLock& lock,
+    const CameraSnapshot& camera) {
     int selected = -1;
 
     if (cfg.命中框逻辑 == 0) {
@@ -196,7 +229,7 @@ int SelectAimBone(const TargetSnapshot& target, const 武器配置& cfg, bool fi
     }
     else if (cfg.命中框逻辑 == 1) {
         if (!firing) {
-            selected = PickNearestVisible(target, cfg.hitbox2);
+            selected = PickNearestVisible(target, cfg.hitbox2, camera);
             lock.bone = selected;
         }
         else if (IsBoneVisible(target, lock.bone)) {
@@ -204,7 +237,7 @@ int SelectAimBone(const TargetSnapshot& target, const 武器配置& cfg, bool fi
         }
         else {
             // 锁定部位不可见，或开火时尚未建立锁定（lock.bone == -1）→ 重新选择
-            selected = PickNearestVisible(target, cfg.hitbox2);
+            selected = PickNearestVisible(target, cfg.hitbox2, camera);
             lock.bone = selected;
         }
     }
@@ -215,14 +248,14 @@ int SelectAimBone(const TargetSnapshot& target, const 武器配置& cfg, bool fi
             lock.bone = selected;
         }
         else if (!firing) {
-            selected = PickNearestVisible(target, nullptr);
+            selected = PickNearestVisible(target, nullptr, camera);
             lock.bone = selected;
         }
         else if (IsBoneVisible(target, lock.bone)) {
             selected = lock.bone;
         }
         else {
-            selected = PickNearestVisible(target, nullptr);
+            selected = PickNearestVisible(target, nullptr, camera);
             lock.bone = selected;
         }
     }
@@ -238,8 +271,14 @@ float TriggerToleranceDivisor(int bone) {
     return 11.0f;
 }
 
-int SelectTriggerBone(const TargetSnapshot& target, const 武器配置& cfg, bool firing,
-                      bool triggerLockedBefore, bool forceHead, BoneLock& lock) {
+int SelectTriggerBone(
+    const TargetSnapshot& target,
+    const 武器配置& cfg,
+    bool firing,
+    bool triggerLockedBefore,
+    bool forceHead,
+    BoneLock& lock,
+    const CameraSnapshot& camera) {
     int selected = -1;
 
     if (cfg.扳机命中框逻辑 == 0) {
@@ -247,7 +286,7 @@ int SelectTriggerBone(const TargetSnapshot& target, const 武器配置& cfg, boo
     }
     else if (cfg.扳机命中框逻辑 == 1) {
         if (!firing && !triggerLockedBefore) {
-            selected = PickNearestVisible(target, cfg.扳机hitbox2);
+            selected = PickNearestVisible(target, cfg.扳机hitbox2, camera);
             lock.bone = selected;
         }
         else if (IsBoneVisible(target, lock.bone)) {
@@ -255,7 +294,7 @@ int SelectTriggerBone(const TargetSnapshot& target, const 武器配置& cfg, boo
         }
         else {
             // 不可见或开火时尚未建立锁定（lock.bone == -1）→ 用与初次选择相同的 hitbox2 重选
-            selected = PickNearestVisible(target, cfg.扳机hitbox2);
+            selected = PickNearestVisible(target, cfg.扳机hitbox2, camera);
             lock.bone = selected;
         }
     }
@@ -266,14 +305,14 @@ int SelectTriggerBone(const TargetSnapshot& target, const 武器配置& cfg, boo
             lock.bone = selected;
         }
         else if (!firing) {
-            selected = PickNearestVisible(target, nullptr);
+            selected = PickNearestVisible(target, nullptr, camera);
             lock.bone = selected;
         }
         else if (IsBoneVisible(target, lock.bone)) {
             selected = lock.bone;
         }
         else {
-            selected = PickNearestVisible(target, nullptr);
+            selected = PickNearestVisible(target, nullptr, camera);
             lock.bone = selected;
         }
     }
@@ -432,7 +471,12 @@ float WrappedAngleDelta(float a, float b) {
     return d - 180.0f;
 }
 
-void AimBotAPI3WithState(AimOutputState& state, FVector2D MoveXY, float 平滑X, float 平滑Y) {
+void AimBotAPI3WithState(
+    AimOutputState& state,
+    FVector2D MoveXY,
+    float 平滑X,
+    float 平滑Y,
+    const FMinimalViewInfo& camNow) {
     if (!std::isfinite(MoveXY.X) || !std::isfinite(MoveXY.Y) ||
         !std::isfinite(平滑X) || !std::isfinite(平滑Y) ||
         平滑X < 0.0f || 平滑Y < 0.0f) {
@@ -478,7 +522,6 @@ void AimBotAPI3WithState(AimOutputState& state, FVector2D MoveXY, float 平滑X,
 
     // 相机/后坐力以离散帧更新。只有游戏处理完上一帧（角度或后坐力变化）后才允许下一次修正，
     // 避免单个游戏帧内重复叠加导致过冲；40ms 作为异常情况下的兜底。
-    const FMinimalViewInfo camNow = SnapshotCamera();
     const FRotator recoilNow = PlayerRecoilSnapshot();
     const auto now = std::chrono::steady_clock::now();
     const bool camChanged = !state.haveLastCam ||
@@ -516,27 +559,15 @@ void Move(int x, int y) {
 }
 
 float 计算距离到准星(FVector 部位坐标) {
-    FVector2D 屏幕坐标;
-    FMinimalViewInfo camSnap;
-    FMatrix matSnap;
-    SnapshotCameraMatrix(camSnap, matSnap);
-
-    if (!WorldToScreen2D(部位坐标, 屏幕坐标, matSnap, camSnap)) {
-        // 投影失败不能返回 0，否则会被最近点选择当成“距离准星 0 像素”的最近骨骼。
-        return FLT_MAX;
-    }
-    if (!std::isfinite(屏幕坐标.X) || !std::isfinite(屏幕坐标.Y)) {
-        return FLT_MAX;
-    }
-
-    const FVector2D 准星 = CurrentCrosshairSnapshot();
-    const float dx = 屏幕坐标.X - 准星.X;
-    const float dy = 屏幕坐标.Y - 准星.Y;
-    const float dist = std::sqrt(dx * dx + dy * dy);
-    return std::isfinite(dist) ? dist : FLT_MAX;
+    return DistanceToCrosshairWithCamera(部位坐标, SnapshotCameraFrame());
 }
 
-FVector2D GetMoveXY(FVector 自瞄对象坐标, bool 是否压枪, float 压枪强度, float 自瞄强度) {
+static FVector2D GetMoveXYWithCamera(
+    FVector 自瞄对象坐标,
+    bool 是否压枪,
+    float 压枪强度,
+    float 自瞄强度,
+    const FMinimalViewInfo& camSnap) {
     if (!std::isfinite(自瞄强度) || 自瞄强度 <= 0.0001f) return FVector2D{ 0.0f, 0.0f };
     if (!std::isfinite(压枪强度)) 压枪强度 = 0.0f;
     压枪强度 = (std::max)(0.0f, 压枪强度);
@@ -548,8 +579,6 @@ FVector2D GetMoveXY(FVector 自瞄对象坐标, bool 是否压枪, float 压枪�
     const float screenX = GameCamera.ScreenSize.X;
     if (!(screenX > 0.0f)) return FVector2D{ 0.0f, 0.0f };
 
-    // 获取相机的位置和旋转（持锁快照，避免与 ScatterCamera 发布撕裂）
-    const FMinimalViewInfo camSnap = SnapshotCamera();
     const FVector 相机位置 = camSnap.Location;
     FRotator 相机旋转 = camSnap.Rotation;
     if (!std::isfinite(camSnap.FOV) || camSnap.FOV <= 0.001f) return FVector2D{ 0.0f, 0.0f };
@@ -586,6 +615,15 @@ FVector2D GetMoveXY(FVector 自瞄对象坐标, bool 是否压枪, float 压枪�
     return GetMouseXY(RotationInput);
 }
 
+FVector2D GetMoveXY(FVector 自瞄对象坐标, bool 是否压枪, float 压枪强度, float 自瞄强度) {
+    return GetMoveXYWithCamera(
+        自瞄对象坐标,
+        是否压枪,
+        压枪强度,
+        自瞄强度,
+        SnapshotCamera());
+}
+
 void LeftClick2() {
     (void)PressLeft();
 }
@@ -595,7 +633,12 @@ void LeftUP2() {
 }
 
 void AimBotAPI3(FVector2D MoveXY, float 平滑X, float 平滑Y) {
-    AimBotAPI3WithState(g_aimOutputState, MoveXY, 平滑X, 平滑Y);
+    AimBotAPI3WithState(
+        g_aimOutputState,
+        MoveXY,
+        平滑X,
+        平滑Y,
+        SnapshotCamera());
 }
 
 void AimThread() {
@@ -621,6 +664,7 @@ void AimThread() {
         const TargetSnapshot aimTarget = SnapshotAimTarget();
         const TargetSnapshot triggerTarget = SnapshotTriggerTarget();
         const auto frameNow = std::chrono::steady_clock::now();
+        const CameraSnapshot frameCamera = SnapshotCameraFrame();
 
         bool logAimHasPoint = false;
         int logAimBone = -1;
@@ -660,23 +704,38 @@ void AimThread() {
             if (!switchCooldownActive && aimTarget.Objaddr != 0) {
                 aimLock.Sync(aimTarget.Objaddr);
                 const bool forceHead = key.IsKeyDown(cfg.锁头按键);
-                const int bone = SelectAimBone(aimTarget, cfg, firing, forceHead, aimLock);
+                const int bone = SelectAimBone(
+                    aimTarget,
+                    cfg,
+                    firing,
+                    forceHead,
+                    aimLock,
+                    frameCamera);
                 if (bone >= 0) {
                     const FVector aimBasePos = aimTarget.BonePos[bone];
                     FVector aimPos = aimBasePos;
                     if (cfg.启用预判) {
-                        aimPos = PredictPosition(aimTarget, aimPos, SnapshotCamera().Location, LastBulletSpeedSnapshot(), cfg.预判强度, cfg.额外预判时间);
+                        aimPos = PredictPosition(aimTarget, aimPos, frameCamera.view.Location, LastBulletSpeedSnapshot(), cfg.预判强度, cfg.额外预判时间);
                     }
                     logAimHasPoint = true;
                     logAimBone = bone;
                     logAimBasePos = aimBasePos;
                     logAimFinalPos = aimPos;
 
-                    const FVector2D moveXY = GetMoveXY(
-                        aimPos, cfg.算法压枪, cfg.算法压枪强度, cfg.自瞄强度);
+                    const FVector2D moveXY = GetMoveXYWithCamera(
+                        aimPos,
+                        cfg.算法压枪,
+                        cfg.算法压枪强度,
+                        cfg.自瞄强度,
+                        frameCamera.view);
                     logAimMoveXY = moveXY;
                     logAimMoveComputed = true;
-                    AimBotAPI3WithState(g_aimOutputState, moveXY, cfg.自瞄平滑X, cfg.自瞄平滑Y);
+                    AimBotAPI3WithState(
+                        g_aimOutputState,
+                        moveXY,
+                        cfg.自瞄平滑X,
+                        cfg.自瞄平滑Y,
+                        frameCamera.view);
                     lastLockedAimObj = aimTarget.Objaddr;
                     lastAimTargetPos = aimPos;
                     lastAimOutputTime = frameNow;
@@ -709,9 +768,18 @@ void AimThread() {
                 ? static_cast<double>(holdMsRaw) : 0.0;
             const double lostMs = std::chrono::duration<double, std::milli>(frameNow - lastAimOutputTime).count();
             if (holdMs > 0.0 && lostMs >= 0.0 && lostMs <= holdMs) {
-                const FVector2D moveXY = GetMoveXY(
-                    lastAimTargetPos, cfg.算法压枪, cfg.算法压枪强度, cfg.自瞄强度);
-                AimBotAPI3WithState(g_aimOutputState, moveXY, cfg.自瞄平滑X, cfg.自瞄平滑Y);
+                const FVector2D moveXY = GetMoveXYWithCamera(
+                    lastAimTargetPos,
+                    cfg.算法压枪,
+                    cfg.算法压枪强度,
+                    cfg.自瞄强度,
+                    frameCamera.view);
+                AimBotAPI3WithState(
+                    g_aimOutputState,
+                    moveXY,
+                    cfg.自瞄平滑X,
+                    cfg.自瞄平滑Y,
+                    frameCamera.view);
             }
             else if (lostMs > holdMs) {
                 aimHoldArmed = false;
@@ -726,12 +794,18 @@ void AimThread() {
                 const bool triggerLockedBefore = 扳机锁定.load(std::memory_order_relaxed);
                 const bool forceHead = key.IsKeyDown(cfg.扳机锁头按键);
                 const int bone = SelectTriggerBone(
-                    triggerTarget, cfg, firing, triggerLockedBefore, forceHead, triggerLock);
+                    triggerTarget,
+                    cfg,
+                    firing,
+                    triggerLockedBefore,
+                    forceHead,
+                    triggerLock,
+                    frameCamera);
 
                 if (bone >= 0) {
                     FVector triggerPos = triggerTarget.BonePos[bone];
                     if (cfg.扳机启用预判) {
-                        triggerPos = PredictPosition(triggerTarget, triggerPos, SnapshotCamera().Location, LastBulletSpeedSnapshot(), cfg.预判强度, cfg.额外预判时间);
+                        triggerPos = PredictPosition(triggerTarget, triggerPos, frameCamera.view.Location, LastBulletSpeedSnapshot(), cfg.预判强度, cfg.额外预判时间);
                     }
                     const float toleranceDivisor = TriggerToleranceDivisor(bone);
                     const bool triggerKeyHeld = key.IsKeyDown(cfg.扳机按键1);
@@ -739,15 +813,12 @@ void AimThread() {
 
                     if (triggerKeyHeld) {
                         FQuat Box;
-                        FMinimalViewInfo camSnap;
-                        FMatrix matSnap;
-                        SnapshotCameraMatrix(camSnap, matSnap);
-                        if (WorldToScreen4D(triggerPos, Box, matSnap, camSnap) && std::isfinite(Box.W)) {
+                        if (WorldToScreen4D(triggerPos, Box, frameCamera.matrix, frameCamera.view) && std::isfinite(Box.W)) {
                             float tolerance = Box.W / toleranceDivisor;
                             if (playerState.firingMode == 0.0f) tolerance *= 2.0f;
                             if (std::isfinite(tolerance) && tolerance >= 0.0f) {
                                 FVector2D triggerScreen;
-                                if (WorldToScreen2D(triggerPos, triggerScreen, matSnap, camSnap) &&
+                                if (WorldToScreen2D(triggerPos, triggerScreen, frameCamera.matrix, frameCamera.view) &&
                                     std::isfinite(triggerScreen.X) && std::isfinite(triggerScreen.Y)) {
                                     const FVector2D crosshair = CurrentCrosshairSnapshot();
                                     inBox = triggerScreen.X >= crosshair.X - tolerance &&
@@ -759,9 +830,18 @@ void AimThread() {
                         }
 
                         if (cfg.磁性扳机) {
-                            const FVector2D moveXY = GetMoveXY(
-                                triggerPos, cfg.扳机算法压枪, cfg.扳机算法压枪强度, cfg.扳机强度);
-                            AimBotAPI3WithState(g_triggerOutputState, moveXY, cfg.扳机平滑X, cfg.扳机平滑Y);
+                            const FVector2D moveXY = GetMoveXYWithCamera(
+                                triggerPos,
+                                cfg.扳机算法压枪,
+                                cfg.扳机算法压枪强度,
+                                cfg.扳机强度,
+                                frameCamera.view);
+                            AimBotAPI3WithState(
+                                g_triggerOutputState,
+                                moveXY,
+                                cfg.扳机平滑X,
+                                cfg.扳机平滑Y,
+                                frameCamera.view);
                         }
                     }
 
@@ -872,7 +952,7 @@ void AimThread() {
                 prevTriggerRecoil = cfg.扳机算法压枪;
                 prevFiring = firing;
 
-                const FMinimalViewInfo camNow = SnapshotCamera();
+                const FMinimalViewInfo& camNow = frameCamera.view;
                 const FRotator recoilNow = PlayerRecoilSnapshot();
                 const uint64_t weaponId = LastWeaponIDSnapshot();
                 const int weaponType = getWeaponType(weaponId);
@@ -889,13 +969,18 @@ void AimThread() {
                     recoilNow.Pitch, recoilNow.Yaw);
 
                 if (app_log::IsEnabled(app_log::Level::Trace) && logAimHasPoint) {
-                    FMinimalViewInfo camForW2S{};
-                    FMatrix matForW2S{};
-                    SnapshotCameraMatrix(camForW2S, matForW2S);
                     FVector2D baseScr{};
                     FVector2D finalScr{};
-                    const bool baseOk = WorldToScreen2D(logAimBasePos, baseScr, matForW2S, camForW2S);
-                    const bool finalOk = WorldToScreen2D(logAimFinalPos, finalScr, matForW2S, camForW2S);
+                    const bool baseOk = WorldToScreen2D(
+                        logAimBasePos,
+                        baseScr,
+                        frameCamera.matrix,
+                        frameCamera.view);
+                    const bool finalOk = WorldToScreen2D(
+                        logAimFinalPos,
+                        finalScr,
+                        frameCamera.matrix,
+                        frameCamera.view);
                     const FVector2D crosshair = CurrentCrosshairSnapshot();
 
                     float predDx = 0.0f;
@@ -910,7 +995,7 @@ void AimThread() {
                         finalErrX = finalScr.X - crosshair.X;
                         finalErrY = finalScr.Y - crosshair.Y;
                     }
-                    const float distM = (logAimFinalPos - camForW2S.Location).Length() / 100.0f;
+                    const float distM = (logAimFinalPos - frameCamera.view.Location).Length() / 100.0f;
 
                     LOG_TRACE("AIM-PT", "bone=%d dist=%.1fm predDelta=(%.2f,%.2f)px err=(%.2f,%.2f)px finalScr=(%.1f,%.1f) cross=(%.1f,%.1f) moveXY=(%.2f,%.2f)%s",
                         logAimBone, distM, predDx, predDy, finalErrX, finalErrY,

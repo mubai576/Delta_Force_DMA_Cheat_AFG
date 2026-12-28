@@ -1,5 +1,9 @@
 # 项目结构说明
 
+> 当前架构基线（线程时序、端到端数据流、锁所有权与后续调整触点）见 [ARCHITECTURE.md](ARCHITECTURE.md)。本文保留目录与实现结构细节。
+>
+> 已落地的 R1–R3 重构切片、当前相机数据流和待验收项见 [REFACTOR_STATUS.md](REFACTOR_STATUS.md)。
+
 ## 1. 概览
 
 本项目是 Visual Studio（`v143` / C++17 / x64）构建的 Windows 控制台 + DirectX 11 覆盖层工程，目标进程为 `DeltaForceClient-Win64-Shipping.exe`。内存读取仅支持 ATK 后端，提供三种连接模式：
@@ -51,7 +55,7 @@ flowchart TD
 
 | 入口与文件 | 调用与数据归属 |
 |---|---|
-| [桌面入口](../main.cpp) | `main` 解析启动选项，设置日志级别，初始化运行环境，启动模型线程和 8 个工作线程，主线程进入 `ImGUI_Init`。正常返回时置位 `g_exitRequested`、逐个 `join`，再调用 `RTModel::StopRayThread`。 |
+| [桌面入口](../main.cpp) | `main` 解析启动选项，设置日志级别，初始化运行环境和观测运行时，启动模型线程、相机 Pipeline 及其余工作线程，主线程进入 `ImGUI_Init`。正常返回时置位 `g_exitRequested`、逐个 `join`，再停止模型线程并清除观测运行时。 |
 | [窗口循环](../ImguiBase/imguibase.cpp) 与 [菜单](../Menu/Menu.cpp) | Win32 消息泵处理退出和窗口大小。`ImGUI_Init` 每帧调用 `Menu`，首次进入 `AutoLoadConfigs` 时载入配置。菜单展开时 `RenderMenuWindow` 分发到五个页面。`RenderWatermark` 和 `Draw` 位于该分支之外，随后 ImGui 提交绘制数据给 DX11。 |
 | [配置页面](../Menu/MenuPages.cpp) 与 [通用工具](../Function/Function.cpp) | 侧栏和系统页共用 `SaveAllConfigs`，依次调用 `SaveConfig` 和 `SaveWeaponConfig`。每个文件通过 `config_file::PendingFile` 单独提交。系统页 `ReloadAllConfigs` 通过 `LoadSelectedConfig` 和 `LoadWeaponConfig` 读取两个 INI 文件。启动时显式日志选项优先，手动重载经 `LoggerConfig.h` 恢复已保存的日志级别。 |
 | [日志](../Function/Logger.h) | `LOG_* → APP_LOG_AT → Log → Write`。`Message::Append` 可分段组装消息后直接调用 `Write`。各编译单元共享原子最低级别和一把输出锁。服务端独立使用标准输出流。 |
@@ -71,6 +75,12 @@ flowchart TD
 ├── main.cpp / main.h              # 入口：提权、后端选择、初始化、启动工作线程并 join
 ├── struct.h                       # 全局数据结构、配置结构、SafeString、Offset 偏移表
 ├── *.sln / *.vcxproj / *.filters  # VS 工程（v143, C++17, Release|x64 与 Debug|x64）
+├── Core/                          # 会话、世界 Epoch、实体和版本等基础值类型
+├── Data/                          # 不可变观测流、只读 View、统一存储与独立控制面
+├── Platform/Memory/               # 后端无关 MemorySession/ReadPlan 契约与 ATK 适配器
+├── Game/                          # 后端无关读取器；R3 已包含 CameraReader
+├── Acquisition/                   # 观测采集 Pipeline；R3 已包含 CameraPipeline
+├── App/                           # 运行时装配、观测运行时和只读兼容访问层
 ├── Memory/                        # 读取层
 │   ├── Mem.h / Mem.cpp            # VMMDLL / LeechCore 内存访问封装
 │   ├── Backend.h / Backend.cpp    # 唯一 ATK 后端选择与兼容封装
@@ -82,7 +92,7 @@ flowchart TD
 │   ├── MemIO.*                    # DTB / 进程映射
 │   └── libs/                      # vmmdll / leechcore 头文件与库
 ├── Read/                          # 采集线程与坐标解析
-│   ├── Read.h / Read.cpp          # GetData / ScatterData / ScatterCamera / ScatterBoxData / UpMode / 地图线程 / CR3 线程
+│   ├── Read.h / Read.cpp          # GetData / ScatterData / ScatterBoxData / UpMode / 地图线程 / CR3 线程
 │   ├── Coordinates.* / CoordinateReader.hpp
 │   └── Coord1203/                 # 1203 坐标解析核心（decoder / key / shadow / offsets / 类型与槽表）
 ├── Update/                        # 游戏对象模型与状态更新（GameData、GActor、Character、Pickup、Box 等）
@@ -116,7 +126,7 @@ flowchart TD
 |---|---|
 | `GetData` | 30 Hz 遍历 `UWorld` / `ULevels[0]` Actor 数组，按类名分类角色、物资、容器、密码锁、撤离点 |
 | `ScatterData` | 60 Hz 批量读取角色属性、骨骼、血量、装备与武器，发布 `DrawACharacter` 快照 |
-| `ScatterCamera` | 高频刷新 `GData::ACamera` / `GData::AMatrix`（`CamLock` 独占写） |
+| 相机 Pipeline | `Game.Readers.CameraReader` 经 `MemorySession` 批量读取，`Acquisition.CameraPipeline` 向 `ObservationStore` 发布 `CameraState`；失败时保留同 Epoch 最近有效值 |
 | `ScatterBoxData` | 30 Hz 读取容器/死亡盒物品并更新 `GData::LPlayere`（`PlayerLock` 独占写） |
 | `UpMode` | 按地图状态加载/卸载 RTModel |
 | `AimThread` | 目标筛选、弹道预判、输入控制与触发状态机 |
@@ -126,7 +136,7 @@ flowchart TD
 
 共享状态保护：
 
-- `CamLock`（`std::shared_mutex`）：`GData::ACamera` / `GData::AMatrix`；Draw、AimBot、RTModel、Read 均持共享锁取快照。
+- 相机观测：`App.ObservationRuntime` 持有 `ObservationStore`；消费者通过 `ObservationView` 取得同一修订的载荷，不再读取 `GData` 或 `CamLock`。旧的 `FCameraCacheEntry` / `MatrixPrt` 仅作为原始地址输入。
 - `GameLock`：`GData::Game` 整结构发布/读取。
 - `PlayerLock`：`GData::LPlayere`、`LastWeaponID`、`LastWeaponGUID`、`LastBulletSpeed`。
 - `MapLock`：`Map::Map`、`s_WC`、`s_WE`、`s_BigScale`、`s_PlayerUV`、`CurrentScale` 等地图几何；`Map::MapObj` / `Map::MiniMapObj` / `Map::DrawMap` 使用 `std::atomic`。

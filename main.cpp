@@ -20,6 +20,10 @@
 #include "AimBot/AimBot.h"
 #include "Function/Logger.h"
 #include "Function/LoggerConfig.h"
+#include "Acquisition/Pipelines/CameraPipeline.h"
+#include "App/ObservationAccess.h"
+#include "App/ObservationRuntime.h"
+#include "Platform/Memory/Atk/AtkMemorySession.h"
 
 // ---- Little Code Sauce: 启动即提权到 High（读 ACE 保护进程必需）----
 #include <sddl.h>
@@ -572,12 +576,34 @@ int main(int argc,char** argv)
     px=GameCamera.ScreenSize.X/2;py=GameCamera.ScreenSize.Y/2;
     currentDir=std::filesystem::current_path();
     zdyfonts=listFontFiles(currentDir);
+    afg::memory::atk::AtkMemorySession memory_session;
+    afg::app::ObservationRuntime observation_runtime;
+    if (!observation_runtime.start(mem::ReaderIdentity(), 0, 0) ||
+        !afg::runtime::install_observation(observation_runtime)) {
+        LOG_FATAL("Observation", "统一观测数据面初始化失败。");
+        return 1;
+    }
+    afg::acquisition::CameraPipeline camera_pipeline(
+        memory_session,
+        observation_runtime,
+        [&observation_runtime]() { return observation_runtime.current_epoch(); },
+        []() {
+            return afg::acquisition::CameraReadTargets{
+                GData::FCameraCacheEntry.load(std::memory_order_acquire),
+                GData::MatrixPrt.load(std::memory_order_acquire),
+                开关.已加密,
+            };
+        });
     RTModel::Init();
     RTModel::StartRayThread(); // [DIAG] temporarily disabled to measure read starvation
     g_exitRequested.store(false, std::memory_order_relaxed);
     std::thread A(GetData);
     std::thread B(ScatterData);
-    std::thread C(ScatterCamera);
+    std::thread C([&camera_pipeline]() {
+        camera_pipeline.run([]() {
+            return g_exitRequested.load(std::memory_order_relaxed);
+        });
+    });
     std::thread D(ScatterBoxData);
     std::thread E(UpMode);
     std::thread F(AimThread);
@@ -599,5 +625,6 @@ int main(int argc,char** argv)
     joinWorker(H);
     coord_capture::Shutdown();
     RTModel::StopRayThread();
+    afg::runtime::clear_observation(observation_runtime);
     return 0;
 }

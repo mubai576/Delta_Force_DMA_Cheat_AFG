@@ -1,5 +1,6 @@
 ﻿#include "RTModel.h"
 #include "../Function/Logger.h"
+#include "../App/LegacyCameraAccess.h"
 #include "../Update/Update.h"
 #include "../Read/Coordinates.h"
 #include <atomic>
@@ -467,7 +468,7 @@ static void RayVisLoop()
             snap = GData::DrawACharacter;
         }
         FVector cam;
-        { std::shared_lock<std::shared_mutex> cl(CamLock); cam = GData::ACamera.Location; }
+        (void)afg::runtime::snapshot_legacy_camera_location(cam);
         std::unordered_map<uint64_t, std::array<unsigned char, 20>> local;
         bool sceneReady = false;
         {

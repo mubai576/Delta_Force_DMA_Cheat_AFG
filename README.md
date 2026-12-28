@@ -90,6 +90,10 @@ powershell -NoProfile -ExecutionPolicy Bypass -File .\tests\RunRadarServerTests.
 
 | 文档 | 内容 |
 |---|---|
+| [docs/ARCHITECTURE.md](docs/ARCHITECTURE.md) | 当前系统架构基线、线程模型、端到端数据流、状态所有权与重构影响面 |
+| [docs/TARGET_ARCHITECTURE.md](docs/TARGET_ARCHITECTURE.md) | 目标架构提案：统一观测数据面、改造后的项目结构与迁移路径 |
+| [docs/REFACTOR_PLAN.md](docs/REFACTOR_PLAN.md) | 架构重构分阶段计划、里程碑、验收门槛与回滚规则 |
+| [docs/REFACTOR_STATUS.md](docs/REFACTOR_STATUS.md) | 已落地的重构切片、验证证据、设备待验收项与下一阶段入口 |
 | [docs/PROJECT_STRUCTURE.md](docs/PROJECT_STRUCTURE.md) | 目录结构、线程模型、锁与并发布局 |
 | [docs/BUILD_ENV.md](docs/BUILD_ENV.md) | 编译工具链、第三方依赖与运行时文件 |
 | [docs/BACKENDS.md](docs/BACKENDS.md) | ATK 三种模式、配置保存与交互流程 |

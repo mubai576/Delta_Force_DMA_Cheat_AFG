@@ -158,9 +158,14 @@
     </Link>
   </ItemDefinitionGroup>
   <ItemGroup>
+    <ClCompile Include="Acquisition\Pipelines\CameraPipeline.cpp" />
     <ClCompile Include="AimBot\AimBot.cpp" />
+    <ClCompile Include="App\LegacyCameraAccess.cpp" />
+    <ClCompile Include="App\ObservationAccess.cpp" />
+    <ClCompile Include="App\ObservationRuntime.cpp" />
     <ClCompile Include="Draw\Draw.cpp" />
     <ClCompile Include="Function\Function.cpp" />
+    <ClCompile Include="Game\Readers\CameraReader.cpp" />
     <ClCompile Include="ImguiBase\imguibase.cpp" />
     <ClCompile Include="Imgui\IMGUI\esp_preview.cpp" />
     <ClCompile Include="Imgui\IMGUI\imgui.cpp" />
@@ -182,6 +187,7 @@
     <ClCompile Include="Memory\BackendConfig.cpp" />
     <ClCompile Include="Memory\MemIO.cpp" />
     <ClCompile Include="Memory\pch.cpp" />
+    <ClCompile Include="Platform\Memory\Atk\AtkMemorySession.cpp" />
     <ClCompile Include="Menu\Menu.cpp" />
     <ClCompile Include="Menu\MenuWidgets.cpp" />
     <ClCompile Include="Menu\MenuPages.cpp" />

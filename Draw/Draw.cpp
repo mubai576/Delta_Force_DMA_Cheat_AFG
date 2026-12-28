@@ -1,5 +1,6 @@
 ﻿#include"Draw.h"
 #include "PlayerArmorDisplay.h"
+#include "../App/LegacyCameraAccess.h"
 #include "../Imguibase/imguibase.h"
 #include "../Function/Function.h"
 #include "../RTModel/RTModel.h"
@@ -844,11 +845,9 @@ void BigMapResetPlayerCache()
 void Draw()
 {
     ImDrawList* Draw = ImGui::GetForegroundDrawList();
-    // [相机快照] Draw 入口持 CamLock 拷贝相机/矩阵到本线程局部，全程用快照投影。
-    // 根因: ScatterCamera 在 CamLock 下写 GData::ACamera/AMatrix, 绘制线程裸读 -> 撕裂读(半新半旧相机)
-    // -> 所有投影(框/骨/血)逐帧抖动=闪。持 shared 锁拷快照后本帧一致, 消除撕裂。
+    // 一次固定同一份相机观测快照，本帧所有投影共用该版本。
     FMinimalViewInfo DrawCam; FMatrix DrawMat;
-    { extern std::shared_mutex CamLock; std::shared_lock<std::shared_mutex> _cl(CamLock); DrawCam = GData::ACamera; DrawMat = GData::AMatrix; }
+    (void)afg::runtime::snapshot_legacy_camera(DrawCam, DrawMat);
     // [玩家快照] ScatterBoxData 写 LPlayere 时持 PlayerLock 独占锁；绘制线程一次拷贝所需字段。
     int drawWeaponType = 0;
     FRotator drawRecoil{};

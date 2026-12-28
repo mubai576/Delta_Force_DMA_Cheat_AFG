@@ -1,5 +1,7 @@
 ﻿#include"Read.h"
 #include "../Function/Logger.h"
+#include "../App/LegacyCameraAccess.h"
+#include "../App/ObservationAccess.h"
 #include "../Memory/Mem.h"
 #include "../Memory/AtkChain.h"
 #include "../Imguibase/imguibase.h"
@@ -169,7 +171,7 @@ namespace Map {
         const float currentScale = CurrentScale;
         if (!std::isfinite(currentScale) || currentScale <= 0.0001f) return;
         FVector camLoc;
-        { std::shared_lock<std::shared_mutex> cl(CamLock); camLoc = GData::ACamera.Location; }
+        (void)afg::runtime::snapshot_legacy_camera_location(camLoc);
 
         // 局部计算，避免在 MapLock 共享锁下改写全局状态。
         const FVector miniMapinfo = (GameCamera.ScreenSize.X == 2560 && GameCamera.ScreenSize.Y == 1440)
@@ -335,7 +337,7 @@ void GetData() {
         const auto staticNow = StaticRefreshClock::now();
         ++getDataFrameNo;
         FVector viewer{};
-        { std::shared_lock<std::shared_mutex> cl(CamLock); viewer = GData::ACamera.Location; }
+        (void)afg::runtime::snapshot_legacy_camera_location(viewer);
         const long long _gi0 = 0;
         const long long _gc0 = 0;
         // 世界枚举每轮都做：降频会让角色发现/消失滞后于转身，画面出现名单抖动(闪烁)。
@@ -351,6 +353,7 @@ void GetData() {
             std::unique_lock<std::shared_mutex> gl(GameLock);
             GData::Game = Game;
         }
+        (void)afg::runtime::advance_observation_world(Game.Uworld);
         if (GameCoordinates::CurrentBuild()) {
             static uint64_t previousWorld = 0;
             if (previousWorld != Game.Uworld) {
@@ -1141,7 +1144,7 @@ void ScatterData() {
     {
         auto _rd0 = std::chrono::steady_clock::now();
         FMinimalViewInfo camSnap{};
-        { std::shared_lock<std::shared_mutex> cl(CamLock); camSnap = GData::ACamera; }
+        camSnap = afg::runtime::snapshot_legacy_camera();
         const long long _io0 = 0;
         //创建一个临时的数据，从交换区拿数据
         std::vector<Character> ACharacter;
@@ -2146,7 +2149,7 @@ void ScatterBoxData() {
     while (!g_exitRequested.load(std::memory_order_relaxed))
     {
         FMinimalViewInfo camSnap{};
-        { std::shared_lock<std::shared_mutex> cl(CamLock); camSnap = GData::ACamera; }
+        camSnap = afg::runtime::snapshot_legacy_camera();
         uint64_t lastOwnerUin = 0;
         { std::shared_lock<std::shared_mutex> pl(PlayerLock); lastOwnerUin = GData::LPlayere.LastOwnerUin; }
         std::vector<Box> ABox;
@@ -2523,94 +2526,6 @@ void 雷达线程() {
 
     }
 }
-
-void ScatterCamera() {
-    LOG_DEBUG("Thread", "ScatterCamera tid=%lu", GetCurrentThreadId());
-    FMinimalViewInfo tmpCamera;
-    FMatrix tmpMatrix;
-
-    // 相机/矩阵"最后有效"缓存：读取偶发失败(受保护页/指针瞬间失效)会返回 0/NaN，
-    // 若直接发布会让该帧 FOV=0 → tanf(0)=0 → 屏幕坐标爆成 inf → 框瞬间消失再出现 = 闪烁。
-    // 因此只发布"有限且合理"的相机快照，否则沿用上次有效值。
-    FMinimalViewInfo lastGoodCam{};
-    FMatrix lastGoodMatrix{};
-    bool haveGoodCam = false;
-
-    auto camSane = [](const FMinimalViewInfo& c) {
-        return std::isfinite(c.Location.X) && std::isfinite(c.Location.Y) && std::isfinite(c.Location.Z) &&
-               std::isfinite(c.Rotation.Pitch) && std::isfinite(c.Rotation.Yaw) && std::isfinite(c.Rotation.Roll) &&
-               std::isfinite(c.FOV) && c.FOV > 1.0f && c.FOV < 179.0f &&
-               !(c.Location.X == 0.0f && c.Location.Y == 0.0f && c.Location.Z == 0.0f);
-    };
-
-    // [限速] 相机线程最高 240Hz
-    auto _camNext = std::chrono::steady_clock::now();
-    while (!g_exitRequested.load(std::memory_order_relaxed))
-    {
-        bool got = false;
-        FMatrix m{}; FMinimalViewInfo c{};
-        if (开关.已加密)
-        {
-            const uint64_t camEntry = GData::FCameraCacheEntry.load(std::memory_order_acquire);
-            if (mem::IsValidPointer(camEntry))
-            {
-                uintptr_t pov = camEntry;
-                // [离散读] 7 个 float 打包成 1 条批读
-                mem::ReadSpec _cam[7] = {
-                    {pov + 0x00, &c.Location.X, sizeof(float)},
-                    {pov + 0x04, &c.Location.Y, sizeof(float)},
-                    {pov + 0x08, &c.Location.Z, sizeof(float)},
-                    {pov + 0x10, &c.Rotation.Pitch, sizeof(float)},
-                    {pov + 0x14, &c.Rotation.Yaw, sizeof(float)},
-                    {pov + 0x18, &c.Rotation.Roll, sizeof(float)},
-                    {pov + 0x1C, &c.FOV, sizeof(float)},
-                };
-                mem::ReadBatch(_cam, 7);
-                if (camSane(c)) { tmpCamera = c; got = true; }
-            }
-            else
-            {
-                Sleep(200);
-            }
-        }
-        else
-        {
-            // [离散读] 矩阵 + 相机结构一次批读
-            mem::ReadSpec _cam[2] = {
-                {GData::MatrixPrt.load(std::memory_order_acquire), &m, sizeof(FMatrix)},
-                {GData::FCameraCacheEntry.load(std::memory_order_acquire), &c, sizeof(FMinimalViewInfo)},
-            };
-            mem::ReadBatch(_cam, 2);
-            if (camSane(c)) { tmpCamera = c; tmpMatrix = m; got = true; }
-        }
-
-        // [缓存] 读取失败/异常沿用上次有效相机，避免 FOV=0 闪烁
-        if (got) {
-            lastGoodCam = tmpCamera;
-            lastGoodMatrix = tmpMatrix;
-            haveGoodCam = true;
-        }
-        if (haveGoodCam) {
-            CamLock.lock();
-            GData::ACamera = lastGoodCam;
-            GData::AMatrix = lastGoodMatrix;
-            CamLock.unlock();
-        }
-
-        // [限速 240Hz] 4ms 周期
-        _camNext += std::chrono::microseconds(8333); // 120Hz
-        auto _camNow = std::chrono::steady_clock::now();
-        if (_camNext > _camNow) {
-            auto _us = std::chrono::duration_cast<std::chrono::microseconds>(_camNext - _camNow).count();
-            DWORD _ms = (DWORD)((_us + 999) / 1000);
-            if (_ms > 0) Sleep(_ms);
-        } else {
-            _camNext = _camNow;
-        }
-        SwitchToThread();
-    }
-}
-
 
 static void SleepExitAware(DWORD totalMs)
 {

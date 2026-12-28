@@ -16,7 +16,6 @@ extern std::mutex DataB;
 extern std::shared_mutex DrawA;
 extern std::shared_mutex DrawB;
 extern std::shared_mutex DrawC;
-extern std::shared_mutex CamLock;
 extern std::shared_mutex GameLock;   // protects GData::Game
 extern std::shared_mutex PlayerLock; // protects GData::LPlayere / LastWeapon* / LastBulletSpeed
 extern std::shared_mutex MapLock;    // protects Map:: map geometry (non-atomic fields)
@@ -424,7 +423,5 @@ namespace GData
     extern std::atomic<uint64_t> APawn;
     extern Character LPlayere;
     extern std::atomic<uint64_t> FCameraCacheEntry;
-    extern FMinimalViewInfo ACamera;
     extern std::atomic<uint64_t> MatrixPrt;
-    extern FMatrix AMatrix;
 }

@@ -1,0 +1,121 @@
+$ErrorActionPreference = 'Stop'
+
+$root = [System.IO.Path]::GetFullPath((Split-Path -Parent $PSScriptRoot))
+$violations = [System.Collections.Generic.List[string]]::new()
+
+function Add-Violation {
+    param([string]$Message)
+    $violations.Add($Message)
+}
+
+function Test-PathWithin {
+    param(
+        [string]$Path,
+        [string]$Directory
+    )
+    $directoryWithSeparator = $Directory.TrimEnd('\', '/') +
+        [System.IO.Path]::DirectorySeparatorChar
+    return $Path.StartsWith(
+        $directoryWithSeparator,
+        [System.StringComparison]::OrdinalIgnoreCase)
+}
+
+$coreRoot = Join-Path $root 'Core'
+$dataRoot = Join-Path $root 'Data'
+$allowedRoots = @($coreRoot, $dataRoot)
+$sourceExtensions = @('.h', '.hpp', '.cpp')
+
+$dataSources = Get-ChildItem -Path @($coreRoot, $dataRoot) -Recurse -File |
+    Where-Object { $sourceExtensions -contains $_.Extension }
+
+foreach ($source in $dataSources) {
+    $relative = $source.FullName.Substring($root.Length).TrimStart('\', '/')
+    $text = Get-Content -LiteralPath $source.FullName -Raw -Encoding UTF8
+
+    $includePattern = '(?m)^\s*#\s*include\s*"([^"]+)"'
+    foreach ($match in [regex]::Matches($text, $includePattern)) {
+        $include = $match.Groups[1].Value
+        $resolved = [System.IO.Path]::GetFullPath(
+            (Join-Path $source.DirectoryName $include))
+        $allowed = $false
+        foreach ($allowedRoot in $allowedRoots) {
+            if ((Test-PathWithin -Path $resolved -Directory $allowedRoot)) {
+                $allowed = $true
+                break
+            }
+        }
+        if (-not $allowed) {
+            Add-Violation "${relative}: quoted include escapes Core/Data: $include"
+        }
+    }
+
+    $forbiddenPattern =
+        '(?i)\b(VMMDLL_|DmaData|AtkChain|AtkThreadXState|ID3D11|ImGui|GData)\b'
+    $forbidden = [regex]::Match($text, $forbiddenPattern)
+    if ($forbidden.Success) {
+        Add-Violation "${relative}: forbidden platform/game token '$($forbidden.Value)'"
+    }
+}
+
+$featuresRoot = Join-Path $root 'Features'
+if (Test-Path -LiteralPath $featuresRoot) {
+    $featureSources = Get-ChildItem -Path $featuresRoot -Recurse -File |
+        Where-Object { $sourceExtensions -contains $_.Extension }
+    $featureForbidden =
+        '(?i)(^|[/\\])(Memory|Game|Read|Update|Platform[/\\]Memory)([/\\]|$)|' +
+        '\b(VMMDLL_|DmaData|AtkBackend|AtkChain|AtkThreadXState|GData)\b'
+    foreach ($source in $featureSources) {
+        $relative = $source.FullName.Substring($root.Length).TrimStart('\', '/')
+        $text = Get-Content -LiteralPath $source.FullName -Raw -Encoding UTF8
+        foreach ($line in ($text -split "`r?`n")) {
+            if ($line -match '^\s*#\s*include\s*["<]') {
+                $match = [regex]::Match($line, $featureForbidden)
+                if ($match.Success) {
+                    Add-Violation "${relative}: feature imports forbidden module: $($line.Trim())"
+                }
+            }
+        }
+        $forbidden = [regex]::Match(
+            $text,
+            '(?i)\b(VMMDLL_|DmaData|AtkBackend|AtkChain|AtkThreadXState|GData)\b')
+        if ($forbidden.Success) {
+            Add-Violation "${relative}: forbidden platform/game token '$($forbidden.Value)'"
+        }
+    }
+}
+
+if ($violations.Count -gt 0) {
+    foreach ($violation in $violations) {
+        Write-Output "FAIL: $violation"
+    }
+    throw "Architecture checks failed with $($violations.Count) violation(s)."
+}
+
+$legacyCameraRoots = @(
+    (Join-Path $root 'AimBot'),
+    (Join-Path $root 'Draw'),
+    (Join-Path $root 'Function'),
+    (Join-Path $root 'Read'),
+    (Join-Path $root 'RTModel'),
+    (Join-Path $root 'Update')
+)
+$legacyCameraPattern = '\b(?:GData::(?:ACamera|AMatrix)|CamLock|ScatterCamera)\b'
+$legacyCameraSources = Get-ChildItem -Path $legacyCameraRoots -Recurse -File |
+    Where-Object { $sourceExtensions -contains $_.Extension }
+foreach ($source in $legacyCameraSources) {
+    $relative = $source.FullName.Substring($root.Length).TrimStart('\', '/')
+    $text = Get-Content -LiteralPath $source.FullName -Raw -Encoding UTF8
+    $legacyCamera = [regex]::Match($text, $legacyCameraPattern)
+    if ($legacyCamera.Success) {
+        Add-Violation "$relative`: legacy camera path '$($legacyCamera.Value)' reintroduced"
+    }
+}
+
+if ($violations.Count -gt 0) {
+    foreach ($violation in $violations) {
+        Write-Output "FAIL: $violation"
+    }
+    throw "Architecture checks failed with $($violations.Count) violation(s)."
+}
+
+Write-Output 'PASS: Core/Data/Features dependency and legacy camera checks'

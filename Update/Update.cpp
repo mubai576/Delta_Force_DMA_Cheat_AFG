@@ -381,7 +381,6 @@ std::mutex DataB;
 std::shared_mutex DrawA;
 std::shared_mutex DrawB;
 std::shared_mutex DrawC;
-std::shared_mutex CamLock;   // 保护 GData::ACamera / GData::AMatrix 的发布与读取(相机双缓冲)
 std::shared_mutex GameLock;
 std::shared_mutex PlayerLock;
 std::shared_mutex MapLock;
@@ -434,9 +433,7 @@ namespace GData
     uint64_t LastWeaponID;
     float LastBulletSpeed = 80000;
     std::atomic<uint64_t> FCameraCacheEntry{ 0 };
-    FMinimalViewInfo ACamera;
     std::atomic<uint64_t> MatrixPrt{ 0 };
-    FMatrix AMatrix;
 }
 
 GameData::GameData()

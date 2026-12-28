@@ -13,7 +13,6 @@ void ScatterBoxData();
 void UpMode();
 void 雷达线程();
 void CR3线程();
-void ScatterCamera();
 namespace Map {
     extern std::atomic<uintptr_t> MapObj;
     extern std::atomic<uintptr_t> MiniMapObj;

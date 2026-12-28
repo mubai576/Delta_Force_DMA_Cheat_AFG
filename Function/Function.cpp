@@ -1,5 +1,6 @@
 #include "Function.h"
 #include "ConfigFile.h"
+#include "../App/LegacyCameraAccess.h"
 #include "LoggerConfig.h"
 #include <process.h>
 #include "../Menu/Menu.h"
@@ -329,7 +330,7 @@ void CheckAndUpdateWeaponConfig() {
     // 获取当前WeaponID和FOV（跨线程快照）
     int currentWeaponID = 0; float currentFOV = 0.0f;
     { std::shared_lock<std::shared_mutex> _pl(PlayerLock); currentWeaponID = (int)GData::LPlayere.WeaponID; }
-    { std::shared_lock<std::shared_mutex> _cl(CamLock); currentFOV = GData::ACamera.FOV; }
+    currentFOV = afg::runtime::snapshot_legacy_camera_fov();
 
     // 判断WeaponID和FOV是否变动
     if (currentWeaponID != LastWeaponID || currentFOV != LastFOV) {
