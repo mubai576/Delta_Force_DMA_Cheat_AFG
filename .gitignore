@@ -15,7 +15,6 @@ Release/
 
 # Offline reader test output
 tests/build/
-Driver/IntelLocal/build/
 
 # User-local files
 *.suo

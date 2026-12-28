@@ -60,7 +60,7 @@ flowchart TD
 | [配置页面](../Menu/MenuPages.cpp) 与 [通用工具](../Function/Function.cpp) | 侧栏和系统页共用 `SaveAllConfigs`，依次调用 `SaveConfig` 和 `SaveWeaponConfig`。每个文件通过 `config_file::PendingFile` 单独提交。系统页 `ReloadAllConfigs` 通过 `LoadSelectedConfig` 和 `LoadWeaponConfig` 读取两个 INI 文件。启动时显式日志选项优先，手动重载经 `LoggerConfig.h` 恢复已保存的日志级别。 |
 | [日志](../Function/Logger.h) | `LOG_* → APP_LOG_AT → Log → Write`。`Message::Append` 可分段组装消息后直接调用 `Write`。各编译单元共享原子最低级别和一把输出锁。服务端独立使用标准输出流。 |
 | [共享定义](../struct.h) 与 [状态定义](../Update/Update.cpp) | `struct.h` 引入 UE4Math 类型。Update 定义共享状态、退出标志和锁。Read、Draw、RTModel 和控制模块通过这些状态交互。Memory 对接外部环境，Driver 目录独立于两个应用工程。RTModel 使用 PhysX、LModes，KmBox 封装外设接口。 |
-| [桌面网络模块](../Radar/Radar.cpp) | MenuPages 管理连接设置及二维码，Read 中的后台任务调用 Radar，房间和令牌格式约定在 `Radar/RoomId.h`。桌面与服务端均引用 nlohmann/json 和 zlib。`Json/`、`Radar/Json/` 下的旧实现未作为源文件加入这两个工程。 |
+| [桌面网络模块](../Radar/Radar.cpp) | MenuPages 管理连接设置及二维码，Read 中的后台任务调用 Radar，房间和令牌格式约定在 `Radar/RoomId.h`。桌面与服务端均引用 nlohmann/json 和 zlib。 |
 | [独立服务端](../Server/RadarServer.cpp) | `main → RunServer → AcceptLoop → HandleClient`。HTTP 分派到 `HandleHttpRequest`，静态文件取自网页目录，API 查询由 `g_rooms_mutex` 保护的内存状态。WebSocket 分支校验请求并调用 `StoreSnapshot`。退出时监听线程唤醒阻塞连接，等待各处理线程清理套接字。 |
 | [网页入口](../web/radar.js) 与 [界面控制](../web/js/ui.js) | `index.html → radar.js → boot` 加载资源、绑定事件、读取本地界面设置并启动 `poll`。响应写入 `state.js` 的 `app`，`updateUI` 调用画布与侧栏。`logic.js` 计算派生值，`assets.js`、`constants.js` 和 `dom.js` 提供资源、常量和节点。 |
 
@@ -108,7 +108,6 @@ flowchart TD
 ├── Function/                      # 投影、FName 名称池、配置读写、日志、物品/武器字典
 ├── UE4Math/                       # 向量/矩阵/四元数/旋转/变换数学库
 ├── Imgui/                         # 内置 ImGui、DX11/Win32 后端与界面资源
-├── Json/                          # JSON 工具（cJSON / CJsonObject）
 ├── avatars/                       # 角色头像资源（Hero ID 对应 PNG）
 ├── LModes/                        # 地图模型数据
 ├── Driver/ATKF1/                  # ATK 适配说明与运行库同步脚本
