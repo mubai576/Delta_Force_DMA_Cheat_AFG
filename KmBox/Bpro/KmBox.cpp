@@ -6,8 +6,11 @@
 //#include "common/Data.h"
 #include <thread>
 
+// BPro 使用 ASCII 文本协议，命令格式为 "km.<动作>(参数)\r\n"。
+// 这里只持有单个串口对象，所有接口都假定调用方已按需要的并发策略串行化。
 _com myserial;
 
+// 发送相对鼠标位移命令。
 void Write(int x, int y)
 {
     /*int Max = 127;
@@ -30,6 +33,7 @@ void ReadKmBox()
     }*/
 }
 
+// 告诉设备主机屏幕尺寸，便于设备侧做边界处理。
 void SetScreen(int w, int h)
 {
     char buff[1024];
@@ -44,6 +48,7 @@ void Delay(int time)
     myserial.write(buff);
 }
 
+// 配置设备内部报告/执行频率。
 void SetFreq(int freq)
 {
     char buff[1024];
@@ -60,6 +65,7 @@ void Reboot()
 
 bool KmBox::Init(int com, int baud_rate)
 {
+    // 打开失败时仍会继续写入同步控制码，因此上层必须检查返回值后再使用设备。
     bool isOpen = myserial.open(com, baud_rate);
     char ctrlC = 0x03;
     char ctrlD = 0x04;
@@ -77,6 +83,7 @@ void KmBox::Close()
 
 void KmBox::Move(int x, int y)
 {
+    // 仅发送位移，不在这里等待设备完成；上层可依据 Bpro 延迟做输入节流。
     Write(x, y);
 }
 

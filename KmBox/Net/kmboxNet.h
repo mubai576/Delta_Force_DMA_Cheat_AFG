@@ -3,6 +3,8 @@
 #include <stdio.h>
 
 #pragma warning(disable : 4996)
+// KmBox Net 使用 UDP 与硬件盒通信。此头文件定义命令码、二进制载荷和公开 API；
+// 普通版与加密版函数共享同一连接状态，返回 0 表示成功，其余值见下方错误码。
 //命令码
 #define 	cmd_connect			0xaf3c2828 //ok连接盒子
 #define     cmd_mouse_move		0xaede7345 //ok鼠标移动
@@ -25,7 +27,8 @@
 
 
 
-extern SOCKET sockClientfd; //socket通信句柄
+extern SOCKET sockClientfd; // socket通信句柄
+// 固定包头：mac 标识设备，indexpts 用于匹配请求/响应，cmd 决定载荷解释方式。
 typedef struct
 {
     unsigned int  mac;			//盒子的mac地址（必须）
@@ -44,7 +47,7 @@ typedef struct
     unsigned short buff[512];	//
 }cmd_u16_t;
 
-//鼠标数据结构体
+// 鼠标动作载荷；point 数组预留给多阶贝塞尔轨迹指令。
 typedef struct
 {
     int button;
@@ -54,7 +57,7 @@ typedef struct
     int point[10];//用于贝塞尔曲线控制(预留5阶导)
 }soft_mouse_t;
 
-//键盘数据结构体
+// 键盘动作载荷；button 为 HID 键码映射表索引。
 typedef struct
 {
     char ctrl;
@@ -62,7 +65,7 @@ typedef struct
     char button[10];
 }soft_keyboard_t;
 
-//联合体
+// 一个完整请求由固定头加联合载荷组成；按命令选择 u8/u16/鼠标/键盘视图。
 typedef struct
 {
     cmd_head_t head;
@@ -89,7 +92,7 @@ enum
 
 
 /*
-连接kmboxNet盒子输入参数分别是盒子
+连接 kmboxNet 盒子。输入参数分别为：
 ip  ：盒子的IP地址 （显示屏上会有显示）
 port: 通信端口号   （显示屏上会有显示）
 mac : 盒子的mac地址（显示屏幕上有显示）

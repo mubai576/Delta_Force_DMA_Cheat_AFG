@@ -6,6 +6,8 @@
 #include <windows.h>
 #define monitor_ok    2
 #define monitor_exit  0
+// 网络版 KmBox 的协议实现。模块自己维护 UDP socket、请求序号和收发包头，
+// 把菜单/AimBot 的输入意图转换为设备命令；不读取游戏数据，也不选择瞄准目标。
 SOCKET sockClientfd = 0;				//键鼠网络通信句柄
 SOCKET sockMonitorfd = 0;				//监听网络通信句柄
 client_tx tx;							//发送的内容
@@ -56,6 +58,8 @@ SOCKET GetSocketFd()
 
 void my_encrypt(unsigned char* input, unsigned char* key)
 {
+    // 32 个 32 位分组的 TEA 类加密，用于“enc_*”系列命令的载荷保护。
+    // key 固定为 16 字节，输入缓冲必须至少 128 字节。
     unsigned char  n = 32;
     unsigned long* a1 = (unsigned long*)input;
     unsigned long* a2 = (unsigned long*)key;
@@ -86,6 +90,7 @@ int myrand(int a, int b)
 
 unsigned int StrToHex(char* pbSrc, int nLen)
 {
+    // 把十六进制文本字段压缩成数值；当前设备连接只使用前 4 字节生成 mac 标识。
     char h1, h2;
     unsigned char s1, s2;
     int i;
@@ -106,6 +111,7 @@ unsigned int StrToHex(char* pbSrc, int nLen)
 
 int NetRxReturnHandle(client_tx* rx, client_tx* tx)		 //接收的内容
 {
+    // 响应必须同时匹配命令码和请求序号，缺一不可，否则丢弃为协议错误。
     if (rx->head.cmd != tx->head.cmd)
         return  err_net_cmd;//命令码错误
     if (rx->head.indexpts != tx->head.indexpts)
@@ -124,6 +130,8 @@ mac : 盒子的mac地址（显示屏幕上有显示，例如：12345）
 */
 int kmNet_init(char* ip, char* port, char* mac)
 {
+    // 初始化顺序：Winsock -> UDP socket -> 目标地址 -> 连接命令 -> 同步等待响应。
+    // 成功后的 socket 和包头缓冲为进程级单例，配置变更前应由调用方停止输入线程。
     WORD wVersionRequested; WSADATA wsaData;	int err;
     wVersionRequested = MAKEWORD(1, 1);
     err = WSAStartup(wVersionRequested, &wsaData);
@@ -159,6 +167,8 @@ int kmNet_init(char* ip, char* port, char* mac)
 */
 int kmNet_mouse_move(short x, short y)
 {
+    // 无轨迹模式：一次发送完整鼠标载荷并等待设备确认，适合作为上层平滑/曲线
+    // 算法的基础原语；短整型范围由调用方或包装层限制。
     int err;
     if (sockClientfd <= 0)		return err_creat_socket;
     WaitForSingleObject(m_hMutex_lock, INFINITE);
