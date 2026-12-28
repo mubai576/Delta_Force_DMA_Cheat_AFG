@@ -6,6 +6,7 @@
 #include "../Memory/AtkThreadXState.h"
 #include "../Memory/Backend.h"
 #include "../Update/Update.h"
+#include "../Function/Logger.h"
 #include <Windows.h>
 #include <algorithm>
 #include <array>
@@ -1493,15 +1494,18 @@ bool EnsureShadowKey(DecoderState& st, bool force = false) {
             const bool same_gen = SameShadowGeneration(
                 shared_shadow.last_generation, st.shadow);
             if ((was && !same_gen) || !st.shadow_logged) {
-                fprintf(stderr,
-                        "[ACE-shadow] valid=1 anon=0x%llX r13=0x%llX hThread=0x%llX mac=0x%016llX layout=%s key=%s(%s)\n",
-                        (unsigned long long)st.shadow.anon_base,
-                        (unsigned long long)st.shadow.manager_r13,
-                        (unsigned long long)st.shadow.anchor_handle,
-                        (unsigned long long)st.shadow.mac_tag,
-                        st.shadow.layout.from_signature ? "signature" : "hardcoded",
-                        st.shadow.has_key ? (st.shadow.key_mac_ok ? "mac-ok" : "mac-bad") : "none",
-                        st.shadow.key_source);
+                LOG_INFO("位置",
+                         "ACE 阴影上下文已建立：匿名基址=0x%llX R13=0x%llX "
+                         "线程句柄=0x%llX MAC=0x%016llX 布局=%s 密钥=%s(%s)。",
+                         (unsigned long long)st.shadow.anon_base,
+                         (unsigned long long)st.shadow.manager_r13,
+                         (unsigned long long)st.shadow.anchor_handle,
+                         (unsigned long long)st.shadow.mac_tag,
+                         st.shadow.layout.from_signature ? "签名识别" : "固定偏移",
+                         st.shadow.has_key
+                             ? (st.shadow.key_mac_ok ? "MAC 校验通过" : "MAC 校验失败")
+                             : "无",
+                         st.shadow.key_source);
                 st.shadow_logged=true;
             }
             StoreSharedLocked(st, tick);
@@ -1511,18 +1515,18 @@ bool EnsureShadowKey(DecoderState& st, bool force = false) {
             }
         } else {
             if (was) {
-                fprintf(stderr, "[ACE-shadow] generation changed/unavailable\n");
+                LOG_WARN("位置", "ACE 阴影代际已变化或当前不可用。");
             }
             if (!shared_shadow.last_init_fail_log ||
                 tick - shared_shadow.last_init_fail_log >= 2000) {
                 shared_shadow.last_init_fail_log = tick;
                 std::uint64_t cb=0;
                 reader(base+position_current::CallbackSlotRva,&cb,sizeof(cb));
-                fprintf(stderr,
-                        "[ACE-shadow] init failed reason=%s callback=0x%llX slotRva=0x%llX\n",
-                        st.shadow.init_error ? st.shadow.init_error : "?",
-                        (unsigned long long)cb,
-                        (unsigned long long)position_current::CallbackSlotRva);
+                LOG_WARN("位置",
+                         "ACE 阴影初始化失败：原因=%s 回调地址=0x%llX 槽位RVA=0x%llX。",
+                         st.shadow.init_error ? st.shadow.init_error : "未知",
+                         (unsigned long long)cb,
+                         (unsigned long long)position_current::CallbackSlotRva);
             }
             StoreSharedLocked(st, tick);
             return false;
@@ -1551,37 +1555,46 @@ bool EnsureShadowKey(DecoderState& st, bool force = false) {
             auto tryCandidates = [&](const std::vector<atk_xstate::Candidate>& candidates,
                                      const atk_xstate::ProbeSummary& sum,
                                      const char* phase) -> bool {
+                const char* phaseLabel =
+                    std::strcmp(phase, "ept-probe") == 0 ? "EPT 探针" : "完整扫描";
                 for (const auto& candidate : candidates) {
                     if (st.shadow.VerifyYmm15Mac(candidate.ymm15_hi)) {
                         const char* keySource =
                             std::strcmp(phase, "ept-probe") == 0
-                                ? "remote-ept-probe"
-                                : "remote-xstate";
+                                ? "远程 EPT 探针"
+                                : "远程线程上下文";
                         st.shadow.SetKey(candidate.ymm15_hi, keySource);
-                        fprintf(stderr,
-                                "[ACE-shadow] thread-context %s hit: ok=%d pages=%u returned=%u scanned=%u candidates=%u matched_tid=%u src=%u valid=0x%X transport=%u wire=%u kernel=0x%08lX win32=%ld\n",
-                                phase, sum.request_ok ? 1 : 0, sum.pages,
-                                sum.threads_returned, sum.threads_scanned,
-                                sum.candidate_count, candidate.thread_id,
-                                candidate.source, candidate.valid_mask,
-                                sum.transport_error, sum.wire_status,
-                                static_cast<unsigned long>(
-                                    static_cast<std::uint32_t>(sum.kernel_ntstatus)),
-                                static_cast<long>(sum.win32_error));
+                        LOG_DEBUG("位置",
+                                  "线程上下文探测（%s）命中：请求成功=%d 页数=%u "
+                                  "返回线程=%u 已扫描=%u 候选=%u 匹配线程=%u 来源=%u "
+                                  "有效掩码=0x%X 传输错误=%u 协议状态=%u 内核状态=0x%08lX "
+                                  "Win32 错误=%ld。",
+                                  phaseLabel, sum.request_ok ? 1 : 0, sum.pages,
+                                  sum.threads_returned, sum.threads_scanned,
+                                  sum.candidate_count, candidate.thread_id,
+                                  candidate.source, candidate.valid_mask,
+                                  sum.transport_error, sum.wire_status,
+                                  static_cast<unsigned long>(
+                                      static_cast<std::uint32_t>(sum.kernel_ntstatus)),
+                                  static_cast<long>(sum.win32_error));
                         return true;
                     }
                 }
-                fprintf(stderr,
-                        "[ACE-shadow] thread-context %s: ok=%d pages=%u returned=%u scanned=%u candidates=%u truncated=%d transport=%u wire=%u kernel=0x%08lX win32=%ld key=%s(%s)\n",
-                        phase, sum.request_ok ? 1 : 0, sum.pages,
-                        sum.threads_returned, sum.threads_scanned,
-                        sum.candidate_count, sum.truncated ? 1 : 0,
-                        sum.transport_error, sum.wire_status,
-                        static_cast<unsigned long>(
-                            static_cast<std::uint32_t>(sum.kernel_ntstatus)),
-                        static_cast<long>(sum.win32_error),
-                        st.shadow.has_key ? (st.shadow.key_mac_ok ? "mac-ok" : "mac-bad") : "none",
-                        st.shadow.key_source);
+                LOG_DEBUG("位置",
+                          "线程上下文探测（%s）完成：请求成功=%d 页数=%u 返回线程=%u "
+                          "已扫描=%u 候选=%u 结果截断=%d 传输错误=%u 协议状态=%u "
+                          "内核状态=0x%08lX Win32 错误=%ld 密钥=%s(%s)。",
+                          phaseLabel, sum.request_ok ? 1 : 0, sum.pages,
+                          sum.threads_returned, sum.threads_scanned,
+                          sum.candidate_count, sum.truncated ? 1 : 0,
+                          sum.transport_error, sum.wire_status,
+                          static_cast<unsigned long>(
+                              static_cast<std::uint32_t>(sum.kernel_ntstatus)),
+                          static_cast<long>(sum.win32_error),
+                          st.shadow.has_key
+                              ? (st.shadow.key_mac_ok ? "MAC 校验通过" : "MAC 校验失败")
+                              : "无",
+                          st.shadow.key_source);
                 return false;
             };
             std::vector<atk_xstate::Candidate> candidates;
@@ -1637,10 +1650,11 @@ bool EnsureShadowKey(DecoderState& st, bool force = false) {
         }
     }
     if (st.shadow.has_key && st.shadow.key_mac_ok) {
-        fprintf(stderr, "[ACE-shadow] key acquired source=%s hThread=0x%llX mac=0x%016llX\n",
-                st.shadow.key_source,
-                (unsigned long long)st.shadow.anchor_handle,
-                (unsigned long long)st.shadow.mac_tag);
+        LOG_INFO("位置",
+                 "已获取 ACE 阴影密钥：来源=%s 线程句柄=0x%llX MAC=0x%016llX。",
+                 st.shadow.key_source,
+                 (unsigned long long)st.shadow.anchor_handle,
+                 (unsigned long long)st.shadow.mac_tag);
         return true;
     }
     return false;
@@ -1701,8 +1715,8 @@ std::uint64_t ProtectedPointerKey() {
     protected_ptr_key_world.store(world,std::memory_order_release);
     protected_key_last_discovery.store(GetTickCount64(),std::memory_order_relaxed);
     if (PositionDiagEnabled()) {
-        fprintf(stderr,"[Position] protected pointer key=0x%llX world=0x%llX\n",
-            (unsigned long long)key,(unsigned long long)world);
+        LOG_DEBUG("位置", "受保护指针密钥=0x%llX 世界地址=0x%llX。",
+                  (unsigned long long)key,(unsigned long long)world);
     }
     return key;
 }
@@ -1764,10 +1778,13 @@ std::uint64_t ResolveRootComponent(std::uint64_t actor, std::uint64_t raw) {
             if (!key) key=ProtectedPointerKey();
             std::uint8_t h[4]{};
             if (resolved) ReadDecodeMemory(resolved+0x240,h,sizeof(h));
-            printf("[POSITION-DIAG] root actor=0x%llX raw=0x%llX low=0x%llX xor=0x%llX key=0x%llX ownerLow=%d resolved=0x%llX h=%02X%02X%02X%02X\n",
-                (unsigned long long)actor,(unsigned long long)raw,(unsigned long long)low,
-                (unsigned long long)((low ^ key) & mask),(unsigned long long)key,
-                (int)low_owner,(unsigned long long)resolved,h[0],h[1],h[2],h[3]);
+            LOG_DEBUG("位置",
+                      "根组件诊断：Actor=0x%llX 原始值=0x%llX 低40位=0x%llX "
+                      "异或结果=0x%llX 密钥=0x%llX 低值所属有效=%d 解析结果=0x%llX "
+                      "处理器=%02X%02X%02X%02X。",
+                      (unsigned long long)actor,(unsigned long long)raw,(unsigned long long)low,
+                      (unsigned long long)((low ^ key) & mask),(unsigned long long)key,
+                      (int)low_owner,(unsigned long long)resolved,h[0],h[1],h[2],h[3]);
         }
     }
     return resolved;
@@ -2001,22 +2018,21 @@ static bool ReadComponentInternal(std::uint64_t component, FVector& position, bo
                         const float dx = position.X - rxyz[0];
                         const float dy = position.Y - rxyz[1];
                         const float dz = position.Z - rxyz[2];
-                        fprintf(stderr,
-                                "[POSITION-CAPTURE-VERIFY] component=0x%llX "
-                                "capture=(%.2f,%.2f,%.2f) "
-                                "local=(%.2f,%.2f,%.2f) diff=(%.3f,%.3f,%.3f) "
-                                "route=%s\n",
-                                (unsigned long long)component, position.X,
-                                position.Y, position.Z, rxyz[0], rxyz[1],
-                                rxyz[2], dx, dy, dz,
-                                ref.reason ? ref.reason : "?");
+                        LOG_DEBUG("位置",
+                                  "捕获结果校验：组件=0x%llX 捕获坐标=(%.2f,%.2f,%.2f) "
+                                  "本地坐标=(%.2f,%.2f,%.2f) 差值=(%.3f,%.3f,%.3f) "
+                                  "路径=%s。",
+                                  (unsigned long long)component, position.X,
+                                  position.Y, position.Z, rxyz[0], rxyz[1],
+                                  rxyz[2], dx, dy, dz,
+                                  ref.reason ? ref.reason : "未知");
                     } else {
-                        fprintf(stderr,
-                                "[POSITION-CAPTURE-VERIFY] component=0x%llX "
-                                "capture=(%.2f,%.2f,%.2f) local_ok=0 reason=%s\n",
-                                (unsigned long long)component, position.X,
-                                position.Y, position.Z,
-                                ref.reason ? ref.reason : "?");
+                        LOG_DEBUG("位置",
+                                  "捕获结果校验：组件=0x%llX 捕获坐标=(%.2f,%.2f,%.2f) "
+                                  "本地解码失败=0 原因=%s。",
+                                  (unsigned long long)component, position.X,
+                                  position.Y, position.Z,
+                                  ref.reason ? ref.reason : "未知");
                     }
                 }
             }
@@ -2058,8 +2074,10 @@ static bool ReadComponentInternal(std::uint64_t component, FVector& position, bo
         const auto nowb=std::chrono::steady_clock::now();
         if (nowb-last_branch>=std::chrono::seconds(2)) {
             last_branch=nowb;
-            printf("[POSITION-BRANCH] component=0x%llX reason=%s ok=%d\n",
-                (unsigned long long)component,decoded.reason,(int)decoded.ok);
+            LOG_DEBUG("位置", "解码分支：组件=0x%llX 原因=%s 成功=%d。",
+                      (unsigned long long)component,
+                      decoded.reason ? decoded.reason : "未知",
+                      (int)decoded.ok);
         }
     }
     const auto xyz=decoded.value.xyz();
@@ -2077,12 +2095,18 @@ static bool ReadComponentInternal(std::uint64_t component, FVector& position, bo
                 last_diag=nowd;
                 std::uint8_t h[4]{};
                 ReadDecodeMemory(component+0x240,h,sizeof(h));
-                printf("[POSITION-DIAG] decode component=0x%llX route=%s xyz=(%.2f,%.2f,%.2f) transformed=%d shadow_cat=0x%X shadow_slot=0x%llX key_step=%u h=%02X%02X%02X%02X shadow_valid=%d key_mac_ok=%d key_src=%s\n",
-                    (unsigned long long)component,decoded.reason,xyz[0],xyz[1],xyz[2],
-                    (int)decoded.transformed,decoded.shadow_category,
-                    (unsigned long long)decoded.shadow_slot,decoded.key_step,
-                    h[0],h[1],h[2],h[3],(int)state.shadow.valid,
-                    (int)state.shadow.key_mac_ok,state.shadow.key_source);
+                LOG_DEBUG("位置",
+                          "坐标解码诊断：组件=0x%llX 路径=%s 坐标=(%.2f,%.2f,%.2f) "
+                          "已转换=%d 阴影类别=0x%X 阴影槽位=0x%llX 密钥步骤=%u "
+                          "处理器=%02X%02X%02X%02X 阴影有效=%d MAC校验=%d 密钥来源=%s。",
+                          (unsigned long long)component,
+                          decoded.reason ? decoded.reason : "未知",
+                          xyz[0],xyz[1],xyz[2],
+                          (int)decoded.transformed,decoded.shadow_category,
+                          (unsigned long long)decoded.shadow_slot,decoded.key_step,
+                          h[0],h[1],h[2],h[3],(int)state.shadow.valid,
+                          (int)state.shadow.key_mac_ok,
+                          state.shadow.key_source ? state.shadow.key_source : "未知");
             }
         }
         position=FVector(xyz[0],xyz[1],xyz[2]);
@@ -2101,8 +2125,12 @@ static bool ReadComponentInternal(std::uint64_t component, FVector& position, bo
     static thread_local auto last_log=std::chrono::steady_clock::now()-std::chrono::seconds(5);
     const auto now=std::chrono::steady_clock::now();
     if (now-last_log>=std::chrono::seconds(5)) {
-        printf("[Position] component=0x%llX decode=%s ok=%d key_step=%u fault=0x%llX\n",
-            component,decoded.reason,(int)decoded.ok,decoded.key_step,decoded.error_address);
+        LOG_WARN("位置",
+                 "坐标组件解码失败：组件=0x%llX 原因=%s 成功=%d 密钥步骤=%u "
+                 "故障地址=0x%llX。",
+                 (unsigned long long)component,
+                 decoded.reason ? decoded.reason : "未知",
+                 (int)decoded.ok,decoded.key_step,decoded.error_address);
         last_log=now;
     }
     return false;

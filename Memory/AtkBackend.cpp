@@ -83,8 +83,8 @@ bool SpecUsesNpcapL2(const std::string& spec) {
 }
 
 std::string ModuleLoadError(const char* module, DWORD error) {
-    return std::string("failed to load ") + module +
-           " (Win32 error=" + std::to_string(static_cast<unsigned long>(error)) + ")";
+    return std::string("加载模块 ") + module +
+           " 失败（Win32 错误码=" + std::to_string(static_cast<unsigned long>(error)) + "）";
 }
 
 bool FileExistsW(const std::wstring& path) {
@@ -126,7 +126,7 @@ bool LoadNpcapWpcap(std::string* error) {
     if (!TryLoadNpcapModule()) {
         if (error) {
             *error = ModuleLoadError("wpcap.dll", GetLastError()) +
-                     "; install Npcap (with WinPcap API compatibility) for L2 npcap mode";
+                     "；请安装带 WinPcap API 兼容层的 Npcap 后再使用 L2 npcap 模式。";
         }
         return false;
     }
@@ -265,7 +265,7 @@ bool DownloadFile(const wchar_t* url, const std::wstring& destination,
     if (!download) {
         FreeLibrary(urlmon);
         if (error) {
-            *error = "URLDownloadToFileW is unavailable in urlmon.dll";
+            *error = "urlmon.dll 中缺少 URLDownloadToFileW 函数。";
         }
         return false;
     }
@@ -274,14 +274,14 @@ bool DownloadFile(const wchar_t* url, const std::wstring& destination,
     if (FAILED(result)) {
         DeleteFileW(destination.c_str());
         if (error) {
-            *error = "failed to download Npcap installer (HRESULT=0x" +
-                     std::to_string(static_cast<unsigned long>(result)) + ")";
+            *error = "下载 Npcap 安装程序失败（HRESULT=" +
+                     std::to_string(static_cast<long>(result)) + "）。";
         }
         return false;
     }
     if (!FileExistsW(destination)) {
         if (error) {
-            *error = "Npcap installer download did not produce a file";
+            *error = "Npcap 安装程序下载完成后未生成文件。";
         }
         return false;
     }
@@ -293,7 +293,7 @@ bool ObtainNpcapInstaller(std::wstring& installerPath, std::string* error) {
     if (!installerPath.empty()) {
         if (!VerifyInstallerSignature(installerPath)) {
             if (error) {
-                *error = "local Npcap installer failed Authenticode signature verification";
+                *error = "本地 Npcap 安装程序未通过 Authenticode 数字签名验证。";
             }
             return false;
         }
@@ -311,7 +311,7 @@ bool ObtainNpcapInstaller(std::wstring& installerPath, std::string* error) {
     if (!VerifyInstallerSignature(cachedPath)) {
         DeleteFileW(cachedPath.c_str());
         if (error) {
-            *error = "downloaded Npcap installer failed Authenticode signature verification";
+            *error = "下载的 Npcap 安装程序未通过 Authenticode 数字签名验证。";
         }
         return false;
     }
@@ -402,9 +402,9 @@ bool SetDeviceSpec(const char* spec, std::string* error) {
     if (!IsAtkDeviceSpec(spec)) {
         if (error) {
             *error =
-                "invalid --atk-device value; expected 'atk' (local pipe), "
-                "'atk://quic=HOST:PORT[,...]' or "
-                "'atk://l2=<mac|auto>,backend=npcap[,...]' and shorter than 260 bytes";
+                "ATK 设备串无效；应为 atk（本地命名管道）、"
+                "atk://quic=HOST:PORT[,...] 或 "
+                "atk://l2=<mac|auto>,backend=npcap[,...]，且长度必须小于 260 字节。";
         }
         return false;
     }
@@ -491,8 +491,8 @@ bool EnsureNpcap(std::string* error) {
     DWORD launchError = 0;
     if (!LaunchInstallerAndWait(installerPath, &exitCode, &launchError)) {
         if (error) {
-            *error = "failed to launch Npcap installer (Win32 error=" +
-                     std::to_string(static_cast<unsigned long>(launchError)) + ")";
+            *error = "启动 Npcap 安装程序失败（Win32 错误码=" +
+                     std::to_string(static_cast<unsigned long>(launchError)) + "）。";
         }
         return false;
     }
@@ -504,13 +504,13 @@ bool EnsureNpcap(std::string* error) {
     }
     if (error) {
         if (exitCode == 3010u) {
-            *error = "Npcap was installed but Windows requires a reboot before it can be used";
+            *error = "Npcap 已安装，但需要重启 Windows 后才能使用。";
         } else if (exitCode == 0u) {
-            *error = "Npcap installer finished but wpcap.dll is still unavailable";
+            *error = "Npcap 安装程序已结束，但仍无法加载 wpcap.dll。";
         } else {
-            *error = "Npcap installer exited with code " +
+            *error = "Npcap 安装程序退出码为 " +
                      std::to_string(static_cast<unsigned long>(exitCode)) +
-                     " and wpcap.dll is still unavailable";
+                     "，且仍无法加载 wpcap.dll。";
         }
     }
     return false;
@@ -522,14 +522,14 @@ bool LoadRuntime(std::string* error) {
     if (!LoadLibraryW(L"ATK.dll")) {
         if (error) {
             *error = ModuleLoadError("ATK.dll", GetLastError()) +
-                     "; place ATK.dll next to the executable";
+                     "；请将 ATK.dll 放在程序可执行文件所在目录。";
         }
         return false;
     }
     if (!LoadLibraryW(L"leechcore_device_atk.dll")) {
         if (error) {
             *error = ModuleLoadError("leechcore_device_atk.dll", GetLastError()) +
-                     "; place leechcore_device_atk.dll next to leechcore.dll";
+                     "；请将 leechcore_device_atk.dll 放在 leechcore.dll 所在目录。";
         }
         return false;
     }
@@ -537,7 +537,7 @@ bool LoadRuntime(std::string* error) {
         if (!LoadLibraryW(L"msquic.dll")) {
             if (error) {
                 *error = ModuleLoadError("msquic.dll", GetLastError()) +
-                         "; place msquic.dll next to ATK.dll for QUIC mode";
+                         "；QUIC 模式需要将 msquic.dll 放在 ATK.dll 所在目录。";
             }
             return false;
         }

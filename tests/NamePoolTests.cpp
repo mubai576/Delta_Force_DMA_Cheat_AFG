@@ -131,7 +131,7 @@ int main() {
         f.Signature(0x1020, 0x23000); // Decoy: no valid None entry.
         f.Signature(0x1000 + 65530, f.poolRva); // Crosses the 64 KiB scanner boundary.
         CHECK(f.Get(16) == "Rifle");
-        CHECK(f.logs.back().find("signature + None validated") != std::string::npos);
+        CHECK(f.logs.back().find("签名与 None 校验通过") != std::string::npos);
         CHECK(f.maxRead <= 64 * 1024 + 15); ++groups;
     }
     {

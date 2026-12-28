@@ -1,6 +1,7 @@
 ﻿#pragma once
 #include "Position/decoder.hpp"
 #include "Position/shadow.hpp"
+#include "../Function/Logger.h"
 #include <cstdio>
 #include <cstring>
 #include <cmath>
@@ -82,8 +83,15 @@ public:
                 const auto nowd=std::chrono::steady_clock::now();
                 if (nowd-last_dbg>=std::chrono::seconds(2)) {
                     last_dbg=nowd;
-                    printf("[DECDBG] root=0x%llX tag=0x%04X h=%02X%02X%02X%02X snap=%s(ok=%d att=%u ks=%u ea=0x%llX) cv=%s\n",
-                        (unsigned long long)component,tag,before[0],before[1],before[2],before[3],snap_reason,snap_ok,snap_att,snap_ks,snap_ea,result.reason);
+                    LOG_DEBUG("位置解码",
+                              "根组件解码回退：组件=0x%llX 标记=0x%04X "
+                              "处理器=%02X%02X%02X%02X 快照=%s(成功=%d 尝试=%u "
+                              "密钥步骤=%u 故障地址=0x%llX) 当前值=%s。",
+                              (unsigned long long)component,tag,before[0],before[1],
+                              before[2],before[3],
+                              snap_reason ? snap_reason : "未知",snap_ok,snap_att,
+                              snap_ks,snap_ea,
+                              result.reason ? result.reason : "未知");
                 }
             }
             if (!result.ok) return result;

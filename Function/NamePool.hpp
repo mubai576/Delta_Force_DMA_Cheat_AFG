@@ -53,7 +53,7 @@ public:
         std::lock_guard<std::mutex> lock(mutex_);
         if (!(context_ == context)) Reset(context);
         if (index < 0 || !read || !decrypt || !context.pid || !ValidRange(context.base, 1)) {
-            Diagnose(log, now, "invalid context or negative name ID; returning None");
+            Diagnose(log, now, "上下文无效、名称 ID 为负数或读取器不可用，返回 None。");
             return "None";
         }
 
@@ -66,7 +66,7 @@ public:
                 InvalidatePool();
                 haveImage_ = false;
                 nextImageCheck_ = now + std::chrono::seconds(1);
-                Diagnose(log, now, "PE headers/sections unreadable or invalid; retrying in 1s");
+                Diagnose(log, now, "无法读取或解析 PE 头/节表；1 秒后重试。");
                 return "None";
             }
             if (!haveImage_ || !(image == image_)) {
@@ -83,7 +83,7 @@ public:
             if (!ValidatePool(read, decrypt, pool_)) {
                 InvalidatePool();
                 RestartScan();
-                Diagnose(log, now, "validated pool lost its None entry; clearing cache and resolving again");
+                Diagnose(log, now, "已校验的名称池丢失 None 项；清空缓存并重新解析。");
             }
             nextPoolCheck_ = now + std::chrono::seconds(2);
         }
@@ -92,7 +92,7 @@ public:
                 nextHintCheck_ = now + std::chrono::seconds(5);
                 if (context_.hintRva && context_.hintRva < image_.size &&
                     ValidatePool(read, decrypt, context_.base + context_.hintRva)) {
-                    Adopt(context_.base + context_.hintRva, log, now, "validated offset");
+                    Adopt(context_.base + context_.hintRva, log, now, "偏移校验通过");
                 }
             }
             if (!pool_ && now >= nextScan_) {
@@ -100,8 +100,8 @@ public:
             }
             if (!pool_) {
                 Diagnose(log, now, scanFinished_
-                    ? "NamePool unresolved: signature/None validation failed (layout requires blocks+8, ID>>18, header>>6, narrow names); scan retry in 10s"
-                    : "NamePool unresolved: scanning executable PE sections in bounded slices; unsupported layout returns None");
+                    ? "名称池尚未定位：签名/None 校验失败（要求 blocks+8、ID>>18、header>>6 和窄字符名称布局）；10 秒后重试扫描。"
+                    : "名称池尚未定位：正在分段扫描可执行 PE 节；不支持的布局将返回 None。");
                 return "None";
             }
         }
@@ -119,8 +119,8 @@ public:
             if (failures_.size() >= 4096) failures_.clear();
             failures_[index] = now + std::chrono::milliseconds(500);
             char message[256];
-            std::snprintf(message, sizeof(message), "entry %d failed: %s; not cached as a name, retry after 500ms",
-                index, reason ? reason : "read/decode error");
+            std::snprintf(message, sizeof(message), "名称项 %d 解析失败：%s；本次结果不缓存，500 毫秒后重试。",
+                index, reason ? reason : "读取或解密错误");
             Diagnose(log, now, message);
             return "None";
         }
@@ -209,33 +209,33 @@ private:
         Address block = 0;
         if (!ValidRange(pool, static_cast<std::size_t>(slotOffset + sizeof(block))) ||
             !ReadExact(read, pool + slotOffset, &block, sizeof(block)) || !ValidRange(block, kBlockBytes) || (block & 1)) {
-            reason = "block pointer unreadable/invalid";
+            reason = "块指针不可读或无效";
             return false;
         }
         const auto offset = 2U * (index & 0x3FFFFU);
         std::uint16_t header = 0;
         if (!ReadExact(read, block + offset, &header, sizeof(header))) {
-            reason = "entry header unreadable";
+            reason = "名称项头不可读";
             return false;
         }
         const unsigned int length = header >> 6;
         if (!length || length > 1023 || length > kBlockBytes - offset - sizeof(header)) {
-            reason = "entry length outside [1,1023] or crosses block end";
+            reason = "名称长度不在 [1,1023] 范围内或越过块边界";
             return false;
         }
         if (header & 1U) {
-            reason = "wide-name layout is unsupported";
+            reason = "暂不支持宽字符名称布局";
             return false;
         }
         std::array<unsigned char, 1024> buffer{};
         if (!ReadExact(read, block + offset + sizeof(header), buffer.data(), length)) {
-            reason = "entry payload short/unreadable";
+            reason = "名称数据读取不完整或不可读";
             return false;
         }
         decrypt(length, buffer.data());
         for (unsigned int i = 0; i < length; ++i) {
             if (buffer[i] < 0x20 || buffer[i] == 0x7F) {
-                reason = "decoded name contains NUL/control bytes";
+                reason = "解密后的名称包含 NUL 或控制字符";
                 return false;
             }
         }
@@ -254,7 +254,7 @@ private:
         failures_.clear();
         nextPoolCheck_ = now + std::chrono::seconds(2);
         char message[192];
-        std::snprintf(message, sizeof(message), "%s: RVA=0x%llX, entry[0]=None",
+        std::snprintf(message, sizeof(message), "名称池已采用（%s）：RVA=0x%llX，entry[0]=None",
             source, static_cast<unsigned long long>(pool - context_.base));
         if (log) log(message);
     }
@@ -325,7 +325,7 @@ private:
                     amount = (std::min)(remaining, pageRemaining);
                     if (!ReadExact(read, address, buffer.data(), amount)) {
                         scanOffset_ += static_cast<std::uint32_t>(amount);
-                        Diagnose(log, now, "executable scan encountered unreadable bytes; skipping only that page, completed scans retry in 10s");
+                        Diagnose(log, now, "扫描可执行节时遇到不可读页面；仅跳过该页，扫描完成后 10 秒重试。");
                         continue;
                     }
                 }
@@ -346,7 +346,7 @@ private:
                 if (signedCandidate >= static_cast<std::int64_t>(context_.base)) {
                     const Address candidate = static_cast<Address>(signedCandidate);
                     if (candidate - context_.base < image_.size && ValidatePool(read, decrypt, candidate)) {
-                        Adopt(candidate, log, now, "signature + None validated");
+                        Adopt(candidate, log, now, "签名与 None 校验通过");
                         return;
                     }
                 }

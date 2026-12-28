@@ -42,8 +42,8 @@ static bool ElevateToHigh(){
     BOOL ok=SetTokenInformation(t,TokenIntegrityLevel,&tml,(DWORD)(sizeof(tml)+GetLengthSid(ps)));
     DWORD e=GetLastError();
     CloseHandle(t);
-    if(ok){ LOG_INFO("Elevate", "已提权到 High 完整性"); }
-    else { LOG_WARN("Elevate", "提权 High 失败 err=%lu（需以管理员启动）", e); }
+    if(ok){ LOG_INFO("权限", "已提权到 High 完整性级别。"); }
+    else { LOG_WARN("权限", "提权到 High 失败，Win32 错误码=%lu（请以管理员身份启动）。", e); }
     return ok;
 }
 static const char* Process = "DeltaForceClient-Win64-Shipping.exe";
@@ -69,15 +69,17 @@ namespace {
 // 以下辅助函数只处理命令行、交互式 ATK 模式选择和 Backend.ini 兼容解析，
 // 不在函数内部启动采集线程。
 void PrintUsage() {
-    std::cout << "Usage: AFG-Cheat-SJZ.exe [--backend atk|local|quic|l2] [--atk-device <spec>] [--probe]\n"
-                 "       ATK modes:\n"
-                 "         local : named pipe \\\\.\\pipe\\ATK_Control_v1          (device spec: atk)\n"
-                 "         quic  : remote ATKd.exe                       (spec: atk://quic=HOST:PORT[,...])\n"
-                 "         l2    : Ethernet / Npcap                      (spec: atk://l2=<auto|MAC>,backend=npcap[,...])\n"
-                 "       Optional Backend.ini: AtkMode=local|quic|l2, AtkLocal=, AtkQuic=, AtkL2=, AtkDevice=\n"
-                 "       legacy aliases: --backend atkf1, --atkf1-device, Backend=atkf1, Atkf1Device=\n"
-                 "       [--log-level trace|debug|info|warn|error|fatal|off] (default: Config.ini, then info)\n"
-                 "       AFG-Cheat-SJZ.exe --help\n";
+    std::cout << "用法：AFG-Cheat-SJZ.exe [--backend atk|local|quic|l2] [--atk-device <设备串>] [--probe]\n"
+                 "  --backend atk              使用 Backend.ini 中保存的 ATK 连接方式\n"
+                 "  --backend local            本地命名管道 \\\\.\\pipe\\ATK_Control_v1（设备串：atk）\n"
+                 "  --backend quic             远程 ATKd.exe（设备串：atk://quic=HOST:PORT[,...]）\n"
+                 "  --backend l2               以太网 / Npcap（设备串：atk://l2=<auto|MAC>,backend=npcap[,...]）\n"
+                 "  --atk-device <设备串>      直接指定 ATK 设备串\n"
+                 "  --probe                    只验证设备连接，不进入采集与界面\n"
+                 "  --log-level <级别>         trace|debug|info|warn|error|fatal|off；默认读取 Config.ini，否则为 info\n"
+                 "  --help, -h                 显示本帮助\n"
+                 "Backend.ini 可使用 AtkMode=local|quic|l2、AtkLocal、AtkQuic、AtkL2、AtkDevice。\n"
+                 "兼容旧参数：--backend atkf1、--atkf1-device、Backend=atkf1、Atkf1Device。\n";
 }
 
 std::string Trim(std::string text) {
@@ -293,17 +295,20 @@ bool EnsureL2NpcapEnvironment() {
     if (atk_backend::IsNpcapAvailable()) {
         return true;
     }
-    std::cout << "未检测到 Npcap 环境（wpcap.dll），正在自动下载并启动 Npcap 安装程序...\n"
-                 "如弹出 Npcap 安装向导，请按提示完成安装。\n" << std::flush;
-    LOG_WARN("ATK", "未检测到 Npcap，开始自动安装。");
+    std::printf("未检测到 Npcap 环境（wpcap.dll），正在自动下载并启动安装程序。\n"
+                "如弹出 Npcap 安装向导，请按提示完成安装。\n");
+    std::fflush(stdout);
+    LOG_WARN("设备", "未检测到 Npcap 环境（wpcap.dll），正在自动下载并启动安装程序。");
     std::string error;
     if (!atk_backend::EnsureNpcap(&error)) {
-        std::cout << "Npcap 自动安装失败：" << error << "\n";
-        LOG_ERROR("ATK", "Npcap 自动安装失败：%s", error.c_str());
+        std::printf("Npcap 自动安装失败：%s\n", error.c_str());
+        std::fflush(stdout);
+        LOG_ERROR("设备", "Npcap 自动安装失败：%s", error.c_str());
         return false;
     }
-    std::cout << "Npcap 环境已就绪。\n";
-    LOG_INFO("ATK", "Npcap 环境检查通过。");
+    std::printf("Npcap 环境已就绪。\n");
+    std::fflush(stdout);
+    LOG_INFO("设备", "Npcap 环境检查通过。");
     return true;
 }
 
@@ -319,7 +324,7 @@ bool ConnectAtk(const std::string& spec, std::string* error) {
     }
     if (!atk_backend::SetDeviceSpec(spec.c_str(), error)) return false;
     if (!atk_backend::LoadRuntime(error)) return false;
-    LOG_INFO("ATK", "ATK device spec: %s", atk_backend::DeviceSpec().c_str());
+    LOG_INFO("设备", "当前 ATK 设备串：%s", atk_backend::DeviceSpec().c_str());
     DmaData::vHandle = mem::DMA_Initialize();
     if (!DmaData::vHandle) {
         if (error) {
@@ -343,10 +348,10 @@ bool SaveAtkSelection(const std::string& path, backend_config::Values& values,
     values.atkDevice = spec;
     std::string error;
     if (!backend_config::SaveFile(path, values, &error)) {
-        LOG_WARN("ATK", "保存配置失败: %s", error.c_str());
+        LOG_WARN("设备", "保存连接配置失败：%s", error.c_str());
         return false;
     }
-    LOG_INFO("ATK", "已保存连接配置到 %s（%s / %s）", path.c_str(),
+    LOG_INFO("设备", "已保存连接配置到 %s（%s / %s）", path.c_str(),
              atk_backend::ModeLabel(mode), spec.c_str());
     return true;
 }
@@ -356,8 +361,20 @@ int main(int argc,char** argv)
 {
     // 关闭 stdout 缓冲，保证交互提示与日志在任意退出路径上都能立即显示。
     setvbuf(stdout, nullptr, _IONBF, 0);
-    SetConsoleOutputCP(GetACP());
-    SetConsoleCP(GetACP());
+    SetConsoleOutputCP(CP_UTF8);
+    SetConsoleCP(CP_UTF8);
+    bool terminal_color_available = true;
+    for (const DWORD standard_handle : { STD_OUTPUT_HANDLE, STD_ERROR_HANDLE }) {
+        const HANDLE handle = GetStdHandle(standard_handle);
+        DWORD console_mode = 0;
+        if (handle != INVALID_HANDLE_VALUE &&
+            GetConsoleMode(handle, &console_mode)) {
+            terminal_color_available =
+                SetConsoleMode(handle, console_mode | ENABLE_VIRTUAL_TERMINAL_PROCESSING) != 0 &&
+                terminal_color_available;
+        }
+    }
+    app_log::SetAutoColorSupported(terminal_color_available);
     auto logLevel=app_log::Level::Info;
     bool explicitLogLevel=false;
     bool probe=false;
@@ -372,7 +389,7 @@ int main(int argc,char** argv)
         if (strcmp(argv[i],"--probe")==0) {probe=true;continue;}
         if (strcmp(argv[i],"--log-level")==0) {
             if (i+1>=argc || !app_log::ParseLevel(argv[++i], logLevel)) {
-                std::cerr << "Invalid --log-level; expected trace|debug|info|warn|error|fatal|off.\n";
+                LOG_ERROR("命令行", "参数 --log-level 的值无效；可选值：trace|debug|info|warn|error|fatal|off。");
                 PrintUsage();return 2;
             }
             explicitLogLevel=true;
@@ -386,8 +403,8 @@ int main(int argc,char** argv)
             } else {
                 atk_backend::Mode mode{};
                 if (!ParseModeValue(value, mode)) {
-                    std::cerr << "Unsupported --backend '" << value
-                              << "' (only ATK modes local|quic|l2 are supported)\n";
+                    LOG_ERROR("命令行", "不支持的 --backend 值“%s”；当前仅支持 local|quic|l2。",
+                              value.c_str());
                     PrintUsage();return 2;
                 }
                 cliMode = mode;
@@ -395,21 +412,25 @@ int main(int argc,char** argv)
             explicitBackend=true;continue;
         }
         if (strcmp(argv[i],"--atk-device")==0 || strcmp(argv[i],"--atkf1-device")==0) {
-            if (i+1>=argc) { PrintUsage();return 2; }
+            if (i+1>=argc) {
+                LOG_ERROR("命令行", "参数 %s 缺少设备串。", argv[i]);
+                PrintUsage();return 2;
+            }
             cliAtkDevice = argv[++i];
             if (!atk_backend::IsAtkDeviceSpec(cliAtkDevice.c_str())) {
                 atk_backend::SetDeviceSpec(cliAtkDevice.c_str(), &cliAtkDeviceError);
-                std::cerr << cliAtkDeviceError << "\n";
+                LOG_ERROR("命令行", "设备串无效：%s", cliAtkDeviceError.c_str());
                 PrintUsage();return 2;
             }
             explicitAtkDevice=true;
             continue;
         }
+        LOG_ERROR("命令行", "未知参数：%s", argv[i]);
         PrintUsage();return 2;
     }
     if (explicitAtkDevice && cliMode) {
         if (!atk_backend::ModeMatchesDeviceSpec(*cliMode, cliAtkDevice.c_str())) {
-            std::cerr << "--atk-device does not match --backend mode\n";
+            LOG_ERROR("命令行", "--atk-device 与 --backend 指定的模式不匹配。");
             return 2;
         }
     }
@@ -428,13 +449,13 @@ int main(int argc,char** argv)
     bool configFound = false;
     std::string configError;
     if (!backend_config::LoadFile(configPath, configValues, configFound, &configError)) {
-        std::cerr << configError << "\n";
+        LOG_ERROR("配置", "读取 %s 失败：%s", configPath.c_str(), configError.c_str());
         return 2;
     }
     if (configFound && configValues.hasBackend &&
         configValues.backend != "atk" && configValues.backend != "atkf1") {
-        std::cerr << configPath << ": unsupported Backend '" << configValues.backend
-                  << "' (only ATK modes are supported)\n";
+        LOG_ERROR("配置", "%s 中的 Backend=“%s”不受支持；当前仅支持 ATK。",
+                  configPath.c_str(), configValues.backend.c_str());
         return 2;
     }
 
@@ -467,7 +488,7 @@ int main(int argc,char** argv)
         if (saveConfiguration && !probe) {
             SaveAtkSelection(configPath, configValues, mode, spec);
         }
-        LOG_INFO("ATK", "%s 设备连接成功。", atk_backend::ModeLabel(mode));
+        LOG_INFO("设备", "设备连接成功：%s。", atk_backend::ModeLabel(mode));
     };
 
     // 第二阶段按“显式设备串、显式模式、仅指定 ATK、交互选择”的顺序解析连接来源。
@@ -479,7 +500,7 @@ int main(int argc,char** argv)
         }
         std::string error;
         if (!ConnectAtk(cliAtkDevice, &error)) {
-            LOG_FATAL("ATK", "%s 连接失败：%s", atk_backend::ModeLabel(mode), error.c_str());
+            LOG_FATAL("设备", "%s 连接失败：%s", atk_backend::ModeLabel(mode), error.c_str());
             return 1;
         }
         finishConnect(mode, cliAtkDevice, true);
@@ -495,7 +516,7 @@ int main(int argc,char** argv)
         }
         std::string error;
         if (!ConnectAtk(spec, &error)) {
-            LOG_FATAL("ATK", "%s 连接失败：%s", atk_backend::ModeLabel(mode), error.c_str());
+            LOG_FATAL("设备", "%s 连接失败：%s", atk_backend::ModeLabel(mode), error.c_str());
             return 1;
         }
         finishConnect(mode, spec, true);
@@ -511,7 +532,7 @@ int main(int argc,char** argv)
         }
         std::string error;
         if (!ConnectAtk(spec, &error)) {
-            LOG_FATAL("ATK", "%s 连接失败：%s", atk_backend::ModeLabel(mode), error.c_str());
+            LOG_FATAL("设备", "%s 连接失败：%s", atk_backend::ModeLabel(mode), error.c_str());
             return 1;
         }
         finishConnect(mode, spec, true);
@@ -521,17 +542,17 @@ int main(int argc,char** argv)
         if (ResolveSavedSelection(configValues, savedMode, savedSpec)) {
             std::string error;
             if (ConnectAtk(savedSpec, &error)) {
-                LOG_INFO("ATK", "使用已保存配置直接连接：%s", atk_backend::ModeLabel(savedMode));
+                LOG_INFO("设备", "使用已保存配置直接连接：%s", atk_backend::ModeLabel(savedMode));
                 finishConnect(savedMode, savedSpec, false);
             } else {
-                LOG_WARN("ATK", "已保存配置连接失败：%s", error.c_str());
+                LOG_WARN("设备", "使用已保存配置连接失败：%s", error.c_str());
                 markNeedsInput(savedMode);
             }
         }
         while (!connected) {
             atk_backend::Mode mode{};
             if (!PromptMode(mode)) {
-                LOG_FATAL("ATK", "未选择驱动模式，退出。");
+                LOG_FATAL("设备", "未选择驱动模式，程序退出。");
                 return 1;
             }
             if (mode == atk_backend::Mode::L2 && !EnsureL2NpcapEnvironment()) {
@@ -552,7 +573,7 @@ int main(int argc,char** argv)
                 finishConnect(mode, spec, true);
                 break;
             }
-            LOG_ERROR("ATK", "%s 连接失败：%s", atk_backend::ModeLabel(mode), error.c_str());
+            LOG_ERROR("设备", "%s 连接失败：%s", atk_backend::ModeLabel(mode), error.c_str());
             markNeedsInput(mode);
             std::cout << "连接失败，返回驱动选择页面。\n";
         }
@@ -560,7 +581,7 @@ int main(int argc,char** argv)
 
     if (probe) {
         // 探针模式只验证驱动链路，不进入提权后长驻采集与窗口初始化。
-        LOG_INFO("ATK", "设备连接成功。");
+        LOG_INFO("设备", "设备连接成功（探针模式）。");
         VMMDLL_Close(DmaData::vHandle);
         DmaData::vHandle = nullptr;
         return 0;
@@ -577,20 +598,20 @@ int main(int argc,char** argv)
         mem::RefreshConfigSetALL();
         const auto waitNow=std::chrono::steady_clock::now();
         if (waitNow-lastWaitLog>=std::chrono::seconds(5)) {
-            LOG_INFO("Startup", "等待游戏进程及模块基址就绪。");
+            LOG_INFO("启动", "等待游戏进程及模块基址就绪。");
             lastWaitLog=waitNow;
         }
         if (!mem::isCr3) {
-            LOG_DEBUG("ATK", "尝试修补 CR3。");
-            if (mem::FixCr3()) LOG_INFO("ATK", "CR3 修补成功，可继续读取。");
+            LOG_DEBUG("设备", "尝试修补 CR3。");
+            if (mem::FixCr3()) LOG_INFO("设备", "CR3 修补成功，可以继续读取。");
         }
         DmaData::PID=mem::Get_Process_Id(Process);
         mem::Baseaddr=mem::Get_Moduleaddr(DmaData::vHandle,DmaData::PID,Process);
         Sleep(10);
     }
-    if (key.InitKeyboard()) LOG_INFO("Input", "热键状态获取成功。");
-    else LOG_WARN("Input", "热键状态获取失败，请尝试重启主机。");
-    LOG_INFO("Startup", "初始化完成，PID=%d 模块=0x%llX 日志级别=%s", DmaData::PID,
+    if (key.InitKeyboard()) LOG_INFO("输入", "热键状态获取成功。");
+    else LOG_WARN("输入", "热键状态获取失败，请尝试重启主机。");
+    LOG_INFO("启动", "初始化完成，PID=%d 模块基址=0x%llX 日志级别=%s", DmaData::PID,
         static_cast<unsigned long long>(mem::Baseaddr), app_log::LevelName(app_log::GetLevel()));
 
     GameCamera.Initialize();
@@ -603,7 +624,7 @@ int main(int argc,char** argv)
     afg::app::ObservationRuntime observation_runtime;
     if (!observation_runtime.start(mem::ReaderIdentity(), 0, 0) ||
         !afg::runtime::install_observation(observation_runtime)) {
-        LOG_FATAL("Observation", "统一观测数据面初始化失败。");
+        LOG_FATAL("观测", "统一观测数据面初始化失败。");
         return 1;
     }
     afg::acquisition::CameraPipeline camera_pipeline(

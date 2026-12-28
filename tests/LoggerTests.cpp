@@ -161,6 +161,7 @@ void TestFormatting() {
     LOG_INFO("Format", "%s", "100% literal");
     LOG_INFO(nullptr, "fallback module");
     LOG_INFO("Line\r\nBreak", "\r\n");
+    LOG_INFO("编码", "中文日志 UTF-8");
     app_log::Write(app_log::Level::Info, "Binary", std::string("a\0b\nend", 7));
     app_log::Write(app_log::Level::Info, "\nMix\r", payload + "\r\n\n\rX\rY\nZ\r\n");
     app_log::Message parts;
@@ -171,7 +172,8 @@ void TestFormatting() {
     Require(text.find("payload=" + payload + "\n") != std::string::npos, "long log was truncated");
     Require(text.find("first\\nsecond\\rthird\n") != std::string::npos, "line breaks not normalized");
     Require(text.find("100% literal\n") != std::string::npos, "literal percent corrupted");
-    Require(text.find("[App] fallback module\n") != std::string::npos, "null module fallback missing");
+    Require(text.find("[应用] fallback module\n") != std::string::npos, "null module fallback missing");
+    Require(text.find("[编码] 中文日志 UTF-8\n") != std::string::npos, "UTF-8 log text was corrupted");
     Require(text.find("[Line\\r\\nBreak] \n") != std::string::npos, "module can split a record");
     Require(text.find(std::string("a\0b\\nend\n", 9)) != std::string::npos, "binary data truncated");
     Require(text.find("[\\nMix\\r] " + payload + "\\r\\n\\n\\rX\\rY\\nZ\n") != std::string::npos,
@@ -185,7 +187,24 @@ void TestFormatting() {
         Require(std::regex_match(line, prefix), "invalid timestamp/level/module prefix");
         ++count;
     }
-    Require(count == 8, "each record must occupy exactly one line");
+    Require(count == 9, "each record must occupy exactly one line");
+}
+
+void TestColors() {
+    app_log::SetLevel(app_log::Level::Info);
+    app_log::SetColorMode(app_log::ColorMode::Always);
+    Capture output(stdout);
+    LOG_INFO("颜色", "彩色级别");
+    app_log::SetColorMode(app_log::ColorMode::Never);
+    LOG_INFO("颜色", "无色级别");
+    app_log::SetColorMode(app_log::ColorMode::Auto);
+    const auto text = output.Text();
+    Require(text.find("\x1B[32m[INFO]\x1B[0m [颜色] 彩色级别\n") != std::string::npos,
+        "colored level label missing");
+    Require(text.find("\x1B[32m[INFO]\x1B[0m [颜色] 无色级别\n") == std::string::npos,
+        "disabled color mode still emitted escape codes");
+    Require(text.find("[INFO] [颜色] 无色级别\n") != std::string::npos,
+        "plain log missing after disabling color");
 }
 
 void TestOff() {
@@ -325,12 +344,13 @@ int main(int argc, char** argv) {
         TestParsing();
         TestFilteringAndRouting();
         TestFormatting();
+        TestColors();
         TestOff();
         TestConcurrency();
         TestConfigParsing();
         TestConfigPersistence();
         app_log::SetLevel(app_log::Level::Info);
-        std::cout << "PASS: Logger 8 groups (levels, parsing, filtering/routing, formatting, off, concurrency, config parsing, persistence); 800 concurrent records\n";
+        std::cout << "PASS: Logger 9 groups (levels, parsing, filtering/routing, formatting, color, off, concurrency, config parsing, persistence); 800 concurrent records\n";
         return 0;
     }
     catch (const std::exception& error) {

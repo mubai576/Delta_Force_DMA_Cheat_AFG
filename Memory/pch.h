@@ -22,7 +22,7 @@
 #include "../Function/Logger.h"
 
 // 兼容旧诊断回调的宏入口；新代码应直接使用带显式级别的日志函数。
-#define LOG(...) LOG_DEBUG("Legacy", __VA_ARGS__)
+#define LOG(...) LOG_DEBUG("旧版兼容", __VA_ARGS__)
 
 #define THROW_EXCEPTION
 #ifdef THROW_EXCEPTION

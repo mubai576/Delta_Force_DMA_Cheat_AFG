@@ -19,6 +19,7 @@
 #include <nlohmann/json.hpp>
 
 #include "../Radar/RoomId.h"
+#include "../Function/Logger.h"
 
 #include <algorithm>
 #include <array>
@@ -995,11 +996,10 @@ bool StoreSnapshot(const json& payload, const std::string& room_id) {
         room.updated = Clock::now();
         room.state_json = state.dump();
         if (next_sequence == 1) {
-            std::printf("[RadarServer] room '%s' first snapshot: map=%s players=%u loot=%u\n",
-                        room_id.c_str(), state.value("mapKey", "unknown").c_str(),
-                        state.value("decoded", static_cast<std::uint32_t>(0)),
-                        state.value("lootCount", static_cast<std::uint32_t>(0)));
-            std::fflush(stdout);
+            LOG_INFO("雷达服务", "房间“%s”收到首个快照：地图=%s 玩家=%u 物资=%u",
+                     room_id.c_str(), state.value("mapKey", "未知").c_str(),
+                     state.value("decoded", static_cast<std::uint32_t>(0)),
+                     state.value("lootCount", static_cast<std::uint32_t>(0)));
         }
     }
     return true;
@@ -1192,23 +1192,20 @@ void HandleClient(Socket client) {
             try {
                 const json payload = json::parse(raw);
                 if (!payload.is_object())
-                    throw std::runtime_error("payload is not a JSON object");
+                    throw std::runtime_error("请求负载不是 JSON 对象");
                 std::string limit_error;
                 if (!SnapshotWithinLimits(payload, limit_error)) {
-                    std::fprintf(stderr, "[RadarServer] snapshot rejected: %s\n",
-                                 limit_error.c_str());
+                    LOG_WARN("雷达服务", "快照被拒绝：%s", limit_error.c_str());
                     continue;
                 }
                 const std::string room_raw =
                     StringField(payload, "roomId", Radar::kDefaultRoomId);
                 const std::string room_id = Radar::NormalizeRoomId(room_raw);
                 if (!StoreSnapshot(payload, room_id)) {
-                    std::fprintf(stderr,
-                                 "[RadarServer] snapshot rejected: room limit reached\n");
+                    LOG_WARN("雷达服务", "快照被拒绝：房间数量已达到上限。");
                 }
             } catch (const std::exception& error) {
-                std::fprintf(stderr, "[RadarServer] invalid snapshot: %s\n",
-                             error.what());
+                LOG_WARN("雷达服务", "快照格式无效：%s", error.what());
             }
         }
         return;
@@ -1240,7 +1237,7 @@ int AcceptLoop(Socket listener) {
     while (g_running.load(std::memory_order_relaxed)) {
         const int ready = WaitForConnection(listener);
         if (ready < 0) {
-            std::fprintf(stderr, "RadarServer: poll failed err=%d\n", SocketError());
+            LOG_ERROR("雷达服务", "轮询监听套接字失败，错误码=%d。", SocketError());
             result = 1;
             break;
         }
@@ -1261,10 +1258,9 @@ int AcceptLoop(Socket listener) {
                 try {
                     HandleClient(client);
                 } catch (const std::exception& error) {
-                    std::fprintf(stderr, "[RadarServer] client handler failed: %s\n",
-                                 error.what());
+                    LOG_ERROR("雷达服务", "处理客户端连接失败：%s", error.what());
                 } catch (...) {
-                    std::fprintf(stderr, "[RadarServer] client handler failed\n");
+                    LOG_ERROR("雷达服务", "处理客户端连接失败：未知异常。");
                 }
                 // 每个工作线程只关闭自己负责的 socket，并在计数条件变量上通知主线程。
                 std::lock_guard<std::mutex> cleanup(clients_mutex);
@@ -1275,7 +1271,7 @@ int AcceptLoop(Socket listener) {
         } catch (const std::exception& error) {
             clients.erase(client);
             CloseSocket(client);
-            std::fprintf(stderr, "[RadarServer] cannot start client: %s\n", error.what());
+            LOG_ERROR("雷达服务", "无法启动客户端处理线程：%s", error.what());
         }
     }
 
@@ -1330,12 +1326,12 @@ bool ParsePort(const char* text, std::uint16_t& port) {
 
 void PrintUsage(const char* program) {
     std::printf(
-        "Usage: %s [--host 127.0.0.1] [--port 9000] "
+        "用法：%s [--host 127.0.0.1] [--port 9000] "
         "[--token TOKEN] [--web-root web]\n"
-        "  --host HOST       listen address (default: 127.0.0.1)\n"
-        "  --port PORT       listen port (default: 9000)\n"
-        "  --token TOKEN     access token for remote clients\n"
-        "  --web-root DIR    frontend static directory (default: web)\n", program);
+        "  --host HOST       监听地址（默认：127.0.0.1）\n"
+        "  --port PORT       监听端口（默认：9000）\n"
+        "  --token TOKEN     远程客户端访问令牌\n"
+        "  --web-root DIR    前端静态资源目录（默认：web）\n", program);
 }
 
 int RunServer(Socket listener, const std::string& host, std::uint16_t port) {
@@ -1353,29 +1349,27 @@ int RunServer(Socket listener, const std::string& host, std::uint16_t port) {
     } else if (host == "localhost") {
         address.sin_addr.s_addr = htonl(INADDR_LOOPBACK);
     } else if (inet_pton(AF_INET, host.c_str(), &address.sin_addr) != 1) {
-        std::fprintf(stderr, "RadarServer: invalid host '%s'\n", host.c_str());
+        LOG_ERROR("雷达服务", "监听地址无效：“%s”。", host.c_str());
         return 2;
     }
     if (bind(listener, reinterpret_cast<sockaddr*>(&address), sizeof(address)) != 0) {
-        std::fprintf(stderr, "RadarServer: bind %s:%u failed err=%d\n",
-                     host.c_str(), port, SocketError());
+        LOG_ERROR("雷达服务", "绑定监听地址 %s:%u 失败，错误码=%d。",
+                  host.c_str(), port, SocketError());
         return 1;
     }
     if (listen(listener, SOMAXCONN) != 0) {
-        std::fprintf(stderr, "RadarServer: listen failed err=%d\n", SocketError());
+        LOG_ERROR("雷达服务", "开始监听失败，错误码=%d。", SocketError());
         return 1;
     }
 
     const char* access_host = wildcard_host || host == "localhost" ? "127.0.0.1" : host.c_str();
-    std::printf("RadarServer listening on %s:%u\n", host.c_str(), port);
-    std::printf("Open locally: http://%s:%u/?room=default\n", access_host, port);
+    LOG_INFO("雷达服务", "服务已启动，监听地址=%s:%u。", host.c_str(), port);
+    LOG_INFO("雷达服务", "本机访问：http://%s:%u/?room=default", access_host, port);
     if (wildcard_host) {
-        std::printf("From other devices: http://<server-lan-ip>:%u/?room=default\n",
-                    port);
+        LOG_INFO("雷达服务", "局域网访问：http://<服务端局域网 IP>:%u/?room=default", port);
     }
-    std::printf("WebSocket push endpoint: ws://%s:%u/\n", access_host, port);
-    std::printf("Web root: %s\n", g_web_root.u8string().c_str());
-    std::fflush(stdout);
+    LOG_INFO("雷达服务", "WebSocket 推送地址：ws://%s:%u/", access_host, port);
+    LOG_INFO("雷达服务", "前端静态目录：%s", g_web_root.u8string().c_str());
     return AcceptLoop(listener);
 }
 
@@ -1383,6 +1377,21 @@ int RunServer(Socket listener, const std::string& host, std::uint16_t port) {
 
 int main(int argc, char** argv) {
     // 启动阶段只解析参数并校验安全边界，随后初始化 Winsock/信号处理与监听 socket。
+#ifdef _WIN32
+    SetConsoleOutputCP(CP_UTF8);
+    SetConsoleCP(CP_UTF8);
+    bool terminal_color_available = true;
+    for (const DWORD standard_handle : { STD_OUTPUT_HANDLE, STD_ERROR_HANDLE }) {
+        const HANDLE handle = GetStdHandle(standard_handle);
+        DWORD mode = 0;
+        if (handle != INVALID_HANDLE_VALUE && GetConsoleMode(handle, &mode)) {
+            terminal_color_available =
+                SetConsoleMode(handle, mode | ENABLE_VIRTUAL_TERMINAL_PROCESSING) != 0 &&
+                terminal_color_available;
+        }
+    }
+    app_log::SetAutoColorSupported(terminal_color_available);
+#endif
     std::string host = "127.0.0.1";
     std::uint16_t port = 9000;
     std::string access_token;
@@ -1397,7 +1406,7 @@ int main(int argc, char** argv) {
             host = argv[++i];
         } else if (std::strcmp(argv[i], "--port") == 0 && i + 1 < argc) {
             if (!ParsePort(argv[++i], port)) {
-                std::fprintf(stderr, "RadarServer: invalid port\n");
+                LOG_ERROR("雷达服务", "端口无效；有效范围为 1-65535。");
                 return 2;
             }
         } else if (std::strcmp(argv[i], "--token") == 0 && i + 1 < argc) {
@@ -1405,22 +1414,19 @@ int main(int argc, char** argv) {
         } else if (std::strcmp(argv[i], "--web-root") == 0 && i + 1 < argc) {
             web_root_arg = argv[++i];
         } else {
-            std::fprintf(stderr, "RadarServer: unknown argument '%s'\n",
-                         argv[i]);
+            LOG_ERROR("雷达服务", "未知参数：“%s”。", argv[i]);
             PrintUsage(argv[0]);
             return 2;
         }
     }
 
     if (!access_token.empty() && !Radar::IsValidAccessToken(access_token)) {
-        std::fprintf(stderr,
-                     "RadarServer: token must contain 1-64 ASCII letters, digits, '-' or '_'\n");
+        LOG_ERROR("雷达服务", "访问令牌必须由 1-64 个 ASCII 字母、数字、连字符或下划线组成。");
         return 2;
     }
     const bool loopback_host = host == "127.0.0.1" || host == "localhost";
     if (!loopback_host && access_token.empty()) {
-        std::fprintf(stderr,
-                     "RadarServer: --token is required when listening beyond localhost\n");
+        LOG_ERROR("雷达服务", "监听非本机地址时必须通过 --token 设置访问令牌。");
         return 2;
     }
     g_access_token = access_token;
@@ -1437,8 +1443,7 @@ int main(int argc, char** argv) {
     std::error_code path_error;
     const auto web_root = std::filesystem::canonical(g_web_root, path_error);
     if (path_error || !std::filesystem::is_directory(web_root, path_error)) {
-        std::fprintf(stderr, "RadarServer: web root not found: %s\n",
-                     g_web_root.u8string().c_str());
+        LOG_ERROR("雷达服务", "前端静态目录不存在：%s", g_web_root.u8string().c_str());
         return 2;
     }
 
@@ -1447,7 +1452,7 @@ int main(int argc, char** argv) {
 #ifdef _WIN32
     WSADATA wsa{};
     if (WSAStartup(MAKEWORD(2, 2), &wsa) != 0) {
-        std::fprintf(stderr, "RadarServer: WSAStartup failed\n");
+        LOG_ERROR("雷达服务", "初始化 Winsock 失败。");
         return 1;
     }
 
@@ -1461,7 +1466,7 @@ int main(int argc, char** argv) {
 #endif
     int result = 1;
     if (listener == kInvalidSocket) {
-        std::fprintf(stderr, "RadarServer: socket() failed err=%d\n", SocketError());
+        LOG_ERROR("雷达服务", "创建监听套接字失败，错误码=%d。", SocketError());
     } else {
         result = RunServer(listener, host, port);
         CloseSocket(listener);

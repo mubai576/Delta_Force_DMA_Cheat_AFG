@@ -222,8 +222,8 @@ class ShadowContext {
   std::uint8_t layer2_mode = 0;
   bool has_key = false;
   bool key_mac_ok = false;
-  const char *key_source = "none";
-  const char *init_error = "not initialized";
+  const char *key_source = "无";
+  const char *init_error = "尚未初始化";
   std::array<std::uint8_t, 16> ymm15_key{};
   std::array<std::uint64_t, CategoryCount> category_map{};
   std::array<std::array<std::uint8_t, 16>, AesConstantCount> aes_consts{};
@@ -235,7 +235,7 @@ class ShadowContext {
             const std::array<std::uint8_t, 16> *cli_ymm15 = nullptr) {
     *this = ShadowContext{};
     if (!Ptr(base)) {
-      init_error = "base invalid";
+      init_error = "基址无效";
       return false;
     }
 
@@ -243,7 +243,7 @@ class ShadowContext {
     if (!reader(base + position_current::CallbackSlotRva, &callback_entry_slot,
                 sizeof(callback_entry_slot)) ||
         !Ptr(callback_entry_slot)) {
-      init_error = "callback slot unreadable";
+      init_error = "回调槽位不可读取";
       return false;
     }
     const auto decode_manager = [](std::uint64_t enc, bool mode1) noexcept {
@@ -266,7 +266,7 @@ class ShadowContext {
       if (!layout_scan::ResolveBySignature(reader, base, callback_entry_slot,
                                            decode_manager, signature_layout,
                                            signature_anon)) {
-        init_error = "shadow layout not found (hardcoded + signature)";
+        init_error = "未找到阴影布局（硬编码与特征码均未命中）";
         return false;
       }
       layout = signature_layout;
@@ -293,7 +293,7 @@ class ShadowContext {
                 sizeof(mac_tag)) ||
         !reader(anon_base + layout.encoded_manager_offset, &encoded_r13,
                 sizeof(encoded_r13))) {
-      init_error = "shadow context fields unreadable";
+      init_error = "阴影上下文字段不可读取";
       return false;
     }
 
@@ -306,24 +306,24 @@ class ShadowContext {
                 category_map.size() * sizeof(std::uint64_t)) ||
         !reader(anon_base + layout.aes_constants_offset, aes_consts.data(),
                 aes_consts.size() * 16)) {
-      init_error = "manager/salt/maps unreadable";
+      init_error = "管理器、盐值或映射表不可读取";
       return false;
     }
 
     if (cli_ymm15) {
-      SetKey(*cli_ymm15, "cli");
+      SetKey(*cli_ymm15, "命令行传入");
     } else if (Ptr(ymm15_ram_ptr) &&
                reader(ymm15_ram_ptr, ymm15_key.data(), ymm15_key.size())) {
-      SetKey(ymm15_key, "ram");
+      SetKey(ymm15_key, "内存读取");
     }
     valid = true;
     if (!IsCurrent(reader, base)) {
       valid = false;
       ClearKey();
-      init_error = "generation changed right after init";
+      init_error = "初始化后立即检测到代次变化";
       return false;
     }
-    init_error = "ok";
+    init_error = "正常";
     return true;
   }
 
@@ -368,7 +368,7 @@ class ShadowContext {
               const char *source) noexcept {
     ymm15_key = key;
     has_key = true;
-    key_source = source ? source : "external";
+    key_source = source ? source : "外部传入";
     key_mac_ok = AesNiSupported() ? VerifyYmm15Mac(ymm15_key) : false;
   }
 

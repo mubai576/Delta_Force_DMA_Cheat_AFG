@@ -925,7 +925,7 @@ void AimThread() {
                 if (simWasFiring && debugTiming) {
                     const auto durationMs = std::chrono::duration_cast<std::chrono::milliseconds>(
                         now - startTime2).count();
-                    LOG_DEBUG("Aim", "第二阶段延迟应设置为: %lld", static_cast<long long>(durationMs / 100));
+                    LOG_DEBUG("瞄准", "第二阶段延迟应设置为：%lld", static_cast<long long>(durationMs / 100));
                 }
                 simWasFiring = false;
                 startTime2 = now;
@@ -976,7 +976,12 @@ void AimThread() {
                 const uint64_t weaponId = LastWeaponIDSnapshot();
                 const int weaponType = getWeaponType(weaponId);
 
-                LOG_DEBUG("AIM-STAT", "aim=%d trg=%d mag=%d | pred=%d(%.2fx+%.0fms) algoRec=%d(%.2f) | trgPred=%d trgRec=%d(%.2f) | simRec=%d | smooth=%.0f/%.0f strength=%.1f | firing=%d mode=%.1f | target=%llu wtype=%d | cam(P=%.3f,Y=%.3f,F=%.1f) recoil(P=%.4f,Y=%.4f)",
+                LOG_DEBUG("瞄准统计",
+                    "自瞄=%d 扳机=%d 磁性扳机=%d | 预判=%d(强度=%.2f 额外=%.0fms) "
+                    "算法压枪=%d(强度=%.2f) | 扳机预判=%d 扳机算法压枪=%d(%.2f) | "
+                    "模拟压枪=%d | 平滑=(%.0f,%.0f) 强度=%.1f | 开火=%d 模式=%.1f | "
+                    "目标=0x%llX 武器类型=%d | 相机(俯仰=%.3f 偏航=%.3f 视野=%.1f) "
+                    "后坐力(俯仰=%.4f 偏航=%.4f)。",
                     static_cast<int>(cfg.启用自瞄), static_cast<int>(cfg.启用扳机), static_cast<int>(cfg.磁性扳机),
                     static_cast<int>(cfg.启用预判), cfg.预判强度, cfg.额外预判时间, static_cast<int>(cfg.算法压枪), cfg.算法压枪强度,
                     static_cast<int>(cfg.扳机启用预判), static_cast<int>(cfg.扳机算法压枪), cfg.扳机算法压枪强度,
@@ -1016,11 +1021,14 @@ void AimThread() {
                     }
                     const float distM = (logAimFinalPos - frameCamera.view.Location).Length() / 100.0f;
 
-                    LOG_TRACE("AIM-PT", "bone=%d dist=%.1fm predDelta=(%.2f,%.2f)px err=(%.2f,%.2f)px finalScr=(%.1f,%.1f) cross=(%.1f,%.1f) moveXY=(%.2f,%.2f)%s",
+                    LOG_TRACE("瞄准点",
+                        "骨骼=%d 距离=%.1fm 预判偏移=(%.2f,%.2f)px "
+                        "最终误差=(%.2f,%.2f)px 最终屏幕=(%.1f,%.1f) "
+                        "准星=(%.1f,%.1f) 移动量=(%.2f,%.2f)%s",
                         logAimBone, distM, predDx, predDy, finalErrX, finalErrY,
                         finalOk ? finalScr.X : 0.0f, finalOk ? finalScr.Y : 0.0f,
                         crosshair.X, crosshair.Y, logAimMoveXY.X, logAimMoveXY.Y,
-                        logAimMoveComputed ? "" : " (aimKey not held)");
+                        logAimMoveComputed ? "" : "（未按住瞄准键）");
                 }
             }
         }

@@ -66,7 +66,7 @@ namespace Radar {
             return 0;
         }
         catch (const std::exception& e) {
-            LOG_WARN("Radar", "Connect exception: %s", e.what());
+            LOG_WARN("雷达", "连接异常：%s", e.what());
             ws.reset();
             io_context.reset();
             return -1;
@@ -80,7 +80,7 @@ namespace Radar {
                 ws->close(beast::websocket::close_code::normal);
             }
             catch (const std::exception& e) {
-                LOG_WARN("Radar", "Close failed: %s", e.what());
+                LOG_WARN("雷达", "关闭连接失败：%s", e.what());
             }
         }
         ws.reset();
@@ -105,7 +105,7 @@ namespace Radar {
         } while (ret == Z_OK);
         deflateEnd(&zs);
         if (ret != Z_STREAM_END) {
-            throw std::runtime_error("Exception during zlib compression.");
+            throw std::runtime_error("zlib 压缩失败");
         }
         return outstring;
     }
@@ -167,7 +167,7 @@ namespace Radar {
         if (IsDisconnected()) {
             if (!IsEnabled()) return;
             Radar::Disconnect();
-            LOG_DEBUG("Radar", "尝试重连");
+            LOG_DEBUG("雷达", "连接已断开，正在尝试重连。");
             Connect(reconnect_ip.c_str(), reconnect_port, reconnect_token.c_str());
             std::this_thread::sleep_for(std::chrono::seconds(2));
             if (!IsEnabled()) {
@@ -210,7 +210,7 @@ namespace Radar {
             }
         }
         catch (const std::exception& e) {
-            LOG_WARN("Radar", "Write exception: %s", e.what());
+            LOG_WARN("雷达", "写入数据异常：%s", e.what());
             std::lock_guard<std::mutex> lock(radar_mutex);
             DisconnectLocked();
         }

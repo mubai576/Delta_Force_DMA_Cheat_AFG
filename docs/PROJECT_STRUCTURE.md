@@ -58,7 +58,7 @@ flowchart TD
 | [桌面入口](../main.cpp) | `main` 解析启动选项，设置日志级别，初始化运行环境和观测运行时，启动模型线程、相机 Pipeline 及其余工作线程，主线程进入 `ImGUI_Init`。正常返回时置位 `g_exitRequested`、逐个 `join`，再停止模型线程并清除观测运行时。 |
 | [窗口循环](../ImguiBase/imguibase.cpp) 与 [菜单](../Menu/Menu.cpp) | Win32 消息泵处理退出和窗口大小。`ImGUI_Init` 每帧调用 `Menu`，首次进入 `AutoLoadConfigs` 时载入配置。菜单展开时 `RenderMenuWindow` 分发到五个页面。`RenderWatermark` 和 `Draw` 位于该分支之外，随后 ImGui 提交绘制数据给 DX11。 |
 | [配置页面](../Menu/MenuPages.cpp) 与 [通用工具](../Function/Function.cpp) | 侧栏和系统页共用 `SaveAllConfigs`，依次调用 `SaveConfig` 和 `SaveWeaponConfig`。每个文件通过 `config_file::PendingFile` 单独提交。系统页 `ReloadAllConfigs` 通过 `LoadSelectedConfig` 和 `LoadWeaponConfig` 读取两个 INI 文件。启动时显式日志选项优先，手动重载经 `LoggerConfig.h` 恢复已保存的日志级别。 |
-| [日志](../Function/Logger.h) | `LOG_* → APP_LOG_AT → Log → Write`。`Message::Append` 可分段组装消息后直接调用 `Write`。各编译单元共享原子最低级别和一把输出锁。服务端独立使用标准输出流。 |
+| [日志](../Function/Logger.h) | `LOG_* → APP_LOG_AT → Log → Write`。`Message::Append` 可分段组装消息后直接调用 `Write`。各编译单元共享原子最低级别、颜色模式和一把输出锁；桌面端与独立服务端使用同一框架和 UTF-8 输出约定。 |
 | [共享定义](../struct.h) 与 [状态定义](../Update/Update.cpp) | `struct.h` 引入 UE4Math 类型。Update 定义共享状态、退出标志和锁。Read、Draw、RTModel 和控制模块通过这些状态交互。Memory 对接外部环境，Driver 目录独立于两个应用工程。RTModel 使用 PhysX、LModes，KmBox 封装外设接口。 |
 | [桌面网络模块](../Radar/Radar.cpp) | MenuPages 管理连接设置及二维码，Read 中的后台任务调用 Radar，房间和令牌格式约定在 `Radar/RoomId.h`。桌面与服务端均引用 nlohmann/json 和 zlib。 |
 | [独立服务端](../Server/RadarServer.cpp) | `main → RunServer → AcceptLoop → HandleClient`。HTTP 分派到 `HandleHttpRequest`，静态文件取自网页目录，API 查询由 `g_rooms_mutex` 保护的内存状态。WebSocket 分支校验请求并调用 `StoreSnapshot`。退出时监听线程唤醒阻塞连接，等待各处理线程清理套接字。 |
@@ -170,7 +170,7 @@ $sln = (Get-ChildItem -File *.sln | Select-Object -First 1).FullName
 
 - `tests/RunConfigFileTests.ps1` 验证配置解析、定长数组、旧编码、临时文件清理及替换失败时保留旧文件。
 - `tests/RunRadarRoomTests.ps1`、`tests/RunRadarServerTests.ps1` 验证房间规则、服务端集成、HTTP 请求头边界和静态文件 GET 与 HEAD。`node tests/WebConfigTests.mjs` 通过模拟浏览器接口检查设置回退与请求鉴权。
-- `tests/LoggerTests.cpp` / `LoggerTestPeer.cpp`：日志级别、跨编译单元共享设置、解析、过滤/路由、长消息和单行格式、OFF、8 线程 800 条并发输出，运行 `pwsh -NoProfile -File .\tests\RunLoggerTests.ps1`。
+- `tests/LoggerTests.cpp` / `LoggerTestPeer.cpp`：日志级别、跨编译单元共享设置、解析、过滤/路由、长消息和单行格式、中文 UTF-8、彩色级别、OFF、8 线程 800 条并发输出，运行 `pwsh -NoProfile -File .\tests\RunLoggerTests.ps1`。
 - `tests/AtkBackendTests.cpp`：ATK LeechCore 设备串（本地管道、QUIC、L2-Npcap）、模式分类、默认值、VMM 启动参数与失败保留旧值测试。
 - `tests/AtkChainTests.cpp`、`AtkThreadXStateTests.cpp`：ATK 父子链式读取（`ParentIndex`、零长度父项、`PARENT_FAILED`）与线程状态探测请求/解析测试。
 - `tests/BackendConfigTests.cpp`：`Backend.ini` 新/旧键解析、模式校验、非法值、保存与回读测试。
@@ -181,4 +181,4 @@ $sln = (Get-ChildItem -File *.sln | Select-Object -First 1).FullName
 
 通用日志入口为 `Function/Logger.h`，默认 `INFO`，可在“设置 → 日志输出 → 日志输出级别”中即时切换，并随“保存全部配置”写入 `Config.ini` 的 `LogLevel` 项。启动时显式 `--log-level trace|debug|info|warn|error|fatal|off` 优先，否则沿用保存值；运行中切换或点击“重新加载配置”可主动修改当前级别。
 
-周期统计使用 DEBUG，逐对象/逐点详情使用 TRACE，正常生命周期使用 INFO，异常按 WARN / ERROR / FATAL 分类。统一输出时间、级别和模块，多线程记录整行输出；CLI 帮助和交互提示不受日志级别影响。迁移范围、仍未接入的直接输出及用法见 [LOGGING.md](LOGGING.md)。
+周期统计使用 DEBUG，逐对象/逐点详情使用 TRACE，正常生命周期使用 INFO，异常按 WARN / ERROR / FATAL 分类。统一输出时间、中文模块名、级别和正文；交互终端按级别着色，重定向时输出纯文本 UTF-8。桌面端与服务端均设置 `CP_UTF8`，工程使用 `/utf-8` 编译。项目运行期诊断已全部接入统一入口；只有 `--help`、交互提示和第三方库内部输出保持直接输出。完整规范见 [LOGGING.md](LOGGING.md)。

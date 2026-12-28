@@ -98,9 +98,9 @@ bool FinishModelLoad(bool wait) {
     try {
         g_modelLoad.get();
     } catch (const std::exception& error) {
-        LOG_ERROR("Menu", "Background load failed: %s", error.what());
+        LOG_ERROR("菜单", "后台模型加载失败：%s", error.what());
     } catch (...) {
-        LOG_ERROR("Menu", "Background load failed");
+        LOG_ERROR("菜单", "后台模型加载失败：未知异常。");
     }
     return true;
 }
@@ -112,7 +112,7 @@ void LaunchOfflineModelLoader(void (*loader)()) {
         g_modelLoad = std::async(std::launch::async, loader);
         MenuUI::ToastInfo(u8"已开始后台加载模型...", 3500);
     } catch (const std::exception& error) {
-        LOG_ERROR("Menu", "Cannot start background load: %s", error.what());
+        LOG_ERROR("菜单", "无法启动后台加载任务：%s", error.what());
         MenuUI::ToastError(u8"无法启动后台加载任务");
     }
 }
@@ -206,12 +206,12 @@ void SaveAllConfigs() {
         w.扳机距离 = w.自瞄距离;
     }
     if (!SaveConfig(开关, "Config.ini")) {
-        LOG_ERROR("Config", "Failed to save Config.ini");
+        LOG_ERROR("配置", "保存 Config.ini 失败。");
         MenuUI::ToastError(u8"无法保存 Config.ini，请检查文件和目录的写入权限");
         return;
     }
     if (!SaveWeaponConfig(武器, "WeaponConfig.ini")) {
-        LOG_ERROR("Config", "Failed to save WeaponConfig.ini");
+        LOG_ERROR("配置", "保存 WeaponConfig.ini 失败。");
         MenuUI::ToastError(u8"Config.ini 已保存，WeaponConfig.ini 保存失败");
         return;
     }

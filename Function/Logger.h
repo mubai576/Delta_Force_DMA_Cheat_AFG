@@ -5,15 +5,23 @@
 #include <chrono>
 #include <cstdarg>
 #include <cstdio>
+#include <cstdlib>
 #include <ctime>
 #include <mutex>
 #include <string>
 #include <string_view>
 
+#ifdef _WIN32
+#include <io.h>
+#else
+#include <unistd.h>
+#endif
+
 namespace app_log {
 
 // 日志级别按严重度递增；Off 单独表示完全关闭，不能参与普通大小比较语义。
 enum class Level { Trace, Debug, Info, Warn, Error, Fatal, Off };
+enum class ColorMode { Auto, Always, Never };
 
 inline std::atomic<Level>& MinimumLevel() {
     static std::atomic<Level> level{ Level::Info };
@@ -26,6 +34,32 @@ inline void SetLevel(Level level) {
 
 inline Level GetLevel() {
     return MinimumLevel().load(std::memory_order_relaxed);
+}
+
+inline std::atomic<ColorMode>& ColorSetting() {
+    static std::atomic<ColorMode> mode{ ColorMode::Auto };
+    return mode;
+}
+
+inline void SetColorMode(ColorMode mode) {
+    ColorSetting().store(mode, std::memory_order_relaxed);
+}
+
+inline ColorMode GetColorMode() {
+    return ColorSetting().load(std::memory_order_relaxed);
+}
+
+inline std::atomic<bool>& AutoColorSupported() {
+#ifdef _WIN32
+    static std::atomic<bool> supported{ false };
+#else
+    static std::atomic<bool> supported{ true };
+#endif
+    return supported;
+}
+
+inline void SetAutoColorSupported(bool supported) {
+    AutoColorSupported().store(supported, std::memory_order_relaxed);
 }
 
 inline bool IsEnabled(Level level) {
@@ -81,6 +115,61 @@ inline std::mutex& OutputMutex() {
     return mutex;
 }
 
+inline bool IsTerminal(FILE* stream) {
+    if (!stream) return false;
+#ifdef _WIN32
+    return _isatty(_fileno(stream)) != 0;
+#else
+    return isatty(fileno(stream)) != 0;
+#endif
+}
+
+inline bool NoColorRequested() {
+#ifdef _MSC_VER
+    static const bool requested = []() {
+        char* value = nullptr;
+        std::size_t size = 0;
+        const bool set =
+            _dupenv_s(&value, &size, "NO_COLOR") == 0 && value && *value;
+        std::free(value);
+        return set;
+    }();
+    return requested;
+#else
+    static const bool requested = []() {
+        const char* value = std::getenv("NO_COLOR");
+        return value && *value;
+    }();
+    return requested;
+#endif
+}
+
+inline bool ColorEnabled(FILE* stream) {
+    switch (GetColorMode()) {
+    case ColorMode::Always:
+        return true;
+    case ColorMode::Never:
+        return false;
+    case ColorMode::Auto:
+        break;
+    }
+    return AutoColorSupported().load(std::memory_order_relaxed) &&
+           IsTerminal(stream) && !NoColorRequested();
+}
+
+inline const char* LevelColor(Level level) {
+    switch (level) {
+    case Level::Trace: return "\x1B[90m";
+    case Level::Debug: return "\x1B[36m";
+    case Level::Info: return "\x1B[32m";
+    case Level::Warn: return "\x1B[33m";
+    case Level::Error: return "\x1B[31m";
+    case Level::Fatal: return "\x1B[1;31m";
+    case Level::Off: return "";
+    }
+    return "";
+}
+
 inline std::string Format(const char* format, va_list args) {
     if (!format) return {};
     char buffer[1024];
@@ -88,7 +177,7 @@ inline std::string Format(const char* format, va_list args) {
     va_copy(copy, args);
     const int size = std::vsnprintf(buffer, sizeof(buffer), format, copy);
     va_end(copy);
-    if (size < 0) return "[log formatting failed]";
+    if (size < 0) return "[日志格式化失败]";
     if (static_cast<std::size_t>(size) < sizeof(buffer)) {
         return std::string(buffer, static_cast<std::size_t>(size));
     }
@@ -96,7 +185,7 @@ inline std::string Format(const char* format, va_list args) {
     va_copy(copy, args);
     const int written = std::vsnprintf(result.data(), result.size(), format, copy);
     va_end(copy);
-    if (written != size) return "[log formatting failed]";
+    if (written != size) return "[日志格式化失败]";
     result.resize(static_cast<std::size_t>(size));
     return result;
 }
@@ -133,24 +222,30 @@ inline void Write(Level level, const char* module, const std::string& message) {
 #else
     localtime_r(&time, &local);
 #endif
-    char prefix[64]{};
-    std::snprintf(prefix, sizeof(prefix), "[%02d:%02d:%02d.%03lld] [%s] [",
-        local.tm_hour, local.tm_min, local.tm_sec, static_cast<long long>(millis),
-        LevelName(level));
+    char timestamp[64]{};
+    std::snprintf(timestamp, sizeof(timestamp), "[%02d:%02d:%02d.%03lld] ",
+        local.tm_hour, local.tm_min, local.tm_sec, static_cast<long long>(millis));
 
     std::size_t end = message.size();
     while (end && (message[end - 1] == '\n' || message[end - 1] == '\r')) --end;
-    const std::string_view name = module ? module : "App";
+    const std::string_view name = module ? module : "应用";
+    FILE* output = level >= Level::Warn ? stderr : stdout;
+    const bool color = detail::ColorEnabled(output);
     std::string line;
-    line.reserve(name.size() + end + 32);
-    line += prefix;
+    line.reserve(name.size() + end + 64);
+    line += timestamp;
+    if (color) line += detail::LevelColor(level);
+    line += '[';
+    line += LevelName(level);
+    line += ']';
+    if (color) line += "\x1B[0m";
+    line += " [";
     detail::AppendEscaped(line, name);
     line += "] ";
     detail::AppendEscaped(line, std::string_view(message).substr(0, end));
     line += '\n';
 
     std::lock_guard<std::mutex> lock(detail::OutputMutex());
-    FILE* output = level >= Level::Warn ? stderr : stdout;
     std::fwrite(line.data(), 1, line.size(), output);
     std::fflush(output);
 }

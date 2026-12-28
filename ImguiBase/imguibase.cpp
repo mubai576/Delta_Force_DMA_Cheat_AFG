@@ -179,7 +179,7 @@ void ImGUI_Init(int X, int Y)
         return;
     }
     if (!::SetWindowDisplayAffinity(hwnd, WDA_EXCLUDEFROMCAPTURE))
-        LOG_WARN("DRAW", "SetWindowDisplayAffinity failed: error=%lu", ::GetLastError());
+        LOG_WARN("绘制", "设置窗口防截屏属性失败，Win32 错误码=%lu。", ::GetLastError());
     if (!CreateDeviceD3D(hwnd))
     {
         CleanupDeviceD3D();
@@ -279,7 +279,7 @@ void ImGUI_Init(int X, int Y)
             const HRESULT resized = g_pSwapChain->ResizeBuffers(0, g_ResizeWidth, g_ResizeHeight, DXGI_FORMAT_UNKNOWN, 0);
             g_ResizeWidth = g_ResizeHeight = 0;
             if (FAILED(resized) || !CreateRenderTarget()) {
-                LOG_ERROR("Window", "Failed to recreate the render target");
+                LOG_ERROR("窗口", "重建渲染目标失败。");
                 break;
             }
         }
@@ -305,7 +305,7 @@ void ImGUI_Init(int X, int Y)
                 const LONG_PTR _previousStyle = ::SetWindowLongPtrW(hwnd, GWL_EXSTYLE, _es);
                 const DWORD _styleError = _previousStyle == 0 ? ::GetLastError() : ERROR_SUCCESS;
                 if (_styleError != ERROR_SUCCESS)
-                    LOG_WARN("DRAW", "SetWindowLongPtrW(GWL_EXSTYLE) failed: error=%lu", _styleError);
+                    LOG_WARN("绘制", "设置窗口扩展样式失败，Win32 错误码=%lu。", _styleError);
                 _prevClickThrough = _wantClickThrough;
             }
         }
@@ -339,7 +339,9 @@ void ImGUI_Init(int X, int Y)
             auto _fpsNow = std::chrono::steady_clock::now();
             if (_fpsNow - _fpsLast >= std::chrono::milliseconds(1000)) {
                 _fpsLast = _fpsNow;
-                LOG_DEBUG("DRAW", "overlay_fps=%.1f cpu_ms=%.2f present_ms=%.2f", ImGui::GetIO().Framerate, _cpuSum/_cnt, _presSum/_cnt);
+                LOG_DEBUG("绘制性能",
+                          "覆盖层帧率=%.1f 帧/秒 CPU耗时=%.2fms 呈现耗时=%.2fms。",
+                          ImGui::GetIO().Framerate, _cpuSum/_cnt, _presSum/_cnt);
                 _cpuSum = _presSum = 0; _cnt = 0;
             }
         }

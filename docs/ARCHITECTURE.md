@@ -300,7 +300,7 @@ flowchart LR
 | `WeaponConfig.ini` | `Menu` 加载和保存 | 瞄准/武器相关参数 |
 | `AFG_POSITION_CAPTURE*` 环境变量 | `PositionCapture.cpp` 首次调用时读取 | `AFG_POSITION_CAPTURE=1` 显式开启捕获，其他值默认关闭；其余变量控制轮询、TTL、诊断；进程内固定 |
 | 模型与图片 | `LModes/`、`web/avatars/`、`Physx 4.1/`、`web/maps/` 等 | RTModel、桌面菜单、网页渲染 |
-| 日志 | 桌面端统一 `Function/Logger.h`；服务端使用标准输出 | 各进程内独立，不跨进程汇总 |
+| 日志 | 桌面端与 `RadarServer` 共用 `Function/Logger.h`，统一 UTF-8、级别与彩色终端格式 | 各进程内独立，不跨进程汇总 |
 
 配置文件通过临时文件原子替换后提交。命令行显式日志级别优先于 `Config.ini`。`README.md` 中的 `Draw.json` 在当前主流程中未看到对应运行时加载路径，应视为文档/代码待核对项，而不是已确认的运行时依赖。
 

@@ -49,9 +49,8 @@ bool ValidateValue(const std::string& value, const char* key,
                    std::string* error) {
     if (value.empty() || HasLineBreak(value)) {
         if (error) {
-            *error = std::string("Backend.ini: ") + key +
-                     (value.empty() ? " must not be empty"
-                                    : " must not contain line breaks");
+            *error = std::string("Backend.ini 的 ") + key +
+                     (value.empty() ? " 不能为空。" : " 不能包含换行符。");
         }
         return false;
     }
@@ -104,13 +103,13 @@ bool ParseText(const std::string& text, Values& values, std::string* error) {
             parsed.backend = LowerAscii(value);
         } else if (EqualsIgnoreCase(rawKey, "AtkMode")) {
             if (value.empty()) {
-                if (error) *error = "Backend.ini: AtkMode must not be empty";
+                if (error) *error = "Backend.ini 的 AtkMode 不能为空。";
                 return false;
             }
             const std::string mode = LowerAscii(value);
             if (!IsValidMode(mode)) {
                 if (error) {
-                    *error = "Backend.ini: AtkMode must be local|quic|l2";
+                    *error = "Backend.ini 的 AtkMode 只能是 local、quic 或 l2。";
                 }
                 return false;
             }
@@ -133,9 +132,9 @@ bool ParseText(const std::string& text, Values& values, std::string* error) {
             if (!ValidateValue(value, "AtkDevice", error)) {
                 if (error) {
                     // Report the key name the user actually wrote.
-                    const std::string prefix = "Backend.ini: AtkDevice";
+                    const std::string prefix = "Backend.ini 的 AtkDevice";
                     if (error->rfind(prefix, 0u) == 0u) {
-                        *error = "Backend.ini: " + rawKey + error->substr(prefix.size());
+                        *error = "Backend.ini 的 " + rawKey + error->substr(prefix.size());
                     }
                 }
                 return false;
@@ -166,7 +165,7 @@ bool LoadFile(const std::string& path, Values& values, bool& found,
     buffer << input.rdbuf();
     if (input.bad()) {
         if (error) {
-            *error = "failed to read config file: " + path;
+            *error = "读取配置文件失败：" + path;
         }
         return false;
     }
@@ -184,9 +183,8 @@ bool SaveFile(const std::string& path, const Values& values, std::string* error)
     auto writeLine = [&](const char* key, const std::string& value) -> bool {
         if (value.empty() || HasLineBreak(value)) {
             if (error) {
-                *error = std::string("Backend.ini: ") + key +
-                         (value.empty() ? " must not be empty"
-                                        : " must not contain line breaks");
+                *error = std::string("Backend.ini 的 ") + key +
+                         (value.empty() ? " 不能为空。" : " 不能包含换行符。");
             }
             return false;
         }
@@ -203,7 +201,7 @@ bool SaveFile(const std::string& path, const Values& values, std::string* error)
     std::ofstream out(path, std::ios::binary | std::ios::trunc);
     if (!out) {
         if (error) {
-            *error = "failed to write config file: " + path;
+            *error = "写入配置文件失败：" + path;
         }
         return false;
     }
@@ -217,7 +215,7 @@ bool SaveFile(const std::string& path, const Values& values, std::string* error)
     out.flush();
     if (!out) {
         if (error) {
-            *error = "failed to write config file: " + path;
+            *error = "写入配置文件失败：" + path;
         }
         return false;
     }

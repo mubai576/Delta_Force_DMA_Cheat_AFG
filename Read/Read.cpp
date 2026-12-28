@@ -88,13 +88,13 @@ namespace Map {
         auto np = std::chrono::steady_clock::now();
         bool pnow = app_log::IsEnabled(app_log::Level::Trace) &&
             std::chrono::duration_cast<std::chrono::seconds>(np - lastP).count() >= 3;
-        if (pnow) { lastP = np; LOG_TRACE("MAPOBJ", "PC=0x%llX MyHUDoff=0x%llX MyHUD=0x%llX hudMgr=0x%llX hudEnt=0x%llX", (unsigned long long)PlayerController, (unsigned long long)Off.MyHUD, (unsigned long long)MyHUD, (unsigned long long)hudMgr, (unsigned long long)hudEnt); }
+        if (pnow) { lastP = np; LOG_TRACE("地图对象", "玩家控制器=0x%llX MyHUD偏移=0x%llX MyHUD=0x%llX HUD管理器=0x%llX HUD实体=0x%llX", (unsigned long long)PlayerController, (unsigned long long)Off.MyHUD, (unsigned long long)MyHUD, (unsigned long long)hudMgr, (unsigned long long)hudEnt); }
         if (hudEnt < 0x10000ULL || hudEnt > 0x7FFFFFFFFFFFULL) return false;
         if (!chainDone) {
             elData = mem::ReadEx<uintptr_t>(hudEnt + Off.HudEntityData);
             elMax = mem::ReadEx<int>(hudEnt + Off.HudEntityCount);
         }
-        if (pnow) { LOG_TRACE("MAPOBJ", "elData=0x%llX elMax=%d", (unsigned long long)elData, elMax); }
+        if (pnow) { LOG_TRACE("地图对象", "元素数据=0x%llX 元素数量=%d", (unsigned long long)elData, elMax); }
         if (elData < 0x10000ULL || elData > 0x7FFFFFFFFFFFULL || elMax <= 0 || elMax > 5000) return false;
         int dumped = 0;
         for (int i = 0; i < elMax; i++) {
@@ -103,7 +103,7 @@ namespace Map {
             std::string k = GetFname(mem::ReadEx<int>(elem));
             uintptr_t view = (ctrl > 0x10000ULL && ctrl < 0x7FFFFFFFFFFFULL) ? mem::ReadEx<uintptr_t>(ctrl + Off.HudView) : 0;
             if (pnow && dumped < 40 && !k.empty()) {
-                LOG_TRACE("MAPOBJ", "[%d] key='%s' ctrl=0x%llX view=0x%llX", i, k.c_str(), (unsigned long long)ctrl, (unsigned long long)view);
+                LOG_TRACE("地图对象", "第 %d 项：名称='%s' 控件=0x%llX 视图=0x%llX", i, k.c_str(), (unsigned long long)ctrl, (unsigned long long)view);
                 ++dumped;
             }
             if (ctrl < 0x10000ULL || ctrl > 0x7FFFFFFFFFFFULL) continue;
@@ -314,7 +314,7 @@ bool ZeroPosition(const FVector& p) {
 // 周期枚举世界对象并建立角色、物资、容器和地图控件等索引；本线程只负责发现与分类，
 // 不承担逐字段属性刷新。所得索引供 ScatterData、ScatterBoxData 和绘制层继续读取。
 void GetData() {
-    LOG_DEBUG("Thread", "GetData tid=%lu", GetCurrentThreadId());
+    LOG_DEBUG("线程", "GetData 线程 ID=%lu", GetCurrentThreadId());
     // [限速] 世界枚举最高 30Hz
     auto _gdNext = std::chrono::steady_clock::now();
     static VMMDLL_SCATTER_HANDLE Cache = mem::scatterInit();
@@ -447,7 +447,7 @@ void GetData() {
             static auto lastReport = std::chrono::steady_clock::now() - std::chrono::seconds(5);
             const auto now = std::chrono::steady_clock::now();
             if (now - lastReport >= std::chrono::seconds(5)) {
-                LOG_DEBUG("Actors", "world=0x%llX levels=%d worldActors=%d actors=%zu", Game.Uworld, Game.ULevelsCount, Game.WorldArray_Count, count);
+                LOG_DEBUG("角色枚举", "世界=0x%llX 关卡数=%d 世界角色数=%d 本帧角色数=%zu", Game.Uworld, Game.ULevelsCount, Game.WorldArray_Count, count);
                 lastReport = now;
             }
         } else {
@@ -860,7 +860,7 @@ void GetData() {
                                 const auto now = std::chrono::steady_clock::now();
                                 if (now - lastIdentityLog >= std::chrono::seconds(5))
                                 {
-                                    LOG_DEBUG("DeadBox", "Player evidence overrides bIsAI: box=0x%llX victim=%d ownerAI=%d name=%d",
+                                    LOG_DEBUG("死亡盒", "玩家证据覆盖 AI 标记：盒子=0x%llX 受害者=%d 所属玩家状态 AI=%d 含玩家名=%d",
                                         static_cast<unsigned long long>(Actor.Objaddr), static_cast<int>(identity.victim),
                                         static_cast<int>(identity.ownerPlayerStateAI), identity.hasPlayerName ? 1 : 0);
                                     lastIdentityLog = now;
@@ -1037,7 +1037,7 @@ void GetData() {
             auto _gNow = std::chrono::steady_clock::now();
             if (_gNow - _gLast >= std::chrono::seconds(1)) {
                 double _gw = std::chrono::duration<double, std::milli>(_gNow - _gLast).count();
-                LOG_DEBUG("GETDATA-IO", "cyc/s=%.1f upd=%.0f list=%.0f cls=%.0f pub=%.0f position=%.0f (IOCTL/周期)",
+                LOG_DEBUG("数据枚举性能", "周期/秒=%.1f 更新=%.0f 列表=%.0f 分类=%.0f 发布=%.0f 字节=%.0f（每周期批次/字节）",
                     _gN * 1000.0 / _gw, _gU / _gN, _gL / _gN, _gC / _gN, _gP / _gN, _gCo / _gN);
                 _gLast = _gNow; _gU=_gL=_gC=_gP=_gCo=0; _gN=0;
             }
@@ -1090,7 +1090,7 @@ float PositionCollectFps() {
 // 周期批量读取玩家属性和装备，解析后发布角色与坐标快照，并处理阵亡通知和世界切换。
 // 坐标解析可能走捕获缓存或本地解密回退，采集频率统计包含这部分耗时。
 void ScatterData() {
-    LOG_DEBUG("Thread", "ScatterData tid=%lu", GetCurrentThreadId());
+    LOG_DEBUG("线程", "ScatterData 线程 ID=%lu", GetCurrentThreadId());
     // [限速] 数据采集线程最高 120Hz
     auto _sdNext = std::chrono::steady_clock::now();
     SetThreadPriority(GetCurrentThread(), THREAD_PRIORITY_HIGHEST); // [DIAG] 读取线程提优先级，抵抗游戏占满 CPU 时的调度饥饿
@@ -2069,31 +2069,31 @@ void ScatterData() {
                         else ++aiColdN;
                     }
                 }
-                LOG_DEBUG("ESP-STAT", "draw=%zu alive=%d 假人=%d 人机热=%d 人机冷=%d 场景=%d cam=(%.0f,%.0f,%.0f) fov=%.1f", ACharacter.size(), aliveN, dummyN, aiHotN, aiColdN, 开关.场景, camSnap.Location.X, camSnap.Location.Y, camSnap.Location.Z, camSnap.FOV);
+                LOG_DEBUG("绘制统计", "待绘制=%zu 存活=%d 假人=%d 人机热=%d 人机冷=%d 场景=%d 相机=(%.0f,%.0f,%.0f) 视野=%.1f", ACharacter.size(), aliveN, dummyN, aiHotN, aiColdN, 开关.场景, camSnap.Location.X, camSnap.Location.Y, camSnap.Location.Z, camSnap.FOV);
                 if (app_log::IsEnabled(app_log::Level::Trace) && !ACharacter.empty()) {
                     app_log::Message details;
                     const auto& c = ACharacter[0];
-                    details.Append("sample=%s hp=%.0f alive=%.0f pos=(%.0f,%.0f,%.0f)",
+                    details.Append("样本=%s 生命值=%.0f 存活=%.0f 坐标=(%.0f,%.0f,%.0f)",
                         c.ClassName.c_str(), c.CurHealth, c.IsAlive,
                         c.FActor.Translation.X, c.FActor.Translation.Y, c.FActor.Translation.Z);
                     // 骨骼自检：首个有效骨数组角色的头/裆高度与间距
                     for (const auto& b : ACharacter) {
                         if (b.BoneArray && b.USkeletalMeshComponent) {
                             FVector h = b.BonePos[0], p4 = b.BonePos[4];
-                            details.Append(" bone(headz=%.0f pelz=%.0f hp=%.0f)", h.Z, p4.Z,
+                            details.Append(" 骨骼(头部高度=%.0f 骨盆高度=%.0f 头盆间距=%.0f)", h.Z, p4.Z,
                                 std::sqrt((h.X-p4.X)*(h.X-p4.X)+(h.Y-p4.Y)*(h.Y-p4.Y)+(h.Z-p4.Z)*(h.Z-p4.Z)));
                             break;
                         }
                     }
                     int zeroN = 0, nearN = 0;
                     { float sx=0, sy=0; int n=0; for (const auto& c : ACharacter){ float ax=fabsf(c.FActor.Translation.X), ay=fabsf(c.FActor.Translation.Y); if(ax<1.f&&ay<1.f) zeroN++; sx+=c.FActor.Translation.X; sy+=c.FActor.Translation.Y; n++; } if(n){ sx/=n; sy/=n; for(const auto& c:ACharacter){ float dx=c.FActor.Translation.X-sx,dy=c.FActor.Translation.Y-sy; if(dx*dx+dy*dy<4.f) nearN++; } } }
-                    details.Append(" zero2D=%d nearCentroid=%d | list:", zeroN, nearN);
+                    details.Append(" 二维零值=%d 靠近中心=%d | 列表：", zeroN, nearN);
 
                     for (size_t li = 0; li < ACharacter.size() && li < 40; li++) {
                         details.Append(" %zu:%s(%.0f,%.0f)", li, ACharacter[li].ClassName.c_str(),
                             ACharacter[li].FActor.Translation.X, ACharacter[li].FActor.Translation.Y);
                     }
-                    app_log::Write(app_log::Level::Trace, "ESP-DETAIL", details.Text());
+                    app_log::Write(app_log::Level::Trace, "绘制明细", details.Text());
                 }
                 lastStat = nowStat;
             }
@@ -2147,10 +2147,16 @@ void ScatterData() {
                 _lastItems = _curItems;
                 const double _hz = _rdN * 1000.0 / _wall;
                 g_position_collect_fps.store(static_cast<float>(_hz), std::memory_order_relaxed);
-                LOG_DEBUG("READ-FPS", "Hz=%.1f S1prep=%.1f S2execD=%.1f S3mid=%.1f Sread=%.1f S4execB=%.1f S5tail=%.1f IOCTL/cyc=%.0f IOCTL/s=%.0f BYTES/cyc=%.0f KB/s=%.0f BATCH=%d ITEMS/s=%.0f",
+                LOG_DEBUG("读取性能",
+                    "频率=%.1fHz 阶段1准备=%.1fms 阶段2执行数据=%.1fms "
+                    "阶段3中间=%.1fms 读取=%.1fms 阶段4执行骨骼=%.1fms "
+                    "阶段5收尾=%.1fms 批次/周期=%.0f 批次/秒=%.0f "
+                    "字节/周期=%.0f KB/秒=%.0f 数据项/秒=%.0f",
                     _hz, _s1 / _rdN, _s2 / _rdN, _s3 / _rdN, _sS / _rdN, _s4 / _rdN, _s5 / _rdN, _ioPerCycle, _ioPerSec, _bytesPerCycle, _kbps,
                     _itemsPerSec);
-                LOG_DEBUG("SIO", "prep=%.0f execD=%.0f mid=%.0f read=%.0f execB=%.0f tail=%.0f (IOCTL/周期)",
+                LOG_DEBUG("批次统计",
+                    "准备=%.0f 执行数据=%.0f 中间=%.0f 读取=%.0f "
+                    "执行骨骼=%.0f 收尾=%.0f（批次/周期）",
                     _iO1 / _rdN, _iO2 / _rdN, _iO3 / _rdN, _iOS / _rdN, _iO4 / _rdN, _iO5 / _rdN);
                 _rdLast = _rd1; _s1 = _s2 = _s3 = _s4 = _s5 = _sS = 0; _rdN = 0; _iO1=_iO2=_iO3=_iO4=_iO5=_iOS=0;
             }
@@ -2172,7 +2178,7 @@ void ScatterData() {
 uint64_t PxScene;
 // 周期读取容器与死亡盒内容，更新物资快照供本地绘制和雷达映射使用。
 void ScatterBoxData() {
-    LOG_DEBUG("Thread", "ScatterBoxData tid=%lu", GetCurrentThreadId());
+    LOG_DEBUG("线程", "ScatterBoxData 线程 ID=%lu", GetCurrentThreadId());
     while (!g_exitRequested.load(std::memory_order_relaxed))
     {
         FMinimalViewInfo camSnap{};

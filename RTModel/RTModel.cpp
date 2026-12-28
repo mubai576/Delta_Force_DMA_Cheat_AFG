@@ -163,7 +163,7 @@ uint64_t ResolvePxSceneInternal(uint32_t* outTime) {
     if (discovered) {
         const uint64_t pxScene = tryOffset(discovered);
         if (pxScene) {
-            LOG_DEBUG("PhysX", "自动定位 FPhysScene 偏移: 0x%llX", static_cast<unsigned long long>(discovered));
+            LOG_DEBUG("物理", "自动定位 FPhysScene 偏移：0x%llX", static_cast<unsigned long long>(discovered));
             return pxScene;
         }
     }
@@ -192,7 +192,7 @@ public:
         {
             static std::atomic<bool> reported{ false };
             if (!reported.exchange(true, std::memory_order_relaxed))
-                LOG_DEBUG("RTModel", "部分碰撞网格三角形尺寸偏大，已忽略后续重复提示");
+                LOG_DEBUG("模型", "部分碰撞网格三角形尺寸偏大，已忽略后续重复提示。");
             return;
         }
         static physx::PxDefaultErrorCallback defaultCallback;
@@ -574,17 +574,17 @@ public:
         }
 
         // 打印调试信息
-        LOG_DEBUG("RTModel", "Existing model count before saving: %zu", existingModelCount);
+        LOG_DEBUG("模型", "保存前已有模型数量：%zu", existingModelCount);
 
         // 打开文件进行写入（覆盖模式）
         std::ofstream outFile(filename, std::ios::binary);
         if (!outFile) {
-            throw std::runtime_error("Failed to open file for writing.");
+            throw std::runtime_error("无法打开模型文件进行写入。");
         }
 
         // 计算新的模型数量
         size_t modelCount = models.size() + existingModelCount;
-        LOG_DEBUG("RTModel", "Total model count after adding new models: %zu", modelCount);
+        LOG_DEBUG("模型", "合并新模型后的总数量：%zu", modelCount);
 
         // 将总模型数量写入文件
         outFile.write(reinterpret_cast<char*>(&modelCount), sizeof(modelCount));
@@ -606,7 +606,7 @@ public:
         // 打开文件进行读取
         std::ifstream inFile(filename, std::ios::binary);
         if (!inFile) {
-            LOG_ERROR("RTModel", "无法打开文件进行读取: %s", filename.c_str());
+            LOG_ERROR("模型", "无法打开文件进行读取：%s", filename.c_str());
             return;
         }
 
@@ -644,12 +644,12 @@ public:
         inFile.close();
 
         // 打印调试信息
-        LOG_DEBUG("RTModel", "删除模型后剩余模型数量: %zu", modelsToKeep.size());
+        LOG_DEBUG("模型", "删除模型后剩余数量：%zu", modelsToKeep.size());
 
         // 打开文件进行写入，覆盖原文件
         std::ofstream outFile(filename, std::ios::binary);
         if (!outFile) {
-            LOG_ERROR("RTModel", "无法打开文件进行写入: %s", filename.c_str());
+            LOG_ERROR("模型", "无法打开文件进行写入：%s", filename.c_str());
             return;
         }
 
@@ -670,7 +670,7 @@ public:
         // 打开文件进行读取
         std::ifstream inFile(filename, std::ios::binary);
         if (!inFile) {
-            LOG_ERROR("RTModel", "无法打开文件进行读取: %s", filename.c_str());
+            LOG_ERROR("模型", "无法打开文件进行读取：%s", filename.c_str());
             return;
         }
         // 读取模型数量
@@ -701,12 +701,12 @@ public:
         inFile.close();
 
         // 打印调试信息
-        LOG_DEBUG("RTModel", "删除模型后剩余模型数量: %zu", modelsToKeep.size());
+        LOG_DEBUG("模型", "删除模型后剩余数量：%zu", modelsToKeep.size());
 
         // 重新打开文件进行写入（覆盖模式）
         std::ofstream outFile(filename, std::ios::binary);
         if (!outFile) {
-            LOG_ERROR("RTModel", "无法打开文件进行写入: %s", filename.c_str());
+            LOG_ERROR("模型", "无法打开文件进行写入：%s", filename.c_str());
             return;
         }
 
@@ -720,14 +720,14 @@ public:
         }
 
         outFile.close();
-        LOG_INFO("RTModel", "更新后的模型数据已保存: %s", filename.c_str());
+        LOG_INFO("模型", "更新后的模型数据已保存：%s", filename.c_str());
     }
 
     // 从二进制文件加载所有模型
     bool loadAllFromBinary(const std::string& filename) {
         std::ifstream inFile(filename, std::ios::binary);
         if (!inFile) {
-            LOG_ERROR("RTModel", "地图模型加载失败: %s，请确保模型文件已存在软件运行目录下", filename.c_str());
+            LOG_ERROR("模型", "地图模型加载失败：%s；请确认模型文件位于程序运行目录。", filename.c_str());
             return false;
         }
         else
@@ -1063,7 +1063,7 @@ namespace RTModel
         }
         gScene->unlockWrite();
 
-        LOG_INFO("RTModel", "%s 模型加载成功", Name.c_str());
+        LOG_INFO("模型", "%s 模型加载成功。", Name.c_str());
         return true;
     }
 
@@ -1482,7 +1482,7 @@ namespace RTModel
             Update(tempvccc);
             auto end = std::chrono::high_resolution_clock::now();
             std::chrono::duration<double> duration = end - start;
-            LOG_DEBUG("RTModel", "更新模型耗时: %.3fs", duration.count());
+            LOG_DEBUG("模型", "更新模型耗时：%.3fs", duration.count());
         }
         s_Time = Time;
     }

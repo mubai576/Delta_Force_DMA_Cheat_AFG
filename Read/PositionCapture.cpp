@@ -12,6 +12,7 @@
 #include "../Memory/Backend.h"
 #include "../Memory/Mem.h"
 #include "../Update/Update.h"
+#include "../Function/Logger.h"
 
 #include <algorithm>
 #include <array>
@@ -229,14 +230,13 @@ bool DispatcherSignatureMatches(std::uint64_t target) {
 
 void LogStatus(const char* action, std::uint64_t target,
                const atk_xstate::CaptureStatus& status) {
-  std::fprintf(stderr,
-               "[POSITION-CAPTURE] %s failed target=0x%llX transport=%u wire=%u "
-               "kernel=0x%08lX win32=%ld\n",
-               action, static_cast<unsigned long long>(target),
-               status.transport_error, status.wire_status,
-               static_cast<unsigned long>(static_cast<std::uint32_t>(
-                   status.kernel_ntstatus)),
-               static_cast<long>(status.win32_error));
+  LOG_ERROR("位置捕获",
+            "%s失败：目标=0x%llX 传输错误=%u 协议状态=%u 内核状态=0x%08lX Win32 错误=%ld。",
+            action, static_cast<unsigned long long>(target),
+            status.transport_error, status.wire_status,
+            static_cast<unsigned long>(static_cast<std::uint32_t>(
+                status.kernel_ntstatus)),
+            static_cast<long>(status.win32_error));
 }
 
 bool InstallCapture(std::uint32_t pid, std::uint64_t base,
@@ -245,10 +245,8 @@ bool InstallCapture(std::uint32_t pid, std::uint64_t base,
   *out_capture_id = 0u;
   const std::uint64_t target = base + position_current::DispatcherRva;
   if (!DispatcherSignatureMatches(target)) {
-    std::fprintf(stderr,
-                 "[POSITION-CAPTURE] dispatcher signature mismatch pid=%u "
-                 "target=0x%llX\n",
-                 pid, static_cast<unsigned long long>(target));
+    LOG_WARN("位置捕获", "分发器签名不匹配：PID=%u 目标=0x%llX。",
+             pid, static_cast<unsigned long long>(target));
     return false;
   }
 
@@ -271,23 +269,21 @@ bool InstallCapture(std::uint32_t pid, std::uint64_t base,
       atk_xstate::CaptureInstall(params, &capture_id, &status);
   if (!ok || capture_id == 0u) {
     if (!ok) {
-      LogStatus("install", target, status);
+      LogStatus("安装捕获探针", target, status);
     } else {
-      std::fprintf(stderr,
-                   "[POSITION-CAPTURE] install returned empty capture id "
-                   "target=0x%llX\n",
-                   static_cast<unsigned long long>(target));
+      LOG_ERROR("位置捕获", "安装捕获探针后未返回捕获 ID：目标=0x%llX。",
+                static_cast<unsigned long long>(target));
     }
     return false;
   }
   *out_capture_id = capture_id;
-  std::fprintf(stderr,
-               "[POSITION-CAPTURE] installed pid=%u target=0x%llX capId=%llu "
-               "exits=%u poll_ms=%d ttl_ms=%d roster_ms=%d\n",
-               pid, static_cast<unsigned long long>(target),
-               static_cast<unsigned long long>(capture_id), kExitCount,
-               GetConfig().poll_ms, GetConfig().ttl_ms,
-               GetConfig().roster_ms);
+  LOG_INFO("位置捕获",
+           "捕获探针已安装：PID=%u 目标=0x%llX 捕获 ID=%llu 出口=%u "
+           "轮询间隔=%dms 有效期=%dms 名册刷新=%dms。",
+           pid, static_cast<unsigned long long>(target),
+           static_cast<unsigned long long>(capture_id), kExitCount,
+           GetConfig().poll_ms, GetConfig().ttl_ms,
+           GetConfig().roster_ms);
   return true;
 }
 
@@ -302,19 +298,18 @@ void RemoveCapture(std::uint32_t pid, std::uint64_t capture_id,
   }
   if (ok) {
     if (log_success) {
-      std::fprintf(stderr,
-                   "[POSITION-CAPTURE] removed pid=%u capId=%llu\n", pid,
-                   static_cast<unsigned long long>(capture_id));
+      LOG_INFO("位置捕获", "捕获探针已移除：PID=%u 捕获 ID=%llu。", pid,
+               static_cast<unsigned long long>(capture_id));
     }
   } else {
-    std::fprintf(stderr,
-                 "[POSITION-CAPTURE] remove failed pid=%u capId=%llu "
-                 "transport=%u wire=%u kernel=0x%08lX win32=%ld\n",
-                 pid, static_cast<unsigned long long>(capture_id),
-                 status.transport_error, status.wire_status,
-                 static_cast<unsigned long>(static_cast<std::uint32_t>(
-                     status.kernel_ntstatus)),
-                 static_cast<long>(status.win32_error));
+    LOG_WARN("位置捕获",
+             "移除捕获探针失败：PID=%u 捕获 ID=%llu 传输错误=%u 协议状态=%u "
+             "内核状态=0x%08lX Win32 错误=%ld。",
+             pid, static_cast<unsigned long long>(capture_id),
+             status.transport_error, status.wire_status,
+             static_cast<unsigned long>(static_cast<std::uint32_t>(
+                 status.kernel_ntstatus)),
+             static_cast<long>(status.win32_error));
   }
 }
 
@@ -587,22 +582,22 @@ void ProcessPollPayload(const std::uint8_t* payload,
         std::memcpy(&rx, evt.exit_xmm0 + 0, sizeof(rx));
         std::memcpy(&ry, evt.exit_xmm0 + 4, sizeof(ry));
         std::memcpy(&rz, evt.exit_xmm0 + 8, sizeof(rz));
-        std::fprintf(stderr,
-                     "[POSITION-CAPTURE] reject sample reason=%u seq=%llu "
-                     "flags=0x%X rdx=0x%llX comp=0x%llX xyz=(%.3f,%.3f,%.3f) "
-                     "rax=0x%llX exit_rdx=0x%llX ret=0x%llX tid=%u\n",
-                     static_cast<unsigned>(decode_failure),
-                     static_cast<unsigned long long>(evt.event_seq),
-                     evt.flags, static_cast<unsigned long long>(rdx),
-                     static_cast<unsigned long long>(
-                         rdx > kComponentHandlerOffset
-                             ? rdx - kComponentHandlerOffset
-                             : 0ULL),
-                     rx, ry, rz,
-                     static_cast<unsigned long long>(evt.exit_rax),
-                     static_cast<unsigned long long>(evt.exit_rdx),
-                     static_cast<unsigned long long>(evt.return_address),
-                     evt.thread_id);
+        LOG_DEBUG("位置捕获",
+                  "拒绝样本：原因=%u 序号=%llu 标志=0x%X RDX=0x%llX "
+                  "组件=0x%llX 坐标=(%.3f,%.3f,%.3f) RAX=0x%llX "
+                  "出口 RDX=0x%llX 返回地址=0x%llX 线程 ID=%u。",
+                  static_cast<unsigned>(decode_failure),
+                  static_cast<unsigned long long>(evt.event_seq),
+                  evt.flags, static_cast<unsigned long long>(rdx),
+                  static_cast<unsigned long long>(
+                      rdx > kComponentHandlerOffset
+                          ? rdx - kComponentHandlerOffset
+                          : 0ULL),
+                  rx, ry, rz,
+                  static_cast<unsigned long long>(evt.exit_rax),
+                  static_cast<unsigned long long>(evt.exit_rdx),
+                  static_cast<unsigned long long>(evt.return_address),
+                  evt.thread_id);
       }
       continue;
     }
@@ -718,21 +713,21 @@ void ProcessPollPayload(const std::uint8_t* payload,
               link != g_state.component_to_pawn.end()
                   ? g_state.players.find(link->second)
                   : g_state.players.end();
-          std::fprintf(stderr,
-                       "[POSITION-CAPTURE][dbg] event cat=0 comp=0x%llX pawn=0x%llX "
-                       "root=0x%llX mesh=0x%llX pos=(%.1f,%.1f,%.1f) seq=%llu\n",
-                       static_cast<unsigned long long>(sample.component),
-                       static_cast<unsigned long long>(link->second),
-                       static_cast<unsigned long long>(
-                           player != g_state.players.end()
-                               ? player->second.root
-                               : 0ULL),
-                       static_cast<unsigned long long>(
-                           player != g_state.players.end()
-                               ? player->second.mesh
-                               : 0ULL),
-                       sample.pos.X, sample.pos.Y, sample.pos.Z,
-                       static_cast<unsigned long long>(sample.seq));
+          LOG_DEBUG("位置捕获",
+                    "玩家事件：组件=0x%llX 所属 Pawn=0x%llX 根组件=0x%llX "
+                    "网格组件=0x%llX 坐标=(%.1f,%.1f,%.1f) 序号=%llu。",
+                    static_cast<unsigned long long>(sample.component),
+                    static_cast<unsigned long long>(link->second),
+                    static_cast<unsigned long long>(
+                        player != g_state.players.end()
+                            ? player->second.root
+                            : 0ULL),
+                    static_cast<unsigned long long>(
+                        player != g_state.players.end()
+                            ? player->second.mesh
+                            : 0ULL),
+                    sample.pos.X, sample.pos.Y, sample.pos.Z,
+                    static_cast<unsigned long long>(sample.seq));
         }
       }
       PositionEntry& entry = g_state.positions[sample.component];
@@ -920,15 +915,13 @@ void LogStats(std::uint32_t pid, std::uint64_t capture_id,
     components = g_state.component_to_pawn.size();
     positions = g_state.positions.size();
   }
-  std::fprintf(
-      stderr,
-      "[POSITION-CAPTURE] pid=%u capId=%llu target=0x%llX exits=%u "
-      "players=%zu comps=%zu cached=%zu "
-      "poll/s=%.1f poll_ok=%llu errors=%llu avg_ms=%.3f max_ms=%.3f "
-      "events/s=%.1f player/s=%.1f other/s=%.1f rejected=%llu dropped=%llu(+%llu) "
-      "req/s=%.1f hit/s=%.1f hit=%.1f%% fallback/s=%.1f "
-      "totals[polls=%llu req=%llu hits=%llu miss=%llu stale=%llu fallback=%llu] "
-      "last_seq=%llu\n",
+  LOG_DEBUG(
+      "位置捕获",
+      "周期统计：PID=%u 捕获ID=%llu 目标=0x%llX 出口=%u 玩家=%zu 组件=%zu 缓存=%zu | "
+      "轮询/秒=%.1f 成功=%llu 错误=%llu 平均=%.3fms 最大=%.3fms | "
+      "事件/秒=%.1f 玩家事件/秒=%.1f 其他事件/秒=%.1f 已拒绝=%llu 丢弃=%llu(+%llu) | "
+      "请求/秒=%.1f 命中/秒=%.1f 命中率=%.1f%% 回退/秒=%.1f | "
+      "累计[轮询=%llu 请求=%llu 命中=%llu 未命中=%llu 过期=%llu 回退=%llu] 最后序号=%llu。",
       pid, static_cast<unsigned long long>(capture_id),
       static_cast<unsigned long long>(target), g_exit_count.load(),
       players, components, positions,
@@ -954,11 +947,10 @@ void LogStats(std::uint32_t pid, std::uint64_t capture_id,
       static_cast<unsigned long long>(cur.stale),
       static_cast<unsigned long long>(cur.fallbacks),
       static_cast<unsigned long long>(g_last_seq.load()));
-  std::fprintf(
-      stderr,
-      "[POSITION-CAPTURE] cost roster_reads/s=%.1f roster_ms=%.2f "
-      "probe_reads/s=%.1f parse_ms=%.2f poll_busy=%.1f%% "
-      "hit_age_avg=%.1fms hit_age_max=%llums\n",
+  LOG_DEBUG(
+      "位置捕获",
+      "性能成本：名册读取/秒=%.1f 名册耗时=%.2fms 所有者探测/秒=%.1f "
+      "解析耗时=%.2fms 轮询占用=%.1f%% 命中数据年龄平均=%.1fms 最大=%llums。",
       static_cast<double>(d_roster_reads) / elapsed_s,
       static_cast<double>(d_roster_ns) / 1.0e6,
       static_cast<double>(d_owner_reads) / elapsed_s,
@@ -974,9 +966,9 @@ void LogStats(std::uint32_t pid, std::uint64_t capture_id,
     const std::uint64_t hit = cur.hits_by[i];
     const std::uint64_t ev = cur.events_by[i];
     if (req != 0u || hit != 0u || ev != 0u) {
-      std::fprintf(stderr,
-                   "[POSITION-CAPTURE] route[%d] events/s=%.1f req=%llu hit=%llu "
-                   "miss=%llu stale=%llu hit=%.1f%%\n",
+      LOG_DEBUG("位置捕获",
+                "路径[%d]：事件/秒=%.1f 请求=%llu 命中=%llu 未命中=%llu "
+                "过期=%llu 命中率=%.1f%%。",
                    i,
                    static_cast<double>(Delta(ev, prev_events_by[i])) /
                        elapsed_s,
@@ -990,10 +982,10 @@ void LogStats(std::uint32_t pid, std::uint64_t capture_id,
     }
   }
   if (d_rejected != 0u) {
-    std::fprintf(stderr,
-                 "[POSITION-CAPTURE] reject detail [cap=%llu pid=%llu target=%llu "
-                 "unpaired=%llu no_entry=%llu no_xmm=%llu decode=%llu "
-                 "parse=%llu rdx=%llu comp=%llu pos_bad=%llu pos_zero=%llu]\n",
+    LOG_DEBUG("位置捕获",
+              "拒绝明细：捕获ID=%llu PID=%llu 目标=%llu 未配对=%llu "
+              "无名称项=%llu 无XMM=%llu 解码=%llu 解析=%llu RDX=%llu "
+              "组件=%llu 坐标异常=%llu 坐标为零=%llu。",
                  static_cast<unsigned long long>(d_rej_capture),
                  static_cast<unsigned long long>(d_rej_pid),
                  static_cast<unsigned long long>(d_rej_target),
@@ -1053,9 +1045,8 @@ void ThreadMain() {
       if (now >= next_install_ms) {
         if (!atk_xstate::CaptureAvailable()) {
           if (!unavailable_logged) {
-            std::fprintf(stderr,
-                         "[POSITION-CAPTURE] unavailable (ATK capture exports / "
-                         "VT / non-L2 spec not ready)\n");
+            LOG_WARN("位置捕获",
+                     "当前设备尚不支持 ATK 捕获探针（需要捕获导出、VT 及非 L2 设备串）。");
             unavailable_logged = true;
           }
           next_install_ms = now + 5000u;
@@ -1142,7 +1133,7 @@ void ThreadMain() {
           installed = false;
           capture_id = 0u;
           next_install_ms = MonotonicMs() + 2000u;
-          LogStatus("poll", target, poll.status);
+          LogStatus("轮询捕获事件", target, poll.status);
         }
         break;
       }
@@ -1249,9 +1240,9 @@ bool ReadComponentFromCapture(std::uint64_t component, std::uint32_t pid,
           link != g_state.component_to_pawn.end()
               ? g_state.players.find(link->second)
               : g_state.players.end();
-      std::fprintf(stderr,
-                   "[POSITION-CAPTURE][dbg] request cat=0 comp=0x%llX pawn=0x%llX "
-                   "root=0x%llX mesh=0x%llX in_positions=%d\n",
+      LOG_DEBUG("位置捕获",
+                "处理坐标请求：组件=0x%llX 所属 Pawn=0x%llX 根组件=0x%llX "
+                "网格组件=0x%llX 已缓存=%d。",
                    static_cast<unsigned long long>(component),
                    static_cast<unsigned long long>(
                        link != g_state.component_to_pawn.end()

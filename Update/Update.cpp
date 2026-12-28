@@ -705,14 +705,14 @@ void GameData::UpdateData(uintptr_t Base)
         static std::string lastMap;
         const auto mapName = 开关.当前地图.get();
         if (scene != lastScene || mapName != lastMap) {
-            LOG_INFO("Scene", "场景=%d 靶场=%d 地图=%s", scene, (int)开关.靶场, mapName.c_str());
+            LOG_INFO("场景", "场景已切换：场景=%d 靶场=%d 地图=%s", scene, (int)开关.靶场, mapName.c_str());
             lastScene = scene;
             lastMap = mapName;
         }
         static auto lastDbg = std::chrono::steady_clock::now();
         auto nowDbg = std::chrono::steady_clock::now();
         if (nowDbg - lastDbg >= std::chrono::seconds(3)) {
-            LOG_DEBUG("Scene", "场景=%d pawn=%s PC=0x%llX APawn=0x%llX 靶场=%d 地图=%s",
+            LOG_DEBUG("场景", "场景状态：场景=%d Pawn类=%s 玩家控制器=0x%llX APawn=0x%llX 靶场=%d 地图=%s",
                 scene, pawnCls.c_str(),
                 (unsigned long long)GData::PlayerController, (unsigned long long)GData::APawn,
                 (int)开关.靶场, mapName.c_str());
