@@ -8,6 +8,8 @@
 // Exact arithmetic from +3189478..+31894B2 on a STABLE chain.
 // The full getter also publishes a TLS guard; this read-only helper cannot do
 // that and must not be described as a concurrency-safe replacement.
+// 坐标密钥链读取：实现 +3189410 的逐节点变换和有界遍历。
+// 仅做只读重建，不发布游戏内的 TLS 保护状态，失败时不会返回不完整密钥。
 namespace coord_20261105 {
 inline std::uint64_t RotateRight64(std::uint64_t value, unsigned count) {
   count &= 63u;

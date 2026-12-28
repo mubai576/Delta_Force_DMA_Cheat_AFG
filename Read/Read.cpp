@@ -311,6 +311,8 @@ bool ZeroPosition(const FVector& p) {
 } // namespace
 
 
+// 周期枚举世界对象并建立角色、物资、容器和地图控件等索引；本线程只负责发现与分类，
+// 不承担逐字段属性刷新。所得索引供 ScatterData、ScatterBoxData 和绘制层继续读取。
 void GetData() {
     LOG_DEBUG("Thread", "GetData tid=%lu", GetCurrentThreadId());
     // [限速] 世界枚举最高 30Hz
@@ -1083,6 +1085,8 @@ float CoordinateCollectFps() {
     return g_coordinate_collect_fps.load(std::memory_order_relaxed);
 }
 
+// 周期批量读取玩家属性和装备，解析后发布角色与坐标快照，并处理阵亡通知和世界切换。
+// 坐标解析可能走捕获缓存或本地解密回退，采集频率统计包含这部分耗时。
 void ScatterData() {
     LOG_DEBUG("Thread", "ScatterData tid=%lu", GetCurrentThreadId());
     // [限速] 数据采集线程最高 120Hz
@@ -2144,6 +2148,7 @@ void ScatterData() {
 }
 
 uint64_t PxScene;
+// 周期读取容器与死亡盒内容，更新物资快照供本地绘制和雷达映射使用。
 void ScatterBoxData() {
     LOG_DEBUG("Thread", "ScatterBoxData tid=%lu", GetCurrentThreadId());
     while (!g_exitRequested.load(std::memory_order_relaxed))
@@ -2308,6 +2313,7 @@ void ScatterBoxData() {
     }
 }
 
+// 根据当前地图维护 RTModel 模型：在线模式同步运行时场景，离线模式按地图切换并加载碰撞模型。
 void UpMode() {
     std::string failedMap;
     auto lastLoadFailure = std::chrono::steady_clock::time_point{};
@@ -2387,7 +2393,8 @@ void UpMode() {
     }
 }
 
-
+// 过渡桥接线程：从旧的 GData 快照中复制数据，整理成 Radar DTO 后交给发送层。
+// 它不产生新的观测事实；目标是迁移到独立的 RadarLink，由统一观测数据面提供只读视图。
 void 雷达线程() {
     while (!g_exitRequested.load(std::memory_order_relaxed))
     {
@@ -2537,6 +2544,7 @@ static void SleepExitAware(DWORD totalMs)
     }
 }
 
+// 监测 PML4/CR3 的有效性；页表状态变化或恢复时刷新 TLB，帮助读取会话恢复稳定。
 void CR3线程()
 {
     if (mem::IsLocal()) return;

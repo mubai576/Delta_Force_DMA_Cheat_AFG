@@ -16,6 +16,8 @@ constexpr dfcoord::Address LevelActorCountOffset = 0xA0;
 constexpr dfcoord::Address PositionOffset = 0x220;
 constexpr dfcoord::Address HandlerOffset = 0x240;
 
+// 单个组件的坐标读取器：先校验目标构建特征，再按明文、外部快照或
+// 当前值/ACE shadow 解码路径解析坐标；缓存和读取回调由外部 Reader 提供。
 class PositionReader {
     dfcoord::Reader read_;
     dfcoord::Address base_;

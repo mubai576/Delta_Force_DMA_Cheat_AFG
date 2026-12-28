@@ -1,4 +1,6 @@
 #pragma once
+// 坐标捕获接入：通过 ATK 统一捕获 API 观测游戏坐标解密分发器，
+// 将成对的入口/出口寄存器事件转换为组件坐标，并为坐标读取器提供带新鲜度校验的缓存。
 // Coordinate capture integration for the ATK unified capture API.
 //
 // Installs a short-lived PROBE_PAIR group on the game encrypted-vector

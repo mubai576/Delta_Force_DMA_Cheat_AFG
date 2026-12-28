@@ -20,6 +20,8 @@
 #include "generated_slot_tables.hpp"
 #include "shadow_signature_layout.hpp"
 
+// ACE shadow 坐标密钥上下文：负责发现并校验当前密钥、驱动线程快照线索和
+// 槽位变换表；为外部快照解码提供只读验证依据，不修改游戏进程状态。
 namespace coord_shadow {
 
 inline std::uint32_t Ror32(std::uint32_t v, unsigned s) noexcept {

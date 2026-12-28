@@ -27,6 +27,8 @@
 #include "coord_offsets.hpp"
 #include "coord_types.hpp"
 
+// ACE shadow 布局扫描：固定偏移失效时，通过回调槽、稳定字节签名和槽位表结构
+// 重新定位匿名区域内的字段；只处理布局漂移，不推导新增的加密算法。
 namespace coord_shadow {
 
 struct ShadowLayout {

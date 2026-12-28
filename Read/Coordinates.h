@@ -2,6 +2,8 @@
 #include <cstdint>
 struct FVector;
 
+// 坐标读取门面：统一处理构建版本判定、世界原点、受保护指针解析、
+// 坐标缓存以及捕获/本地解密回退，向上层返回相对或绝对坐标。
 namespace GameCoordinates {
 bool CurrentBuild();
 void SetWorld(std::uint64_t world);
