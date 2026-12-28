@@ -4,11 +4,14 @@
 #include <string>
 #include <string_view>
 
+// 雷达房间与访问令牌规则：校验对外传输使用的标识、处理 URL 编码，
+// 并生成浏览器入口地址。访问令牌放在 URL fragment 中，避免进入请求地址和 Referer。
 namespace Radar {
 
 inline constexpr std::size_t kMaxRoomIdLength = 32;
 inline constexpr char kDefaultRoomId[] = "default";
 
+// 房间号允许为空（表示使用默认房间），非空时最多 32 个字符，仅允许字母、数字、短横线和下划线。
 inline bool IsValidRoomId(std::string_view room_id) {
     if (room_id.empty()) return true;
     if (room_id.size() > kMaxRoomIdLength) return false;
@@ -28,6 +31,7 @@ inline std::string NormalizeRoomId(std::string_view room_id) {
     return std::string(room_id);
 }
 
+// 访问令牌非空时最多 64 个字符，并沿用与房间号相同的安全字符集。
 inline bool IsValidAccessToken(std::string_view token) {
     if (token.empty() || token.size() > 64) return false;
     for (const unsigned char ch : token) {
@@ -44,6 +48,7 @@ inline std::string NormalizeAccessToken(std::string_view token) {
     return std::string(token);
 }
 
+// 按 URL 非保留字符规则编码查询参数，避免主机、端口或房间号破坏地址结构。
 inline std::string UrlEncode(std::string_view value) {
     static constexpr char kHex[] = "0123456789ABCDEF";
     std::string encoded;
@@ -64,6 +69,7 @@ inline std::string UrlEncode(std::string_view value) {
     return encoded;
 }
 
+// 生成浏览器雷达入口：把监听通配地址规范化为本机地址，并附加版本、服务端地址、房间和令牌。
 inline std::string BuildWebUrl(std::string_view host, std::string_view ip,
                                std::string_view port,
                                std::string_view room_id,

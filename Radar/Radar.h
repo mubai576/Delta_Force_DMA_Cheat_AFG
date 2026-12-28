@@ -4,7 +4,9 @@
 #include <qrencode.h>
 #include "RoomId.h"
 
-
+// Radar 是桌面端的外发适配层：接收已经解析完成的玩家、物品和死亡盒数据，
+// 负责雷达协议载荷、JSON 序列化、压缩、WebSocket 连接和二维码地址生成。
+// 本模块不读取游戏内存、不解密坐标，也不参与 Overlay 或本地地图绘制。
 namespace Radar
 {
     struct QRCodeImage {
@@ -58,10 +60,8 @@ namespace Radar
                              const char* room_id);
     void SetEnabled(bool enabled);
     bool IsEnabled();
-    /*
-    map参数
-    map_
-    */
+    // 发送一帧雷达快照。入参必须已完成采集、筛选和坐标解密；
+    // 相同快照不会重复发送，重连后会补发一次完整快照。
     void Updata(std::vector<Player>& Players, std::vector<Item>& Items, std::vector<DeadBox>& DeadBoxs, std::string map);
 
     /*

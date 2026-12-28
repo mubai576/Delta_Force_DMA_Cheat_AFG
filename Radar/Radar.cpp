@@ -145,6 +145,8 @@ namespace Radar {
         DisconnectLocked();
     }
 
+    // 此处只处理已经解释完成的雷达数据：组织协议载荷、压缩并通过 WebSocket 发送。
+    // 内存读取、坐标解密和生产数据的时机均由上游采集层负责。
     void Updata(std::vector<Player>& Players, std::vector<Item>& Items, std::vector<DeadBox>& DeadBoxs, std::string map) {
         static json lastdata;
 
