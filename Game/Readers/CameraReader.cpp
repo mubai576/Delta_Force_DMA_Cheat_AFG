@@ -8,6 +8,8 @@ namespace afg::game {
 
 namespace {
 
+// 对应 UE 相机最小视图中的 7 个连续浮点字段。
+// 保持精确布局是为了让明文路径可以把整块数据一次读入。
 struct RawCameraSample {
     float location_x = 0.0f;
     float location_y = 0.0f;
@@ -23,6 +25,8 @@ static_assert(
     "camera sample must match the UE minimal view layout");
 
 bool finite_camera(const RawCameraSample& sample) noexcept {
+    // 拒绝 NaN/Inf、明显越界的 FOV 以及世界原点哨兵值，
+    // 避免把尚未初始化或读取错位的数据发布为有效相机。
     return std::isfinite(sample.location_x) &&
         std::isfinite(sample.location_y) &&
         std::isfinite(sample.location_z) &&
@@ -52,6 +56,8 @@ memory::ReadRequest make_request(
 memory::ReadPlan make_encrypted_plan(
     memory::Address entry,
     RawCameraSample& sample) {
+    // 加密来源按字段地址分别发出请求，由底层后端完成解密；
+    // 同一轮中的请求共享一次会话检查。
     memory::ReadPlan plan;
     plan.rounds.push_back(memory::ReadRound{{
         make_request(1, entry + 0x00, &sample.location_x, sizeof(float)),
@@ -70,6 +76,8 @@ memory::ReadPlan make_plain_plan(
     memory::Address matrix,
     RawCameraSample& sample,
     data::CameraState& state) {
+    // 明文来源把投影矩阵和相机字段放进同一读取计划，
+    // 让本轮的两块数据具备一致的内存会话边界。
     memory::ReadPlan plan;
     plan.rounds.push_back(memory::ReadRound{{
         make_request(1, matrix, state.view_projection.values.data(),
@@ -98,6 +106,8 @@ void assign_sample(const RawCameraSample& sample, data::CameraState& state) {
 CameraReadResult read_camera(
     const memory::MemorySession& memory,
     const CameraReadInput& input) {
+    // 先校验定位信息，再按来源构造读取计划。状态优先级依次为：
+    // 输入无效、会话切换、底层读取失败、样本语义无效。
     CameraReadResult result;
     if (input.camera_entry == 0 ||
         (!input.encrypted && input.matrix_pointer == 0)) {
@@ -127,6 +137,7 @@ CameraReadResult read_camera(
         return result;
     }
     assign_sample(sample, result.state);
+    // 原始字段通过校验后再统一转换为数据层领域模型。
     result.status = CameraReadStatus::valid;
     return result;
 }
