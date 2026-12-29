@@ -3,6 +3,7 @@
 #include "../Memory/Mem.h"
 #include "../Imguibase/imguibase.h"
 #include "../Function/Function.h"
+#include "../Game/SceneClassifier.h"
 #include"../struct.h"
 #include <atomic>
 #include <mutex>
@@ -27,6 +28,10 @@ bool CheckClassName(
     const std::vector<char>& requiredOrder,
     size_t maxOffset = 3 // 允许字符间隔的阈值（最大相距 maxOffset 个字符）
 );
+
+// 最近一次经过确认的稳定场景；UpMode 与坐标密钥策略共用这一份发布结果。
+scene_classifier::SceneSnapshot CurrentStableGameScene();
+bool GameSceneAllowsPositionKeyAcquisition();
 
 // 当前地图与世界级对象的地址集合，由 GetData 刷新，供后续分散读取复用。
 class GameData {

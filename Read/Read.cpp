@@ -362,6 +362,14 @@ void GetData() {
             GData::Game = Game;
         }
         (void)afg::runtime::advance_observation_world(Game.Uworld);
+        const auto stableScene = CurrentStableGameScene();
+        const bool stableWorldCurrent =
+            stableScene.world != 0 && stableScene.world == Game.Uworld;
+        const bool stableMatchScene =
+            stableWorldCurrent &&
+            stableScene.scene == scene_classifier::Scene::Match;
+        const bool stableSafehouseScene =
+            stableWorldCurrent && stableScene.isSafehouse;
         if (GamePositions::CurrentBuild()) {
             static uint64_t previousWorld = 0;
             if (previousWorld != Game.Uworld) {
@@ -445,7 +453,7 @@ void GetData() {
             }
         } else {
         // 判断使用哪种数组
-        if (开关.靶场) {
+        if (stableSafehouseScene) {
             count = Game.WorldArray_Count;
             ArrayAddr = Game.WorldArray;
         }
@@ -636,7 +644,7 @@ void GetData() {
                 ACharacterPending.push_back(Character(Actor.Objaddr, Actor.ClassName));
             }
 
-            if (!开关.靶场 && !开关.大战场)
+            if (stableMatchScene)
             {
                 //是物品
                 if (Actor.Type == 2)
@@ -909,19 +917,24 @@ void GetData() {
             }
         }
 
-        if (GamePositions::CurrentBuild() && !开关.靶场 && !开关.大战场 &&
+        if (GamePositions::CurrentBuild() && stableMatchScene &&
             mem::IsValidPointer(Game.ADFMGameState)) {
             const uint64_t rawInteractSystem = mem::ReadEx<uint64_t>(
                 Game.ADFMGameState + position_current::GameStateInteractSystemOffset);
+            using GamePositions::PointerCheck;
             const uint64_t interactSystem = GamePositions::ResolveProtectedPointer(
                 rawInteractSystem,
                 [](uint64_t candidate) {
+                    if (!mem::IsValidPointer(candidate) || (candidate & 7))
+                        return PointerCheck::Invalid;
                     uint64_t data = 0;
                     int32_t count = 0;
                     if (!mem::Read(candidate + position_current::InteractSystemCachedPickupsOffset, &data, sizeof(data)) ||
-                        !mem::Read(candidate + position_current::InteractSystemCachedPickupsOffset + sizeof(uint64_t), &count, sizeof(count))) return false;
+                        !mem::Read(candidate + position_current::InteractSystemCachedPickupsOffset + sizeof(uint64_t), &count, sizeof(count)))
+                        return PointerCheck::ReadFailed;
                     return count >= 0 && count <= 8192 &&
-                        (count == 0 || (mem::IsValidPointer(data) && (data & 7ULL) == 0));
+                        (count == 0 || (mem::IsValidPointer(data) && (data & 7ULL) == 0))
+                        ? PointerCheck::Valid : PointerCheck::Invalid;
                 });
             if (interactSystem) {
                 const uint64_t arrayOffset = position_current::InteractSystemCachedPickupsOffset;
@@ -1278,13 +1291,16 @@ void ScatterData() {
                 };
                 mem::ReadBatch(_a, 5);   // [离散读] 第1层 5 读 -> 1 IOCTL
                 auto owned = [pawn](uint64_t c) {
-                    if (!mem::IsValidPointer(c) || (c & 7)) return false;
+                    using GamePositions::PointerCheck;
+                    if (!mem::IsValidPointer(c) || (c & 7)) return PointerCheck::Invalid;
                     uint64_t outer = 0;
-                    return mem::Read(c + 0x10, &outer, sizeof(outer)) &&
-                           (outer & 0xFFFFFFFFFFULL) == (pawn & 0xFFFFFFFFFFULL);
+                    if (!mem::Read(c + 0x10, &outer, sizeof(outer)))
+                        return PointerCheck::ReadFailed;
+                    return (outer & 0xFFFFFFFFFFULL) == (pawn & 0xFFFFFFFFFFULL)
+                        ? PointerCheck::Valid : PointerCheck::Invalid;
                 };
                 s_chain.controller = controller & 0xFFFFFFFFFFULL;
-                if (!mem::IsValidPointer(s_chain.controller)) {
+                if (controller != 0 && !mem::IsValidPointer(s_chain.controller)) {
                     const auto key = GamePositions::ProtectedPointerKey();
                     s_chain.controller = ((controller & 0xFFFFFFFFFFULL) ^ key) & 0xFFFFFFFFFFULL;
                 }
@@ -1303,53 +1319,75 @@ void ScatterData() {
                 };
                 mem::ReadBatch(_b, 5);   // [离散读] 第2层 5 读 -> 1 IOCTL
                 auto cam_valid = [](uint64_t c) {
-                    if (!mem::IsValidPointer(c) || (c & 7)) return false;
+                    using GamePositions::PointerCheck;
+                    if (!mem::IsValidPointer(c) || (c & 7)) return PointerCheck::Invalid;
                     uint8_t probe[16]{};
-                    return mem::Read(c + Off.ViewTarget + 0x10, probe, sizeof(probe));
+                    return mem::Read(c + Off.ViewTarget + 0x10, probe, sizeof(probe))
+                        ? PointerCheck::Valid : PointerCheck::ReadFailed;
                 };
                 auto hs_valid = [](uint64_t c) {
-                    if (!mem::IsValidPointer(c) || (c & 7)) return false;
+                    using GamePositions::PointerCheck;
+                    if (!mem::IsValidPointer(c) || (c & 7)) return PointerCheck::Invalid;
                     float h = 0.f, mh = 0.f;
-                    return mem::Read(c + Off.Health, &h, sizeof(h)) &&
-                           mem::Read(c + Off.MaxHealth, &mh, sizeof(mh)) &&
-                           std::isfinite(h) && std::isfinite(mh) &&
-                           h >= 0.f && h <= 100000.f && mh > 0.f && mh <= 100000.f;
+                    if (!mem::Read(c + Off.Health, &h, sizeof(h)) ||
+                        !mem::Read(c + Off.MaxHealth, &mh, sizeof(mh)))
+                        return PointerCheck::ReadFailed;
+                    return std::isfinite(h) && std::isfinite(mh) &&
+                           h >= 0.f && h <= 100000.f && mh > 0.f && mh <= 100000.f
+                        ? PointerCheck::Valid : PointerCheck::Invalid;
                 };
                 auto weapon_valid = [](uint64_t c) {
-                    if (!mem::IsValidPointer(c) || (c & 7)) return false;
+                    using GamePositions::PointerCheck;
+                    if (!mem::IsValidPointer(c) || (c & 7)) return PointerCheck::Invalid;
                     uint64_t nodes = 0; uint32_t count = 0;
                     if (!mem::Read(c + Off.WeaponPartNodes, &nodes, sizeof(nodes)) ||
-                        !mem::Read(c + Off.WeaponPartNodes + 8, &count, sizeof(count))) return false;
-                    if (count > 256u) return false;
-                    if (count == 0) return true;
-                    if (!mem::IsValidPointer(nodes) || (nodes & 7)) return false;
+                        !mem::Read(c + Off.WeaponPartNodes + 8, &count, sizeof(count)))
+                        return PointerCheck::ReadFailed;
+                    if (count > 256u) return PointerCheck::Invalid;
+                    if (count == 0) return PointerCheck::Valid;
+                    if (!mem::IsValidPointer(nodes) || (nodes & 7))
+                        return PointerCheck::Invalid;
                     uint64_t id = 0;
-                    return mem::Read(nodes, &id, sizeof(id)) &&
-                           id >= 10000000000ULL && id <= 99999999999ULL;
+                    if (!mem::Read(nodes, &id, sizeof(id)))
+                        return PointerCheck::ReadFailed;
+                    return id >= 10000000000ULL && id <= 99999999999ULL
+                        ? PointerCheck::Valid : PointerCheck::Invalid;
                 };
                 auto ammo_set_valid = [](uint64_t c) {
-                    if (!mem::IsValidPointer(c) || (c & 7)) return false;
+                    using GamePositions::PointerCheck;
+                    if (!mem::IsValidPointer(c) || (c & 7)) return PointerCheck::Invalid;
                     float ammo = 0.f;
-                    return mem::Read(c + Off.WeaponAmmoCount, &ammo, sizeof(ammo)) &&
-                           std::isfinite(ammo) && ammo >= 0.f && ammo <= 1000000.f;
+                    if (!mem::Read(c + Off.WeaponAmmoCount, &ammo, sizeof(ammo)))
+                        return PointerCheck::ReadFailed;
+                    return std::isfinite(ammo) && ammo >= 0.f && ammo <= 1000000.f
+                        ? PointerCheck::Valid : PointerCheck::Invalid;
                 };
                 auto fire_mode_valid = [](uint64_t c) {
-                    if (!mem::IsValidPointer(c) || (c & 7)) return false;
+                    using GamePositions::PointerCheck;
+                    if (!mem::IsValidPointer(c) || (c & 7)) return PointerCheck::Invalid;
                     float mode = 0.f;
-                    return mem::Read(c + Off.FiringMode, &mode, sizeof(mode)) &&
-                           std::isfinite(mode) && mode >= 0.f && mode <= 1000.f;
+                    if (!mem::Read(c + Off.FiringMode, &mode, sizeof(mode)))
+                        return PointerCheck::ReadFailed;
+                    return std::isfinite(mode) && mode >= 0.f && mode <= 1000.f
+                        ? PointerCheck::Valid : PointerCheck::Invalid;
                 };
                 auto weapon_desc_valid = [](uint64_t c) {
-                    if (!mem::IsValidPointer(c) || (c & 7)) return false;
+                    using GamePositions::PointerCheck;
+                    if (!mem::IsValidPointer(c) || (c & 7)) return PointerCheck::Invalid;
                     uint64_t id = 0;
-                    return mem::Read(c + Off.ModularWeaponDescPoorItemId, &id, sizeof(id)) &&
-                           id >= 10000000000ULL && id <= 99999999999ULL;
+                    if (!mem::Read(c + Off.ModularWeaponDescPoorItemId, &id, sizeof(id)))
+                        return PointerCheck::ReadFailed;
+                    return id >= 10000000000ULL && id <= 99999999999ULL
+                        ? PointerCheck::Valid : PointerCheck::Invalid;
                 };
                 auto weapon_nodes_valid = [](uint64_t c) {
-                    if (!mem::IsValidPointer(c) || (c & 7)) return false;
+                    using GamePositions::PointerCheck;
+                    if (!mem::IsValidPointer(c) || (c & 7)) return PointerCheck::Invalid;
                     uint64_t id = 0;
-                    return mem::Read(c, &id, sizeof(id)) &&
-                           id >= 10000000000ULL && id <= 99999999999ULL;
+                    if (!mem::Read(c, &id, sizeof(id)))
+                        return PointerCheck::ReadFailed;
+                    return id >= 10000000000ULL && id <= 99999999999ULL
+                        ? PointerCheck::Valid : PointerCheck::Invalid;
                 };
                 s_chain.camMgr = GamePositions::ResolveProtectedPointer(camMgr, cam_valid);
                 s_chain.gpaHealth = GamePositions::ResolveProtectedPointer(gpaHealth, hs_valid);
@@ -3032,25 +3070,20 @@ void ScatterBoxData() {
         ADBox = GData::ADBox;
         DataB.unlock();
 
-        if (开关.在线模型)
-        {
-            uint32_t sceneTime = 0;
-            PxScene = RTModel::ResolvePxScene(&sceneTime);
-            Time = sceneTime;
-
-            if (Time == 0)
-            {
-                //printf("触发模型卸载\n");
-                RTModel::DelModel();
-            }
-        }
-
         if (开关.模拟压枪)
         {
             CheckAndUpdateWeaponConfig();
         }
 
-        if (!开关.靶场 && !开关.大战场)
+        const auto stableScene = CurrentStableGameScene();
+        uint64_t currentWorld = 0;
+        {
+            std::shared_lock<std::shared_mutex> lock(GameLock);
+            currentWorld = GData::Game.Uworld;
+        }
+        if (stableScene.scene == scene_classifier::Scene::Match &&
+            stableScene.world != 0 &&
+            stableScene.world == currentWorld)
         {
             ScatterBoxesBatched(ABox, ADBox, ABox2, ADBox2, camSnap, lastOwnerUin);
         }
@@ -3069,73 +3102,111 @@ void ScatterBoxData() {
 void UpMode() {
     std::string failedMap;
     auto lastLoadFailure = std::chrono::steady_clock::time_point{};
+    const auto loaderForTarget = [](std::string_view target) -> void (*)() {
+        if (target == u8"靶场") return RTModel::bachang;
+        if (target == u8"零号大坝") return RTModel::linghaodaba;
+        if (target == u8"长弓溪谷") return RTModel::changgongxigu;
+        if (target == u8"巴克什") return RTModel::bakeshen;
+        if (target == u8"航天基地") return RTModel::hangtianjidi;
+        if (target == u8"潮汐监狱") return RTModel::chaoxijianyu;
+        return nullptr;
+    };
 
     while (!g_exitRequested.load(std::memory_order_relaxed))
     {
+        const auto scene = CurrentStableGameScene();
+        uint64_t currentWorld = 0;
+        {
+            std::shared_lock<std::shared_mutex> lock(GameLock);
+            currentWorld = GData::Game.Uworld;
+        }
+        const bool stableWorldCurrent =
+            scene.world != 0 && scene.world == currentWorld;
         if (开关.在线模型)
         {
-            RTModel::OfflineUpdate3(PxScene);
-        }
-
-        if (开关.离线模型 && 模型文件存在 && 开关.离线模型自动加载 && !RTModel::IsOfflineLoading())
-        {
-            const std::string curMap = 开关.当前地图.get();
-            const char* targetModel = nullptr;
-            void (*loader)() = nullptr;
-
-            // 大厅与靶场共用 SafeHouse 场景/检测状态，统一使用靶场（bachang）碰撞模型。
-            if (curMap == u8"靶场" || curMap == u8"大厅")
+            if (scene.scene == scene_classifier::Scene::Match &&
+                stableWorldCurrent)
             {
-                targetModel = u8"靶场";
-                loader = RTModel::bachang;
-            }
-            else if (curMap == u8"零号大坝")
-            {
-                targetModel = u8"零号大坝";
-                loader = RTModel::linghaodaba;
-            }
-            else if (curMap == u8"长弓溪谷")
-            {
-                targetModel = u8"长弓溪谷";
-                loader = RTModel::changgongxigu;
-            }
-            else if (curMap == u8"巴克什")
-            {
-                targetModel = u8"巴克什";
-                loader = RTModel::bakeshen;
-            }
-            else if (curMap == u8"航天基地")
-            {
-                targetModel = u8"航天基地";
-                loader = RTModel::hangtianjidi;
-            }
-            else if (curMap == u8"潮汐监狱")
-            {
-                targetModel = u8"潮汐监狱";
-                loader = RTModel::chaoxijianyu;
-            }
-
-            const bool hasLoaded = 已有模型加载.load(std::memory_order_acquire);
-            if (hasLoaded && (!targetModel || RTModel::CurrentModelName() != targetModel))
-            {
-                RTModel::DelModel();
-            }
-            else if (!hasLoaded && loader)
-            {
-                const auto now = std::chrono::steady_clock::now();
-                const bool retryAllowed = (curMap != failedMap) ||
-                    (now - lastLoadFailure >= std::chrono::seconds(3));
-                if (retryAllowed)
+                uint32_t sceneTime = 0;
+                const uint64_t resolvedScene =
+                    RTModel::ResolvePxScene(&sceneTime);
+                if (resolvedScene != 0 && sceneTime != 0)
                 {
-                    loader();
-                    if (已有模型加载.load(std::memory_order_acquire))
+                    PxScene = resolvedScene;
+                    Time = sceneTime;
+                    RTModel::OfflineUpdate3(PxScene, sceneTime, scene.world);
+                }
+                // 单次解析失败只保留上次场景时间与模型，不触发卸载。
+            }
+            else if (scene.scene != scene_classifier::Scene::Unknown &&
+                     scene.scene != scene_classifier::Scene::Match &&
+                     stableWorldCurrent &&
+                     (PxScene != 0 || Time != 0 ||
+                      已有模型加载.load(std::memory_order_acquire)))
+            {
+                if (RTModel::ClearOnlineModel())
+                {
+                    PxScene = 0;
+                    Time = 0;
+                }
+            }
+        }
+        else
+        {
+            if (PxScene != 0 || Time != 0)
+            {
+                if (RTModel::ClearOnlineModel())
+                {
+                    PxScene = 0;
+                    Time = 0;
+                }
+            }
+
+            // 世界刚切换时稳定快照仍指向上一局；在确认新世界场景前保持
+            // 当前模型，避免按旧地图执行一次无意义的卸载/加载。
+            if (stableWorldCurrent &&
+                PxScene == 0 && Time == 0 &&
+                开关.离线模型 && 模型文件存在 &&
+                开关.离线模型自动加载 && !RTModel::IsOfflineLoading())
+            {
+                const std::string currentModel = RTModel::CurrentModelName();
+                const bool hasLoaded =
+                    已有模型加载.load(std::memory_order_acquire) ||
+                    !currentModel.empty() ||
+                    模型可卸载.load(std::memory_order_acquire);
+                const auto action =
+                    scene_classifier::DecideModelAction(scene, currentModel);
+                if (action == scene_classifier::ModelAction::Unload)
+                {
+                    if (hasLoaded)
                     {
-                        failedMap.clear();
+                        RTModel::DelModel();
                     }
-                    else
+                    failedMap.clear();
+                }
+                else if (action == scene_classifier::ModelAction::Load)
+                {
+                    const std::string target(
+                        scene_classifier::ModelTargetName(scene));
+                    void (*loader)() = loaderForTarget(target);
+                    const auto now = std::chrono::steady_clock::now();
+                    const bool retryAllowed =
+                        target != failedMap ||
+                        now - lastLoadFailure >= std::chrono::seconds(3);
+                    if (loader && retryAllowed)
                     {
-                        failedMap = curMap;
-                        lastLoadFailure = std::chrono::steady_clock::now();
+                        loader();
+                        if (RTModel::CurrentModelName() == target &&
+                            已有模型加载.load(std::memory_order_acquire))
+                        {
+                            failedMap.clear();
+                        }
+                        else
+                        {
+                            failedMap = target;
+                            lastLoadFailure =
+                                std::chrono::steady_clock::now();
+                        }
                     }
                 }
             }

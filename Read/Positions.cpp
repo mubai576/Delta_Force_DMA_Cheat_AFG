@@ -67,10 +67,13 @@ std::atomic<std::uint64_t> active_world{0};
 std::atomic<float> world_origin_x{0.f}, world_origin_y{0.f}, world_origin_z{0.f};
 std::atomic<bool> world_origin_valid{false};
 std::atomic<int> position_enc_state{0};   // 0 unknown 1 plaintext 2 encrypted
+std::atomic<bool> key_acquisition_allowed{false};
+std::atomic<std::uint64_t> key_acquisition_epoch{0};
 struct DecoderState {
     int pid=0;
     std::uint64_t base=0,world=0;
     std::uint64_t identity=0;
+    std::uint64_t shadow_epoch=0;
     bool isCr3=false;
     std::unique_ptr<game_positions::PositionReader> decoder;
     position_shadow::ShadowContext shadow;
@@ -107,6 +110,7 @@ struct SharedShadowState {
     std::uint64_t base = 0;
     std::uint64_t identity = 0;
     std::uint64_t world = 0;
+    std::uint64_t shadow_epoch = 0;
     bool isCr3 = false;
     position_shadow::ShadowContext shadow;
     position_shadow::ShadowContext last_generation;
@@ -116,8 +120,10 @@ struct SharedShadowState {
 };
 SharedShadowState shared_shadow;
 
-bool SharedMatches(const SharedShadowState& shared, const DecoderState& st) {
-    return shared.valid && shared.pid == st.pid && shared.base == st.base &&
+bool SharedMatches(const SharedShadowState& shared, const DecoderState& st,
+                   std::uint64_t epoch) {
+    return shared.shadow_epoch == epoch &&
+           shared.valid && shared.pid == st.pid && shared.base == st.base &&
            shared.identity == st.identity && shared.world == st.world &&
            shared.isCr3 == st.isCr3;
 }
@@ -130,12 +136,14 @@ bool SameShadowGeneration(const position_shadow::ShadowContext& left,
            left.mac_tag == right.mac_tag;
 }
 
-void StoreSharedLocked(const DecoderState& st, ULONGLONG init_tick) {
+void StoreSharedLocked(const DecoderState& st, ULONGLONG init_tick,
+                       std::uint64_t epoch) {
     shared_shadow.valid = st.shadow.valid;
     shared_shadow.pid = st.pid;
     shared_shadow.base = st.base;
     shared_shadow.identity = st.identity;
     shared_shadow.world = st.world;
+    shared_shadow.shadow_epoch = epoch;
     shared_shadow.isCr3 = st.isCr3;
     shared_shadow.shadow = st.shadow;
     shared_shadow.last_init = init_tick;
@@ -1401,6 +1409,37 @@ void ReinitShadowPreservingKey(position_shadow::ShadowContext& shadow,
 
 bool EnsureShadowKey(DecoderState& st, bool force = false) {
     if (!CurrentBuild()) return false;
+    const auto clearLocalShadow = [&st]() {
+        st.shadow = position_shadow::ShadowContext{};
+        st.shadow_logged=false;
+        st.shadow_init_attempted=false;
+        st.last_shadow_init=0;
+        st.last_shadow_check=0;
+        st.key_probe_attempted=false;
+        st.last_key_probe=0;
+    };
+    const std::uint64_t acquisitionEpoch =
+        key_acquisition_epoch.load(std::memory_order_acquire);
+    const auto acquisitionCurrent = [&]() -> bool {
+        return key_acquisition_allowed.load(std::memory_order_acquire) &&
+               key_acquisition_epoch.load(std::memory_order_acquire) ==
+                   acquisitionEpoch;
+    };
+    const auto finishIfAllowed = [&]() -> bool {
+        if (acquisitionCurrent()) return true;
+        clearLocalShadow();
+        return false;
+    };
+    if (!acquisitionCurrent()) {
+        if (st.shadow.valid || st.shadow.has_key || st.shadow_logged)
+            clearLocalShadow();
+        st.shadow_epoch = acquisitionEpoch;
+        return false;
+    }
+    if (st.shadow_epoch != acquisitionEpoch) {
+        clearLocalShadow();
+        st.shadow_epoch = acquisitionEpoch;
+    }
     CurrentDecodeContext().cache.ClearVolatile();
     const int pid=st.pid;
     const auto base=st.base;
@@ -1418,7 +1457,9 @@ bool EnsureShadowKey(DecoderState& st, bool force = false) {
     if (check_current) {
         st.last_shadow_check = tick;
         if (st.shadow.valid && st.shadow.IsCurrent(reader, base)) {
-            if (st.shadow.has_key && st.shadow.key_mac_ok) return true;
+            if (st.shadow.has_key && st.shadow.key_mac_ok) {
+                return finishIfAllowed();
+            }
         } else {
             // Adopt the process-wide generation refreshed by another decode
             // context before re-initializing or probing on our own.
@@ -1426,20 +1467,25 @@ bool EnsureShadowKey(DecoderState& st, bool force = false) {
             bool have_candidate = false;
             {
                 std::lock_guard<CooperativeMutex> lock(shared_shadow_mutex);
-                if (SharedMatches(shared_shadow, st) && shared_shadow.shadow.valid) {
+                if (acquisitionCurrent() &&
+                    SharedMatches(shared_shadow, st, acquisitionEpoch) &&
+                    shared_shadow.shadow.valid) {
                     candidate = shared_shadow.shadow;
                     have_candidate = true;
                 }
             }
             bool adopted_current = false;
-            if (have_candidate && candidate.IsCurrent(reader, base)) {
+            if (have_candidate && acquisitionCurrent() &&
+                candidate.IsCurrent(reader, base) && acquisitionCurrent()) {
                 st.shadow = candidate;
                 st.shadow_logged = true;
                 st.shadow_init_attempted = true;
                 st.key_probe_attempted = false;
                 st.last_key_probe = 0;
                 adopted_current = true;
-                if (st.shadow.has_key && st.shadow.key_mac_ok) return true;
+                if (st.shadow.has_key && st.shadow.key_mac_ok) {
+                    return finishIfAllowed();
+                }
             }
             // Never return the old local key after a failed generation check:
             // it belongs to a superseded ACE generation.
@@ -1448,15 +1494,24 @@ bool EnsureShadowKey(DecoderState& st, bool force = false) {
     }
     if (!local_stale && st.shadow.valid && st.shadow.has_key &&
         st.shadow.key_mac_ok) {
-        return true;
+        return finishIfAllowed();
     }
 
     std::lock_guard<CooperativeMutex> lock(shared_shadow_mutex);
+    if (!acquisitionCurrent()) {
+        clearLocalShadow();
+        return false;
+    }
+    if (shared_shadow.shadow_epoch != acquisitionEpoch) {
+        shared_shadow = SharedShadowState{};
+        shared_shadow.shadow_epoch = acquisitionEpoch;
+    }
     st.last_shadow_check = tick;
     // Re-check under the lock: another thread may have refreshed the
     // generation or acquired the key while we waited.
     bool shared_current = false;
-    if (SharedMatches(shared_shadow, st) && shared_shadow.shadow.valid) {
+    if (SharedMatches(shared_shadow, st, acquisitionEpoch) &&
+        shared_shadow.shadow.valid) {
         position_shadow::ShadowContext candidate = shared_shadow.shadow;
         if (candidate.IsCurrent(reader, base)) {
             shared_current = true;
@@ -1466,7 +1521,9 @@ bool EnsureShadowKey(DecoderState& st, bool force = false) {
             st.last_shadow_init = shared_shadow.last_init;
             st.key_probe_attempted = false;
             st.last_key_probe = 0;
-            if (st.shadow.has_key && st.shadow.key_mac_ok) return true;
+            if (st.shadow.has_key && st.shadow.key_mac_ok) {
+                return finishIfAllowed();
+            }
         }
     }
     const bool local_current =
@@ -1482,6 +1539,10 @@ bool EnsureShadowKey(DecoderState& st, bool force = false) {
         const char* shared_source = shared_shadow.shadow.key_source;
         if (shared_had_key) shared_key = shared_shadow.shadow.ymm15_key;
         ReinitShadowPreservingKey(st.shadow, reader, base);
+        if (!acquisitionCurrent()) {
+            clearLocalShadow();
+            return false;
+        }
         if (st.shadow.valid && !(st.shadow.has_key && st.shadow.key_mac_ok) &&
             shared_had_key && st.shadow.mac_tag == shared_mac) {
             st.shadow.SetKey(shared_key, shared_source);
@@ -1508,7 +1569,7 @@ bool EnsureShadowKey(DecoderState& st, bool force = false) {
                          st.shadow.key_source);
                 st.shadow_logged=true;
             }
-            StoreSharedLocked(st, tick);
+            StoreSharedLocked(st, tick, acquisitionEpoch);
             if (!same_gen) {
                 shared_shadow.last_generation = st.shadow;
                 shared_shadow.last_probe_attempt = 0;
@@ -1528,22 +1589,32 @@ bool EnsureShadowKey(DecoderState& st, bool force = false) {
                          (unsigned long long)cb,
                          (unsigned long long)position_current::CallbackSlotRva);
             }
-            StoreSharedLocked(st, tick);
+            StoreSharedLocked(st, tick, acquisitionEpoch);
             return false;
         }
     } else if (!shared_current) {
         // Local generation is still current (valid but missing the key):
         // publish it so other decode contexts do not duplicate the probe.
+        if (!acquisitionCurrent()) {
+            clearLocalShadow();
+            return false;
+        }
         const bool same_gen = SameShadowGeneration(
             shared_shadow.last_generation, st.shadow);
-        StoreSharedLocked(st, st.last_shadow_init ? st.last_shadow_init : tick);
+        StoreSharedLocked(
+            st, st.last_shadow_init ? st.last_shadow_init : tick,
+            acquisitionEpoch);
         if (!same_gen) {
             shared_shadow.last_generation = st.shadow;
             shared_shadow.last_probe_attempt = 0;
         }
     }
+    if (!acquisitionCurrent()) {
+        clearLocalShadow();
+        return false;
+    }
     if (!st.shadow.valid) return false;
-    if (st.shadow.has_key && st.shadow.key_mac_ok) return true;
+    if (st.shadow.has_key && st.shadow.key_mac_ok) return finishIfAllowed();
     const ULONGLONG now=GetTickCount64();
     if (shared_shadow.last_probe_attempt &&
         now - shared_shadow.last_probe_attempt < 1000) return false;
@@ -1551,13 +1622,20 @@ bool EnsureShadowKey(DecoderState& st, bool force = false) {
     st.key_probe_attempted=true;
     st.last_key_probe=now;
     for (int generation_attempt = 0; generation_attempt < 2; ++generation_attempt) {
+        if (!acquisitionCurrent()) break;
         if (!(st.shadow.has_key && st.shadow.key_mac_ok) && mem::UseAtk()) {
             auto tryCandidates = [&](const std::vector<atk_xstate::Candidate>& candidates,
                                      const atk_xstate::ProbeSummary& sum,
                                      const char* phase) -> bool {
+                if (!acquisitionCurrent()) {
+                    return false;
+                }
                 const char* phaseLabel =
                     std::strcmp(phase, "ept-probe") == 0 ? "EPT 探针" : "完整扫描";
                 for (const auto& candidate : candidates) {
+                    if (!acquisitionCurrent()) {
+                        return false;
+                    }
                     if (st.shadow.VerifyYmm15Mac(candidate.ymm15_hi)) {
                         const char* keySource =
                             std::strcmp(phase, "ept-probe") == 0
@@ -1579,6 +1657,9 @@ bool EnsureShadowKey(DecoderState& st, bool force = false) {
                                   static_cast<long>(sum.win32_error));
                         return true;
                     }
+                }
+                if (!acquisitionCurrent()) {
+                    return false;
                 }
                 LOG_DEBUG("位置",
                           "线程上下文探测（%s）完成：请求成功=%d 页数=%u 返回线程=%u "
@@ -1614,6 +1695,7 @@ bool EnsureShadowKey(DecoderState& st, bool force = false) {
                 }
             }
             if (!matched) {
+                if (!acquisitionCurrent()) break;
                 if (atk_xstate::ProbeRunningOnly(atkPid,
                                                  atk_xstate::kMaxThreadsPerPage,
                                                  &candidates, &rsum)) {
@@ -1623,6 +1705,7 @@ bool EnsureShadowKey(DecoderState& st, bool force = false) {
                 }
             }
             if (!matched) {
+                if (!acquisitionCurrent()) break;
                 std::vector<atk_xstate::Candidate> fullCandidates;
                 atk_xstate::ProbeSummary fullSum{};
                 if (atk_xstate::ProbeFullScan(atkPid,
@@ -1635,6 +1718,7 @@ bool EnsureShadowKey(DecoderState& st, bool force = false) {
             }
             (void)matched;
         }
+        if (!acquisitionCurrent()) break;
         CurrentDecodeContext().cache.ClearVolatile();
         if (!st.shadow.IsCurrent(reader, base)) {
             ReinitShadowPreservingKey(st.shadow, reader, base);
@@ -1642,9 +1726,13 @@ bool EnsureShadowKey(DecoderState& st, bool force = false) {
         }
         break;
     }
+    if (!acquisitionCurrent()) {
+        clearLocalShadow();
+        return false;
+    }
     st.last_key_probe = GetTickCount64();
     if (st.shadow.valid) {
-        StoreSharedLocked(st, st.last_shadow_init);
+        StoreSharedLocked(st, st.last_shadow_init, acquisitionEpoch);
         if (!SameShadowGeneration(shared_shadow.last_generation, st.shadow)) {
             shared_shadow.last_generation = st.shadow;
         }
@@ -1668,9 +1756,25 @@ void RunCooperativePositionDecode(
 }
 
 bool CurrentBuild() { return !开关.国际服 && !开关.台服; }
+void SetKeyAcquisitionAllowed(bool allowed) {
+    if (!allowed) {
+        key_acquisition_allowed.store(false, std::memory_order_release);
+        // 无阻塞失活：旧探针通过 epoch 自行中止，下一次允许获取时再在
+        // shared_shadow_mutex 内丢弃旧代状态，避免场景更新线程等待长探针。
+        key_acquisition_epoch.fetch_add(1, std::memory_order_acq_rel);
+        position_capture::SetAcquisitionAllowed(false);
+        return;
+    }
+    key_acquisition_allowed.store(true, std::memory_order_release);
+    position_capture::SetAcquisitionAllowed(true);
+}
+bool KeyAcquisitionAllowed() {
+    return key_acquisition_allowed.load(std::memory_order_acquire);
+}
 void SetWorld(std::uint64_t world) {
     const auto prev=active_world.exchange(world,std::memory_order_relaxed);
     if (prev!=world) {
+        SetKeyAcquisitionAllowed(false);
         protected_ptr_key_world.store(0,std::memory_order_release);
         position_capture::OnWorldChanged(world);
     }
@@ -1704,12 +1808,22 @@ int PositionEncryptionState() { return position_enc_state.load(std::memory_order
 
 std::uint64_t ProtectedPointerKey() {
     const auto world=active_world.load(std::memory_order_relaxed);
-    if (!world) return position_current::ProtectedPointerXorKey;
-    if (protected_ptr_key_world.load(std::memory_order_acquire)==world)
+    const auto fallback=position_current::ProtectedPointerXorKey;
+    if (!world) return fallback;
+    const bool cached =
+        protected_ptr_key_world.load(std::memory_order_acquire)==world;
+    if (cached)
         return protected_ptr_key.load(std::memory_order_relaxed);
+    const auto lookup=DecideProtectedPointerKeyLookup(
+        world!=0,false,
+        key_acquisition_allowed.load(std::memory_order_acquire));
+    if (lookup==ProtectedPointerKeyLookup::Fallback) return fallback;
     std::lock_guard<CooperativeMutex> lock(protected_key_mutex);
     if (protected_ptr_key_world.load(std::memory_order_relaxed)==world)
         return protected_ptr_key.load(std::memory_order_relaxed);
+    if (!key_acquisition_allowed.load(std::memory_order_acquire) ||
+        active_world.load(std::memory_order_relaxed)!=world)
+        return fallback;
     const auto key=DiscoverProtectedPointerKey(world);
     protected_ptr_key.store(key,std::memory_order_relaxed);
     protected_ptr_key_world.store(world,std::memory_order_release);
@@ -1733,40 +1847,63 @@ std::uint64_t ResolveRootComponent(std::uint64_t actor, std::uint64_t raw) {
     CurrentDecodeContext().cache.ClearVolatile();
     const auto mask=game_positions::RootPointerMask;
     const auto low=raw & mask;
-    const auto handler_ok=[&](std::uint64_t c) {
-        std::uint8_t handler[4]{};
-        return ReadRootHandler(c,handler);
+    if (!low) return 0;
+    const auto pointer_ok=[](std::uint64_t c) {
+        return position_new::Ptr(c) && (c & 7ULL) == 0ULL;
     };
-    const auto owner_ok=[&](std::uint64_t c) {
+    const auto handler_ok=[&](std::uint64_t c) -> PointerCheck {
+        if (!pointer_ok(c)) return PointerCheck::Invalid;
         std::uint8_t handler[4]{};
-        if (!ReadRootHandler(c,handler)) return false;
+        return ReadRootHandler(c,handler)
+                   ? PointerCheck::Valid
+                   : PointerCheck::ReadFailed;
+    };
+    const auto owner_ok=[&](std::uint64_t c) -> PointerCheck {
+        if (!pointer_ok(c)) return PointerCheck::Invalid;
         std::uint64_t outer=0;
         if (!CurrentDecodeContext().cache.Read(
-                c+0x10,&outer,sizeof(outer))) return false;
-        return (outer & mask)==(actor & mask);
+                c+0x10,&outer,sizeof(outer))) {
+            return PointerCheck::ReadFailed;
+        }
+        return (outer & mask)==(actor & mask)
+                   ? PointerCheck::Valid
+                   : PointerCheck::Invalid;
     };
     std::uint64_t resolved=0, key=0;
-    bool low_owner=owner_ok(low);
-    if (low_owner) {
+    const PointerCheck low_owner=owner_ok(low);
+    if (low_owner == PointerCheck::Valid) {
         resolved=low;
-    } else {
+    } else if (low_owner == PointerCheck::Invalid) {
         key=ProtectedPointerKey();
         auto decoded=(low ^ key) & mask;
-        bool xor_owner=(decoded!=low) && owner_ok(decoded);
-        bool low_handler=false, xor_handler=false;
-        if (!xor_owner) {
-            low_handler=handler_ok(low);
-            xor_handler=(!low_handler && decoded!=low) && handler_ok(decoded);
-        }
-        if (xor_owner || xor_handler) resolved=decoded;
-        else if (low_handler) resolved=low;
-        else {
+        const PointerCheck xor_owner =
+            decoded != low ? owner_ok(decoded) : PointerCheck::Invalid;
+        if (xor_owner == PointerCheck::Valid) {
+            resolved=decoded;
+        } else if (xor_owner == PointerCheck::Invalid) {
+            const PointerCheck low_handler=handler_ok(low);
+            PointerCheck xor_handler=PointerCheck::Invalid;
+            if (low_handler == PointerCheck::Invalid && decoded != low) {
+                xor_handler=handler_ok(decoded);
+            }
+            if (low_handler == PointerCheck::ReadFailed ||
+                xor_handler == PointerCheck::ReadFailed) {
+                // 瞬时读取失败不能当作“明文/密文不匹配”，否则会反复丢弃
+                // 并重新探测密钥。
+                return 0;
+            }
+            if (xor_handler == PointerCheck::Valid) resolved=decoded;
+            else if (low_handler == PointerCheck::Valid) resolved=low;
+            else {
             InvalidateProtectedPointerKey();
             const auto key2=ProtectedPointerKey();
             if (key2!=key) {
                 key=key2;
                 decoded=(low ^ key2) & mask;
-                if (decoded!=low && (owner_ok(decoded) || handler_ok(decoded))) resolved=decoded;
+                if (decoded!=low &&
+                    (owner_ok(decoded) == PointerCheck::Valid ||
+                     handler_ok(decoded) == PointerCheck::Valid)) resolved=decoded;
+            }
             }
         }
     }
@@ -1775,7 +1912,6 @@ std::uint64_t ResolveRootComponent(std::uint64_t actor, std::uint64_t raw) {
         const auto nowd=std::chrono::steady_clock::now();
         if (nowd-last_diag>=std::chrono::seconds(1)) {
             last_diag=nowd;
-            if (!key) key=ProtectedPointerKey();
             std::uint8_t h[4]{};
             if (resolved) ReadDecodeMemory(resolved+0x240,h,sizeof(h));
             LOG_DEBUG("位置",
@@ -1784,7 +1920,8 @@ std::uint64_t ResolveRootComponent(std::uint64_t actor, std::uint64_t raw) {
                       "处理器=%02X%02X%02X%02X。",
                       (unsigned long long)actor,(unsigned long long)raw,(unsigned long long)low,
                       (unsigned long long)((low ^ key) & mask),(unsigned long long)key,
-                      (int)low_owner,(unsigned long long)resolved,h[0],h[1],h[2],h[3]);
+                      (int)low_owner,(unsigned long long)resolved,
+                      h[0],h[1],h[2],h[3]);
         }
     }
     return resolved;

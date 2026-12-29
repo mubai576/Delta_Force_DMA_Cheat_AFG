@@ -107,6 +107,7 @@ bool Ptr40Ok(std::uint64_t value) {
 // Resolves plaintext or 40-bit XOR-protected (high 16 bits tagged) pointers.
 std::uint64_t ResolvePtr40(std::uint64_t raw) {
   const std::uint64_t low = raw & kPointerMask40;
+  if (!low) return 0;
   if (Ptr40Ok(low)) return low;
   const std::uint64_t key = GamePositions::ProtectedPointerKey();
   if (!key) return 0;
@@ -154,6 +155,8 @@ std::atomic<std::uint32_t> g_desired_pid{0};
 std::atomic<std::uint64_t> g_desired_base{0};
 std::atomic<std::uint64_t> g_desired_world{0};
 std::atomic<bool> g_reset_pending{false};
+std::atomic<bool> g_acquisition_allowed{false};
+std::atomic<std::uint64_t> g_wait_generation{0};
 
 // 诊断与测试读取的累计计数；热路径使用原子累加，避免为统计额外争用缓存锁。
 std::atomic<std::uint64_t> g_requests{0};
@@ -205,8 +208,14 @@ std::atomic<std::uint32_t> g_exit_count{0};
 
 void WaitForNext(std::uint64_t ms) {
   std::unique_lock<std::mutex> lock(g_cv_mutex);
+  const std::uint64_t generation =
+      g_wait_generation.load(std::memory_order_acquire);
   g_cv.wait_for(lock, std::chrono::milliseconds(ms),
-                []() { return g_stop.load(std::memory_order_acquire); });
+                [generation]() {
+                  return g_stop.load(std::memory_order_acquire) ||
+                         g_wait_generation.load(std::memory_order_acquire) !=
+                             generation;
+                });
 }
 
 void ClearCacheLocked() {
@@ -287,9 +296,9 @@ bool InstallCapture(std::uint32_t pid, std::uint64_t base,
   return true;
 }
 
-void RemoveCapture(std::uint32_t pid, std::uint64_t capture_id,
+bool RemoveCapture(std::uint32_t pid, std::uint64_t capture_id,
                    bool log_success) {
-  if (capture_id == 0u) return;
+  if (capture_id == 0u) return true;
   atk_xstate::CaptureStatus status{};
   bool ok = atk_xstate::CaptureRemove(capture_id, &status);
   if (!ok) {
@@ -301,6 +310,7 @@ void RemoveCapture(std::uint32_t pid, std::uint64_t capture_id,
       LOG_INFO("位置捕获", "捕获探针已移除：PID=%u 捕获 ID=%llu。", pid,
                static_cast<unsigned long long>(capture_id));
     }
+    return true;
   } else {
     LOG_WARN("位置捕获",
              "移除捕获探针失败：PID=%u 捕获 ID=%llu 传输错误=%u 协议状态=%u "
@@ -311,6 +321,7 @@ void RemoveCapture(std::uint32_t pid, std::uint64_t capture_id,
                  status.kernel_ntstatus)),
              static_cast<long>(status.win32_error));
   }
+  return false;
 }
 
 bool ReadCounted(std::uint64_t address, void* buffer, std::size_t bytes,
@@ -320,7 +331,6 @@ bool ReadCounted(std::uint64_t address, void* buffer, std::size_t bytes,
 }
 
 void RefreshPlayerRoster(std::uint32_t pid, std::uint64_t world) {
-  (void)pid;
   const auto started = std::chrono::steady_clock::now();
   struct Timer {
     std::chrono::steady_clock::time_point started;
@@ -360,6 +370,7 @@ void RefreshPlayerRoster(std::uint32_t pid, std::uint64_t world) {
     if (!Ptr40Ok(array)) return;
     const std::uint32_t scan = (std::min)(count, 512u);
     for (std::uint32_t i = 0u; i < scan; ++i) {
+      if (!g_acquisition_allowed.load(std::memory_order_acquire)) return;
       std::uint64_t ps_raw = 0u;
       if (!ReadCounted(array + static_cast<std::uint64_t>(i) * 8ULL, &ps_raw,
                        sizeof(ps_raw), g_roster_reads)) {
@@ -395,10 +406,16 @@ void RefreshPlayerRoster(std::uint32_t pid, std::uint64_t world) {
                         sizeof(mesh_raw), g_roster_reads)) {
           mesh = GamePositions::ResolveProtectedPointer(
               mesh_raw, [pawn](std::uint64_t component) {
+                using GamePositions::PointerCheck;
+                if (!Ptr40Ok(component)) return PointerCheck::Invalid;
                 std::uint64_t outer = 0u;
-                return ReadCounted(component + 0x10ULL, &outer,
-                                   sizeof(outer), g_roster_reads) &&
-                       (outer & kPointerMask40) == (pawn & kPointerMask40);
+                if (!ReadCounted(component + 0x10ULL, &outer,
+                                 sizeof(outer), g_roster_reads)) {
+                  return PointerCheck::ReadFailed;
+                }
+                return (outer & kPointerMask40) == (pawn & kPointerMask40)
+                           ? PointerCheck::Valid
+                           : PointerCheck::Invalid;
               });
         }
       }
@@ -408,6 +425,12 @@ void RefreshPlayerRoster(std::uint32_t pid, std::uint64_t world) {
   }
 
   std::lock_guard<std::mutex> lock(g_state_mutex);
+  if (!g_acquisition_allowed.load(std::memory_order_acquire) ||
+      g_reset_pending.load(std::memory_order_acquire) ||
+      g_desired_pid.load(std::memory_order_relaxed) != pid ||
+      g_desired_world.load(std::memory_order_acquire) != world) {
+    return;
+  }
   std::unordered_map<std::uint64_t, std::uint64_t> components;
   components.reserve(players.size() * 2u + g_state.component_to_pawn.size());
   for (const auto& entry : players) {
@@ -505,7 +528,8 @@ RawPoll PollOnce(std::uint64_t capture_id, std::uint32_t pid,
 void ProcessPollPayload(const std::uint8_t* payload,
                         std::uint32_t payload_bytes,
                         std::uint32_t event_count, std::uint64_t capture_id,
-                        std::uint32_t pid, std::uint64_t target) {
+                        std::uint32_t pid, std::uint64_t world,
+                        std::uint64_t target) {
   struct Sample {
     std::uint64_t component = 0;
     std::uint64_t seq = 0;
@@ -674,6 +698,13 @@ void ProcessPollPayload(const std::uint8_t* payload,
   std::array<std::uint64_t, 4> category_events{};
   {
     std::lock_guard<std::mutex> lock(g_state_mutex);
+    if (!g_acquisition_allowed.load(std::memory_order_acquire) ||
+        g_reset_pending.load(std::memory_order_acquire) ||
+        g_capture_id.load(std::memory_order_relaxed) != capture_id ||
+        g_desired_pid.load(std::memory_order_relaxed) != pid ||
+        g_desired_world.load(std::memory_order_acquire) != world) {
+      return;
+    }
     for (const auto& probe : probes) {
       if (probe.read_ok && probe.owner != 0u &&
           g_state.players.find(probe.owner) != g_state.players.end()) {
@@ -1012,6 +1043,7 @@ void ThreadMain() {
   const Config cfg = GetConfig();
   std::vector<std::uint8_t> buffer(atk_xstate::kCapMaxPollBytes);
   bool installed = false;
+  bool paused_cleanup = false;
   bool dropped_baseline_set = false;
   std::uint64_t capture_id = 0u;
   std::uint32_t installed_pid = 0u;
@@ -1024,22 +1056,67 @@ void ThreadMain() {
   bool unavailable_logged = false;
   CounterSnapshot log_prev{};
 
+  std::uint64_t next_remove_ms = 0u;
+  const auto reset_capture_state = [&]() {
+    installed = false;
+    g_installed.store(false, std::memory_order_release);
+    g_capture_id.store(0u, std::memory_order_release);
+    capture_id = 0u;
+    installed_pid = 0u;
+    installed_base = 0u;
+    last_seq = 0u;
+    dropped_baseline_set = false;
+    next_install_ms = 0u;
+    last_roster_ms = 0u;
+    last_prune_ms = 0u;
+  };
+  const auto try_remove_capture = [&]() -> bool {
+    if (!installed) return true;
+    if (RemoveCapture(installed_pid, capture_id, true)) {
+      reset_capture_state();
+      next_remove_ms = 0u;
+      return true;
+    }
+    // 保留捕获组 ID 并延后重试，避免一次移除失败就永久遗失内核侧探针。
+    next_remove_ms = MonotonicMs() + 1000u;
+    return false;
+  };
+
   while (!g_stop.load(std::memory_order_acquire)) {
+    if (!g_acquisition_allowed.load(std::memory_order_acquire)) {
+      const std::uint64_t now = MonotonicMs();
+      if (installed) {
+        if (now >= next_remove_ms) (void)try_remove_capture();
+      }
+      if (!paused_cleanup) {
+        ClearRuntimeCache();
+        paused_cleanup = true;
+      }
+      WaitForNext(20u);
+      continue;
+    }
+    paused_cleanup = false;
     const std::uint32_t pid = g_desired_pid.load(std::memory_order_relaxed);
     const std::uint64_t base = g_desired_base.load(std::memory_order_relaxed);
     const std::uint64_t world =
         g_desired_world.load(std::memory_order_relaxed);
     const std::uint64_t now = MonotonicMs();
     if (pid == 0u || base == 0u) {
+      if (installed && now >= next_remove_ms) {
+        (void)try_remove_capture();
+      }
       WaitForNext(20u);
       continue;
     }
     if (installed && (pid != installed_pid || base != installed_base)) {
-      RemoveCapture(installed_pid, capture_id, true);
-      installed = false;
-      g_installed.store(false, std::memory_order_release);
-      g_capture_id.store(0u, std::memory_order_release);
-      capture_id = 0u;
+      if (now < next_remove_ms) {
+        WaitForNext(20u);
+        continue;
+      }
+      if (!try_remove_capture()) {
+        WaitForNext(50u);
+        continue;
+      }
     }
     if (!installed) {
       if (now >= next_install_ms) {
@@ -1070,6 +1147,10 @@ void ThreadMain() {
             last_roster_ms = 0u;
             last_prune_ms = 0u;
             next_install_ms = 0u;
+            if (!g_acquisition_allowed.load(std::memory_order_acquire)) {
+              // 场景在安装期间关闭：回到循环顶部由统一的重试清理逻辑处理。
+              continue;
+            }
           } else {
             next_install_ms = now + 10000u;
           }
@@ -1085,7 +1166,10 @@ void ThreadMain() {
       // Discard queued events produced before the world change so recycled
       // actor/component addresses cannot leak old-match positions.
       for (int attempt = 0; attempt < cfg.drain_max_polls; ++attempt) {
-        if (g_stop.load(std::memory_order_acquire)) break;
+        if (g_stop.load(std::memory_order_acquire) ||
+            !g_acquisition_allowed.load(std::memory_order_acquire)) {
+          break;
+        }
         RawPoll drained =
             PollOnce(capture_id, installed_pid, last_seq, buffer);
         if (!drained.ok) break;
@@ -1115,10 +1199,14 @@ void ThreadMain() {
     bool poll_failed = false;
     int polls_this_round = 0;
     while (more && polls_this_round < 8 &&
-           !g_stop.load(std::memory_order_acquire)) {
+           !g_stop.load(std::memory_order_acquire) &&
+           g_acquisition_allowed.load(std::memory_order_acquire)) {
       RawPoll poll =
           PollOnce(capture_id, installed_pid, last_seq, buffer);
       ++polls_this_round;
+      if (!g_acquisition_allowed.load(std::memory_order_acquire)) {
+        break;
+      }
       if (!poll.ok) {
         poll_failed = true;
         const std::uint32_t nt =
@@ -1128,10 +1216,7 @@ void ThreadMain() {
             poll.status.transport_error != 0u) {
           // Capture group was lost (driver restart/VT toggle/etc.). Drop the
           // local install state and reinstall after a short backoff.
-          g_installed.store(false, std::memory_order_release);
-          g_capture_id.store(0u, std::memory_order_release);
-          installed = false;
-          capture_id = 0u;
+          reset_capture_state();
           next_install_ms = MonotonicMs() + 2000u;
           LogStatus("轮询捕获事件", target, poll.status);
         }
@@ -1153,7 +1238,7 @@ void ThreadMain() {
         const auto process_start = std::chrono::steady_clock::now();
         ProcessPollPayload(buffer.data(), poll.info.payload_bytes,
                            poll.info.event_count, capture_id, installed_pid,
-                           target);
+                           world, target);
         g_process_ns.fetch_add(
             static_cast<std::uint64_t>(
                 std::chrono::duration_cast<std::chrono::nanoseconds>(
@@ -1206,22 +1291,27 @@ bool ReadComponentFromCapture(std::uint64_t component, std::uint32_t pid,
                               std::uint64_t base, std::uint64_t world,
                               FVector& position) {
   const Config& cfg = GetConfig();
-  if (!cfg.enabled || !mem::UseAtk() || pid == 0u || base == 0u) return false;
+  if (!cfg.enabled || !g_acquisition_allowed.load(std::memory_order_acquire) ||
+      !mem::UseAtk() || pid == 0u || base == 0u) {
+    return false;
+  }
   if (component < 0x10000ULL || component > 0x7FFFFFFFFFFFULL ||
       (component & 7ULL) != 0ULL) {
     return false;
   }
-  g_desired_pid.store(pid, std::memory_order_relaxed);
-  g_desired_base.store(base, std::memory_order_relaxed);
   if (g_desired_world.load(std::memory_order_acquire) != world) {
     OnWorldChanged(world);
   }
+  g_desired_pid.store(pid, std::memory_order_relaxed);
+  g_desired_base.store(base, std::memory_order_relaxed);
+  if (!g_acquisition_allowed.load(std::memory_order_acquire)) return false;
   EnsureThreadStarted();
   if (!g_thread_started.load(std::memory_order_acquire)) return false;
 
   g_requests.fetch_add(1u, std::memory_order_relaxed);
   const std::uint64_t now = MonotonicMs();
   std::lock_guard<std::mutex> lock(g_state_mutex);
+  if (!g_acquisition_allowed.load(std::memory_order_acquire)) return false;
   const int category = [&]() {
     const auto link = g_state.component_to_pawn.find(component);
     if (link == g_state.component_to_pawn.end()) return 3;
@@ -1306,6 +1396,26 @@ void NoteLocalFallback() {
   }
 }
 
+// 场景门控关闭时立即停用捕获组；读链路也会在进入前再次检查，避免在途安装
+// 把大厅或靶场样本写进缓存。
+void SetAcquisitionAllowed(bool allowed) {
+  const bool previous =
+      g_acquisition_allowed.exchange(allowed, std::memory_order_acq_rel);
+  if (previous != allowed) {
+    g_desired_pid.store(0u, std::memory_order_relaxed);
+    g_desired_base.store(0u, std::memory_order_relaxed);
+    g_desired_world.store(0u, std::memory_order_relaxed);
+    // 暂停期间与恢复瞬间都必须丢弃在途事件，防止旧场景/旧世界样本在
+    // 清理之后才提交到缓存。
+    g_reset_pending.store(true, std::memory_order_release);
+    ClearRuntimeCache();
+  }
+  if (previous != allowed) {
+    g_wait_generation.fetch_add(1u, std::memory_order_acq_rel);
+    g_cv.notify_all();
+  }
+}
+
 // 世界地址变化意味着旧实体和组件可能已被回收；先清空可读缓存，再通知捕获线程
 // 丢弃切换前已经排队的事件，防止旧坐标被关联到复用的新地址。
 void OnWorldChanged(std::uint64_t world) {
@@ -1315,6 +1425,8 @@ void OnWorldChanged(std::uint64_t world) {
   }
   g_reset_pending.store(true, std::memory_order_release);
   ClearRuntimeCache();
+  g_wait_generation.fetch_add(1u, std::memory_order_acq_rel);
+  g_cv.notify_all();
 }
 
 void Shutdown() {
@@ -1332,6 +1444,7 @@ Stats GetStats() {
   const Config& cfg = GetConfig();
   Stats stats;
   stats.enabled = cfg.enabled;
+  stats.allowed = g_acquisition_allowed.load(std::memory_order_acquire);
   stats.started = g_thread_started.load(std::memory_order_acquire);
   stats.installed = g_installed.load(std::memory_order_acquire);
   stats.pid = g_installed_pid.load(std::memory_order_relaxed);

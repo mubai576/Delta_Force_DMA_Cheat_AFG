@@ -130,6 +130,7 @@ bool ReadComponentFromCapture(std::uint64_t, std::uint32_t, std::uint64_t,
 }
 
 void NoteLocalFallback() {}
+void SetAcquisitionAllowed(bool) {}
 void OnWorldChanged(std::uint64_t) {}
 
 }  // namespace position_capture

@@ -18,6 +18,7 @@ namespace position_capture {
 
 struct Stats {
   bool enabled = false;
+  bool allowed = false;
   bool started = false;
   bool installed = false;
   std::uint32_t pid = 0;
@@ -51,6 +52,10 @@ bool ReadComponentFromCapture(std::uint64_t component, std::uint32_t pid,
 
 // Local decode fallback counter (only counted while capture is running).
 void NoteLocalFallback();
+
+// Runtime scene policy. Disallowing removes an installed capture group,
+// clears queued samples and keeps the worker idle until a confirmed match.
+void SetAcquisitionAllowed(bool allowed);
 
 // Called by GamePositions::SetWorld. Clears per-world caches and asks the
 // poll thread to discard events queued for the previous world.

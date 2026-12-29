@@ -25,6 +25,30 @@ std::atomic<bool> 模型可卸载{ false };
 namespace {
 std::mutex g_modelLoadMutex;
 std::atomic<bool> g_offlineLoading{ false };
+enum class LoadedModelSource : std::uint8_t {
+    None = 0,
+    Online,
+    Offline,
+};
+LoadedModelSource g_loadedModelSource = LoadedModelSource::None;
+struct OnlineSceneKey {
+    std::uint64_t readerIdentity = 0u;
+    std::uint64_t gameBase = 0u;
+    std::uint64_t world = 0u;
+    std::uint64_t pxScene = 0u;
+    std::uint32_t pid = 0u;
+    std::uint32_t sceneTime = 0u;
+
+    bool operator==(const OnlineSceneKey& other) const noexcept {
+        return readerIdentity == other.readerIdentity &&
+               gameBase == other.gameBase &&
+               world == other.world &&
+               pxScene == other.pxScene &&
+               pid == other.pid &&
+               sceneTime == other.sceneTime;
+    }
+};
+OnlineSceneKey g_onlineSceneKey;
 std::mutex g_currentModelMutex;
 std::string g_currentModelName;
 
@@ -82,6 +106,8 @@ std::unordered_set<ModelFingerprint, ModelFingerprintHash> g_vcccKeys;
 // 失效时扫描 PhysX3_x64.dll 模块数据，按 PxScene 指针链特征自动定位。
 int g_physX3Pid = 0;
 uint64_t g_physX3Base = 0;
+uint64_t g_physX3ReaderIdentity = 0;
+uint64_t g_physX3GameBase = 0;
 uintptr_t g_fPhysSceneOffset = 0;
 constexpr uintptr_t kKnownFPhysSceneOffsets[] = { 0x211B78, 0x1F5878 };
 
@@ -136,8 +162,14 @@ uintptr_t ScanFPhysSceneOffset(uint64_t physX3) {
 
 uint64_t ResolvePxSceneInternal(uint32_t* outTime) {
     if (outTime) *outTime = 0;
-    if (g_physX3Base == 0 || g_physX3Pid != DmaData::PID) {
+    const std::uint64_t readerIdentity = mem::ReaderIdentity();
+    const std::uint64_t gameBase = mem::Baseaddr;
+    if (g_physX3Base == 0 || g_physX3Pid != DmaData::PID ||
+        g_physX3ReaderIdentity != readerIdentity ||
+        g_physX3GameBase != gameBase) {
         g_physX3Pid = DmaData::PID;
+        g_physX3ReaderIdentity = readerIdentity;
+        g_physX3GameBase = gameBase;
         g_physX3Base = mem::Get_Moduleaddr(DmaData::vHandle, DmaData::PID, "PhysX3_x64.dll");
         g_fPhysSceneOffset = 0;
     }
@@ -207,6 +239,7 @@ static physx::PxPhysics* gPhysics = nullptr;
 static physx::PxScene* gScene = nullptr;
 static physx::PxMaterial* gMaterial = nullptr;
 static physx::PxCooking* gCooking = nullptr;
+static physx::PxDefaultCpuDispatcher* gDispatcher = nullptr;
 
 struct PtrTable
 {
@@ -901,10 +934,10 @@ namespace RTModel
         params.suppressTriangleMeshRemapTable = true;
         gCooking = PxCreateCooking(PX_PHYSICS_VERSION, *gFoundation, params);
 
-        physx::PxDefaultCpuDispatcher* dispatcher = physx::PxDefaultCpuDispatcherCreate(2);
+        gDispatcher = physx::PxDefaultCpuDispatcherCreate(2);
         physx::PxSceneDesc sceneDesc(gPhysics->getTolerancesScale());
         sceneDesc.gravity = physx::PxVec3(0.0f, -9.81f, 0.0f);
-        sceneDesc.cpuDispatcher = dispatcher;
+        sceneDesc.cpuDispatcher = gDispatcher;
         sceneDesc.filterShader = physx::PxDefaultSimulationFilterShader;
         gScene = gPhysics->createScene(sceneDesc);
         gMaterial = gPhysics->createMaterial(0.5f, 0.5f, 0.5f);
@@ -912,15 +945,22 @@ namespace RTModel
 
 
     bool DelModelUnlocked() {
-        // 先在锁内销毁旧 PhysX 资源，再在锁外重建空场景，
-        // 防止射线线程持有已释放的 gScene 指针。
+        // 整个销毁与重建过程都持有物理锁，避免射线线程观察到半初始化的
+        // gScene/gPhysics。调用方负责持有 g_modelLoadMutex。
         {
-            std::lock_guard<std::mutex> lock(gPhysXMutex); // 加锁，阻塞IsVisible执行
+            std::lock_guard<std::mutex> lock(gPhysXMutex);
 
-            // 销毁场景及相关资源
             if (gScene) {
                 gScene->release();
                 gScene = nullptr;
+            }
+            if (gDispatcher) {
+                gDispatcher->release();
+                gDispatcher = nullptr;
+            }
+            if (gMaterial) {
+                gMaterial->release();
+                gMaterial = nullptr;
             }
             if (gCooking) {
                 gCooking->release();
@@ -934,16 +974,16 @@ namespace RTModel
                 gFoundation->release();
                 gFoundation = nullptr;
             }
-        } // 自动释放锁
-
-        // 重新初始化和清理（锁外执行，允许其他线程访问新资源）
-        Init();
+            Init();
+        }
         {
             std::lock_guard<std::mutex> cacheLock(g_modelCacheMutex);
             vccc.clear();
             g_vcccKeys.clear();
         }
         manager.delModel();
+        g_loadedModelSource = LoadedModelSource::None;
+        g_onlineSceneKey = OnlineSceneKey{};
         模型可卸载.store(false, std::memory_order_release);
         已有模型加载.store(false, std::memory_order_release);
         {
@@ -957,6 +997,15 @@ namespace RTModel
     bool DelModel() {
         std::lock_guard<std::mutex> opLock(g_modelLoadMutex);
         return DelModelUnlocked();
+    }
+
+    bool ClearOnlineModel() {
+        std::lock_guard<std::mutex> opLock(g_modelLoadMutex);
+        if (g_offlineLoading.load(std::memory_order_acquire)) return false;
+        if (g_loadedModelSource == LoadedModelSource::Online) {
+            return DelModelUnlocked();
+        }
+        return true;
     }
 
     bool IsOfflineLoading() {
@@ -1009,6 +1058,7 @@ namespace RTModel
 
 
         // 2. 主线程统一处理有效结果
+        std::lock_guard<std::mutex> sceneLock(gPhysXMutex);
         gScene->lockWrite();
         for (const auto& result : cookedResults) {
             if (!result.valid) {
@@ -1125,9 +1175,9 @@ namespace RTModel
         }
     }*/
 
-    bool Update(std::vector<Ver> tempa)
+    bool Update(const std::vector<Ver>& tempa, std::uint32_t sceneTime)
     {
-        if (Time == 0)
+        if (sceneTime == 0)
             return false;
 
         // 1. 异步处理所有模型的烹饪
@@ -1147,12 +1197,10 @@ namespace RTModel
 
 
         // 2. 主线程统一处理有效结果
+        std::lock_guard<std::mutex> sceneLock(gPhysXMutex);
         gScene->lockWrite();
+        bool addedAny = false;
         for (const auto& result : cookedResults) {
-
-            if (Time == 0)
-                return false;
-
             if (!result.valid) {
                 continue;
             }
@@ -1186,6 +1234,10 @@ namespace RTModel
             Model model;
             model.Location = actorTransform.p;
             model.Actor = gPhysics->createRigidStatic(actorTransform);
+            if (!model.Actor) {
+                triangleMesh->release();
+                continue;
+            }
 
             physx::PxTriangleMeshGeometry geometry(
                 triangleMesh,
@@ -1197,11 +1249,24 @@ namespace RTModel
             );
 
             physx::PxShape* shape = gPhysics->createShape(geometry, *gMaterial);
+            if (!shape) {
+                triangleMesh->release();
+                model.Actor->release();
+                continue;
+            }
             model.Actor->attachShape(*shape);
             shape->release();
             triangleMesh->release();
 
             gScene->addActor(*model.Actor);
+            addedAny = true;
+            {
+                const ModelFingerprint fp = FingerprintVer(result.temp);
+                std::lock_guard<std::mutex> cacheLock(g_modelCacheMutex);
+                if (g_vcccKeys.insert(fp).second) {
+                    vccc.push_back(result.temp);
+                }
+            }
         }
         gScene->unlockWrite();
 
@@ -1252,18 +1317,37 @@ namespace RTModel
             gScene->addActor(*model.Actor);
             gScene->unlockWrite();
         }*/
-        return true;
+        return addedAny;
     }
 
-    uint32_t s_Time = 0;
-    void OfflineUpdate3(uint64_t PxScene)
+    void OfflineUpdate3(uint64_t PxScene, std::uint32_t sceneTime,
+                        std::uint64_t world)
     {
-        // 在线路径按关卡时间戳去重：只有场景版本 Time 变化时才重新枚举 Actor。
+        // 在线路径按会话、世界、PxScene 和时间戳去重：任一身份变化都必须
+        // 重新枚举 Actor，避免进程复用或切图地址复用时误命中旧缓存。
         // 大网格会拆成 uint16 子网格，逐块烹饪后更新本地 PhysX 场景。
+        std::lock_guard<std::mutex> opLock(g_modelLoadMutex);
         auto start = std::chrono::high_resolution_clock::now();
-
-        if (s_Time == Time && Time != 0)
+        if (sceneTime == 0 || PxScene == 0 || world == 0) {
             return;
+        }
+        const OnlineSceneKey key{
+            mem::ReaderIdentity(),
+            mem::Baseaddr,
+            world,
+            PxScene,
+            static_cast<std::uint32_t>(DmaData::PID),
+            sceneTime,
+        };
+        if (g_onlineSceneKey == key) return;
+
+        const bool sceneChanged =
+            g_onlineSceneKey.pxScene != 0u &&
+            (g_onlineSceneKey.pxScene != PxScene ||
+             g_onlineSceneKey.world != world ||
+             g_onlineSceneKey.readerIdentity != key.readerIdentity ||
+             g_onlineSceneKey.gameBase != key.gameBase ||
+             g_onlineSceneKey.pid != key.pid);
 
         TArray<uint64_t> Actors = mem::Read<TArray<uint64_t>>(PxScene + 0x2618);
         if (Actors.Count == 0 || Actors.Count > 2000000) return;
@@ -1275,28 +1359,31 @@ namespace RTModel
             return;
 
         std::vector<Ver> tempvccc;
+        std::unordered_set<ModelFingerprint, ModelFingerprintHash> pendingKeys;
+        bool scanComplete = true;
 
         auto addModel = [&](Ver&& model) -> bool {
             const ModelFingerprint fp = FingerprintVer(model);
-            std::lock_guard<std::mutex> cacheLock(g_modelCacheMutex);
-            if (!g_vcccKeys.insert(fp).second) return false;
-            tempvccc.push_back(model);
-            vccc.push_back(std::move(model));
+            if (!pendingKeys.insert(fp).second) return false;
+            if (!sceneChanged) {
+                std::lock_guard<std::mutex> cacheLock(g_modelCacheMutex);
+                if (g_vcccKeys.find(fp) != g_vcccKeys.end()) return false;
+            }
+            tempvccc.push_back(std::move(model));
             return true;
         };
 
         for (size_t i = 0; i < Actors.Count; i++)
         {
-            if (Time == 0)
-                break;
-
             const uint64_t PxActors = actors[i];
             if (!mem::IsValidPointer(PxActors))
                 continue;
 
             PxActor mActor;
-            if (!mem::ReadCompat(PxActors, (PBYTE)&mActor, sizeof(mActor), VMMDLL_FLAG_ZEROPAD_ON_FAIL))
+            if (!mem::ReadCompat(PxActors, (PBYTE)&mActor, sizeof(mActor), VMMDLL_FLAG_ZEROPAD_ON_FAIL)) {
+                scanComplete = false;
                 continue;
+            }
 
             // 只采集静态刚体（type == 7 = PxRigidStatic）
             if (mActor.getType() != 7)
@@ -1315,19 +1402,20 @@ namespace RTModel
                 Shapes[0] = mShapes.mList;
             } else if (!mem::ReadCompat(mShapes.mList, (PBYTE)Shapes.data(),
                                         mShapes.mCount * sizeof(uint64_t), VMMDLL_FLAG_ZEROPAD_ON_FAIL)) {
+                scanComplete = false;
                 continue;
             }
 
             for (uint16_t d = 0; d < mShapes.mCount; ++d)
             {
-                if (Time == 0)
-                    break;
                 if (!mem::IsValidPointer(Shapes[d]))
                     continue;
 
                 PxShape Shape;
-                if (!mem::ReadCompat(Shapes[d], (PBYTE)&Shape, sizeof(PxShape), VMMDLL_FLAG_ZEROPAD_ON_FAIL))
+                if (!mem::ReadCompat(Shapes[d], (PBYTE)&Shape, sizeof(PxShape), VMMDLL_FLAG_ZEROPAD_ON_FAIL)) {
+                    scanComplete = false;
                     continue;
+                }
 
                 if (Shape.GetGeometryType() != physx::PxGeometryType::eTRIANGLEMESH)
                     continue;
@@ -1341,8 +1429,10 @@ namespace RTModel
                     continue;
 
                 PxTriangleMesh TriangleMesh;
-                if (!mem::ReadCompat(meshAddr, (PBYTE)&TriangleMesh, sizeof(TriangleMesh), VMMDLL_FLAG_ZEROPAD_ON_FAIL))
+                if (!mem::ReadCompat(meshAddr, (PBYTE)&TriangleMesh, sizeof(TriangleMesh), VMMDLL_FLAG_ZEROPAD_ON_FAIL)) {
+                    scanComplete = false;
                     continue;
+                }
 
                 const uint32_t nbVertices = TriangleMesh.getNbVertices();
                 const uint32_t nbTriangles = TriangleMesh.getNbTriangles();
@@ -1355,8 +1445,10 @@ namespace RTModel
                 std::vector<physx::PxVec3> rawVertices;
                 try { rawVertices.resize(nbVertices); } catch (...) { continue; }
                 if (!mem::ReadCompat(TriangleMesh.getVertices(), (PBYTE)rawVertices.data(),
-                                     (size_t)nbVertices * sizeof(physx::PxVec3), VMMDLL_FLAG_ZEROPAD_ON_FAIL))
+                                     (size_t)nbVertices * sizeof(physx::PxVec3), VMMDLL_FLAG_ZEROPAD_ON_FAIL)) {
+                    scanComplete = false;
                     continue;
+                }
 
                 // PhysX 3.4/4.1: PxTriangleMesh::mFlags 位于 +0x5C，e16_BIT_INDICES = (1<<1)。
                 // 未设置该位时索引为 32-bit，需要按 uint32 读取并拆分成 <=65536 顶点的块。
@@ -1376,6 +1468,8 @@ namespace RTModel
                                 if (raw16[k] >= nbVertices) { indicesOk = false; break; }
                                 indices[k] = raw16[k];
                             }
+                        } else {
+                            scanComplete = false;
                         }
                     } else {
                         if (mem::ReadCompat(TriangleMesh.getTriangles(), (PBYTE)indices.data(),
@@ -1384,6 +1478,8 @@ namespace RTModel
                             for (uint32_t v : indices) {
                                 if (v >= nbVertices) { indicesOk = false; break; }
                             }
+                        } else {
+                            scanComplete = false;
                         }
                     }
                 } catch (...) { indicesOk = false; }
@@ -1477,14 +1573,33 @@ namespace RTModel
             }
         }
 
-        if (!tempvccc.empty())
-        {
-            Update(tempvccc);
+        bool sceneUpdated = false;
+        if (!tempvccc.empty()) {
+            if (g_loadedModelSource == LoadedModelSource::Offline ||
+                (g_loadedModelSource == LoadedModelSource::Online &&
+                 sceneChanged)) {
+                DelModelUnlocked();
+            }
+            sceneUpdated = Update(tempvccc, sceneTime);
+            if (sceneUpdated) {
+                g_loadedModelSource = LoadedModelSource::Online;
+                g_onlineSceneKey = key;
+                已有模型加载.store(true, std::memory_order_release);
+                模型可卸载.store(true, std::memory_order_release);
+            }
             auto end = std::chrono::high_resolution_clock::now();
             std::chrono::duration<double> duration = end - start;
             LOG_DEBUG("模型", "更新模型耗时：%.3fs", duration.count());
+            return;
         }
-        s_Time = Time;
+
+        if (scanComplete) {
+            if (sceneChanged &&
+                g_loadedModelSource == LoadedModelSource::Online) {
+                DelModelUnlocked();
+            }
+            g_onlineSceneKey = key;
+        }
     }
 
     uint64_t ResolvePxScene(uint32_t* outSceneTime) {
@@ -1502,8 +1617,8 @@ namespace RTModel
     }
 
     bool DeBugIsVisible(FVector Start, FVector End) {
-        // 调试查询不加全局模型锁，只在调用时短暂持有场景读锁；
         // 无效坐标按可见处理，异常时不能把整帧目标全部过滤掉。
+        std::lock_guard<std::mutex> sceneLock(gPhysXMutex);
         if (!gScene) return false;
 
         physx::PxVec3 start1 = ToScenePoint(Start.X, Start.Y, Start.Z);
@@ -1567,9 +1682,8 @@ namespace RTModel
 
         std::lock_guard<std::mutex> opLock(g_modelLoadMutex);
         模型可卸载.store(false, std::memory_order_release);
-        if (已有模型加载.load(std::memory_order_acquire)) {
-            DelModelUnlocked();
-        }
+        // 每次加载都从空场景开始，避免在线增量网格残留到离线模型中。
+        DelModelUnlocked();
         if (!OfflineUpdate(path)) {
             return false;
         }
@@ -1578,6 +1692,7 @@ namespace RTModel
             g_currentModelName = displayName;
             开关.当前模型 = displayName;
         }
+        g_loadedModelSource = LoadedModelSource::Offline;
         已有模型加载.store(true, std::memory_order_release);
         模型可卸载.store(true, std::memory_order_release);
         return true;

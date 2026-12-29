@@ -1,4 +1,5 @@
 #include "../Read/PositionReader.hpp"
+#include "../Read/Positions.h"
 
 #include <array>
 #include <cmath>
@@ -716,10 +717,24 @@ bool TestLayoutConstantsAndRootMask() {
     return true;
 }
 
+bool TestProtectedPointerKeyLookupPolicy() {
+    using GamePositions::DecideProtectedPointerKeyLookup;
+    using GamePositions::ProtectedPointerKeyLookup;
+    CHECK(DecideProtectedPointerKeyLookup(false, false, true) ==
+          ProtectedPointerKeyLookup::Fallback);
+    CHECK(DecideProtectedPointerKeyLookup(true, true, false) ==
+          ProtectedPointerKeyLookup::Cached);
+    CHECK(DecideProtectedPointerKeyLookup(true, false, false) ==
+          ProtectedPointerKeyLookup::Fallback);
+    CHECK(DecideProtectedPointerKeyLookup(true, false, true) ==
+          ProtectedPointerKeyLookup::Discover);
+    return true;
+}
+
 } // namespace
 
 int main() {
-    const std::array<std::pair<const char*, bool (*)()>, 11> tests{{
+    const std::array<std::pair<const char*, bool (*)()>, 12> tests{{
         {"fixed backend vectors", &TestFixedBackendVectors},
         {"key-chain statuses", &TestKeyChainStatuses},
         {"plain position and validation", &TestPlainPositionAndValidation},
@@ -730,6 +745,7 @@ int main() {
         {"snapshot with chain prefetch hook", &TestSnapshotWithChainPrefetchHook},
         {"current-value bank route with chain prefetch", &TestCurrentValueBankRouteWithChainPrefetch},
         {"layout constants and root mask", &TestLayoutConstantsAndRootMask},
+        {"protected pointer key lookup policy", &TestProtectedPointerKeyLookupPolicy},
         {"shadow signature fallback", &TestShadowSignatureFallback},
     }};
     std::size_t passed = 0;

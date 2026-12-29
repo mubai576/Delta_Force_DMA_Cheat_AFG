@@ -30,6 +30,9 @@ namespace RTModel
     // 释放并重建场景，同时清空当前地图的模型与可见性缓存。
     bool DelModel();
 
+    // 清理由在线场景更新生成的模型；离线模型保持不变。
+    bool ClearOnlineModel();
+
     // 从离线网格文件加载地图到本地 PhysX 场景。
     bool OfflineUpdate(std::string Name);
 
@@ -40,7 +43,8 @@ namespace RTModel
     std::string CurrentModelName();
 
     // 从在线关卡场景提取网格并增量更新本地碰撞模型。
-    void OfflineUpdate3(uint64_t PxScene);
+    void OfflineUpdate3(uint64_t PxScene, std::uint32_t sceneTime,
+                        std::uint64_t world);
 
     // 在目标进程中定位 PhysX 场景对象；输出时间戳用于判断场景是否已更新。
     uint64_t ResolvePxScene(uint32_t* outSceneTime = nullptr);

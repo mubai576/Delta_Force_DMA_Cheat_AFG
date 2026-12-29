@@ -258,37 +258,56 @@ static void ClearCharacterCaches() {
 // XOR 保护，密钥按对局动态派生（GameState 明/密文样本），需用 outer==Pawn
 // 或结构校验选出生效的明文/解码候选。
 static uint64_t ResolveOwnedComponent(uint64_t owner, uint64_t raw) {
+    using GamePositions::PointerCheck;
     return GamePositions::ResolveProtectedPointer(raw, [owner](uint64_t c) {
-        if (!mem::IsValidPointer(c) || (c & 7)) return false;
+        if (!mem::IsValidPointer(c) || (c & 7)) return PointerCheck::Invalid;
         uint64_t outer = 0;
-        if (!mem::Read(c + 0x10, &outer, sizeof(outer))) return false;
-        return (outer & 0xFFFFFFFFFFULL) == (owner & 0xFFFFFFFFFFULL);
+        if (!mem::Read(c + 0x10, &outer, sizeof(outer))) {
+            return PointerCheck::ReadFailed;
+        }
+        return (outer & 0xFFFFFFFFFFULL) == (owner & 0xFFFFFFFFFFULL)
+                   ? PointerCheck::Valid
+                   : PointerCheck::Invalid;
     });
 }
 
 static uint64_t ResolveHealthSetPointer(uint64_t raw) {
+    using GamePositions::PointerCheck;
     return GamePositions::ResolveProtectedPointer(raw, [](uint64_t c) {
-        if (!mem::IsValidPointer(c) || (c & 7)) return false;
+        if (!mem::IsValidPointer(c) || (c & 7)) return PointerCheck::Invalid;
         float h = 0.f, mh = 0.f;
         if (!mem::Read(c + Off.Health, &h, sizeof(h)) ||
-            !mem::Read(c + Off.MaxHealth, &mh, sizeof(mh))) return false;
-        return std::isfinite(h) && std::isfinite(mh) && h >= 0.f && h <= 100000.f &&
-               mh > 0.f && mh <= 100000.f;
+            !mem::Read(c + Off.MaxHealth, &mh, sizeof(mh))) {
+            return PointerCheck::ReadFailed;
+        }
+        return std::isfinite(h) && std::isfinite(mh) && h >= 0.f &&
+                       h <= 100000.f && mh > 0.f && mh <= 100000.f
+                   ? PointerCheck::Valid
+                   : PointerCheck::Invalid;
     });
 }
 
 static uint64_t ResolveWeaponPointer(uint64_t raw) {
+    using GamePositions::PointerCheck;
     return GamePositions::ResolveProtectedPointer(raw, [](uint64_t c) {
-        if (!mem::IsValidPointer(c) || (c & 7)) return false;
+        if (!mem::IsValidPointer(c) || (c & 7)) return PointerCheck::Invalid;
         uint64_t nodes = 0; uint32_t count = 0;
         if (!mem::Read(c + Off.WeaponPartNodes, &nodes, sizeof(nodes)) ||
-            !mem::Read(c + Off.WeaponPartNodes + 8, &count, sizeof(count))) return false;
-        if (count > 256u) return false;
-        if (count == 0) return true;
-        if (!mem::IsValidPointer(nodes) || (nodes & 7)) return false;
+            !mem::Read(c + Off.WeaponPartNodes + 8, &count, sizeof(count))) {
+            return PointerCheck::ReadFailed;
+        }
+        if (count > 256u) return PointerCheck::Invalid;
+        if (count == 0) return PointerCheck::Valid;
+        if (!mem::IsValidPointer(nodes) || (nodes & 7)) {
+            return PointerCheck::Invalid;
+        }
         uint64_t id = 0;
-        if (!mem::Read(nodes, &id, sizeof(id))) return false;
-        return id >= 10000000000ULL && id <= 99999999999ULL;
+        if (!mem::Read(nodes, &id, sizeof(id))) {
+            return PointerCheck::ReadFailed;
+        }
+        return id >= 10000000000ULL && id <= 99999999999ULL
+                   ? PointerCheck::Valid
+                   : PointerCheck::Invalid;
     });
 }
 
@@ -411,6 +430,78 @@ uint64_t GetNewPrt(uint64_t Base , uint64_t Prt) {
     return AULevel;
 }
 
+namespace {
+std::mutex g_game_scene_mutex;
+scene_classifier::SceneClassifier g_game_scene_classifier;
+scene_classifier::SceneSnapshot g_game_scene_snapshot;
+std::atomic<bool> g_game_scene_key_allowed{ false };
+
+void ApplyStableGameScene(const scene_classifier::SceneSnapshot& snapshot) {
+    const int scene = [&]() {
+        switch (snapshot.scene) {
+            case scene_classifier::Scene::Lobby: return 1;
+            case scene_classifier::Scene::SafeHouse: return 1;
+            case scene_classifier::Scene::Range: return 2;
+            case scene_classifier::Scene::Match:
+            case scene_classifier::Scene::UnsupportedBattle:
+                return 3;
+            default:
+                return 0;
+        }
+    }();
+    开关.场景 = scene;
+    开关.是否对局 =
+        snapshot.scene == scene_classifier::Scene::Match ||
+        snapshot.scene == scene_classifier::Scene::UnsupportedBattle;
+    开关.靶场 = snapshot.isTrainingRange;
+    开关.大战场 = snapshot.isLargeBattlefield;
+    开关.当前地图 = snapshot.mapName;
+}
+
+scene_classifier::SceneSnapshot ObserveGameScene(
+    const scene_classifier::SceneObservation& observation) {
+    scene_classifier::SceneSnapshot snapshot;
+    bool changed = false;
+    {
+        std::lock_guard<std::mutex> lock(g_game_scene_mutex);
+        const scene_classifier::SceneSnapshot previous = g_game_scene_snapshot;
+        snapshot = g_game_scene_classifier.Observe(observation);
+        g_game_scene_snapshot = snapshot;
+        changed = previous.scene != snapshot.scene ||
+                  previous.world != snapshot.world ||
+                  previous.mapId != snapshot.mapId ||
+                  previous.mapName != snapshot.mapName;
+        ApplyStableGameScene(snapshot);
+    }
+
+    const bool allowKey =
+        scene_classifier::PositionKeyAcquisitionAllowed(snapshot, observation);
+    if (g_game_scene_key_allowed.exchange(
+            allowKey, std::memory_order_acq_rel) != allowKey) {
+        GamePositions::SetKeyAcquisitionAllowed(allowKey);
+    }
+
+    if (changed) {
+        LOG_INFO("场景", "稳定场景已确认：场景=%d 靶场=%d 大战场=%d 地图=%s 世界=0x%llX。",
+                 static_cast<int>(snapshot.scene),
+                 snapshot.isTrainingRange ? 1 : 0,
+                 snapshot.isLargeBattlefield ? 1 : 0,
+                 snapshot.mapName.c_str(),
+                 static_cast<unsigned long long>(snapshot.world));
+    }
+    return snapshot;
+}
+}  // namespace
+
+scene_classifier::SceneSnapshot CurrentStableGameScene() {
+    std::lock_guard<std::mutex> lock(g_game_scene_mutex);
+    return g_game_scene_snapshot;
+}
+
+bool GameSceneAllowsPositionKeyAcquisition() {
+    return g_game_scene_key_allowed.load(std::memory_order_acquire);
+}
+
 void GameData::UpdateData(uintptr_t Base)
 {
     // 先刷新版本相关偏移，再读取 GameInstance/World/关卡与对象数组。
@@ -420,13 +511,28 @@ void GameData::UpdateData(uintptr_t Base)
     const bool current = GamePositions::CurrentBuild();
     uintptr_t _prefetchGameInstance = 0;
     static uint64_t s_cacheWorld = 0;
-    if (current) {
-        if (!mem::Read(Base + Off.Uworld, &Uworld, sizeof(Uworld))) Uworld = 0;
-        GamePositions::SetWorld(Uworld);
-        if (!mem::IsValidPointer(Uworld)) {
-            Uworld = 0;
-            return;
+    scene_classifier::SceneObservation sceneObservation;
+    {
+        uint64_t observedWorld = 0;
+        const bool worldReadOk =
+            mem::Read(Base + Off.Uworld, &observedWorld, sizeof(observedWorld)) &&
+            scene_classifier::IsPlausibleWorldAddress(observedWorld);
+        if (worldReadOk) {
+            Uworld = observedWorld;
+            GamePositions::SetWorld(Uworld);
+        } else {
+            const auto stable = CurrentStableGameScene();
+            Uworld = scene_classifier::IsPlausibleWorldAddress(s_cacheWorld)
+                         ? s_cacheWorld
+                         : stable.world;
         }
+        sceneObservation.worldReadOk = worldReadOk;
+        sceneObservation.world = worldReadOk ? observedWorld : Uworld;
+    }
+    if (!mem::IsValidPointer(Uworld)) return;
+
+    bool gameStateResolved = false;
+    if (current) {
         // [离散读] UWorld 一级字段一次批读：NetDriver / GameState / GameInstance / ULevels
         uint64_t _net = 0, _gs = 0, _gi = 0; uintptr_t _lv = 0; int _lvc = 0;
         mem::ReadSpec _s[5] = {
@@ -436,49 +542,111 @@ void GameData::UpdateData(uintptr_t Base)
             {Uworld + Off.ULevelArray, &_lv, sizeof(_lv)},
             {Uworld + Off.ULevelArray_Count, &_lvc, sizeof(_lvc)},
         };
-        mem::ReadBatch(_s, 5);   // 5 读 -> 1 IOCTL
+        bool _sOk[5] = {};
+        mem::ReadBatchChecked(_s, 5, _sOk);   // 5 读 -> 1 IOCTL
         NetDriver = _net & 0xFFFFFFFFFFULL;
         {
-            const auto resolve_gs = [](std::uint64_t raw) -> std::uint64_t {
+            const auto resolve_gs = [](std::uint64_t raw,
+                                       bool* resolvedOut) -> std::uint64_t {
+                using GamePositions::PointerCheck;
+                if (resolvedOut) *resolvedOut = false;
                 const auto low = raw & 0xFFFFFFFFFFULL;
-                const auto valid = [](std::uint64_t c) -> bool {
-                    if (!mem::IsValidPointer(c) || (c & 7)) return false;
+                const auto valid = [](std::uint64_t c) -> PointerCheck {
+                    if (!mem::IsValidPointer(c) || (c & 7)) {
+                        return PointerCheck::Invalid;
+                    }
                     std::uint64_t arr = 0; std::uint32_t cnt = 0;
-                    if (!mem::Read(c + 0x388, &arr, sizeof(arr)) ||
-                        !mem::Read(c + 0x390, &cnt, sizeof(cnt))) return false;
-                    if (cnt > 4096u) return false;
-                    if (cnt && (!mem::IsValidPointer(arr) || (arr & 7))) return false;
-                    return true;
+                    mem::ReadSpec specs[2] = {
+                        {c + 0x388, &arr, sizeof(arr)},
+                        {c + 0x390, &cnt, sizeof(cnt)},
+                    };
+                    bool ok[2] = {};
+                    mem::ReadBatchChecked(specs, 2, ok);
+                    if (!ok[0] || !ok[1]) {
+                        return PointerCheck::ReadFailed;
+                    }
+                    if (cnt > 4096u) return PointerCheck::Invalid;
+                    if (cnt && (!mem::IsValidPointer(arr) || (arr & 7))) {
+                        return PointerCheck::Invalid;
+                    }
+                    return PointerCheck::Valid;
                 };
-                if (valid(low)) return low;
+                if (!low) return 0;
+                const PointerCheck lowState = valid(low);
+                if (lowState == PointerCheck::Valid) {
+                    if (resolvedOut) *resolvedOut = true;
+                    return low;
+                }
+                if (lowState == PointerCheck::ReadFailed) {
+                    return 0;
+                }
                 auto key = GamePositions::ProtectedPointerKey();
                 auto decoded = (low ^ key) & 0xFFFFFFFFFFULL;
-                if (decoded != low && valid(decoded)) return decoded;
+                if (decoded != low) {
+                    const PointerCheck decodedState = valid(decoded);
+                    if (decodedState == PointerCheck::Valid) {
+                        if (resolvedOut) *resolvedOut = true;
+                        return decoded;
+                    }
+                    if (decodedState == PointerCheck::ReadFailed) {
+                        return 0;
+                    }
+                }
                 GamePositions::InvalidateProtectedPointerKey();
                 const auto key2 = GamePositions::ProtectedPointerKey();
                 if (key2 != key) {
                     decoded = (low ^ key2) & 0xFFFFFFFFFFULL;
-                    if (decoded != low && valid(decoded)) return decoded;
+                    if (decoded != low) {
+                        const PointerCheck decodedState = valid(decoded);
+                        if (decodedState == PointerCheck::Valid) {
+                            if (resolvedOut) *resolvedOut = true;
+                            return decoded;
+                        }
+                    }
                 }
-                return low;
+                return 0;
             };
-            ADFMGameState = resolve_gs(_gs);
+            ADFMGameState = _sOk[1] ? resolve_gs(_gs, &gameStateResolved) : 0;
         }
         {
-            const auto gi_valid = [](std::uint64_t c) -> bool {
-                if (!mem::IsValidPointer(c) || (c & 7)) return false;
+            using GamePositions::PointerCheck;
+            const auto gi_valid = [](std::uint64_t c) -> PointerCheck {
+                if (!mem::IsValidPointer(c) || (c & 7)) {
+                    return PointerCheck::Invalid;
+                }
                 uint64_t lp = 0; uint32_t cnt = 0;
-                if (!mem::Read(c + Off.LocalPlayers, &lp, sizeof(lp)) ||
-                    !mem::Read(c + Off.LocalPlayers + 8, &cnt, sizeof(cnt))) return false;
-                return mem::IsValidPointer(lp) && (lp & 7) == 0 && cnt > 0 && cnt <= 16;
+                mem::ReadSpec specs[2] = {
+                    {c + Off.LocalPlayers, &lp, sizeof(lp)},
+                    {c + Off.LocalPlayers + 8, &cnt, sizeof(cnt)},
+                };
+                bool ok[2] = {};
+                mem::ReadBatchChecked(specs, 2, ok);
+                if (!ok[0] || !ok[1]) return PointerCheck::ReadFailed;
+                return mem::IsValidPointer(lp) && (lp & 7) == 0 &&
+                               cnt > 0 && cnt <= 16
+                           ? PointerCheck::Valid
+                           : PointerCheck::Invalid;
             };
-            auto gi = GamePositions::ResolveProtectedPointer(_gi, gi_valid);
-            if (!gi) gi = _gi & 0xFFFFFFFFFFULL;
-            _prefetchGameInstance = gi;
+            if (_sOk[2]) {
+                auto gi = GamePositions::ResolveProtectedPointer(_gi, gi_valid);
+                if (!gi) gi = _gi & 0xFFFFFFFFFFULL;
+                _prefetchGameInstance = gi;
+            }
         }
         ULevels = _lv; ULevelsCount = _lvc;
     } else {
-        Uworld = mem::ReadEx<uintptr_t>(Base + Off.Uworld);
+        NetDriver = mem::ReadEx<uintptr_t>(Uworld + Off.NetDriver) & 0xFFFFFFFFFFULL;
+        ADFMGameState = mem::ReadEx<uintptr_t>(Uworld + Off.GameState) & 0xFFFFFFFFFFULL;
+        gameStateResolved = mem::IsValidPointer(ADFMGameState);
+        if (!开关.台服 && !current) {
+            int gsNameIndex = 0;
+            const bool gsNameReadOk = gameStateResolved &&
+                mem::Read(ADFMGameState + Off.FName, &gsNameIndex, sizeof(gsNameIndex));
+            if (!gsNameReadOk || gsNameIndex == 0) {
+                ADFMGameState = GetNewPrt(Base, Uworld + Off.GameState);
+                gameStateResolved = mem::IsValidPointer(ADFMGameState);
+            }
+        }
     }
     if (Uworld != s_cacheWorld) {
         // Actor addresses are recycled across matches; never reuse last match's
@@ -486,86 +654,6 @@ void GameData::UpdateData(uintptr_t Base)
         s_cacheWorld = Uworld;
         ClearCharacterCaches();
     }
-    if (!current) NetDriver = mem::ReadEx<uintptr_t>(Uworld + Off.NetDriver) & 0xFFFFFFFFFFULL;
-
-    //检测到进入大厅或靶场逻辑
-    if (!current) ADFMGameState = mem::ReadEx<uintptr_t>(Uworld + Off.GameState) & 0xFFFFFFFFFFULL;
-    if (mem::ReadEx<int>(ADFMGameState + Off.FName) == 0 && !开关.台服 && !current)
-    {
-        ADFMGameState = GetNewPrt(Base, Uworld + Off.GameState);
-    }
-
-    if (GetFname(mem::ReadEx<int>(ADFMGameState + Off.FName)) == "BP_GameState_IrisSafeHouse_C")
-    {
-        开关.靶场 = true;
-        Map::MapObj = 0;
-        Map::MiniMapObj = 0;
-        PackBoxlevel.clear();
-        AFPrt.clear();
-        //mem::ClearAddressCache();
-    }
-    else
-    {
-        开关.靶场 = false;
-    }
-
-    // [地图修复] DFMGameState 并没有 0x660 的 MapConfig 字段（SDK 已确认，旧实现恒读 0 -> 永远"大厅"）。
-    // 实测当前构建(国服/加密)地图 ID 在 GameState+0x5E0（+0x720 为其副本）：2201 = 零号大坝。
-    auto _mapIdValid = [](uint32_t v) {
-        return v == 0 || (v >= 1900 && v <= 2000) || (v >= 2200 && v <= 2300) ||
-               (v >= 3900 && v <= 4000) || (v >= 8100 && v <= 8200) || (v >= 8800 && v <= 8900);
-    };
-    uint32_t _mc = 0;
-    if (mem::IsValidPointer(ADFMGameState)) {
-        if (current) {
-            _mc = mem::ReadEx<uint32_t>(ADFMGameState + 0x5E0);
-            if (!_mapIdValid(_mc)) _mc = mem::ReadEx<uint32_t>(ADFMGameState + 0x720);
-            if (!_mapIdValid(_mc)) _mc = 0;
-        } else {
-            _mc = mem::ReadEx<uint32_t>(ADFMGameState + Off.MapConfig + 0x10);
-        }
-    }
-    MapConfig = _mc;
-//printf("%d\n", MapConfig);
-
-    if (MapConfig == 0)
-    {
-        开关.当前地图 = u8"大厅";
-        开关.大战场 = false;
-    }
-    else if (MapConfig >= 2200 && MapConfig <= 2300)
-    {
-        开关.当前地图 = u8"零号大坝";
-        开关.大战场 = false;
-    }
-    else if (MapConfig >= 1900 && MapConfig <= 2000)
-    {
-        开关.当前地图 = u8"长弓溪谷";
-        开关.大战场 = false;
-    }
-    else if (MapConfig >= 8100 && MapConfig <= 8200)
-    {
-        开关.当前地图 = u8"巴克什";
-        开关.大战场 = false;
-    }
-    else if (MapConfig >= 3900 && MapConfig <= 4000)
-    {
-        开关.当前地图 = u8"航天基地";
-        开关.大战场 = false;
-    }
-    else if (MapConfig >= 8800 && MapConfig <= 8900)
-    {
-        开关.当前地图 = u8"潮汐监狱";
-        开关.大战场 = false;
-    }
-    else {
-
-        开关.当前地图 = u8"未知";
-        开关.大战场 = true;
-    }
-
-    // 靶场(训练场)单独标注，避免被 MapConfig==0 误显示为"大厅"
-    if (开关.靶场) 开关.当前地图 = u8"靶场";
 
 
     // No matrix RVA is supplied for this version; use the existing camera
@@ -590,65 +678,162 @@ void GameData::UpdateData(uintptr_t Base)
     uintptr_t LocalPlayers = 0;
     uintptr_t UPlayer = 0;
     uintptr_t resolvedPC = 0, resolvedPawn = 0;
+    uint64_t localPlayerRaw = 0;
+    bool localPlayerReadOk = false;
     if (current && mem::IsValidPointer(GameInstance)) {
-        LocalPlayers = mem::ReadEx<uintptr_t>(GameInstance + Off.LocalPlayers) & 0xFFFFFFFFFFULL;
-        if (!mem::IsValidPointer(LocalPlayers)) {
+        uint64_t localPlayersRaw = 0;
+        const bool localPlayersReadOk =
+            mem::Read(GameInstance + Off.LocalPlayers, &localPlayersRaw,
+                      sizeof(localPlayersRaw));
+        const uint64_t localPlayersLow =
+            localPlayersRaw & 0xFFFFFFFFFFULL;
+        if (localPlayersReadOk &&
+            mem::IsValidPointer(localPlayersLow) &&
+            (localPlayersLow & 7) == 0) {
+            LocalPlayers = localPlayersLow;
+        } else if (localPlayersReadOk && localPlayersLow != 0) {
             LocalPlayers = GamePositions::ResolveProtectedPointer(
-                mem::ReadEx<uintptr_t>(GameInstance + Off.LocalPlayers),
+                localPlayersRaw,
                 [](std::uint64_t c) { return mem::IsValidPointer(c) && (c & 7) == 0; });
         }
         uint64_t ps_array = 0; uint32_t ps_count = 0;
-        if (mem::IsValidPointer(ADFMGameState)) {
-            mem::Read(ADFMGameState + 0x388, &ps_array, sizeof(ps_array));
-            mem::Read(ADFMGameState + 0x390, &ps_count, sizeof(ps_count));
+        if (gameStateResolved && mem::IsValidPointer(ADFMGameState)) {
+            mem::ReadSpec specs[2] = {
+                {ADFMGameState + 0x388, &ps_array, sizeof(ps_array)},
+                {ADFMGameState + 0x390, &ps_count, sizeof(ps_count)},
+            };
+            bool ok[2] = {};
+            if (!mem::ReadBatchChecked(specs, 2, ok) || !ok[0] || !ok[1]) {
+                ps_array = 0;
+                ps_count = 0;
+            }
         }
-        auto in_player_array = [&](uint64_t ps) -> bool {
+        auto in_player_array = [&](uint64_t ps, bool* readFailed) -> bool {
+            if (readFailed) *readFailed = false;
             if (!mem::IsValidPointer(ps) || (ps & 7)) return false;
             if (mem::IsValidPointer(ps_array) && ps_count > 0 && ps_count <= 4096) {
                 const uint32_t scan = ps_count < 64 ? ps_count : 64;
                 for (uint32_t i = 0; i < scan; ++i) {
                     uint64_t e = 0;
-                    if (!mem::Read(ps_array + static_cast<uint64_t>(i) * 8ULL, &e, sizeof(e))) break;
+                    if (!mem::Read(ps_array + static_cast<uint64_t>(i) * 8ULL,
+                                   &e, sizeof(e))) {
+                        if (readFailed) *readFailed = true;
+                        return false;
+                    }
                     if ((e & 0xFFFFFFFFFFULL) == ps) return true;
                 }
                 return false;
             }
             uint32_t name_id = 0;
-            return mem::Read(ps + 0x1C, &name_id, sizeof(name_id));
+            if (!mem::Read(ps + 0x1C, &name_id, sizeof(name_id))) {
+                if (readFailed) *readFailed = true;
+                return false;
+            }
+            return true;
         };
         if (mem::IsValidPointer(LocalPlayers)) {
-            const auto key = GamePositions::ProtectedPointerKey();
-            const uint64_t up_raw = mem::ReadEx<uintptr_t>(LocalPlayers + Off.UPlayer);
-            const uint64_t up_cands[2] = {up_raw & 0xFFFFFFFFFFULL,
-                ((up_raw & 0xFFFFFFFFFFULL) ^ key) & 0xFFFFFFFFFFULL};
-            for (uint64_t up : up_cands) {
-                if (!mem::IsValidPointer(up) || (up & 7)) continue;
-                const uint64_t pc_raw = mem::ReadEx<uintptr_t>(up + Off.PlayerController);
-                const uint64_t pc_cands[2] = {pc_raw & 0xFFFFFFFFFFULL,
-                    ((pc_raw & 0xFFFFFFFFFFULL) ^ key) & 0xFFFFFFFFFFULL};
-                for (uint64_t pc : pc_cands) {
-                    if (!mem::IsValidPointer(pc) || (pc & 7)) continue;
-                    const uint64_t pawn_raw = mem::ReadEx<uintptr_t>(pc + Off.APawn);
-                    const uint64_t pawn_cands[2] = {pawn_raw & 0xFFFFFFFFFFULL,
-                        ((pawn_raw & 0xFFFFFFFFFFULL) ^ key) & 0xFFFFFFFFFFULL};
-                    for (uint64_t pawn : pawn_cands) {
-                        if (!mem::IsValidPointer(pawn) || (pawn & 7)) continue;
-                        uint64_t back = 0;
-                        if (!mem::Read(pawn + 0x390, &back, sizeof(back))) continue;
-                        if (!in_player_array(back & 0xFFFFFFFFFFULL)) continue;
-                        resolvedPC = pc; resolvedPawn = pawn;
-                        break;
+            localPlayerReadOk =
+                mem::Read(LocalPlayers + Off.UPlayer, &localPlayerRaw,
+                          sizeof(localPlayerRaw));
+            const uint64_t up_low = localPlayerRaw & 0xFFFFFFFFFFULL;
+            const auto accept_pawn = [&](uint64_t pc, uint64_t pawn,
+                                         bool* readFailed) -> bool {
+                if (readFailed) *readFailed = false;
+                if (!mem::IsValidPointer(pc) || (pc & 7) ||
+                    !mem::IsValidPointer(pawn) || (pawn & 7)) {
+                    return false;
+                }
+                uint64_t back = 0;
+                if (!mem::Read(pawn + 0x390, &back, sizeof(back))) {
+                    if (readFailed) *readFailed = true;
+                    return false;
+                }
+                bool arrayReadFailed = false;
+                if (!in_player_array(back & 0xFFFFFFFFFFULL,
+                                     &arrayReadFailed)) {
+                    if (readFailed) *readFailed = arrayReadFailed;
+                    return false;
+                }
+                resolvedPC = pc;
+                resolvedPawn = pawn;
+                return true;
+            };
+            bool plaintextReadFailed = false;
+            const auto try_plaintext_chain = [&]() -> bool {
+                plaintextReadFailed = false;
+                if (!mem::IsValidPointer(up_low) || (up_low & 7)) return false;
+                uint64_t pc_raw = 0;
+                if (!mem::Read(up_low + Off.PlayerController, &pc_raw,
+                               sizeof(pc_raw))) {
+                    plaintextReadFailed = true;
+                    return false;
+                }
+                const uint64_t pc_low = pc_raw & 0xFFFFFFFFFFULL;
+                if (!mem::IsValidPointer(pc_low) || (pc_low & 7)) return false;
+                uint64_t pawn_raw = 0;
+                if (!mem::Read(pc_low + Off.APawn, &pawn_raw,
+                               sizeof(pawn_raw))) {
+                    plaintextReadFailed = true;
+                    return false;
+                }
+                const uint64_t pawn_low = pawn_raw & 0xFFFFFFFFFFULL;
+                return accept_pawn(pc_low, pawn_low, &plaintextReadFailed);
+            };
+            if (localPlayerReadOk && localPlayerRaw != 0 &&
+                !try_plaintext_chain() && !plaintextReadFailed) {
+                // 受保护指针只在明文链“读取成功但结构不匹配”时取一次
+                // 密钥；瞬时读失败不能触发密钥探测，避免大厅/靶场因为
+                // 偶发传输错误反复进入重量级解密链路。
+                const auto key = GamePositions::ProtectedPointerKey();
+                const uint64_t up_decoded =
+                    ((up_low ^ key) & 0xFFFFFFFFFFULL);
+                const uint64_t up_cands[2] = {up_low, up_decoded};
+                const size_t up_count = up_decoded != up_low ? 2u : 1u;
+                for (size_t ui = 0; ui < up_count; ++ui) {
+                    const uint64_t up = up_cands[ui];
+                    if (!mem::IsValidPointer(up) || (up & 7)) continue;
+                    uint64_t pc_raw = 0;
+                    if (!mem::Read(up + Off.PlayerController, &pc_raw,
+                                   sizeof(pc_raw))) {
+                        continue;
+                    }
+                    const uint64_t pc_low = pc_raw & 0xFFFFFFFFFFULL;
+                    const uint64_t pc_decoded =
+                        ((pc_low ^ key) & 0xFFFFFFFFFFULL);
+                    const uint64_t pc_cands[2] = {pc_low, pc_decoded};
+                    const size_t pc_count =
+                        pc_decoded != pc_low ? 2u : 1u;
+                    for (size_t pi = 0; pi < pc_count; ++pi) {
+                        const uint64_t pc = pc_cands[pi];
+                        if (!mem::IsValidPointer(pc) || (pc & 7)) continue;
+                        uint64_t pawn_raw = 0;
+                        if (!mem::Read(pc + Off.APawn, &pawn_raw,
+                                       sizeof(pawn_raw))) {
+                            continue;
+                        }
+                        const uint64_t pawn_low =
+                            pawn_raw & 0xFFFFFFFFFFULL;
+                        const uint64_t pawn_decoded =
+                            ((pawn_low ^ key) & 0xFFFFFFFFFFULL);
+                        const uint64_t pawn_cands[2] = {
+                            pawn_low, pawn_decoded};
+                        const size_t pawn_count =
+                            pawn_decoded != pawn_low ? 2u : 1u;
+                        for (size_t wi = 0; wi < pawn_count; ++wi) {
+                            if (accept_pawn(pc, pawn_cands[wi], nullptr)) break;
+                        }
+                        if (resolvedPawn) break;
                     }
                     if (resolvedPawn) break;
                 }
-                if (resolvedPawn) break;
             }
         }
         if (resolvedPC) {
             GData::PlayerController = resolvedPC;
             GData::APawn = resolvedPawn;
         } else {
-            UPlayer = mem::ReadEx<uintptr_t>(LocalPlayers + Off.UPlayer) & 0xFFFFFFFFFFULL;
+            UPlayer = (localPlayerReadOk ? localPlayerRaw : 0) &
+                      0xFFFFFFFFFFULL;
             GData::PlayerController = mem::ReadEx<uintptr_t>(UPlayer + Off.PlayerController) & 0xFFFFFFFFFFULL;
             GData::APawn = mem::ReadEx<uintptr_t>(GData::PlayerController + Off.APawn) & 0xFFFFFFFFFFULL;
         }
@@ -667,63 +852,129 @@ void GameData::UpdateData(uintptr_t Base)
         }
         GData::APawn = mem::ReadEx<uintptr_t>(GData::PlayerController + Off.APawn) & 0xFFFFFFFFFFULL;
     }
-    if (mem::ReadEx<int>(GData::APawn + Off.FName) == 0 && !开关.台服 && !current)
+    if (!current && !开关.台服 && GData::APawn != 0 &&
+        mem::ReadEx<int>(GData::APawn + Off.FName) == 0)
     {
         GData::APawn = GetNewPrt(Base, GData::PlayerController + Off.APawn);
     }
 
-    // [SCENE] 场景识别：依本地被 Possess 的 Pawn 类名区分 大厅 / 靶场 / 对局。
-    // 大厅与靶场同属 IrisSafeHouse 图、GameState 一致，仅凭 GameState 无法区分；
-    // 本地 Pawn 类名才是可靠判据：
-    //   BP_DFMCharacter_Range_C     -> 靶场(2)
-    //   BP_DFMCharacter_SafeHouse_C -> 大厅(1)
-    //   BP_DFMCharacter_C / AI_DT   -> 对局(3)
+    // [SCENE] World/GameState/Map/Pawn 组成一轮完整观测，由纯状态机连续确认后
+    // 再发布；任意字段瞬时失败都保留上一稳定场景，避免模型随单次读失败抖动。
+    std::string gameStateClassName = "None";
+    std::string pawnClassName = "None";
+    scene_classifier::SceneSnapshot stableScene;
     {
-        std::string pawnCls;
-        if (mem::IsValidPointer(GData::APawn)) {
-            int fnIdx = mem::ReadEx<int>(GData::APawn + Off.FName);
-            pawnCls = GetFname(fnIdx);
+        mem::ReadSpec specs[4] = {};
+        bool specsOk[4] = {};
+        size_t specCount = 0;
+        int gameStateNameSpec = -1;
+        int pawnNameSpec = -1;
+        int rawMapSpec = -1;
+        int mirrorMapSpec = -1;
+        int gameStateNameIndex = 0;
+        int pawnNameIndex = 0;
+        uint32_t rawMapId = 0;
+        uint32_t mirrorMapId = 0;
+
+        const uint64_t gameStateAddress =
+            gameStateResolved ? ADFMGameState : 0;
+        const uint64_t pawnAddress =
+            GData::APawn.load(std::memory_order_acquire);
+        if (mem::IsValidPointer(gameStateAddress)) {
+            gameStateNameSpec = static_cast<int>(specCount);
+            specs[specCount++] = {
+                gameStateAddress + Off.FName,
+                &gameStateNameIndex, sizeof(gameStateNameIndex)};
+            if (current) {
+                rawMapSpec = static_cast<int>(specCount);
+                specs[specCount++] = {
+                    gameStateAddress + 0x5E0,
+                    &rawMapId, sizeof(rawMapId)};
+                mirrorMapSpec = static_cast<int>(specCount);
+                specs[specCount++] = {
+                    gameStateAddress + 0x720,
+                    &mirrorMapId, sizeof(mirrorMapId)};
+            } else {
+                rawMapSpec = static_cast<int>(specCount);
+                specs[specCount++] = {
+                    gameStateAddress + Off.MapConfig + 0x10,
+                    &rawMapId, sizeof(rawMapId)};
+            }
         }
-        int scene = 0;
-        if (pawnCls.find("Range") != std::string::npos)              scene = 2;
-        else if (pawnCls.find("SafeHouse") != std::string::npos)     scene = 1;
-        else if (pawnCls.find("DFMCharacter") != std::string::npos
-              || pawnCls.find("AI_DT") != std::string::npos)         scene = 3;
-        开关.场景 = scene;
-        开关.是否对局 = (scene == 3);
-        // SafeHouse GameState is shared by the lobby and training range, so
-        // use the possessed Pawn to publish the correct OSD map label.
-        if (scene == 1) {
-            开关.靶场 = false;
-            开关.大战场 = false;
-            开关.当前地图 = u8"大厅";
-        } else if (scene == 2) {
-            开关.靶场 = true;
-            开关.大战场 = false;
-            开关.当前地图 = u8"靶场";
-        } else if (scene == 3) {
-            开关.靶场 = false;
+        if (mem::IsValidPointer(pawnAddress)) {
+            pawnNameSpec = static_cast<int>(specCount);
+            specs[specCount++] = {
+                pawnAddress + Off.FName,
+                &pawnNameIndex, sizeof(pawnNameIndex)};
         }
-        static int lastScene = -1;
-        static std::string lastMap;
-        const auto mapName = 开关.当前地图.get();
-        if (scene != lastScene || mapName != lastMap) {
-            LOG_INFO("场景", "场景已切换：场景=%d 靶场=%d 地图=%s", scene, (int)开关.靶场, mapName.c_str());
-            lastScene = scene;
-            lastMap = mapName;
+
+        if (specCount > 0u) {
+            mem::ReadBatchChecked(specs, specCount, specsOk);
         }
+
+        const bool gameStateNameIndexOk =
+            gameStateNameSpec >= 0 && specsOk[gameStateNameSpec];
+        const bool pawnNameIndexOk =
+            pawnNameSpec >= 0 && specsOk[pawnNameSpec];
+        if (gameStateNameIndexOk) {
+            gameStateClassName = GetFname(gameStateNameIndex);
+        }
+        if (pawnNameIndexOk) {
+            pawnClassName = GetFname(pawnNameIndex);
+        }
+
+        const bool gameStateNameReadOk =
+            gameStateNameIndexOk && !gameStateClassName.empty() &&
+            gameStateClassName != "None";
+        const bool pawnNameReadOk =
+            pawnNameIndexOk && !pawnClassName.empty() &&
+            pawnClassName != "None";
+        const bool rawMapReadOk =
+            rawMapSpec >= 0 && specsOk[rawMapSpec];
+        const bool mirrorMapReadOk =
+            mirrorMapSpec >= 0 && specsOk[mirrorMapSpec];
+
+        sceneObservation.mapReadOk = rawMapReadOk || mirrorMapReadOk;
+        sceneObservation.rawMapId = rawMapReadOk ? rawMapId : 0;
+        sceneObservation.mirrorMapId =
+            mirrorMapReadOk ? mirrorMapId : 0;
+        sceneObservation.gameStateReadOk =
+            gameStateResolved && gameStateNameReadOk;
+        sceneObservation.isSafehouse =
+            sceneObservation.gameStateReadOk &&
+            gameStateClassName == "BP_GameState_IrisSafeHouse_C";
+        sceneObservation.pawnReadOk = pawnNameReadOk;
+        sceneObservation.pawnKind =
+            scene_classifier::ClassifyPawnClassName(pawnClassName);
+
+        stableScene = ObserveGameScene(sceneObservation);
+        MapConfig = stableScene.mapId;
+
         static auto lastDbg = std::chrono::steady_clock::now();
         auto nowDbg = std::chrono::steady_clock::now();
         if (nowDbg - lastDbg >= std::chrono::seconds(3)) {
-            LOG_DEBUG("场景", "场景状态：场景=%d Pawn类=%s 玩家控制器=0x%llX APawn=0x%llX 靶场=%d 地图=%s",
-                scene, pawnCls.c_str(),
-                (unsigned long long)GData::PlayerController, (unsigned long long)GData::APawn,
-                (int)开关.靶场, mapName.c_str());
+            LOG_DEBUG("场景",
+                "场景观测：稳定=%d 地图=%s 世界读=%d 地图读=%d(%u/%u) "
+                "GameState读=%d(%s) Pawn读=%d(%s/%d) 控制器=0x%llX APawn=0x%llX。",
+                static_cast<int>(stableScene.scene),
+                stableScene.mapName.c_str(),
+                sceneObservation.worldReadOk ? 1 : 0,
+                sceneObservation.mapReadOk ? 1 : 0,
+                sceneObservation.rawMapId,
+                sceneObservation.mirrorMapId,
+                sceneObservation.gameStateReadOk ? 1 : 0,
+                gameStateClassName.c_str(),
+                sceneObservation.pawnReadOk ? 1 : 0,
+                pawnClassName.c_str(),
+                static_cast<int>(sceneObservation.pawnKind),
+                static_cast<unsigned long long>(GData::PlayerController),
+                static_cast<unsigned long long>(
+                    GData::APawn.load(std::memory_order_relaxed)));
             lastDbg = nowDbg;
         }
     }
 
-    if (开关.当前地图 != u8"大厅" && !开关.靶场)
+    if (!stableScene.isSafehouse)
     {
         NetDriver = mem::ReadEx<uintptr_t>(Uworld + Off.NetDriver) & 0xFFFFFFFFFFULL;
 
@@ -772,7 +1023,7 @@ void GameData::UpdateData(uintptr_t Base)
             if (!mem::IsValidPointer(WorldArray) || WorldArray_Count > 200000) WorldArray_Count = 0;
         }
     }
-    else if (开关.当前地图 == u8"大厅" && !开关.大战场 && 开关.靶场)
+    else if (stableScene.isSafehouse)
     {
         ULevel = mem::ReadEx<uintptr_t>(ULevels);
         WorldArray = mem::ReadEx<uintptr_t>(ULevel + Off.WorldArray);
@@ -785,7 +1036,7 @@ void GameData::UpdateData(uintptr_t Base)
 
     static bool 上次需要融合 = false;
     static std::chrono::steady_clock::time_point 上次更新时间 = std::chrono::steady_clock::now();
-    bool 当前需要融合 = (!开关.靶场);
+    bool 当前需要融合 = (!stableScene.isSafehouse);
 
     if (!current && 开关.已加密)
     {
