@@ -82,6 +82,16 @@ bool SpecUsesNpcapL2(const std::string& spec) {
     return SpecUsesL2(spec) && HasSpecParam(spec, "backend", "npcap");
 }
 
+bool SpecUsesVmcall(const std::string& spec) {
+    if (spec.size() < 4u || _strnicmp(spec.c_str(), "atk", 3) != 0) {
+        return false;
+    }
+    return HasSpecParam(spec, "transport", "vmcall") ||
+           HasSpecParam(spec, "transport", "vmexit") ||
+           HasSpecParam(spec, "vmcall", "1") ||
+           HasSpecParam(spec, "vmcall", "true");
+}
+
 std::string ModuleLoadError(const char* module, DWORD error) {
     return std::string("加载模块 ") + module +
            " 失败（Win32 错误码=" + std::to_string(static_cast<unsigned long>(error)) + "）";
@@ -404,7 +414,8 @@ bool SetDeviceSpec(const char* spec, std::string* error) {
             *error =
                 "ATK 设备串无效；应为 atk（本地命名管道）、"
                 "atk://quic=HOST:PORT[,...] 或 "
-                "atk://l2=<mac|auto>,backend=npcap[,...]，且长度必须小于 260 字节。";
+                "atk://l2=<mac|auto>,backend=npcap[,...] 或 "
+                "atk://transport=vmcall，且长度必须小于 260 字节。";
         }
         return false;
     }
@@ -427,6 +438,8 @@ bool ClassifyDeviceSpec(const char* spec, Mode* mode) {
         result = Mode::L2;
     } else if (SpecUsesQuic(value)) {
         result = Mode::Quic;
+    } else if (SpecUsesVmcall(value)) {
+        result = Mode::Vmcall;
     }
     if (mode) *mode = result;
     return true;
@@ -442,6 +455,7 @@ const char* ModeKey(Mode mode) {
         case Mode::Local: return "local";
         case Mode::Quic: return "quic";
         case Mode::L2: return "l2";
+        case Mode::Vmcall: return "vmcall";
     }
     return "local";
 }
@@ -451,6 +465,7 @@ const char* ModeLabel(Mode mode) {
         case Mode::Local: return "ATK Local";
         case Mode::Quic: return "ATK QUIC";
         case Mode::L2: return "ATK L2";
+        case Mode::Vmcall: return "ATK VMCALL";
     }
     return "ATK";
 }

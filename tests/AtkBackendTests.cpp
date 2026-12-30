@@ -35,6 +35,9 @@ int main() {
     CHECK(IsAtkDeviceSpec("atk://l2=auto,backend=npcap"));
     CHECK(IsAtkDeviceSpec("atk://l2=02:00:00:00:00:01,if=0,backend=npcap"));
     CHECK(IsAtkDeviceSpec("atk://l2=auto"));
+    CHECK(IsAtkDeviceSpec("atk://transport=vmcall"));
+    CHECK(IsAtkDeviceSpec("atk://transport=vmexit"));
+    CHECK(IsAtkDeviceSpec("atk://vmcall=1"));
     CHECK(!IsAtkDeviceSpec("atkf1"));
     CHECK(!IsAtkDeviceSpec("atkf1://quic=127.0.0.1:8443"));
     CHECK(!IsAtkDeviceSpec("atk10"));
@@ -51,18 +54,31 @@ int main() {
           mode == Mode::Quic);
     CHECK(ClassifyDeviceSpec("atk://l2=auto,backend=npcap", &mode) &&
           mode == Mode::L2);
+    CHECK(ClassifyDeviceSpec("atk://transport=vmcall", &mode) &&
+          mode == Mode::Vmcall);
+    CHECK(ClassifyDeviceSpec("atk://transport=vmexit", &mode) &&
+          mode == Mode::Vmcall);
+    CHECK(ClassifyDeviceSpec("atk://vmcall=true", &mode) &&
+          mode == Mode::Vmcall);
+    CHECK(ClassifyDeviceSpec("atk://transport=ioctl", &mode) &&
+          mode == Mode::Local);
     CHECK(!ClassifyDeviceSpec("fpga", &mode));
     CHECK(!ClassifyDeviceSpec("atkf1", &mode));
     CHECK(ModeMatchesDeviceSpec(Mode::Local, "atk"));
     CHECK(!ModeMatchesDeviceSpec(Mode::Quic, "atk"));
     CHECK(ModeMatchesDeviceSpec(Mode::Quic, "atk://quic=127.0.0.1:8443"));
     CHECK(ModeMatchesDeviceSpec(Mode::L2, "atk://l2=auto,backend=npcap"));
+    CHECK(ModeMatchesDeviceSpec(Mode::Vmcall,
+                                "atk://transport=vmcall"));
+    CHECK(!ModeMatchesDeviceSpec(Mode::Vmcall, "atk"));
     CHECK(std::strcmp(ModeKey(Mode::Local), "local") == 0);
     CHECK(std::strcmp(ModeKey(Mode::Quic), "quic") == 0);
     CHECK(std::strcmp(ModeKey(Mode::L2), "l2") == 0);
+    CHECK(std::strcmp(ModeKey(Mode::Vmcall), "vmcall") == 0);
     CHECK(std::strcmp(ModeLabel(Mode::Local), "ATK Local") == 0);
     CHECK(std::strcmp(ModeLabel(Mode::Quic), "ATK QUIC") == 0);
     CHECK(std::strcmp(ModeLabel(Mode::L2), "ATK L2") == 0);
+    CHECK(std::strcmp(ModeLabel(Mode::Vmcall), "ATK VMCALL") == 0);
     CHECK(std::strcmp(ActiveModeLabel(), "ATK Local") == 0);
 
     const std::string tooLong = "atk://quic=" + std::string(260, 'a');
@@ -97,15 +113,23 @@ int main() {
     args = BuildVmmArgs();
     CHECK(args.size() == 3 && args[2] == l2);
 
+    const std::string vmcall = "atk://transport=vmcall";
+    CHECK(SetDeviceSpec(vmcall.c_str(), &error));
+    CHECK(error.empty());
+    CHECK(DeviceSpec() == vmcall);
+    CHECK(std::strcmp(ActiveModeLabel(), "ATK VMCALL") == 0);
+    args = BuildVmmArgs();
+    CHECK(args.size() == 3 && args[2] == vmcall);
+
     CHECK(!SetDeviceSpec(tooLong.c_str(), &error));
     CHECK(!error.empty());
-    CHECK(DeviceSpec() == l2);  // failed update keeps previous spec
+    CHECK(DeviceSpec() == vmcall);  // failed update keeps previous spec
 
     CHECK(!SetDeviceSpec("atkf1", &error));
-    CHECK(DeviceSpec() == l2);
+    CHECK(DeviceSpec() == vmcall);
 
     CHECK(!SetDeviceSpec("fpga", &error));
-    CHECK(DeviceSpec() == l2);
+    CHECK(DeviceSpec() == vmcall);
 
     CHECK(SetDeviceSpec("atk", &error));
     CHECK(DeviceSpec() == "atk");

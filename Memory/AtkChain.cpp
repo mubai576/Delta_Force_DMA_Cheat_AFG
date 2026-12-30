@@ -1,14 +1,18 @@
 ﻿#include "AtkChain.h"
+#include "AtkBackend.h"
 #include "Mem.h"
+#include "../Platform/Atk/AtkVmExitClient.h"
 
 #include <Windows.h>
 
+#include <algorithm>
 #include <cstdlib>
 #include <cstring>
 #include <atomic>
 #include <chrono>
 #include <condition_variable>
 #include <deque>
+#include <limits>
 #include <memory>
 #include <mutex>
 #include <thread>
@@ -26,9 +30,23 @@ struct RuntimeState {
   std::uint64_t dtb = 0;
   ULONGLONG dtbStamp = 0;
   ULONGLONG backoffUntil = 0;
+  VMM_HANDLE dtbCacheVmm = nullptr;
+  std::unordered_map<DWORD, std::uint64_t> dtbByPid;
 };
 
 std::atomic<std::uint64_t> g_runtimeGeneration{ 1u };
+std::atomic<std::uint64_t> g_chainRequests{ 0u };
+std::atomic<std::uint64_t> g_chainSuccesses{ 0u };
+std::atomic<std::uint64_t> g_chainFailures{ 0u };
+std::atomic<std::uint64_t> g_chainItems{ 0u };
+std::atomic<std::uint64_t> g_chainBytes{ 0u };
+std::atomic<std::uint64_t> g_physicalRequests{ 0u };
+std::atomic<std::uint64_t> g_physicalSuccesses{ 0u };
+std::atomic<std::uint64_t> g_physicalFailures{ 0u };
+std::atomic<std::uint64_t> g_dtbQueries{ 0u };
+
+// VMEXIT READ_CHAIN 由驱动按 ATK_KERNEL_CHAIN_MAX_ITEMS=64 校验，旧 LcCommand
+// 路径仍是 256；预算常量集中在 AtkChainWire.h，便于单测校验。
 
 RuntimeState& State() {
   static RuntimeState state;
@@ -44,6 +62,14 @@ bool ChainDisabledByEnv() {
   return disabled;
 }
 
+bool DirectVmExitConfigured() {
+  atk_backend::Mode mode = atk_backend::Mode::Local;
+  return mem::UseAtk() &&
+         atk_backend::ClassifyDeviceSpec(
+             atk_backend::DeviceSpec().c_str(), &mode) &&
+         mode == atk_backend::Mode::Vmcall;
+}
+
 std::uint64_t QueryProcessDtb(VMM_HANDLE vmm, DWORD pid) {
   if (!vmm || !pid) return 0;
   VMMDLL_PROCESS_INFORMATION info{};
@@ -54,18 +80,51 @@ std::uint64_t QueryProcessDtb(VMM_HANDLE vmm, DWORD pid) {
   return info.paDTB;
 }
 
+// Must be called with state.mutex held. Direct VMCALL keeps the DTB stable for
+// the lifetime of a process, so it is queried once per PID instead of polling
+// VMM every 500 ms. This is the only metadata query left on the direct path.
+std::uint64_t CachedDtbLocked(RuntimeState& state, VMM_HANDLE vmm, DWORD pid) {
+  if (!vmm || !pid) return 0;
+  if (state.dtbCacheVmm != vmm) {
+    state.dtbCacheVmm = vmm;
+    state.dtbByPid.clear();
+  }
+  const auto existing = state.dtbByPid.find(pid);
+  if (existing != state.dtbByPid.end()) return existing->second;
+  const std::uint64_t queried = QueryProcessDtb(vmm, pid);
+  g_dtbQueries.fetch_add(1u, std::memory_order_relaxed);
+  if (queried != 0u) state.dtbByPid.emplace(pid, queried);
+  return queried;
+}
+
 // Must be called with state.mutex held. Refreshes the LeechCore handle and
 // DTB when the VMM handle / PID changed or the cached DTB is stale.
 bool RefreshLocked(RuntimeState& state, VMM_HANDLE vmm, DWORD pid,
                    HANDLE* outLc, std::uint64_t* outDtb) {
   if (!vmm || !pid) return false;
-  if (state.vmm != vmm || state.pid != pid) {
+  if (state.vmm != vmm) {
     state.vmm = vmm;
+    state.lc = nullptr;
+    state.dtb = 0;
+    state.dtbStamp = 0;
+    state.backoffUntil = 0;
+    state.dtbCacheVmm = nullptr;
+    state.dtbByPid.clear();
+  }
+  if (state.pid != pid) {
     state.pid = pid;
     state.lc = nullptr;
     state.dtb = 0;
     state.dtbStamp = 0;
     state.backoffUntil = 0;
+  }
+  if (DirectVmExitConfigured()) {
+    state.lc = nullptr;
+    state.dtb = CachedDtbLocked(state, vmm, pid);
+    state.dtbStamp = GetTickCount64();
+    if (outLc) *outLc = nullptr;
+    if (outDtb) *outDtb = state.dtb;
+    return state.dtb != 0u;
   }
   if (state.backoffUntil != 0 && GetTickCount64() < state.backoffUntil) {
     return false;
@@ -81,6 +140,7 @@ bool RefreshLocked(RuntimeState& state, VMM_HANDLE vmm, DWORD pid,
   const ULONGLONG now = GetTickCount64();
   if (!state.dtb || state.dtbStamp == 0 || now - state.dtbStamp >= 500ULL) {
     state.dtb = QueryProcessDtb(vmm, pid);
+    g_dtbQueries.fetch_add(1u, std::memory_order_relaxed);
     state.dtbStamp = now;
   }
   if (outLc) *outLc = state.lc;
@@ -98,7 +158,43 @@ bool SnapshotRuntime(HANDLE* outLc, std::uint64_t* outDtb) {
   return RefreshLocked(state, vmm, pid, outLc, outDtb);
 }
 
+bool UseDirectVmExit() {
+  return DirectVmExitConfigured();
+}
+
+bool ExecuteChainRequest(HANDLE lc,
+                         const std::vector<std::uint8_t>& request,
+                         std::vector<std::uint8_t>* response) {
+  if (!response) return false;
+  response->clear();
+
+  PBYTE out_buf = nullptr;
+  DWORD out_bytes = 0u;
+  BOOL ok = FALSE;
+  {
+    std::lock_guard<std::mutex> command_lock(atk_chain::CommandLock());
+    ok = LcCommand(
+        lc, atk_chain::kLcCommandReadChain,
+        static_cast<DWORD>(request.size()),
+        const_cast<PBYTE>(request.data()), &out_buf, &out_bytes);
+  }
+  if (!ok || !out_buf || out_bytes == 0u) {
+    if (out_buf) LcMemFree(out_buf);
+    return false;
+  }
+  try {
+    response->assign(
+        out_buf, out_buf + static_cast<std::size_t>(out_bytes));
+  } catch (...) {
+    LcMemFree(out_buf);
+    return false;
+  }
+  LcMemFree(out_buf);
+  return true;
+}
+
 void MarkTransportFailure() {
+  if (DirectVmExitConfigured()) return;
   RuntimeState& state = State();
   std::lock_guard<std::mutex> lock(state.mutex);
   state.backoffUntil = GetTickCount64() + 2000ULL;
@@ -107,6 +203,7 @@ void MarkTransportFailure() {
 struct Component {
   std::vector<std::size_t> indices;  // ascending original indices
   std::size_t totalBytes = 0u;
+  std::uint64_t totalHops = 0u;
 };
 
 using atk_chain::Item;
@@ -311,6 +408,10 @@ bool Available() {
   return SnapshotRuntime(nullptr, nullptr);
 }
 
+bool DirectVmExitEnabled() {
+  return DirectVmExitConfigured();
+}
+
 void Reset() {
   RuntimeState& state = State();
   std::lock_guard<std::mutex> lock(state.mutex);
@@ -320,6 +421,8 @@ void Reset() {
   state.dtb = 0;
   state.dtbStamp = 0;
   state.backoffUntil = 0;
+  state.dtbCacheVmm = nullptr;
+  state.dtbByPid.clear();
   g_runtimeGeneration.fetch_add(1u, std::memory_order_release);
 }
 
@@ -334,9 +437,19 @@ bool ReadBatch(Item* items, std::size_t count, Result* results) {
   if (count == 0u) return true;
   for (std::size_t i = 0; i < count; ++i) results[i] = Result{};
 
-  HANDLE lc = nullptr;
-  std::uint64_t defaultDtb = 0;
-  if (!SnapshotRuntime(&lc, &defaultDtb) || !lc) return false;
+  const bool direct_vmexit = UseDirectVmExit();
+  const std::size_t max_items =
+      direct_vmexit ? atk_chain::kVmExitMaxItems : kMaxItems;
+  const std::uint64_t max_total_hops =
+      direct_vmexit ? 128ULL : (std::numeric_limits<std::uint64_t>::max)();
+  // VMEXIT 响应必须装进 64KB mailbox：32B 传输头 + 16B 链头 + 24B/项结果 + 数据。
+  // 预算随实际项数变化，单条 64KB 级读取也能一次完成。
+  const auto fits_chunk = [direct_vmexit](std::size_t item_count,
+                                          std::uint64_t bytes) {
+    if (!direct_vmexit) return bytes <= kMaxTotalBytes;
+    return item_count <= atk_chain::kVmExitMaxItems &&
+           bytes <= atk_chain::VmExitChainDataBudget(item_count);
+  };
 
   // Validate items and compute their parent/child tree root. Invalid items
   // (including children of invalid parents) are reported individually.
@@ -366,6 +479,22 @@ bool ReadBatch(Item* items, std::size_t count, Result* results) {
   }
   if (validIndices.empty()) return true;
 
+  bool needs_default_dtb = false;
+  for (const std::size_t index : validIndices) {
+    const Item& item = items[index];
+    if (!HasParent(item) && (item.flags & kFlagVirtual) != 0u &&
+        item.dtb == 0u) {
+      needs_default_dtb = true;
+      break;
+    }
+  }
+  HANDLE lc = nullptr;
+  std::uint64_t defaultDtb = 0;
+  if ((!direct_vmexit || needs_default_dtb) &&
+      (!SnapshotRuntime(&lc, &defaultDtb) || (!direct_vmexit && !lc))) {
+    return false;
+  }
+
   // Group whole parent/child trees into connected components so chunking can
   // never place a child in a different LcCommand batch than its parent.
   std::vector<Component> components;
@@ -377,6 +506,7 @@ bool ReadBatch(Item* items, std::size_t count, Result* results) {
     Component& comp = components[inserted.first->second];
     comp.indices.push_back(index);
     comp.totalBytes += items[index].finalLength;
+    comp.totalHops += items[index].hopCount;
   }
 
   std::vector<std::size_t> originalToLocal(count, count);
@@ -388,18 +518,27 @@ bool ReadBatch(Item* items, std::size_t count, Result* results) {
   while (componentPos < components.size()) {
     std::size_t chunkCount = 0u;
     std::uint64_t chunkBytes = 0u;
+    std::uint64_t chunkHops = 0u;
     std::vector<std::size_t> chunkOriginal;
     while (componentPos < components.size()) {
       const Component& comp = components[componentPos];
-      if (comp.indices.size() > kMaxItems ||
-          comp.totalBytes > kMaxTotalBytes) {
+      const std::size_t comp_items = comp.indices.size();
+      if (comp_items > max_items ||
+          !fits_chunk(comp_items, comp.totalBytes) ||
+          comp.totalHops > max_total_hops) {
         MarkTransportFailure();
         return false;
       }
-      if (chunkCount != 0u &&
-          (chunkCount + comp.indices.size() > kMaxItems ||
-           chunkBytes + comp.totalBytes > kMaxTotalBytes)) {
-        break;
+      if (chunkCount != 0u) {
+        const std::size_t combined_items = chunkCount + comp_items;
+        const bool bytes_overflow =
+            comp.totalBytes >
+            (std::numeric_limits<std::uint64_t>::max)() - chunkBytes;
+        if (combined_items > max_items || bytes_overflow ||
+            !fits_chunk(combined_items, chunkBytes + comp.totalBytes) ||
+            chunkHops + comp.totalHops > max_total_hops) {
+          break;
+        }
       }
       for (const std::size_t index : comp.indices) {
         originalToLocal[index] = chunkOriginal.size();
@@ -407,6 +546,7 @@ bool ReadBatch(Item* items, std::size_t count, Result* results) {
       }
       chunkCount += comp.indices.size();
       chunkBytes += comp.totalBytes;
+      chunkHops += comp.totalHops;
       ++componentPos;
     }
     if (chunkCount == 0u) {
@@ -436,38 +576,44 @@ bool ReadBatch(Item* items, std::size_t count, Result* results) {
     for (const std::size_t original : chunkOriginal) {
       originalToLocal[original] = count;
     }
-    if (!BuildRequest(chunkItems.data(), chunkItems.size(), defaultDtb,
-                      &request)) {
-      MarkTransportFailure();
-      return false;
-    }
-
-    PBYTE outBuf = nullptr;
-    DWORD outBytes = 0u;
-    BOOL ok = FALSE;
-    {
-      std::lock_guard<std::mutex> commandLock(CommandLock());
-      mem::NoteBatchRead(chunkItems.size(), chunkBytes);
-      ok = LcCommand(
-          lc, kLcCommandReadChain, static_cast<DWORD>(request.size()),
-          request.data(), &outBuf, &outBytes);
-    }
-    if (!ok) {
-      if (outBuf) LcMemFree(outBuf);
-      MarkTransportFailure();
-      return false;
-    }
+    mem::NoteBatchRead(chunkItems.size(), chunkBytes);
     chunkResults.assign(chunkCount, Result{});
-    bool parsed = false;
-    if (outBuf && outBytes != 0u) {
-      parsed = ParseResponse(outBuf, static_cast<std::size_t>(outBytes),
-                             chunkItems.data(), chunkItems.size(),
-                             chunkResults.data());
-    }
-    if (outBuf) LcMemFree(outBuf);
-    if (!parsed) {
-      MarkTransportFailure();
-      return false;
+    if (direct_vmexit) {
+      if (!ApplyDefaultDtb(
+              chunkItems.data(), chunkItems.size(), defaultDtb)) {
+        MarkTransportFailure();
+        return false;
+      }
+      // The VMCALL transport is provided by ATK.dll's ATKConnectVmExit
+      // client; ATKReadChainBatch sends the batch through the VMEXIT mailbox
+      // without touching the ATKd/IOCTL control plane.
+      g_chainRequests.fetch_add(1u, std::memory_order_relaxed);
+      if (!atk_vmexit::ReadChainBatch(
+              chunkItems.data(), chunkItems.size(), chunkResults.data())) {
+        g_chainFailures.fetch_add(1u, std::memory_order_relaxed);
+        return false;
+      }
+      g_chainSuccesses.fetch_add(1u, std::memory_order_relaxed);
+      g_chainItems.fetch_add(chunkItems.size(), std::memory_order_relaxed);
+      g_chainBytes.fetch_add(chunkBytes, std::memory_order_relaxed);
+    } else {
+      if (!BuildRequest(chunkItems.data(), chunkItems.size(), defaultDtb,
+                        &request)) {
+        MarkTransportFailure();
+        return false;
+      }
+      std::vector<std::uint8_t> response;
+      if (!ExecuteChainRequest(lc, request, &response)) {
+        MarkTransportFailure();
+        return false;
+      }
+      if (response.empty() ||
+          !ParseResponse(response.data(), response.size(),
+                         chunkItems.data(), chunkItems.size(),
+                         chunkResults.data())) {
+        MarkTransportFailure();
+        return false;
+      }
     }
 
     for (std::size_t local = 0u; local < chunkCount; ++local) {
@@ -477,11 +623,203 @@ bool ReadBatch(Item* items, std::size_t count, Result* results) {
   return true;
 }
 
+bool ReadPhysical(std::uint64_t physical_address, void* buffer,
+                  std::size_t size) {
+  if (!DirectVmExitConfigured() || !buffer || size == 0u ||
+      size > (std::numeric_limits<std::size_t>::max)() ||
+      physical_address >
+          (std::numeric_limits<std::uint64_t>::max)() -
+              static_cast<std::uint64_t>(size - 1u)) {
+    return false;
+  }
+  std::memset(buffer, 0, size);
+  constexpr std::uint64_t kDirectReadBudget =
+      atk_chain::VmExitChainDataBudget(1u);
+  auto* destination = static_cast<std::uint8_t*>(buffer);
+  std::size_t offset = 0u;
+  g_physicalRequests.fetch_add(1u, std::memory_order_relaxed);
+  while (offset < size) {
+    const std::size_t chunk = (std::min)(
+        size - offset, static_cast<std::size_t>(kDirectReadBudget));
+    Item item{};
+    item.baseAddress = physical_address + static_cast<std::uint64_t>(offset);
+    item.flags = kFlagPhysical;
+    item.hopCount = 0u;
+    item.finalLength = static_cast<std::uint32_t>(chunk);
+    item.outputBuffer = destination + offset;
+    Result result{};
+    if (!ReadBatch(&item, 1u, &result) ||
+        result.status != kStatusOk || result.bytesRead != chunk) {
+      g_physicalFailures.fetch_add(1u, std::memory_order_relaxed);
+      return false;
+    }
+    offset += chunk;
+  }
+  g_physicalSuccesses.fetch_add(1u, std::memory_order_relaxed);
+  return true;
+}
+
+bool ReadVirtual(std::uint64_t virtual_address, void* buffer,
+                 std::size_t size) {
+  if (!DirectVmExitConfigured() || !buffer || size == 0u ||
+      virtual_address >
+          (std::numeric_limits<std::uint64_t>::max)() -
+              static_cast<std::uint64_t>(size - 1u)) {
+    return false;
+  }
+  std::memset(buffer, 0, size);
+  constexpr std::uint64_t kDirectReadBudget =
+      atk_chain::VmExitChainDataBudget(1u);
+  auto* destination = static_cast<std::uint8_t*>(buffer);
+  std::size_t offset = 0u;
+  while (offset < size) {
+    const std::size_t chunk = (std::min)(
+        size - offset, static_cast<std::size_t>(kDirectReadBudget));
+    Item item{};
+    item.baseAddress = virtual_address + static_cast<std::uint64_t>(offset);
+    item.flags = kFlagVirtual;
+    item.hopCount = 0u;
+    item.finalLength = static_cast<std::uint32_t>(chunk);
+    item.outputBuffer = destination + offset;
+    Result result{};
+    if (!ReadBatch(&item, 1u, &result) ||
+        result.status != kStatusOk || result.bytesRead != chunk) {
+      return false;
+    }
+    offset += chunk;
+  }
+  return true;
+}
+
+bool ReadVirtualForPid(std::uint32_t pid, std::uint64_t virtual_address,
+                       void* buffer, std::size_t size) {
+  if (!DirectVmExitConfigured() || !buffer || size == 0u || pid == 0u ||
+      virtual_address >
+          (std::numeric_limits<std::uint64_t>::max)() -
+              static_cast<std::uint64_t>(size - 1u)) {
+    return false;
+  }
+  const VMM_HANDLE vmm = DmaData::vHandle;
+  if (!vmm) return false;
+  RuntimeState& state = State();
+  std::uint64_t dtb = 0;
+  {
+    std::lock_guard<std::mutex> lock(state.mutex);
+    dtb = CachedDtbLocked(state, vmm, static_cast<DWORD>(pid));
+  }
+  if (!dtb) return false;
+  std::memset(buffer, 0, size);
+  constexpr std::uint64_t kDirectReadBudget =
+      atk_chain::VmExitChainDataBudget(1u);
+  auto* destination = static_cast<std::uint8_t*>(buffer);
+  std::size_t offset = 0u;
+  while (offset < size) {
+    const std::size_t chunk = (std::min)(
+        size - offset, static_cast<std::size_t>(kDirectReadBudget));
+    Item item{};
+    item.dtb = dtb;
+    item.baseAddress = virtual_address + static_cast<std::uint64_t>(offset);
+    item.flags = kFlagVirtual;
+    item.hopCount = 0u;
+    item.finalLength = static_cast<std::uint32_t>(chunk);
+    item.outputBuffer = destination + offset;
+    Result result{};
+    if (!ReadBatch(&item, 1u, &result) ||
+        result.status != kStatusOk || result.bytesRead != chunk) {
+      return false;
+    }
+    offset += chunk;
+  }
+  return true;
+}
+
+bool TranslateVirtual(std::uint64_t virtual_address,
+                      std::uint64_t* physical_address) {
+  if (!DirectVmExitConfigured() || !physical_address ||
+      virtual_address > 0x7FFFFFFFFFFFULL) {
+    return false;
+  }
+  const std::uint64_t dtb = CurrentDtb();
+  if (!dtb) return false;
+  constexpr std::uint64_t kPageMask = 0x000FFFFFFFFFF000ULL;
+  constexpr std::uint64_t kLargePage2mMask = 0x000FFFFFFFE00000ULL;
+  constexpr std::uint64_t kLargePage1gMask = 0x000FFFFFC0000000ULL;
+  const auto read_entry = [](std::uint64_t address, std::uint64_t* value) {
+    return ReadPhysical(address, value, sizeof(*value));
+  };
+  std::uint64_t entry = 0u;
+  if (!read_entry((dtb & kPageMask) +
+                      (((virtual_address >> 39u) & 0x1FFULL) * 8ULL),
+                  &entry) ||
+      (entry & 1u) == 0u) {
+    return false;
+  }
+  if (!read_entry((entry & kPageMask) +
+                      (((virtual_address >> 30u) & 0x1FFULL) * 8ULL),
+                  &entry) ||
+      (entry & 1u) == 0u) {
+    return false;
+  }
+  if ((entry & (1ULL << 7u)) != 0u) {
+    *physical_address = (entry & kLargePage1gMask) +
+                        (virtual_address & 0x3FFFFFFFULL);
+    return true;
+  }
+  if (!read_entry((entry & kPageMask) +
+                      (((virtual_address >> 21u) & 0x1FFULL) * 8ULL),
+                  &entry) ||
+      (entry & 1u) == 0u) {
+    return false;
+  }
+  if ((entry & (1ULL << 7u)) != 0u) {
+    *physical_address = (entry & kLargePage2mMask) +
+                        (virtual_address & 0x1FFFFFULL);
+    return true;
+  }
+  if (!read_entry((entry & kPageMask) +
+                      (((virtual_address >> 12u) & 0x1FFULL) * 8ULL),
+                  &entry) ||
+      (entry & 1u) == 0u) {
+    return false;
+  }
+  *physical_address = (entry & kPageMask) + (virtual_address & 0xFFFULL);
+  return true;
+}
+
+DirectStats GetDirectStats() {
+  DirectStats stats;
+  stats.chain_requests = g_chainRequests.load(std::memory_order_relaxed);
+  stats.chain_successes = g_chainSuccesses.load(std::memory_order_relaxed);
+  stats.chain_failures = g_chainFailures.load(std::memory_order_relaxed);
+  stats.chain_items = g_chainItems.load(std::memory_order_relaxed);
+  stats.chain_bytes = g_chainBytes.load(std::memory_order_relaxed);
+  stats.physical_requests = g_physicalRequests.load(std::memory_order_relaxed);
+  stats.physical_successes =
+      g_physicalSuccesses.load(std::memory_order_relaxed);
+  stats.physical_failures =
+      g_physicalFailures.load(std::memory_order_relaxed);
+  stats.dtb_queries = g_dtbQueries.load(std::memory_order_relaxed);
+  return stats;
+}
+
+void ResetDirectStats() {
+  g_chainRequests.store(0u, std::memory_order_relaxed);
+  g_chainSuccesses.store(0u, std::memory_order_relaxed);
+  g_chainFailures.store(0u, std::memory_order_relaxed);
+  g_chainItems.store(0u, std::memory_order_relaxed);
+  g_chainBytes.store(0u, std::memory_order_relaxed);
+  g_physicalRequests.store(0u, std::memory_order_relaxed);
+  g_physicalSuccesses.store(0u, std::memory_order_relaxed);
+  g_physicalFailures.store(0u, std::memory_order_relaxed);
+  g_dtbQueries.store(0u, std::memory_order_relaxed);
+}
+
 bool ReadBatchCoalesced(Item* items, std::size_t count, Result* results) {
   if (!items || !results) return false;
   if (count == 0u) return true;
   for (std::size_t i = 0u; i < count; ++i) results[i] = Result{};
   if (count > kMaxItems) return ReadBatch(items, count, results);
+  if (UseDirectVmExit()) return ReadBatch(items, count, results);
 
   std::uint64_t totalBytes = 0u;
   for (std::size_t i = 0u; i < count; ++i) {

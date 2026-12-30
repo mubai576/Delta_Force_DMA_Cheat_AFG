@@ -1,4 +1,5 @@
 ﻿#include "MemIO.h"
+#include "Mem.h"
 #include <shared_mutex>
 #include <unordered_map>
 #include <unordered_set>
@@ -102,14 +103,30 @@ bool MemIO::SetProcessId(unsigned __int32 ProcessId_, unsigned __int64 NewDTB)
     DTBPages.clear();
 
     DTBPages[NewDTB] = GetPage();
-    VMMDLL_MemReadEx(hVmm, -1, NewDTB, (PBYTE)DTBPages[NewDTB]->Data, PAGE_SIZE, 0, VMMDLL_FLAG_NOCACHE);
+    if (!mem::ReadPhysical(
+            NewDTB, DTBPages[NewDTB]->Data, PAGE_SIZE)) {
+        FreePage(DTBPages[NewDTB]);
+        DTBPages.erase(NewDTB);
+        return false;
+    }
 
     unsigned __int64* Buffer = (unsigned __int64*)DTBPages[NewDTB]->Data;
     for (unsigned __int64 i = 0; i < PAGE_SIZE / 0x8; ++i) {
         PML4Entry PML4E = Buffer[i];
         if (PML4E.present) {
-            DTBPages[PML4E.GetAddress()] = GetPage();
-            VMMDLL_MemReadEx(hVmm, -1, PML4E.GetAddress(), (PBYTE)DTBPages[PML4E.GetAddress()]->Data, PAGE_SIZE, 0, VMMDLL_FLAG_NOCACHE);
+            const unsigned __int64 entryAddress = PML4E.GetAddress();
+            if (DTBPages.find(entryAddress) != DTBPages.end()) continue;
+            Page* entryPage = GetPage();
+            if (!mem::ReadPhysical(
+                    entryAddress, entryPage->Data, PAGE_SIZE)) {
+                FreePage(entryPage);
+                for (auto it = DTBPages.begin(); it != DTBPages.end(); ) {
+                    FreePage(it->second);
+                    it = DTBPages.erase(it);
+                }
+                return false;
+            }
+            DTBPages[entryAddress] = entryPage;
         }
     }
     DTB = NewDTB;
@@ -148,7 +165,10 @@ unsigned __int64 MemIO::Vir2Phy(unsigned __int64 Address)
                 auto it = DTBPages.find(Address);
                 if (it == DTBPages.end()) {
                     Page* page = GetPage();
-                    VMMDLL_MemReadEx(hVmm, -1, Address, (PBYTE)page->Data, PAGE_SIZE, 0, VMMDLL_FLAG_NOCACHE);
+                    if (!mem::ReadPhysical(Address, page->Data, PAGE_SIZE)) {
+                        FreePage(page);
+                        return static_cast<unsigned __int64*>(nullptr);
+                    }
                     DTBPages[Address] = page;
                     return (unsigned __int64*)page->Data;
                 }
@@ -157,20 +177,28 @@ unsigned __int64 MemIO::Vir2Phy(unsigned __int64 Address)
         };
 
     // 提前加phyLock，ReadPage做锁保护
-    PML4Entry PML4 = ReadPage(DTB)[VA.PML4Index];
+    unsigned __int64* pml4Page = ReadPage(DTB);
+    if (!pml4Page) return 0;
+    PML4Entry PML4 = pml4Page[VA.PML4Index];
     if (!PML4.present) return 0;
 
-    PML4Entry PDPT = ReadPage(PML4.GetAddress())[VA.PDPTIndex];
+    unsigned __int64* pdptPage = ReadPage(PML4.GetAddress());
+    if (!pdptPage) return 0;
+    PML4Entry PDPT = pdptPage[VA.PDPTIndex];
     if (!PDPT.present) return 0;
     if (PDPT.large_page)
         return (PDPT.GetAddress() & ~((1ULL << 30) - 1)) + (Address & ((1ULL << 30) - 1));
 
-    PML4Entry PD = ReadPage(PDPT.GetAddress())[VA.PDIndex];
+    unsigned __int64* pdPage = ReadPage(PDPT.GetAddress());
+    if (!pdPage) return 0;
+    PML4Entry PD = pdPage[VA.PDIndex];
     if (!PD.present) return 0;
     if (PD.large_page)
         return (PD.GetAddress() & ~((1ULL << 21) - 1)) + (Address & ((1ULL << 21) - 1));
 
-    PML4Entry PT = ReadPage(PD.GetAddress())[VA.PTIndex];
+    unsigned __int64* ptPage = ReadPage(PD.GetAddress());
+    if (!ptPage) return 0;
+    PML4Entry PT = ptPage[VA.PTIndex];
     if (!PT.present) return 0;
 
     return PT.GetAddress() + VA.Offset;

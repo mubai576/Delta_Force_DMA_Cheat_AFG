@@ -7,10 +7,11 @@
 // Supported ATK configuration:
 //   # comment
 //   Backend=atk
-//   AtkMode=local|quic|l2
+//   AtkMode=local|quic|l2|vmcall
 //   AtkLocal=atk
 //   AtkQuic=atk://quic=192.168.1.100:8443
 //   AtkL2=atk://l2=auto,backend=npcap
+//   AtkVmcall=atk://transport=vmcall
 //   AtkDevice=atk://quic=192.168.1.100:8443   (legacy/current selected spec)
 //
 // Legacy keys are still accepted for compatibility: Backend=atkf1 and
@@ -25,13 +26,15 @@ struct Values {
     bool hasBackend = false;
     std::string backend;  // normalized to lowercase
     bool hasMode = false;
-    std::string mode;     // normalized to local|quic|l2
+    std::string mode;     // normalized to local|quic|l2|vmcall
     bool hasLocalDevice = false;
     std::string localDevice;
     bool hasQuicDevice = false;
     std::string quicDevice;
     bool hasL2Device = false;
     std::string l2Device;
+    bool hasVmcallDevice = false;
+    std::string vmcallDevice;
     bool hasAtkDevice = false;
     std::string atkDevice;  // legacy AtkDevice/Atkf1Device key
 };

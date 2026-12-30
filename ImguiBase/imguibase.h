@@ -22,6 +22,11 @@
 #include <WinUser.h>
 #include "../struct.h"
 
+inline constexpr UINT kAfgShowMenuMessage = WM_APP + 0x41;
+inline constexpr wchar_t kAfgOverlayClassName[] = L"ImGui Example";
+inline constexpr wchar_t kAfgOverlayWindowTitle[] =
+    L"Dear ImGui DirectX11 Example";
+
 // ImguiBase 负责 Win32 透明覆盖窗口、D3D11 交换链和 ImGui 主循环。
 // 它把每帧控制权交给 Menu()/Draw()，但不参与内存读取、目标选择或雷达发送。
 extern DWORD picker_flags;

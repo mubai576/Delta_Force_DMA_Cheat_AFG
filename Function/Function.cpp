@@ -1795,16 +1795,14 @@ bool LoadWeaponConfig(std::array<武器配置, 9>& 武器, const std::string& fi
         if (key == "判断子弹") config.判断子弹 = std::stoi(valueStr);
         if (key == "判断开镜") config.判断开镜 = std::stoi(valueStr);
         if (key == "算法压枪") config.算法压枪 = std::stoi(valueStr);
-        if (key == "算法压枪强度") config.算法压枪强度 = config_file::ParseFloat(valueStr);
-        if (key == "压枪保持时间") config.压枪保持时间 = config_file::ParseFloat(valueStr);
 
         if (key == "启用自瞄") config.启用自瞄 = std::stoi(valueStr);
         if (key == "显示范围") config.显示范围 = std::stoi(valueStr);
         if (key == "自瞄动态范围") config.自瞄动态范围 = std::stoi(valueStr);
         if (key == "自瞄射线") config.自瞄射线 = std::stoi(valueStr);
         if (key == "启用预判") config.启用预判 = std::stoi(valueStr);
-        if (key == "预判强度") config.预判强度 = config_file::ParseFloat(valueStr);
-        if (key == "额外预判时间") config.额外预判时间 = config_file::ParseFloat(valueStr);
+        if (key == "玩家预判延迟") config.玩家预判延迟 = config_file::ParseFloat(valueStr);
+        if (key == "额外预判时间") config.玩家预判延迟 = config_file::ParseFloat(valueStr);
         if (key == "忽略障碍") config.忽略障碍 = std::stoi(valueStr);
         if (key == "忽略人机") config.忽略人机 = std::stoi(valueStr);
         if (key == "忽略倒地") config.忽略倒地 = std::stoi(valueStr);
@@ -1812,9 +1810,10 @@ bool LoadWeaponConfig(std::array<武器配置, 9>& 武器, const std::string& fi
 
         if (key == "切换目标延迟") config.切换目标延迟 = config_file::ParseFloat(valueStr);
         if (key == "自瞄范围") config.自瞄范围 = config_file::ParseFloat(valueStr);
-        if (key == "自瞄平滑X") config.自瞄平滑X = config_file::ParseFloat(valueStr);
-        if (key == "自瞄平滑Y") config.自瞄平滑Y = config_file::ParseFloat(valueStr);
-        if (key == "自瞄强度") config.自瞄强度 = config_file::ParseFloat(valueStr);
+        if (key == "单次移动最大值X") config.单次移动最大值X = config_file::ParseFloat(valueStr);
+        if (key == "单次移动最大值Y") config.单次移动最大值Y = config_file::ParseFloat(valueStr);
+        if (key == "自瞄平滑X") config.单次移动最大值X = config_file::ParseFloat(valueStr);
+        if (key == "自瞄平滑Y") config.单次移动最大值Y = config_file::ParseFloat(valueStr);
         if (key == "自瞄距离") config.自瞄距离 = config_file::ParseFloat(valueStr);
 
         if (key == "hitbox") parsehitbox(valueStr, config.hitbox);
@@ -1829,27 +1828,22 @@ bool LoadWeaponConfig(std::array<武器配置, 9>& 武器, const std::string& fi
         if (key == "扳机按键1") config.扳机按键1 = std::stoi(valueStr);
         if (key == "扳机切换部位按键") config.扳机切换部位按键 = std::stoi(valueStr);
         if (key == "扳机锁头按键") config.扳机锁头按键 = std::stoi(valueStr);
+        if (key == "磁性扳机按键") config.磁性扳机按键 = std::stoi(valueStr);
 
         if (key == "扳机判断开镜") config.扳机判断开镜 = std::stoi(valueStr);
-        if (key == "扳机算法压枪") config.扳机算法压枪 = std::stoi(valueStr);
-        if (key == "扳机算法压枪强度") config.扳机算法压枪强度 = config_file::ParseFloat(valueStr);
 
         if (key == "启用扳机") config.启用扳机 = std::stoi(valueStr);
         if (key == "磁性扳机") config.磁性扳机 = std::stoi(valueStr);
         if (key == "扳机显示范围") config.扳机显示范围 = std::stoi(valueStr);
         if (key == "扳机动态范围") config.扳机动态范围 = std::stoi(valueStr);
-        if (key == "扳机启用预判") config.扳机启用预判 = std::stoi(valueStr);
         if (key == "扳机忽略人机") config.扳机忽略人机 = std::stoi(valueStr);
         if (key == "扳机忽略倒地") config.扳机忽略倒地 = std::stoi(valueStr);
         if (key == "扳机持续锁定") config.扳机持续锁定 = std::stoi(valueStr);
 
         if (key == "扳机切换目标延迟") config.扳机切换目标延迟 = config_file::ParseFloat(valueStr);
         if (key == "扳机范围") config.扳机范围 = config_file::ParseFloat(valueStr);
-        if (key == "扳机平滑X") config.扳机平滑X = config_file::ParseFloat(valueStr);
-        if (key == "扳机平滑Y") config.扳机平滑Y = config_file::ParseFloat(valueStr);
-        if (key == "扳机强度") config.扳机强度 = config_file::ParseFloat(valueStr);
         if (key == "扳机距离") config.扳机距离 = config_file::ParseFloat(valueStr);
-        if (key == "全自动延迟") config.持续按住时间 = config_file::ParseFloat(valueStr);
+        if (key == "扳机最小持续时间") config.扳机最小持续时间 = config_file::ParseFloat(valueStr);
 
         if (key == "扳机hitbox") parsehitbox(valueStr, config.扳机hitbox);
         if (key == "扳机hitbox2") parsehitbox(valueStr, config.扳机hitbox2);
@@ -1877,16 +1871,13 @@ bool SaveWeaponConfig(const std::array<武器配置, 9>& 武器, const std::stri
         file << "判断子弹=" << config.判断子弹 << "\n";
         file << "判断开镜=" << config.判断开镜 << "\n";
         file << "算法压枪=" << config.算法压枪 << "\n";
-        file << "算法压枪强度=" << config.算法压枪强度 << "\n";
-        file << "压枪保持时间=" << config.压枪保持时间 << "\n";
 
         file << "启用自瞄=" << config.启用自瞄 << "\n";
         file << "显示范围=" << config.显示范围 << "\n";
         file << "自瞄动态范围=" << config.自瞄动态范围 << "\n";
         file << "自瞄射线=" << config.自瞄射线 << "\n";
         file << "启用预判=" << config.启用预判 << "\n";
-        file << "预判强度=" << config.预判强度 << "\n";
-        file << "额外预判时间=" << config.额外预判时间 << "\n";
+        file << "玩家预判延迟=" << config.玩家预判延迟 << "\n";
         file << "忽略障碍=" << config.忽略障碍 << "\n";
         file << "忽略人机=" << config.忽略人机 << "\n";
         file << "忽略倒地=" << config.忽略倒地 << "\n";
@@ -1894,9 +1885,8 @@ bool SaveWeaponConfig(const std::array<武器配置, 9>& 武器, const std::stri
 
         file << "切换目标延迟=" << config.切换目标延迟 << "\n";
         file << "自瞄范围=" << config.自瞄范围 << "\n";
-        file << "自瞄平滑X=" << config.自瞄平滑X << "\n";
-        file << "自瞄平滑Y=" << config.自瞄平滑Y << "\n";
-        file << "自瞄强度=" << config.自瞄强度 << "\n";
+        file << "单次移动最大值X=" << config.单次移动最大值X << "\n";
+        file << "单次移动最大值Y=" << config.单次移动最大值Y << "\n";
         file << "自瞄距离=" << config.自瞄距离 << "\n";
 
         file << "hitbox=";
@@ -1925,27 +1915,22 @@ bool SaveWeaponConfig(const std::array<武器配置, 9>& 武器, const std::stri
         file << "扳机按键1=" << config.扳机按键1 << "\n";
         file << "扳机切换部位按键=" << config.扳机切换部位按键 << "\n";
         file << "扳机锁头按键=" << config.扳机锁头按键 << "\n";
+        file << "磁性扳机按键=" << config.磁性扳机按键 << "\n";
 
         file << "扳机判断开镜=" << config.扳机判断开镜 << "\n";
-        file << "扳机算法压枪=" << config.扳机算法压枪 << "\n";
-        file << "扳机算法压枪强度=" << config.扳机算法压枪强度 << "\n";
 
         file << "启用扳机=" << config.启用扳机 << "\n";
         file << "磁性扳机=" << config.磁性扳机 << "\n";
         file << "扳机显示范围=" << config.扳机显示范围 << "\n";
         file << "扳机动态范围=" << config.扳机动态范围 << "\n";
-        file << "扳机启用预判=" << config.扳机启用预判 << "\n";
         file << "扳机忽略人机=" << config.扳机忽略人机 << "\n";
         file << "扳机忽略倒地=" << config.扳机忽略倒地 << "\n";
         file << "扳机持续锁定=" << config.扳机持续锁定 << "\n";
 
         file << "扳机切换目标延迟=" << config.扳机切换目标延迟 << "\n";
         file << "扳机范围=" << config.扳机范围 << "\n";
-        file << "扳机平滑X=" << config.扳机平滑X << "\n";
-        file << "扳机平滑Y=" << config.扳机平滑Y << "\n";
-        file << "扳机强度=" << config.扳机强度 << "\n";
         file << "扳机距离=" << config.扳机距离 << "\n";
-        file << "全自动延迟=" << config.持续按住时间 << "\n";
+        file << "扳机最小持续时间=" << config.扳机最小持续时间 << "\n";
 
         file << "扳机hitbox=";
         for (int i = 0; i < 19; i++) {
@@ -2240,6 +2225,7 @@ bool SaveConfig(const 菜单开关& config, const std::string& filename) {
         file << "自动连接Net=" << config.自动连接Net << "\n";
         file << "自动连接bpro=" << config.自动连接bpro << "\n";
         file << "Bpro延迟=" << config.Bpro延迟 << "\n";
+        file << "输入设备=" << static_cast<int>(config.输入设备) << "\n";
 
 
 
@@ -2585,6 +2571,16 @@ bool LoadSelectedConfig(菜单开关& config, const std::string& selectedFile) {
         if (key == "自动连接Net") config.自动连接Net = std::stoi(valueStr);
         if (key == "自动连接bpro") config.自动连接bpro = std::stoi(valueStr);
         if (key == "Bpro延迟") config.Bpro延迟 = config_file::ParseFloat(valueStr);
+        if (key == "输入设备") {
+            int device = std::stoi(valueStr);
+            if (device < static_cast<int>(输入设备模式::KmBoxNet)) {
+                device = static_cast<int>(输入设备模式::KmBoxNet);
+            }
+            if (device > static_cast<int>(输入设备模式::AtkHid)) {
+                device = static_cast<int>(输入设备模式::AtkHid);
+            }
+            config.输入设备 = static_cast<输入设备模式>(device);
+        }
 
 
         if (key == "在线模型") config.在线模型 = std::stoi(valueStr);

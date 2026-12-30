@@ -127,6 +127,8 @@ namespace mem
     bool DMA_Init();
     int Get_Process_Id(const char* process_name);
     bool Read(uintptr_t address, void* buffer, size_t size);
+    bool ReadPhysical(uint64_t address, void* buffer, size_t size);
+    bool ReadVirtualForPid(int pid, uint64_t address, void* buffer, size_t size);
     uint64_t Get_Moduleaddr(VMM_HANDLE Hvmm, int PID, const char* module_name);
     bool FixCr3();
     bool FixCr32();
@@ -163,8 +165,7 @@ namespace mem
     template <typename T> T RAM(int PID, uint64_t addr)
     {
         T Novalue = {};
-        VMMDLL_MemReadEx(DmaData::vHandle, PID, addr, (PBYTE)&Novalue, sizeof(T), 0, VMMDLL_FLAG_NOCACHE);
-        NoteSingleRead(sizeof(T));
+        (void)ReadVirtualForPid(PID, addr, &Novalue, sizeof(T));
         return Novalue;
     }
 
@@ -186,25 +187,14 @@ namespace mem
     template <typename T> T ReadEx(uint64_t addr)
     {
         T Novalue = {};
-
-        if (isCr3)
-        {
-            uint64_t tmpaddr = FindAddr(addr);
-            VMMDLL_MemRead(DmaData::vHandle,-1, tmpaddr, (PBYTE)&Novalue, sizeof(T));
-            NoteSingleRead(sizeof(T));
-            return Novalue;
-        }
-
-        VMMDLL_MemRead(DmaData::vHandle, DmaData::PID, addr, (PBYTE)&Novalue, sizeof(T));
-        NoteSingleRead(sizeof(T));
+        (void)Read(addr, &Novalue, sizeof(T));
         return Novalue;
     }
 
     template <typename T> T ReadExpid(uint64_t addr, int pid)
     {
         T Novalue = {};
-        VMMDLL_MemRead(DmaData::vHandle, pid, addr, (PBYTE)&Novalue, sizeof(T));
-        NoteSingleRead(sizeof(T));
+        (void)ReadVirtualForPid(pid, addr, &Novalue, sizeof(T));
         return Novalue;
     }
 
@@ -215,7 +205,9 @@ namespace mem
         TV buffer{};
         DWORD bytesRead = 0;
         if (size>sizeof(buffer) || size>0xFFFFFFFFULL) return TV();
-        return VMMDLL_Scatter_Read(h, address, size, (PBYTE)&buffer, &bytesRead) ? buffer : TV();
+        mem::scatterRead(h, address, static_cast<DWORD>(size),
+                         reinterpret_cast<PBYTE>(&buffer), &bytesRead);
+        return bytesRead == size ? buffer : TV();
     };
 
 }

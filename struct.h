@@ -244,16 +244,13 @@ struct 武器配置 {
     bool 判断子弹 = true;
     bool 判断开镜 = false;
     bool 算法压枪 = true;
-    float 算法压枪强度 = 1.0f;
-    float 压枪保持时间 = 300.0f; // 目标丢失后继续弹道补偿的时长(ms)
 
     bool 启用自瞄 = true;
     bool 显示范围 = true;
     bool 自瞄动态范围 = true;
     bool 自瞄射线 = false;
     bool 启用预判 = true;
-    float 预判强度 = 1.15f;
-    float 额外预判时间 = 0.0f;
+    float 玩家预判延迟 = 0.0f; // ms，仅用于目标玩家速度外推
     bool 忽略障碍 = false;
     bool 忽略人机 = false;
     bool 忽略倒地 = true;
@@ -262,9 +259,8 @@ struct 武器配置 {
 
     float 切换目标延迟 = 0;
     float 自瞄范围 = 50;
-    float 自瞄平滑X = 70;
-    float 自瞄平滑Y = 50;
-    float 自瞄强度 = 20;
+    float 单次移动最大值X = 70;
+    float 单次移动最大值Y = 50;
     float 自瞄距离 = 400;
 
     bool hitbox[19] = { 1,1,1,1,1,1,1,0,1,1,1,0,1,1,1,1,1,1,1 };
@@ -278,27 +274,22 @@ struct 武器配置 {
     int 扳机按键1 = 1;
     int 扳机切换部位按键 = 4;
     int 扳机锁头按键 = 70;
+    int 磁性扳机按键 = 0xA0;
 
     bool 扳机判断开镜 = true;
-    bool 扳机算法压枪 = true;
-    float 扳机算法压枪强度 = 1.0f;
 
     bool 启用扳机 = false;
     bool 磁性扳机 = false;
     bool 扳机显示范围 = true;
     bool 扳机动态范围 = true;
-    bool 扳机启用预判 = true;
     bool 扳机忽略人机 = false;
     bool 扳机忽略倒地 = true;
     bool 扳机持续锁定 = false;
 
     float 扳机切换目标延迟 = 0;
     float 扳机范围 = 50;
-    float 扳机平滑X = 70;
-    float 扳机平滑Y = 50;
-    float 扳机强度 = 20;
     float 扳机距离 = 400;
-    float 持续按住时间 = 100;
+    float 扳机最小持续时间 = 120;
 
     bool 扳机hitbox[19] = { 1,1,1,1,1,1,1,0,1,1,1,0,1,1,1,1,1,1,1 };
     bool 扳机hitbox2[19] = { 1,1,1,1,1,1,1,0,1,1,1,0,1,1,1,1,1,1,1 };
@@ -352,6 +343,12 @@ public:
 private:
     mutable std::shared_mutex mtx_;
     std::string value_;
+};
+
+enum class 输入设备模式 : int {
+    KmBoxNet = 0,
+    KmBoxBPro = 1,
+    AtkHid = 2,
 };
 
 struct 菜单开关 {
@@ -608,6 +605,8 @@ struct 菜单开关 {
     bool 自动连接Net;
     bool 自动连接bpro;
     float Bpro延迟 = 1;
+    输入设备模式 输入设备 = 输入设备模式::KmBoxNet;
+    bool 反截图 = true;
 
     bool 在线模型;
     bool 离线模型;

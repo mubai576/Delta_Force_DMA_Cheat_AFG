@@ -519,11 +519,105 @@ bool TestBoneBatchHelpers() {
     return true;
 }
 
+bool TestVmExitResponseRebase() {
+    using namespace atk_chain;
+    // After the 32-byte transport header is stripped, the kernel
+    // ATK_KERNEL_READ_CHAIN_RESP still reports DataSectionOffset measured from
+    // the start of that header (48 + itemCount * 24).
+    constexpr std::size_t kTransportHeader = 32u;
+    constexpr std::size_t kDataOffset = 48u + sizeof(WireResult);
+    std::vector<std::uint8_t> response(
+        sizeof(WireResponseHeader) + sizeof(WireResult) + 8u, 0u);
+    WireResponseHeader header{};
+    header.itemCount = 1u;
+    header.dataSectionOffset = static_cast<std::uint32_t>(kDataOffset);
+    header.dataSectionLength = 8u;
+    std::memcpy(response.data(), &header, sizeof(header));
+
+    std::array<std::uint8_t, 8> out{};
+    Item item{};
+    item.baseAddress = 0x1000ULL;
+    item.flags = kFlagPhysical;
+    item.finalLength = 8u;
+    item.outputBuffer = out.data();
+
+    Result result{};
+    CHECK(!ParseResponse(response.data(), response.size(), &item, 1u, &result));
+    CHECK(RebaseVmExitChainResponse(response.data(), response.size()));
+
+    WireResponseHeader rebased{};
+    std::memcpy(&rebased, response.data(), sizeof(rebased));
+    CHECK(rebased.dataSectionOffset == kDataOffset - kTransportHeader);
+
+    WireResult wire{};
+    wire.status = kStatusOk;
+    wire.bytesRead = 8u;
+    wire.dataOffset = 0u;
+    std::memcpy(response.data() + sizeof(WireResponseHeader), &wire, sizeof(wire));
+    std::memcpy(response.data() + rebased.dataSectionOffset, "12345678", 8);
+    CHECK(ParseResponse(response.data(), response.size(), &item, 1u, &result));
+    CHECK(result.status == kStatusOk);
+    CHECK(result.bytesRead == 8u);
+    CHECK(std::memcmp(out.data(), "12345678", 8) == 0);
+
+    header.dataSectionOffset = 16u;
+    std::memcpy(response.data(), &header, sizeof(header));
+    CHECK(!RebaseVmExitChainResponse(response.data(), response.size()));
+    return true;
+}
+
+bool TestVmExitChainBudget() {
+    using namespace atk_chain;
+    CHECK(kVmExitMaxItems == 64u);
+    CHECK(VmExitChainDataBudget(0u) == 0u);
+    CHECK(VmExitChainDataBudget(kVmExitMaxItems + 1u) == 0u);
+    CHECK(VmExitChainDataBudget(1u) ==
+          kVmExitMaxMailboxBytes - kVmExitTransportHeaderBytes -
+              sizeof(WireResponseHeader) - sizeof(WireResult));
+    for (std::size_t items = 1u; items <= kVmExitMaxItems; ++items) {
+        const std::uint64_t total =
+            kVmExitTransportHeaderBytes + sizeof(WireResponseHeader) +
+            items * sizeof(WireResult) + VmExitChainDataBudget(items);
+        CHECK(total == kVmExitMaxMailboxBytes);
+    }
+    return true;
+}
+
+bool TestVmExitDefaultDtb() {
+    using namespace atk_chain;
+    std::array<std::uint8_t, 8> out{};
+    Item items[4]{};
+    items[0].flags = kFlagVirtual;
+    items[0].finalLength = 8u;
+    items[0].outputBuffer = out.data();
+    items[1].flags = kFlagVirtual | kFlagHasParent;
+    items[1].parentIndex = 0;
+    items[2].flags = kFlagPhysical;
+    items[2].dtb = 0x20000ULL;
+    constexpr std::uint64_t kDefaultDtb = 0x10000ULL;
+
+    CHECK(!ApplyDefaultDtb(items, 4u, 0u));
+    CHECK(items[0].dtb == 0u);
+    CHECK(ApplyDefaultDtb(items, 4u, kDefaultDtb));
+    CHECK(items[0].dtb == kDefaultDtb);
+    CHECK(items[1].dtb == 0u);
+    CHECK(items[2].dtb == 0x20000ULL);
+    CHECK(items[3].dtb == kDefaultDtb);
+
+    items[0].dtb = 0x30000ULL;
+    CHECK(ApplyDefaultDtb(items, 4u, 0u));
+    CHECK(items[0].dtb == 0x30000ULL);
+    return true;
+}
+
 }  // namespace
 
 int main() {
     CHECK(TestRequestLayout());
     CHECK(TestResponseParsing());
+    CHECK(TestVmExitResponseRebase());
+    CHECK(TestVmExitChainBudget());
+    CHECK(TestVmExitDefaultDtb());
     CHECK(TestCoalescedAppend());
     CHECK(TestBoneBatchHelpers());
     if (g_failures != 0) {

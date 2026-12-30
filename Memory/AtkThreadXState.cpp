@@ -1,9 +1,12 @@
 ﻿#include "AtkThreadXState.h"
 #include "AtkBackend.h"
 #include "Mem.h"
+#include "../Platform/Atk/AtkEventBus.h"
+#include "../Platform/Atk/AtkVmExitClient.h"
 
 #include <Windows.h>
 
+#include <algorithm>
 #include <cctype>
 #include <chrono>
 #include <cstdlib>
@@ -61,6 +64,7 @@ struct RuntimeState {
   AtkClient client = nullptr;
   std::string client_spec;
   bool client_is_quic = false;
+  bool direct_vmexit = false;
 };
 
 RuntimeState& State() {
@@ -218,8 +222,7 @@ bool LoadApiLocked(RuntimeState& state) {
       reinterpret_cast<void*>(GetProcAddress(module, "ATKCapturePoll")));
   state.capture_ok = state.capture_install && state.capture_remove &&
                      state.capture_clear && state.capture_poll;
-  state.api_ok = state.connect && state.connect_quic && state.disconnect &&
-                 state.query_thread_context;
+  state.api_ok = state.connect && state.connect_quic && state.disconnect;
   return state.api_ok;
 }
 
@@ -230,6 +233,7 @@ void DisconnectLocked(RuntimeState& state) {
   state.client = nullptr;
   state.client_spec.clear();
   state.client_is_quic = false;
+  state.direct_vmexit = false;
 }
 
 void CopyResult(const atk_xstate::WireResult& source,
@@ -279,7 +283,8 @@ bool EnsureClientLocked(RuntimeState& state,
   }
 
   atk_xstate::WireResult result{};
-  if (mode == atk_backend::Mode::Local) {
+  if (mode == atk_backend::Mode::Local ||
+      mode == atk_backend::Mode::Vmcall) {
     atk_xstate::WireConnectOptions options{};
     options.struct_size = sizeof(options);
     options.timeout_ms = 10000u;
@@ -310,6 +315,7 @@ bool EnsureClientLocked(RuntimeState& state,
   }
   state.client_spec = spec;
   state.client_is_quic = (mode == atk_backend::Mode::Quic);
+  state.direct_vmexit = (mode == atk_backend::Mode::Vmcall);
   return true;
 }
 
@@ -321,10 +327,14 @@ bool ExecuteQueryLocked(RuntimeState& state,
                         atk_xstate::ProbeSummary* summary) {
   for (int attempt = 0; attempt < 2; ++attempt) {
     if (!EnsureClientLocked(state, summary)) return false;
+    if (!state.direct_vmexit && !state.query_thread_context) return false;
     *page = atk_xstate::WirePageInfo{};
     page->struct_size = sizeof(*page);
-    *outResult =
-        state.query_thread_context(state.client, query, entries, page);
+    *outResult = state.direct_vmexit
+        ? atk_vmexit::QueryThreadContext(
+              state.client, query, entries, page)
+        : state.query_thread_context(
+              state.client, query, entries, page);
     CopyResult(*outResult, summary);
     if (ResultOk(*outResult)) return true;
     if (outResult->transport_error == atk_xstate::kAtkTrOk) return false;
@@ -335,12 +345,13 @@ bool ExecuteQueryLocked(RuntimeState& state,
 
 bool EnsureCaptureClientLocked(RuntimeState& state,
                                atk_xstate::CaptureStatus* status) {
-  if (!LoadApiLocked(state) || !state.capture_ok) return false;
+  if (!LoadApiLocked(state)) return false;
   atk_xstate::ProbeSummary connection{};
   if (!EnsureClientLocked(state, &connection)) {
     CopyResult(connection, status);
     return false;
   }
+  if (!state.direct_vmexit && !state.capture_ok) return false;
   return true;
 }
 
@@ -350,7 +361,7 @@ bool ExecuteCaptureLocked(RuntimeState& state, bool need_hook, Fn&& fn,
                           atk_xstate::CaptureStatus* status) {
   for (int attempt = 0; attempt < 2; ++attempt) {
     if (!EnsureCaptureClientLocked(state, status)) return false;
-    if (need_hook && !state.client_is_quic) {
+    if (need_hook && !state.client_is_quic && !state.direct_vmexit) {
       if (!state.set_permissions) return false;
       atk_xstate::WireResult grant =
           state.set_permissions(state.client, atk_xstate::kPermHook, 1u);
@@ -386,7 +397,9 @@ bool Available() {
   }
   RuntimeState& state = State();
   std::lock_guard<std::mutex> lock(state.mutex);
-  return LoadApiLocked(state);
+  return LoadApiLocked(state) &&
+         (mode == atk_backend::Mode::Vmcall ||
+          state.query_thread_context != nullptr);
 }
 
 bool CaptureAvailable() {
@@ -399,7 +412,8 @@ bool CaptureAvailable() {
   }
   RuntimeState& state = State();
   std::lock_guard<std::mutex> lock(state.mutex);
-  return LoadApiLocked(state) && state.capture_ok;
+  return LoadApiLocked(state) &&
+         (mode == atk_backend::Mode::Vmcall || state.capture_ok);
 }
 
 bool CaptureInstall(const WireCaptureInstallParams& params,
@@ -412,15 +426,16 @@ bool CaptureInstall(const WireCaptureInstallParams& params,
   if (DisabledByEnv() || !mem::UseAtk()) return false;
   RuntimeState& state = State();
   std::lock_guard<std::mutex> lock(state.mutex);
-  if (!LoadApiLocked(state) || !state.capture_ok) return false;
+  if (!LoadApiLocked(state)) return false;
   std::uint64_t assigned = 0u;
   WireResult result{};
   const bool ok = ExecuteCaptureLocked(
       state, true,
       [&](AtkClient client) -> WireResult {
         std::uint64_t id = 0u;
-        WireResult res =
-            state.capture_install(client, &params, &id);
+        WireResult res = state.direct_vmexit
+            ? atk_vmexit::CaptureInstall(client, &params, &id)
+            : state.capture_install(client, &params, &id);
         if (ResultOk(res)) assigned = id;
         return res;
       },
@@ -436,12 +451,14 @@ bool CaptureRemove(std::uint64_t capture_id, CaptureStatus* status) {
   if (DisabledByEnv() || !mem::UseAtk() || capture_id == 0u) return false;
   RuntimeState& state = State();
   std::lock_guard<std::mutex> lock(state.mutex);
-  if (!LoadApiLocked(state) || !state.capture_ok) return false;
+  if (!LoadApiLocked(state)) return false;
   WireResult result{};
   return ExecuteCaptureLocked(
       state, true,
       [&](AtkClient client) {
-        return state.capture_remove(client, capture_id);
+        return state.direct_vmexit
+            ? atk_vmexit::CaptureRemove(client, capture_id)
+            : state.capture_remove(client, capture_id);
       },
       &result, outStatus);
 }
@@ -453,12 +470,14 @@ bool CaptureClear(std::uint64_t capture_id, CaptureStatus* status) {
   if (DisabledByEnv() || !mem::UseAtk()) return false;
   RuntimeState& state = State();
   std::lock_guard<std::mutex> lock(state.mutex);
-  if (!LoadApiLocked(state) || !state.capture_ok) return false;
+  if (!LoadApiLocked(state)) return false;
   WireResult result{};
   return ExecuteCaptureLocked(
       state, true,
       [&](AtkClient client) {
-        return state.capture_clear(client, capture_id);
+        return state.direct_vmexit
+            ? atk_vmexit::CaptureClear(client, capture_id)
+            : state.capture_clear(client, capture_id);
       },
       &result, outStatus);
 }
@@ -475,13 +494,16 @@ bool CapturePoll(const WireCapturePollParams& params, void* out_buffer,
   if (DisabledByEnv() || !mem::UseAtk()) return false;
   RuntimeState& state = State();
   std::lock_guard<std::mutex> lock(state.mutex);
-  if (!LoadApiLocked(state) || !state.capture_ok) return false;
+  if (!LoadApiLocked(state)) return false;
   WireResult result{};
   return ExecuteCaptureLocked(
       state, false,
       [&](AtkClient client) {
-        return state.capture_poll(client, &params, out_buffer, buffer_bytes,
-                                  out_info);
+        return state.direct_vmexit
+            ? atk_vmexit::CapturePoll(client, &params, out_buffer,
+                                      buffer_bytes, out_info)
+            : state.capture_poll(client, &params, out_buffer, buffer_bytes,
+                                 out_info);
       },
       &result, outStatus);
 }
@@ -615,9 +637,12 @@ bool ProbeEpt(std::uint32_t process_id, std::uint64_t target_va,
   std::lock_guard<std::mutex> lock(state.mutex);
   outSummary->ept_probe = true;
   if (!EnsureClientLocked(state, outSummary)) return false;
-  if (!state.probe_install || !state.probe_remove) return false;
+  if (!state.direct_vmexit &&
+      (!state.probe_install || !state.probe_remove)) {
+    return false;
+  }
 
-  if (!state.client_is_quic) {
+  if (!state.client_is_quic && !state.direct_vmexit) {
     if (!state.set_permissions) return false;
     WireResult grant = state.set_permissions(state.client, kPermHook, 1u);
     if (!ResultOk(grant)) {
@@ -627,8 +652,11 @@ bool ProbeEpt(std::uint32_t process_id, std::uint64_t target_va,
   }
 
   std::uint64_t probe_id = 0u;
-  WireResult install = state.probe_install(
-      state.client, process_id, target_va, kMaskYmm, &probe_id);
+  WireResult install = state.direct_vmexit
+      ? atk_vmexit::ProbeInstall(
+            state.client, process_id, target_va, kMaskYmm, &probe_id)
+      : state.probe_install(
+            state.client, process_id, target_va, kMaskYmm, &probe_id);
   if (!ResultOk(install) || probe_id == 0u) {
     CopyResult(install, outSummary);
     return false;
@@ -641,6 +669,7 @@ bool ProbeEpt(std::uint32_t process_id, std::uint64_t target_va,
   std::uint32_t last_scanned = 0u;
   const auto deadline = std::chrono::steady_clock::now() +
                         std::chrono::milliseconds(wait_ms);
+  std::uint64_t probe_event_generation = atk_event_bus::ProbeGeneration();
   for (;;) {
     std::uint32_t cursor = 0u;
     std::uint32_t query_pages = 0u;
@@ -694,14 +723,25 @@ bool ProbeEpt(std::uint32_t process_id, std::uint64_t target_va,
       break;
     }
     if (wait_ms == 0u || std::chrono::steady_clock::now() >= deadline) break;
-    std::this_thread::sleep_for(std::chrono::milliseconds(2));
+    const auto remaining = std::chrono::duration_cast<std::chrono::milliseconds>(
+        deadline - std::chrono::steady_clock::now());
+    const std::uint32_t wait_slice = static_cast<std::uint32_t>(
+        std::max<std::int64_t>(1, remaining.count()));
+    if (!atk_event_bus::WaitForProbeEvent(
+            &probe_event_generation, wait_slice)) {
+      std::this_thread::sleep_for(std::chrono::milliseconds(2));
+    }
   }
 
   // Always remove the probe (with one retry) so its per-hit EPT exit cost
   // only exists during the short key-acquisition window.
-  WireResult remove = state.probe_remove(state.client, probe_id);
+  WireResult remove = state.direct_vmexit
+      ? atk_vmexit::ProbeRemove(state.client, probe_id)
+      : state.probe_remove(state.client, probe_id);
   if (!ResultOk(remove)) {
-    remove = state.probe_remove(state.client, probe_id);
+    remove = state.direct_vmexit
+        ? atk_vmexit::ProbeRemove(state.client, probe_id)
+        : state.probe_remove(state.client, probe_id);
   }
 
   outSummary->request_ok = any_query_ok;

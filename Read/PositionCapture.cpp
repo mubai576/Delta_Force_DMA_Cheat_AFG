@@ -8,6 +8,7 @@
 #include "PositionCaptureFormat.h"
 #include "Positions.h"
 #include "../Game/Offsets.h"
+#include "../Platform/Atk/AtkEventBus.h"
 #include "../Memory/AtkThreadXState.h"
 #include "../Memory/Backend.h"
 #include "../Memory/Mem.h"
@@ -216,6 +217,13 @@ void WaitForNext(std::uint64_t ms) {
                          g_wait_generation.load(std::memory_order_acquire) !=
                              generation;
                 });
+}
+
+void OnEventBusCapture(void*) {
+  // EventHub 的 CAPTURE 记录只携带元数据，完整捕获记录仍在驱动环中。
+  // 这里只负责立即唤醒轮询线程，由 PollOnce 按 EventSeq 拉取完整负载。
+  g_wait_generation.fetch_add(1u, std::memory_order_acq_rel);
+  g_cv.notify_all();
 }
 
 void ClearCacheLocked() {
@@ -1260,7 +1268,11 @@ void ThreadMain() {
                log_prev);
       last_log_ms = log_now;
     }
-    WaitForNext(static_cast<std::uint64_t>(cfg.poll_ms));
+    const std::uint64_t wait_ms = atk_event_bus::AreInputNotificationsActive()
+        ? std::max<std::uint64_t>(
+              static_cast<std::uint64_t>(cfg.poll_ms), 50u)
+        : static_cast<std::uint64_t>(cfg.poll_ms);
+    WaitForNext(wait_ms);
   }
 
   if (installed) {
@@ -1275,10 +1287,14 @@ void EnsureThreadStarted() {
   std::lock_guard<std::mutex> lock(g_thread_mutex);
   if (g_thread_started.load(std::memory_order_acquire)) return;
   g_stop.store(false, std::memory_order_release);
+  (void)atk_event_bus::SetChannelNotification(
+      atk_event_bus::kEventChannelCapture, &OnEventBusCapture, nullptr);
   try {
     g_thread = std::thread(ThreadMain);
     g_thread_started.store(true, std::memory_order_release);
   } catch (...) {
+    (void)atk_event_bus::ClearChannelNotification(
+        atk_event_bus::kEventChannelCapture, &OnEventBusCapture, nullptr);
     g_thread_started.store(false, std::memory_order_release);
   }
 }
@@ -1436,6 +1452,8 @@ void Shutdown() {
   g_cv.notify_all();
   if (g_thread.joinable()) g_thread.join();
   g_thread_started.store(false, std::memory_order_release);
+  (void)atk_event_bus::ClearChannelNotification(
+      atk_event_bus::kEventChannelCapture, &OnEventBusCapture, nullptr);
   g_desired_pid.store(0u, std::memory_order_relaxed);
   g_desired_base.store(0u, std::memory_order_relaxed);
 }

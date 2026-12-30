@@ -62,7 +62,8 @@ bool ValidateValue(const std::string& value, const char* key,
 namespace backend_config {
 
 bool IsValidMode(const std::string& mode) {
-    return mode == "local" || mode == "quic" || mode == "l2";
+    return mode == "local" || mode == "quic" ||
+           mode == "l2" || mode == "vmcall";
 }
 
 bool ParseText(const std::string& text, Values& values, std::string* error) {
@@ -109,7 +110,8 @@ bool ParseText(const std::string& text, Values& values, std::string* error) {
             const std::string mode = LowerAscii(value);
             if (!IsValidMode(mode)) {
                 if (error) {
-                    *error = "Backend.ini 的 AtkMode 只能是 local、quic 或 l2。";
+                    *error =
+                        "Backend.ini 的 AtkMode 只能是 local、quic、l2 或 vmcall。";
                 }
                 return false;
             }
@@ -127,6 +129,10 @@ bool ParseText(const std::string& text, Values& values, std::string* error) {
             if (!ValidateValue(value, "AtkL2", error)) return false;
             parsed.hasL2Device = true;
             parsed.l2Device = value;
+        } else if (EqualsIgnoreCase(rawKey, "AtkVmcall")) {
+            if (!ValidateValue(value, "AtkVmcall", error)) return false;
+            parsed.hasVmcallDevice = true;
+            parsed.vmcallDevice = value;
         } else if (EqualsIgnoreCase(rawKey, "AtkDevice") ||
                    EqualsIgnoreCase(rawKey, "Atkf1Device")) {
             if (!ValidateValue(value, "AtkDevice", error)) {
@@ -196,6 +202,10 @@ bool SaveFile(const std::string& path, const Values& values, std::string* error)
     if (values.hasLocalDevice && !writeLine("AtkLocal", values.localDevice)) return false;
     if (values.hasQuicDevice && !writeLine("AtkQuic", values.quicDevice)) return false;
     if (values.hasL2Device && !writeLine("AtkL2", values.l2Device)) return false;
+    if (values.hasVmcallDevice &&
+        !writeLine("AtkVmcall", values.vmcallDevice)) {
+        return false;
+    }
     if (values.hasAtkDevice && !writeLine("AtkDevice", values.atkDevice)) return false;
 
     std::ofstream out(path, std::ios::binary | std::ios::trunc);
@@ -211,6 +221,7 @@ bool SaveFile(const std::string& path, const Values& values, std::string* error)
     if (values.hasLocalDevice) out << "AtkLocal=" << values.localDevice << "\n";
     if (values.hasQuicDevice) out << "AtkQuic=" << values.quicDevice << "\n";
     if (values.hasL2Device) out << "AtkL2=" << values.l2Device << "\n";
+    if (values.hasVmcallDevice) out << "AtkVmcall=" << values.vmcallDevice << "\n";
     if (values.hasAtkDevice) out << "AtkDevice=" << values.atkDevice << "\n";
     out.flush();
     if (!out) {

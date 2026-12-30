@@ -26,6 +26,7 @@ int main() {
     CHECK(IsValidMode("local"));
     CHECK(IsValidMode("quic"));
     CHECK(IsValidMode("l2"));
+    CHECK(IsValidMode("vmcall"));
     CHECK(!IsValidMode("atk"));
     CHECK(!IsValidMode("local "));
 
@@ -42,6 +43,7 @@ int main() {
         "AtkLocal=atk\r\n"
         "AtkQuic=atk://quic=192.168.1.100:8443,id=afg-client\r\n"
         "AtkL2=atk://l2=auto,backend=npcap\r\n"
+        "AtkVmcall=atk://transport=vmcall\r\n"
         "AtkDevice=atk://quic=192.168.1.100:8443,id=afg-client\r\n"
         "UnknownKey=ignored\r\n";
     CHECK(ParseText(text, values, &error));
@@ -53,6 +55,8 @@ int main() {
           values.quicDevice == "atk://quic=192.168.1.100:8443,id=afg-client");
     CHECK(values.hasL2Device &&
           values.l2Device == "atk://l2=auto,backend=npcap");
+    CHECK(values.hasVmcallDevice &&
+          values.vmcallDevice == "atk://transport=vmcall");
     CHECK(values.hasAtkDevice &&
           values.atkDevice == "atk://quic=192.168.1.100:8443,id=afg-client");
     CHECK(atk_backend::IsAtkDeviceSpec(values.atkDevice.c_str()));
@@ -86,6 +90,7 @@ int main() {
     CHECK(!ParseText("AtkLocal=   \n", values, &error));
     CHECK(!ParseText("AtkQuic=\n", values, &error));
     CHECK(!ParseText("AtkL2=\n", values, &error));
+    CHECK(!ParseText("AtkVmcall=\n", values, &error));
     CHECK(!ParseText("AtkDevice =   \n", values, &error));
     CHECK(!ParseText("Atkf1Device =   \n", values, &error));
 
@@ -99,6 +104,12 @@ int main() {
                     values, &error));
     CHECK(values.hasAtkDevice &&
           values.atkDevice == "atk://l2=auto,backend=npcap");
+    CHECK(ParseText("AtkMode=vmcall\n"
+                    "AtkVmcall=atk://transport=vmcall\n",
+                    values, &error));
+    CHECK(values.hasMode && values.mode == "vmcall");
+    CHECK(values.hasVmcallDevice &&
+          values.vmcallDevice == "atk://transport=vmcall");
 
     // Missing file succeeds with found=false.
     bool found = true;
@@ -118,6 +129,8 @@ int main() {
     saved.quicDevice = "atk://quic=192.168.1.100:8443";
     saved.hasL2Device = true;
     saved.l2Device = "atk://l2=auto,backend=npcap";
+    saved.hasVmcallDevice = true;
+    saved.vmcallDevice = "atk://transport=vmcall";
     saved.hasAtkDevice = true;
     saved.atkDevice = "atk://quic=192.168.1.100:8443";
     const std::string tempPath = "BackendConfigTests_tmp.ini";
@@ -133,6 +146,8 @@ int main() {
           loaded.quicDevice == "atk://quic=192.168.1.100:8443");
     CHECK(loaded.hasL2Device &&
           loaded.l2Device == "atk://l2=auto,backend=npcap");
+    CHECK(loaded.hasVmcallDevice &&
+          loaded.vmcallDevice == "atk://transport=vmcall");
     CHECK(loaded.hasAtkDevice &&
           loaded.atkDevice == "atk://quic=192.168.1.100:8443");
     std::remove(tempPath.c_str());

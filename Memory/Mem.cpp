@@ -4,10 +4,17 @@
 #include "ExactReader.hpp"
 #include "MemBatchRead.h"
 #include "../Function/Logger.h"
+#include "../Platform/Atk/AtkEventBus.h"
+#include <algorithm>
 #include <array>
 #include <cstring>
+#include <limits>
+#include <memory>
+#include <mutex>
 #include <unordered_map>
+#include <unordered_set>
 #include <thread>
+#include <vector>
 
 // 旧读取层实现：在 VMM/ATK 之上提供批量读取、scatter、模块地址和键鼠状态等兼容接口。
 using namespace std;
@@ -32,7 +39,33 @@ void AddGlobalReadIo(uint64_t items, uint64_t bytes) {
     g_globalReadItems.fetch_add(items, std::memory_order_relaxed);
     g_globalReadBytes.fetch_add(bytes, std::memory_order_relaxed);
 }
+
+struct ScatterEntry {
+    uint64_t address = 0u;
+    uint32_t size = 0u;
+    std::vector<uint8_t> data;
+    bool ok = false;
+};
+
+struct ScatterHandleState {
+    std::mutex mutex;
+    VMMDLL_SCATTER_HANDLE native = nullptr;
+    std::vector<ScatterEntry> entries;
+};
+
+ScatterHandleState* AsScatterState(VMMDLL_SCATTER_HANDLE handle) {
+    return static_cast<ScatterHandleState*>(handle);
 }
+
+bool EnsureNativeScatterLocked(ScatterHandleState& state) {
+    if (state.native) return true;
+    if (!DmaData::vHandle || !DmaData::PID) return false;
+    state.native = VMMDLL_Scatter_Initialize(
+        DmaData::vHandle, DmaData::PID,
+        VMMDLL_FLAG_NOCACHE | VMMDLL_FLAG_ZEROPAD_ON_FAIL);
+    return state.native != nullptr;
+}
+}  // namespace
 
 mem::ReadIoStats mem::ThreadReadIoStats() {
     return g_threadReadIoStats;
@@ -160,10 +193,26 @@ int mem::Get_Process_Id(const char* process_name)
 
 bool mem::Read(uintptr_t address, void* buffer, size_t size)
 {
+    if (!buffer || size == 0) return false;
     const auto handle = DmaData::vHandle;
     const auto pid = DmaData::PID;
     const bool physicalMode = isCr3;
     if (!handle || !pid) return false;
+    if (atk_chain::DirectVmExitEnabled()) {
+        std::memset(buffer, 0, size);
+        if (!physicalMode) {
+            return atk_chain::ReadVirtual(address, buffer, size);
+        }
+        return exact_memory::Read(
+            address, buffer, size, true,
+            [](uint64_t, void*, size_t) { return false; },
+            [](uint64_t at, uint64_t& physical) {
+                return atk_chain::TranslateVirtual(at, &physical);
+            },
+            [](uint64_t at, void* out, size_t bytes) {
+                return atk_chain::ReadPhysical(at, out, bytes);
+            });
+    }
     NoteSingleRead(size);
     const auto sameSession = [=]() {
         return handle == DmaData::vHandle && pid == DmaData::PID && physicalMode == isCr3;
@@ -180,6 +229,47 @@ bool mem::Read(uintptr_t address, void* buffer, size_t size)
             return sameSession() && VMMDLL_MemVirt2Phys(handle, pid, at, &physical) && sameSession();
         },
         [=](uint64_t at, void* out, size_t bytes) { return readComplete(DWORD(-1), at, out, bytes); });
+}
+
+bool mem::ReadPhysical(uint64_t address, void* buffer, size_t size)
+{
+    if (!buffer || !size) return false;
+    if (atk_chain::DirectVmExitEnabled()) {
+        return atk_chain::ReadPhysical(address, buffer, size);
+    }
+    if (size > UINT32_MAX) return false;
+    if (!DmaData::vHandle) return false;
+    NoteSingleRead(size);
+    DWORD bytesRead = 0u;
+    return VMMDLL_MemReadEx(
+               DmaData::vHandle, DWORD(-1), address,
+               static_cast<PBYTE>(buffer), static_cast<DWORD>(size),
+               &bytesRead, VMMDLL_FLAG_NOCACHE) != FALSE &&
+           bytesRead == size;
+}
+
+bool mem::ReadVirtualForPid(int pid, uint64_t address, void* buffer,
+                            size_t size)
+{
+    if (!buffer || !size || pid == 0) return false;
+    if (atk_chain::DirectVmExitEnabled()) {
+        if (pid == -1) return atk_chain::ReadPhysical(address, buffer, size);
+        const int cleanPid = pid & ~static_cast<int>(
+            VMMDLL_PID_PROCESS_WITH_KERNELMEMORY);
+        return cleanPid > 0 &&
+               atk_chain::ReadVirtualForPid(
+                   static_cast<std::uint32_t>(cleanPid),
+                   address, buffer, size);
+    }
+    if (size > UINT32_MAX) return false;
+    if (!DmaData::vHandle) return false;
+    NoteSingleRead(size);
+    DWORD bytesRead = 0u;
+    return VMMDLL_MemReadEx(
+               DmaData::vHandle, pid, address,
+               static_cast<PBYTE>(buffer), static_cast<DWORD>(size),
+               &bytesRead, VMMDLL_FLAG_NOCACHE) != FALSE &&
+           bytesRead == size;
 }
 
 
@@ -373,12 +463,8 @@ bool mem::FixCr3()
 }
 
 void mem::ReadTArry(uint64_t Adr, int Count, uint64_t* actors) {
-
-
-    if (Count > 0) NoteSingleRead(static_cast<size_t>(Count) * sizeof(uint64_t));
-    VMMDLL_MemReadEx(DmaData::vHandle, DmaData::PID, (uint64_t)Adr, (PBYTE)actors, Count * sizeof(uint64_t), 0, VMMDLL_FLAG_NOCACHE);
-
-
+    if (Count <= 0 || !actors) return;
+    (void)Read(Adr, actors, static_cast<size_t>(Count) * sizeof(uint64_t));
 }
 
 static const char* hexdigits =
@@ -415,7 +501,10 @@ uint64_t mem::FindSignature(const char* signature, uint64_t range_start, uint64_
         PID = DmaData::PID;
 
     std::vector<uint8_t> buffer(range_end - range_start);
-    if (!VMMDLL_MemReadEx(DmaData::vHandle, PID, range_start, buffer.data(), buffer.size(), 0, VMMDLL_FLAG_NOCACHE))
+    const bool readOk = PID == DmaData::PID
+        ? Read(range_start, buffer.data(), buffer.size())
+        : ReadVirtualForPid(PID, range_start, buffer.data(), buffer.size());
+    if (!readOk)
         return 0;
 
     const char* pat = signature;
@@ -445,6 +534,13 @@ uint64_t mem::FindSignature(const char* signature, uint64_t range_start, uint64_
 bool c_keys::InitKeyboard()
 {
     if (mem::IsLocal()) return true;
+    if (mem::UseAtk() && atk_event_bus::IsBackendSupported()) {
+        // ATK 的 HID 监听会在物理鼠键 class-service 回调中记录原始输入，
+        // 并通过 R0->R3 EventHub 共享实时按键状态。UI/Aim 线程直接读该
+        // 视图，不再扫描 win32k/gafAsyncKeyState，也不再自建轮询线程。
+        LOG_INFO("输入", "热键状态已交由 ATK HID EventHub 监听。");
+        return true;
+    }
     std::string win = registry.QueryValue("HKLM\\SOFTWARE\\Microsoft\\Windows NT\\CurrentVersion\\CurrentBuild", e_registry_type::sz);
     int Winver = 0;
     if (!win.empty())
@@ -605,13 +701,9 @@ void c_keys::UpdateMousePosition()
         LONG y;
     } pt = { 0 };
 
-    if (!VMMDLL_MemReadEx(DmaData::vHandle,
-        this->win_logon_pid | VMMDLL_PID_PROCESS_WITH_KERNELMEMORY,
-        gptCursorAsyncExport,
-        reinterpret_cast<PBYTE>(&pt),
-        sizeof(pt),
-        NULL,
-        VMMDLL_FLAG_NOCACHE))
+    if (!mem::ReadVirtualForPid(
+            this->win_logon_pid | VMMDLL_PID_PROCESS_WITH_KERNELMEMORY,
+            gptCursorAsyncExport, &pt, sizeof(pt)))
     {
         LOG_DEBUG("输入", "鼠标位置读取失败。");
         return;
@@ -639,22 +731,19 @@ void c_keys::PublishKeyState(const uint8_t current[64])
 void c_keys::StartKeyPolling()
 {
     if (mem::IsLocal()) return;
+    if (mem::UseAtk() && atk_event_bus::IsBackendSupported()) return;
     if (keyPollThread.joinable()) return;
     if (gafAsyncKeyStateExport < 0x7FFFFFFFFFFF || !DmaData::vHandle) return;
     auto state = remoteKeyState;
-    const VMM_HANDLE vmm = DmaData::vHandle;
     const int pid = this->win_logon_pid;
     const uint64_t addr = this->gafAsyncKeyStateExport;
     try {
-        keyPollThread = std::thread([state, vmm, pid, addr]() {
+        keyPollThread = std::thread([state, pid, addr]() {
             uint8_t current[64]{};
             while (!state->stop.load(std::memory_order_relaxed)) {
-                DWORD bytesRead = 0;
-                if (VMMDLL_MemReadEx(vmm,
-                        pid | VMMDLL_PID_PROCESS_WITH_KERNELMEMORY, addr,
-                        current, sizeof(current), &bytesRead,
-                        VMMDLL_FLAG_NOCACHE) &&
-                    bytesRead == sizeof(current)) {
+                if (mem::ReadVirtualForPid(
+                        pid | VMMDLL_PID_PROCESS_WITH_KERNELMEMORY,
+                        addr, current, sizeof(current))) {
                     std::lock_guard<std::mutex> lock(state->mutex);
                     uint8_t previous[64]{};
                     std::memcpy(previous, state->state_bitmap, sizeof(previous));
@@ -676,14 +765,12 @@ void c_keys::StartKeyPolling()
 void c_keys::UpdateKeys()
 {
     if (mem::IsLocal()) return;
+    if (mem::UseAtk() && atk_event_bus::IsBackendSupported()) return;
     if (gafAsyncKeyStateExport < 0x7FFFFFFFFFFF || !DmaData::vHandle) return;
     uint8_t current[64]{};
-    DWORD bytesRead = 0;
-    if (VMMDLL_MemReadEx(DmaData::vHandle,
+    if (mem::ReadVirtualForPid(
             this->win_logon_pid | VMMDLL_PID_PROCESS_WITH_KERNELMEMORY,
-            gafAsyncKeyStateExport, current, sizeof(current), &bytesRead,
-            VMMDLL_FLAG_NOCACHE) &&
-        bytesRead == sizeof(current)) {
+            gafAsyncKeyStateExport, current, sizeof(current))) {
         PublishKeyState(current);
     }
 }
@@ -691,18 +778,19 @@ void c_keys::UpdateKeys()
 bool c_keys::IsKeyDown(uint32_t virtual_key_code)
 {
     if (virtual_key_code == 0 || virtual_key_code >= 256) return false;
-    // 通用修饰键（SHIFT/CTRL/ALT）在异步按键位图中对应左右键两个独立槽位，
-    // 直接按 VK_SHIFT/VK_CONTROL/VK_MENU 查表可能永远读不到，这里统一合并左右键。
-    const bool shiftKey = virtual_key_code == VK_SHIFT ||
-        virtual_key_code == VK_LSHIFT || virtual_key_code == VK_RSHIFT;
+    // 通用修饰键（SHIFT/CTRL/ALT）在异步按键位图中对应左右键两个独立槽位；
+    // 左/右具体虚拟键保持独立，通用键才合并两侧状态。
     auto isDownLocal = [](uint32_t vk) {
         return (GetAsyncKeyState(static_cast<int>(vk)) & 0x8000) != 0;
     };
     if (mem::IsLocal()) {
-        if (shiftKey) return isDownLocal(VK_LSHIFT) || isDownLocal(VK_RSHIFT);
+        if (virtual_key_code == VK_SHIFT) return isDownLocal(VK_LSHIFT) || isDownLocal(VK_RSHIFT);
         if (virtual_key_code == VK_CONTROL) return isDownLocal(VK_LCONTROL) || isDownLocal(VK_RCONTROL);
         if (virtual_key_code == VK_MENU) return isDownLocal(VK_LMENU) || isDownLocal(VK_RMENU);
         return isDownLocal(virtual_key_code);
+    }
+    if (mem::UseAtk() && atk_event_bus::IsBackendSupported()) {
+        return atk_event_bus::IsVirtualKeyDown(virtual_key_code);
     }
     if (gafAsyncKeyStateExport < 0x7FFFFFFFFFFF || !remoteKeyState)
         return false;
@@ -717,7 +805,7 @@ bool c_keys::IsKeyDown(uint32_t virtual_key_code)
     auto isDownBitmap = [&snapshot](uint32_t vk) {
         return (snapshot[(vk * 2 / 8)] & (1 << ((vk % 4) * 2))) != 0;
     };
-    if (shiftKey) {
+    if (virtual_key_code == VK_SHIFT) {
         return isDownBitmap(VK_LSHIFT) || isDownBitmap(VK_RSHIFT);
     }
     if (virtual_key_code == VK_CONTROL) return isDownBitmap(VK_LCONTROL) || isDownBitmap(VK_RCONTROL);
@@ -726,7 +814,16 @@ bool c_keys::IsKeyDown(uint32_t virtual_key_code)
 }
 
 void mem::scatterClear(VMMDLL_SCATTER_HANDLE h) {
-    VMMDLL_Scatter_Clear(h, DmaData::PID, VMMDLL_FLAG_NOCACHE | VMMDLL_FLAG_ZEROPAD_ON_FAIL);
+    ScatterHandleState* state = AsScatterState(h);
+    if (state) {
+        std::lock_guard<std::mutex> lock(state->mutex);
+        state->entries.clear();
+        if (state->native) {
+            VMMDLL_Scatter_Clear(
+                state->native, DmaData::PID,
+                VMMDLL_FLAG_NOCACHE | VMMDLL_FLAG_ZEROPAD_ON_FAIL);
+        }
+    }
     g_pendingScatterItems = 0;
     g_pendingScatterBytes = 0;
 }
@@ -737,7 +834,67 @@ bool mem::IsValidPointer(uint64_t Ptr)
 }
 
 void mem::scatterExec(VMMDLL_SCATTER_HANDLE h) {
-    VMMDLL_Scatter_ExecuteRead(h);
+    ScatterHandleState* state = AsScatterState(h);
+    if (!state) return;
+    if (atk_chain::DirectVmExitEnabled()) {
+        std::lock_guard<std::mutex> lock(state->mutex);
+        constexpr uint32_t kDirectReadBudget = 48u * 1024u;
+        std::vector<atk_chain::Item> items;
+        std::vector<std::size_t> bindings;
+        for (std::size_t entryIndex = 0u;
+             entryIndex < state->entries.size(); ++entryIndex) {
+            ScatterEntry& entry = state->entries[entryIndex];
+            entry.data.assign(entry.size, 0u);
+            entry.ok = false;
+            for (uint32_t offset = 0u; offset < entry.size;) {
+                const uint32_t chunk =
+                    (std::min)(entry.size - offset, kDirectReadBudget);
+                atk_chain::Item item{};
+                item.baseAddress =
+                    entry.address + static_cast<uint64_t>(offset);
+                item.flags = atk_chain::kFlagVirtual;
+                item.hopCount = 0u;
+                item.finalLength = chunk;
+                item.outputBuffer = entry.data.data() + offset;
+                items.push_back(item);
+                bindings.push_back(entryIndex);
+                offset += chunk;
+            }
+        }
+        std::vector<atk_chain::Result> results(items.size());
+        const bool transportOk =
+            items.empty() ||
+            atk_chain::ReadBatch(items.data(), items.size(), results.data());
+        if (transportOk) {
+            std::vector<uint32_t> totalItems(state->entries.size(), 0u);
+            std::vector<uint32_t> okItems(state->entries.size(), 0u);
+            for (std::size_t itemIndex = 0u; itemIndex < items.size();
+                 ++itemIndex) {
+                const std::size_t entryIndex = bindings[itemIndex];
+                ++totalItems[entryIndex];
+                if (results[itemIndex].status == atk_chain::kStatusOk &&
+                    results[itemIndex].bytesRead ==
+                        items[itemIndex].finalLength) {
+                    ++okItems[entryIndex];
+                }
+            }
+            for (std::size_t entryIndex = 0u;
+                 entryIndex < state->entries.size(); ++entryIndex) {
+                state->entries[entryIndex].ok =
+                    totalItems[entryIndex] != 0u &&
+                    okItems[entryIndex] == totalItems[entryIndex];
+            }
+        }
+        g_pendingScatterItems = 0;
+        g_pendingScatterBytes = 0;
+        return;
+    }
+
+    {
+        std::lock_guard<std::mutex> lock(state->mutex);
+        if (!EnsureNativeScatterLocked(*state)) return;
+        VMMDLL_Scatter_ExecuteRead(state->native);
+    }
     ++g_threadReadIoStats.batches;
     g_threadReadIoStats.items += g_pendingScatterItems;
     g_threadReadIoStats.bytes += g_pendingScatterBytes;
@@ -747,7 +904,8 @@ void mem::scatterExec(VMMDLL_SCATTER_HANDLE h) {
 }
 
 VMMDLL_SCATTER_HANDLE mem::scatterInit() {
-    return VMMDLL_Scatter_Initialize(DmaData::vHandle, DmaData::PID, VMMDLL_FLAG_NOCACHE | VMMDLL_FLAG_ZEROPAD_ON_FAIL);
+    auto state = std::make_unique<ScatterHandleState>();
+    return static_cast<VMMDLL_SCATTER_HANDLE>(state.release());
 }
 
 bool mem::ReadBatchChecked(ReadSpec* specs, size_t count, bool* ok)
@@ -764,8 +922,97 @@ bool mem::ReadBatchChecked(ReadSpec* specs, size_t count, bool* ok)
         }
     };
 
-    // ATK 后端下把离散直读合并成一次 READ_CHAIN 链式命令；物理直读与
-    // 超出单项上限的批次回退旧 VMM scatter，保持原有语义。
+    // VMCALL 模式下主数据面必须走 READ_CHAIN；任何失败都显式返回，
+    // 禁止静默回落 ATKd/VMM scatter。
+    if (atk_chain::DirectVmExitEnabled()) {
+        bool anyReadable = false;
+        bool allOk = true;
+        if (isCr3) {
+            for (size_t i = 0; i < count; ++i) {
+                const ReadSpec& spec = specs[i];
+                if (!spec.addr || !spec.buf || !spec.size) continue;
+                anyReadable = true;
+                std::memset(spec.buf, 0, spec.size);
+                const bool itemOk = exact_memory::Read(
+                    spec.addr, spec.buf, spec.size, true,
+                    [](uint64_t, void*, size_t) { return false; },
+                    [](uint64_t at, uint64_t& physical) {
+                        return atk_chain::TranslateVirtual(at, &physical);
+                    },
+                    [](uint64_t at, void* out, size_t bytes) {
+                        return atk_chain::ReadPhysical(at, out, bytes);
+                    });
+                if (ok) ok[i] = itemOk;
+                allOk = allOk && itemOk;
+            }
+            return anyReadable ? allOk : true;
+        }
+
+        constexpr uint32_t kDirectReadBudget = 48u * 1024u;
+        std::vector<atk_chain::Item> items;
+        std::vector<std::size_t> itemSpecIndices;
+        std::vector<atk_chain::Result> results;
+        for (size_t i = 0; i < count; ++i) {
+            const ReadSpec& spec = specs[i];
+            if (!spec.addr || !spec.buf || !spec.size) continue;
+            anyReadable = true;
+            auto* base = static_cast<uint8_t*>(spec.buf);
+            if (spec.addr >
+                (std::numeric_limits<uint64_t>::max)() -
+                    static_cast<uint64_t>(spec.size - 1u)) {
+                std::memset(spec.buf, 0, spec.size);
+                if (ok) ok[i] = false;
+                allOk = false;
+                continue;
+            }
+            for (uint32_t offset = 0u; offset < spec.size;) {
+                const uint32_t chunk =
+                    (std::min)(spec.size - offset, kDirectReadBudget);
+                atk_chain::Item item{};
+                item.baseAddress = spec.addr + static_cast<uint64_t>(offset);
+                item.flags = atk_chain::kFlagVirtual;
+                item.hopCount = 0u;
+                item.finalLength = chunk;
+                item.outputBuffer = base + offset;
+                items.push_back(item);
+                itemSpecIndices.push_back(i);
+                offset += chunk;
+            }
+        }
+        if (!anyReadable) return true;
+        results.assign(items.size(), atk_chain::Result{});
+        const bool transportOk =
+            atk_chain::ReadBatch(items.data(), items.size(), results.data());
+        std::vector<bool> specOk(count, false);
+        if (transportOk) {
+            std::vector<uint32_t> specItemCount(count, 0u);
+            std::vector<uint32_t> specOkItemCount(count, 0u);
+            for (size_t itemIndex = 0u; itemIndex < items.size(); ++itemIndex) {
+                const std::size_t specIndex = itemSpecIndices[itemIndex];
+                ++specItemCount[specIndex];
+                const bool itemOk =
+                    results[itemIndex].status == atk_chain::kStatusOk &&
+                    results[itemIndex].bytesRead ==
+                        items[itemIndex].finalLength;
+                if (itemOk) ++specOkItemCount[specIndex];
+            }
+            for (size_t i = 0; i < count; ++i) {
+                if (!specs[i].addr || !specs[i].buf || !specs[i].size) continue;
+                specOk[i] = specItemCount[i] != 0u &&
+                            specOkItemCount[i] == specItemCount[i];
+            }
+        }
+        for (size_t i = 0; i < count; ++i) {
+            if (!specs[i].addr || !specs[i].buf || !specs[i].size) continue;
+            const bool itemOk = specOk[i];
+            if (!itemOk) std::memset(specs[i].buf, 0, specs[i].size);
+            if (ok) ok[i] = itemOk;
+            allOk = allOk && itemOk;
+        }
+        return allOk;
+    }
+
+    // 非 VMCALL 模式保持原有链式读取优先、VMM scatter 兜底行为。
     if (!isCr3 && atk_chain::Available()) {
         mem_batch::MapResult mapped = mem_batch::MapResult::NeedsVmmFallback;
         std::vector<atk_chain::Item> items;
@@ -806,8 +1053,10 @@ bool mem::ReadBatchChecked(ReadSpec* specs, size_t count, bool* ok)
     for (size_t i = 0; i < count; ++i) {
         if (!specs[i].addr || !specs[i].buf || !specs[i].size) continue;
         DWORD bytesRead = 0;
-        const bool itemOk = VMMDLL_Scatter_Read(h, specs[i].addr, specs[i].size,
-            static_cast<PBYTE>(specs[i].buf), &bytesRead) != FALSE &&
+        mem::scatterRead(
+            h, specs[i].addr, specs[i].size,
+            static_cast<PBYTE>(specs[i].buf), &bytesRead);
+        const bool itemOk =
             bytesRead == specs[i].size;
         if (!itemOk) std::memset(specs[i].buf, 0, specs[i].size);
         if (ok) ok[i] = itemOk;
@@ -823,12 +1072,28 @@ void mem::ReadBatch(ReadSpec* specs, size_t count)
 }
 
 void mem::scatterDestroy(VMMDLL_SCATTER_HANDLE h) {
-    VMMDLL_Scatter_CloseHandle(h);
+    ScatterHandleState* state = AsScatterState(h);
+    if (!state) return;
+    if (state->native) VMMDLL_Scatter_CloseHandle(state->native);
+    delete state;
 }
 
 void mem::scatterPrep(VMMDLL_SCATTER_HANDLE h, uint64_t address, int size) {
-    if (size <= 0) return;
-    if (VMMDLL_Scatter_Prepare(h, address, size)) {
+    ScatterHandleState* state = AsScatterState(h);
+    if (!state || size <= 0) return;
+    std::lock_guard<std::mutex> lock(state->mutex);
+    if (atk_chain::DirectVmExitEnabled()) {
+        ScatterEntry entry;
+        entry.address = address;
+        entry.size = static_cast<uint32_t>(size);
+        entry.data.resize(entry.size);
+        state->entries.push_back(std::move(entry));
+        ++g_pendingScatterItems;
+        g_pendingScatterBytes += static_cast<uint64_t>(size);
+        return;
+    }
+    if (EnsureNativeScatterLocked(*state) &&
+        VMMDLL_Scatter_Prepare(state->native, address, size)) {
         ++g_pendingScatterItems;
         g_pendingScatterBytes += static_cast<uint64_t>(size);
     }
@@ -836,13 +1101,36 @@ void mem::scatterPrep(VMMDLL_SCATTER_HANDLE h, uint64_t address, int size) {
 
 void mem::scatterRead(VMMDLL_SCATTER_HANDLE hS, QWORD addr, DWORD size, PBYTE pb, PDWORD pcbRead)
 {
-    VMMDLL_Scatter_Read(hS, addr, size, pb, pcbRead);
+    DWORD ignoredBytes = 0u;
+    if (!pcbRead) pcbRead = &ignoredBytes;
+    *pcbRead = 0u;
+    ScatterHandleState* state = AsScatterState(hS);
+    if (!state || !pb || size == 0u) return;
+    std::lock_guard<std::mutex> lock(state->mutex);
+    if (atk_chain::DirectVmExitEnabled()) {
+        std::memset(pb, 0, size);
+        for (const ScatterEntry& entry : state->entries) {
+            if (entry.address == addr && entry.size == size) {
+                if (entry.ok && entry.data.size() == size) {
+                    std::memcpy(pb, entry.data.data(), size);
+                    *pcbRead = size;
+                }
+                return;
+            }
+        }
+        return;
+    }
+    if (!EnsureNativeScatterLocked(*state)) return;
+    VMMDLL_Scatter_Read(state->native, addr, size, pb, pcbRead);
 }
 
 
 void mem::RefreshConfigSet()
 {
     if (IsLocal()) return;
+    // VMCALL 数据面不经过 VMM，30Hz 清理 VMM 缓存只会让 CR3 线程等低频元数据
+    // 查询反复回落到 ATKd，因此直调模式下跳过。
+    if (atk_chain::DirectVmExitEnabled()) return;
     VMMDLL_ConfigSet(DmaData::vHandle, VMMDLL_OPT_REFRESH_FREQ_MEM_PARTIAL, 1);
     if (!isCr3) {
         VMMDLL_ConfigSet(DmaData::vHandle, VMMDLL_OPT_REFRESH_FREQ_TLB_PARTIAL, 1);
@@ -961,7 +1249,11 @@ uint64_t mem::FindAddr(uint64_t addr)
 
     // 第二步：物理转换（无锁）
     ULONG64 physicalAddr = 0;
-    if (!VMMDLL_MemVirt2Phys(DmaData::vHandle, DmaData::PID, addr, &physicalAddr)) {
+    const bool translated = atk_chain::DirectVmExitEnabled()
+        ? atk_chain::TranslateVirtual(addr, &physicalAddr)
+        : VMMDLL_MemVirt2Phys(
+              DmaData::vHandle, DmaData::PID, addr, &physicalAddr) != FALSE;
+    if (!translated) {
         return 0;  // 转换失败
     }
 
@@ -984,6 +1276,5 @@ uint64_t mem::FindAddr(uint64_t addr)
 
 bool mem::Readdata(uint64_t addr, void* buffer, _In_ DWORD cb)
 {
-    if (IsLocal()) return Read(addr,buffer,cb);
-    return VMMDLL_MemRead(DmaData::vHandle, DmaData::PID, addr, (PBYTE)buffer, cb);
+    return Read(addr, buffer, cb);
 }

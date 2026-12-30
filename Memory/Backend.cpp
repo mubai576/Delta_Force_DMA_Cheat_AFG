@@ -1,5 +1,6 @@
 ﻿#include "Mem.h"
 
+#include "AtkChain.h"
 #include <atomic>
 #include <cstdint>
 
@@ -29,6 +30,7 @@ std::uint64_t ReaderIdentity() {
 }
 
 bool ReconnectProcess(const char* name) {
+    atk_chain::Reset();
     RefreshConfigSetALL();
     DmaData::PID = Get_Process_Id(name);
     Baseaddr = Get_Moduleaddr(DmaData::vHandle, DmaData::PID, name);
@@ -37,10 +39,9 @@ bool ReconnectProcess(const char* name) {
 
 bool ReadCompat(std::uint64_t address, void* buffer, std::size_t size,
                 std::uint64_t dmaFlags) {
+    (void)dmaFlags;
     if (size > 0xFFFFFFFFULL) return false;
-    return VMMDLL_MemReadEx(DmaData::vHandle, DmaData::PID, address,
-                            static_cast<PBYTE>(buffer),
-                            static_cast<DWORD>(size), nullptr, dmaFlags) != FALSE;
+    return ReadVirtualForPid(DmaData::PID, address, buffer, size);
 }
 
 }  // namespace mem

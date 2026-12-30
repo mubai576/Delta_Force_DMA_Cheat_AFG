@@ -7,6 +7,7 @@
 #include "../Menu/Menu.h"
 #include "../Menu/MenuPages.h"
 #include "../Function/Function.h"
+#include "../Platform/Atk/AtkFeatureRuntime.h"
 #include"../struct.h"
 #include <chrono>
 #include <thread>
@@ -160,6 +161,12 @@ LRESULT WINAPI WndProc_External(HWND hWnd, UINT msg, WPARAM wParam, LPARAM lPara
         if ((wParam & 0xfff0) == SC_KEYMENU)
             return 0;
         break;
+    case kAfgShowMenuMessage:
+        ::ShowWindow(hWnd, SW_SHOW);
+        ::SetWindowPos(hWnd, HWND_TOPMOST, 0, 0, 0, 0,
+                       SWP_NOMOVE | SWP_NOSIZE | SWP_SHOWWINDOW);
+        开关.显示菜单 = true;
+        return 0;
     case WM_DESTROY:
         ::PostQuitMessage(0);
         return 0;
@@ -171,17 +178,19 @@ LRESULT WINAPI WndProc_External(HWND hWnd, UINT msg, WPARAM wParam, LPARAM lPara
 void ImGUI_Init(int X, int Y)
 {
     // 第一阶段建立无边框透明窗口；WDA_EXCLUDEFROMCAPTURE 失败只告警，不阻止运行。
-    WNDCLASSEXW wc = { sizeof(wc), CS_CLASSDC, WndProc_External, 0L, 0L, GetModuleHandle(nullptr), nullptr, nullptr, nullptr, nullptr, L"ImGui Example", nullptr };
+    WNDCLASSEXW wc = { sizeof(wc), CS_CLASSDC, WndProc_External, 0L, 0L, GetModuleHandle(nullptr), nullptr, nullptr, nullptr, nullptr, kAfgOverlayClassName, nullptr };
     ::RegisterClassExW(&wc);
-    HWND hwnd = ::CreateWindowW(wc.lpszClassName, L"Dear ImGui DirectX11 Example", WS_POPUP, 0, 0, X, Y, nullptr, nullptr, wc.hInstance, nullptr);
+    HWND hwnd = ::CreateWindowW(wc.lpszClassName, kAfgOverlayWindowTitle, WS_POPUP, 0, 0, X, Y, nullptr, nullptr, wc.hInstance, nullptr);
     if (!hwnd) {
         ::UnregisterClassW(wc.lpszClassName, wc.hInstance);
         return;
     }
+    atk_features::SetOverlayWindow(hwnd);
     if (!::SetWindowDisplayAffinity(hwnd, WDA_EXCLUDEFROMCAPTURE))
         LOG_WARN("绘制", "设置窗口防截屏属性失败，Win32 错误码=%lu。", ::GetLastError());
     if (!CreateDeviceD3D(hwnd))
     {
+        atk_features::SetOverlayWindow(nullptr);
         CleanupDeviceD3D();
         ::DestroyWindow(hwnd);
         ::UnregisterClassW(wc.lpszClassName, wc.hInstance);
@@ -385,6 +394,7 @@ void ImGUI_Init(int X, int Y)
     font::calibri_zdyfonts.clear();
 
     CleanupDeviceD3D();
+    atk_features::SetOverlayWindow(nullptr);
     ::DestroyWindow(hwnd);
     ::UnregisterClassW(wc.lpszClassName, wc.hInstance);
 }

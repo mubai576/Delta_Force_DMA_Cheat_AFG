@@ -155,6 +155,24 @@ if ($positionDecodeText -notmatch 'GamePositions::RunCooperativePositionDecode')
     Add-Violation 'Update/Update.cpp: position decode must enter RunCooperativePositionDecode'
 }
 
+$functionSource = Join-Path $root 'Function\Function.cpp'
+$functionText = Get-Content -LiteralPath $functionSource -Raw -Encoding UTF8
+$removedAtkConfig =
+    [regex]::Match($functionText, '\bATK_(?:AutoEnableVT|HID_|Screen_|Protect_)')
+if ($removedAtkConfig.Success) {
+    Add-Violation "Function/Function.cpp: removed ATK config key '$($removedAtkConfig.Value)' reintroduced"
+}
+
+if ($functionText -match '反截图') {
+    Add-Violation 'Function/Function.cpp: 反截图 must not be persisted in config'
+}
+
+$structSource = Join-Path $root 'struct.h'
+$structText = Get-Content -LiteralPath $structSource -Raw -Encoding UTF8
+if ($structText -notmatch 'bool\s+反截图\s*=\s*true\s*;') {
+    Add-Violation 'struct.h: 反截图 must default to enabled'
+}
+
 if ($violations.Count -gt 0) {
     foreach ($violation in $violations) {
         Write-Output "FAIL: $violation"

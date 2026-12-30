@@ -9,6 +9,7 @@
 #include "../KmBox/Net/kmboxNet.h"
 #include "../Memory/Mem.h"
 #include "../Memory/AtkBackend.h"
+#include "../Platform/Atk/AtkFeatureRuntime.h"
 #include "../Read/Positions.h"
 #include "../Read/Read.h"
 #include "../Update/Update.h"
@@ -44,14 +45,19 @@ void SanitizeWeaponConfig(武器配置& cfg) {
         if (!std::isfinite(value)) value = def;
         value = std::clamp(value, 32.0f, 640.0f);
     };
+    auto clampValue = [](float& value, float def, float minimum, float maximum) {
+        if (!std::isfinite(value)) value = def;
+        value = std::clamp(value, minimum, maximum);
+    };
     clampRange(cfg.自瞄范围, 50.0f);
     clampRange(cfg.扳机范围, 50.0f);
-    if (!std::isfinite(cfg.预判强度)) cfg.预判强度 = 1.15f;
-    cfg.预判强度 = std::clamp(cfg.预判强度, 0.0f, 3.0f);
-    if (!std::isfinite(cfg.额外预判时间)) cfg.额外预判时间 = 0.0f;
-    cfg.额外预判时间 = std::clamp(cfg.额外预判时间, 0.0f, 300.0f);
-    if (!std::isfinite(cfg.压枪保持时间)) cfg.压枪保持时间 = 300.0f;
-    cfg.压枪保持时间 = std::clamp(cfg.压枪保持时间, 0.0f, 2000.0f);
+    clampValue(cfg.单次移动最大值X, 70.0f, 0.0f, 640.0f);
+    clampValue(cfg.单次移动最大值Y, 50.0f, 0.0f, 640.0f);
+    clampValue(cfg.玩家预判延迟, 0.0f, 0.0f, 300.0f);
+    clampValue(cfg.扳机最小持续时间, 120.0f, 0.0f, 2000.0f);
+    if (cfg.磁性扳机按键 < 0 || cfg.磁性扳机按键 > 255) {
+        cfg.磁性扳机按键 = 0xA0;
+    }
 }
 
 namespace {
@@ -443,6 +449,8 @@ void Menu() {
     监控热键(开关);
     SetTacticalPanelVisible(key.IsKeyDown(VK_F1));
     AutoLoadConfigs();
+    atk_features::Configure(atk_features::BuildRuntimeSettings(
+        开关.输入设备 == 输入设备模式::AtkHid, 开关.反截图));
 
     // 菜单绘制与通知属于本地 ImGui 生命周期；即使菜单隐藏，仍继续输出水印和 ESP。
     if (开关.显示菜单) {

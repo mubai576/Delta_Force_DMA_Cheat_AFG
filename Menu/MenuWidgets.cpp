@@ -1320,6 +1320,7 @@ bool Keybind(const char* label, int* vkCode, const char* tooltip) {
             if ((GetAsyncKeyState(VK_LBUTTON) & 0x8000) == 0) s_waitRelease = false;
         } else {
             for (int vk = 1; vk < 256; ++vk) {
+                if (vk == VK_SHIFT || vk == VK_CONTROL || vk == VK_MENU) continue;
                 if (vk == VK_LBUTTON && hovered && (GetAsyncKeyState(VK_LBUTTON) & 0x8000) == 0) continue;
                 if ((GetAsyncKeyState(vk) & 0x8000) != 0) {
                     if (vk == VK_ESCAPE) {
@@ -1328,7 +1329,7 @@ bool Keybind(const char* label, int* vkCode, const char* tooltip) {
                         *vkCode = 0;
                         changed = true;
                     } else {
-                        *vkCode = (vk == VK_LSHIFT || vk == VK_RSHIFT) ? VK_SHIFT : vk;
+                        *vkCode = vk;
                         changed = true;
                     }
                     s_capturing = 0;

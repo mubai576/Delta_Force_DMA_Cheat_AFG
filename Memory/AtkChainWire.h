@@ -33,6 +33,10 @@ inline constexpr std::uint32_t kMaxHops = 16u;
 inline constexpr std::uint32_t kMaxItems = 256u;
 inline constexpr std::uint32_t kMaxFinalBytes = 64u * 1024u;
 inline constexpr std::uint32_t kMaxTotalBytes = 3u * 1024u * 1024u;
+// VMEXIT 通道单次请求/响应上限（与 ATK_VMEXIT_MAILBOX_MAX_BYTES 一致）。
+inline constexpr std::uint32_t kVmExitMaxMailboxBytes = 64u * 1024u;
+inline constexpr std::uint32_t kVmExitTransportHeaderBytes = 32u;
+inline constexpr std::size_t kVmExitMaxItems = 64u;
 
 enum Flags : std::uint32_t {
   kFlagPhysical = 0u,
@@ -125,6 +129,17 @@ static_assert(sizeof(WireResult) == 24, "ATK_READ_CHAIN_RESULT size mismatch");
 static_assert(sizeof(WireRequestHeader) == 8, "chain request header size mismatch");
 static_assert(sizeof(WireResponseHeader) == 16, "chain response header size mismatch");
 
+// 单次 VMEXIT READ_CHAIN 响应（32B 传输头 + 16B 链头 + 24B/项结果 + 数据）
+// 在给定项数下还能容纳的最大数据字节数。
+constexpr std::uint64_t VmExitChainDataBudget(std::size_t item_count) {
+  if (item_count == 0u || item_count > kVmExitMaxItems) return 0u;
+  const std::uint64_t fixed =
+      kVmExitTransportHeaderBytes + sizeof(WireResponseHeader) +
+      static_cast<std::uint64_t>(item_count) * sizeof(WireResult);
+  if (fixed >= kVmExitMaxMailboxBytes) return 0u;
+  return kVmExitMaxMailboxBytes - fixed;
+}
+
 inline bool HasParent(const Item& item) {
   return (item.flags & kFlagHasParent) != 0u;
 }
@@ -139,6 +154,28 @@ inline bool IsValidItem(const Item& item) {
     if (item.parentIndex < 0) return false;
   } else if (item.parentIndex != 0) {
     return false;
+  }
+  return true;
+}
+
+// Resolves root-item DTB placeholders exactly like BuildRequest. Child items
+// keep Dtb == 0 so the driver inherits the parent's effective DTB.
+inline bool ApplyDefaultDtb(Item* items, std::size_t count,
+                            std::uint64_t defaultDtb) {
+  if (!items || count == 0u) return false;
+  for (std::size_t i = 0; i < count; ++i) {
+    const Item& item = items[i];
+    if (!IsValidItem(item)) return false;
+    if (!HasParent(item) && item.dtb == 0u &&
+        (item.flags & kFlagVirtual) != 0u && defaultDtb == 0u) {
+      return false;
+    }
+  }
+  for (std::size_t i = 0; i < count; ++i) {
+    Item& item = items[i];
+    if (!HasParent(item) && item.dtb == 0u) {
+      item.dtb = defaultDtb;
+    }
   }
   return true;
 }
@@ -290,6 +327,23 @@ inline bool ParseResponse(const std::uint8_t* response,
     }
     results[i] = result;
   }
+  return true;
+}
+
+// VMCALL/VMEXIT READ_CHAIN returns the kernel ATK_KERNEL_READ_CHAIN_RESP
+// directly: its DataSectionOffset is measured from the start of the 32-byte
+// ATK_RESP_HEADER. ParseResponse expects the ATK_READ_CHAIN_BATCH_RESP layout
+// produced by the LcCommand adapter, where the offset is relative to the
+// 16-byte chain header. Rebase after the transport header has been stripped.
+inline bool RebaseVmExitChainResponse(std::uint8_t* response,
+                                      std::size_t responseBytes) {
+  constexpr std::uint32_t kVmExitResponseHeaderBytes = 32u;
+  if (!response || responseBytes < sizeof(WireResponseHeader)) return false;
+  WireResponseHeader header{};
+  std::memcpy(&header, response, sizeof(header));
+  if (header.dataSectionOffset < kVmExitResponseHeaderBytes) return false;
+  header.dataSectionOffset -= kVmExitResponseHeaderBytes;
+  std::memcpy(response, &header, sizeof(header));
   return true;
 }
 

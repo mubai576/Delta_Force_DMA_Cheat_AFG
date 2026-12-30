@@ -1,6 +1,10 @@
 ﻿#include "AimBot.h"
 #include "../Function/Logger.h"
-#include "../App/LegacyCameraAccess.h"
+#include "../App/ObservationAccess.h"
+#include "../Features/Aiming/MotionControl.h"
+#include "../Features/Aiming/TargetPrediction.h"
+#include "../Features/Aiming/TriggerControl.h"
+#include "../Platform/Atk/AtkFeatureRuntime.h"
 #include "../RTModel/RTModel.h"
 #include <algorithm>
 #include <atomic>
@@ -9,6 +13,7 @@
 #include <climits>
 #include <cmath>
 #include <cstdio>
+#include <cstring>
 #include <iostream>
 #include <limits>
 #include <mutex>
@@ -29,51 +34,70 @@ bool 左键已按下 = false;
 namespace {
 
 constexpr int kMaxBones = 19;
+constexpr float kAimBoneSwitchMarginPx = 6.0f;
 
 // Draw 线程发布实际准星位置，自瞄线程只做原子读取，避免为了两个浮点数持有相机锁。
 std::atomic<float> g_actualCrosshairX{ 0.0f };
 std::atomic<float> g_actualCrosshairY{ 0.0f };
 
 struct CameraSnapshot {
+    bool available = false;
     FMinimalViewInfo view{};
     FMatrix matrix{};
+    uint64_t epochGeneration = 0;
+    uint64_t revision = 0;
+    double capturedAtSeconds = 0.0;
 };
 
 CameraSnapshot SnapshotCameraFrame() {
-    // 相机与投影矩阵必须来自同一次统一观测快照，避免跨世界或跨帧拼接。
+    // 相机、投影矩阵、Epoch 与修订号来自同一个不可变观测快照。
     CameraSnapshot frame;
-    (void)afg::runtime::snapshot_legacy_camera(frame.view, frame.matrix);
+    const auto observation = afg::runtime::current_observation();
+    const auto& camera = observation.camera();
+    if (!camera.available()) return frame;
+
+    const auto& source = *camera.payload;
+    frame.view.Location = FVector{
+        source.world_location.x,
+        source.world_location.y,
+        source.world_location.z,
+    };
+    frame.view.Rotation = FRotator{
+        source.pitch_degrees,
+        source.yaw_degrees,
+        source.roll_degrees,
+    };
+    frame.view.FOV = source.vertical_fov_degrees;
+    std::memcpy(
+        frame.matrix.M,
+        source.view_projection.values.data(),
+        sizeof(frame.matrix.M));
+    frame.available = true;
+    frame.epochGeneration = observation.epoch().generation;
+    frame.revision = camera.revision;
+    frame.capturedAtSeconds = std::chrono::duration<double>(
+        camera.captured_at.time_since_epoch()).count();
     return frame;
 }
 
-FMinimalViewInfo SnapshotCamera() {
-    return SnapshotCameraFrame().view;
-}
-
 struct PlayerSnapshot {
-    // 只复制本帧控制逻辑需要的玩家状态，缩短 PlayerLock 的持锁时间。
+    // 一次加锁复制本帧控制逻辑需要的全部玩家状态，避免同轮读取跨帧拼接。
     bool firing = false;
     float firingMode = 0.0f;
+    float bulletSpeed = 0.0f;
+    FRotator recoil{};
+    uint64_t weaponId = 0;
 };
 
 PlayerSnapshot SnapshotPlayerState() {
     std::shared_lock<std::shared_mutex> lk(PlayerLock);
-    return PlayerSnapshot{ GData::LPlayere.bIsFiring, GData::LPlayere.FiringMode };
-}
-
-float LastBulletSpeedSnapshot() {
-    std::shared_lock<std::shared_mutex> lk(PlayerLock);
-    return GData::LastBulletSpeed;
-}
-
-FRotator PlayerRecoilSnapshot() {
-    std::shared_lock<std::shared_mutex> lk(PlayerLock);
-    return GData::LPlayere.Recoil;
-}
-
-uint64_t LastWeaponIDSnapshot() {
-    std::shared_lock<std::shared_mutex> lk(PlayerLock);
-    return GData::LastWeaponID;
+    return PlayerSnapshot{
+        GData::LPlayere.bIsFiring,
+        GData::LPlayere.FiringMode,
+        GData::LastBulletSpeed,
+        GData::LPlayere.Recoil,
+        GData::LastWeaponID,
+    };
 }
 
 FVector2D CurrentCrosshairSnapshot() {
@@ -123,38 +147,46 @@ TargetSnapshot MakeTargetSnapshot(const Character& src) {
     return out;
 }
 
-TargetSnapshot SnapshotAimTarget() {
-    std::shared_lock<std::shared_mutex> lk(TargetLock);
-    return MakeTargetSnapshot(目标玩家);
-}
+struct TargetPair {
+    TargetSnapshot aim{};
+    TargetSnapshot trigger{};
+};
 
-TargetSnapshot SnapshotTriggerTarget() {
+TargetPair SnapshotTargets() {
     std::shared_lock<std::shared_mutex> lk(TargetLock);
-    return MakeTargetSnapshot(扳机目标玩家);
-}
-
-FVector PredictPosition(const TargetSnapshot& target, FVector Pos, FVector Location, float BulletSpeed, float LeadScale, float ExtraTimeMs) {
-    // 使用无锁快照，避免访问 Character 的动态成员。
-    // 线性外推：目标未来位置 = 当前位置 + 速度 * 总提前时间
-    // 总提前时间 = 子弹飞行时间 * 倍率 + 额外时间(ms)，重力下坠仍按真实飞行时间计算。
-    constexpr float kFallbackBulletSpeed = 80000.0f; // cm/s，仅速度链读取失败时兜底
-    if (!std::isfinite(BulletSpeed) || BulletSpeed <= 1.0f) BulletSpeed = kFallbackBulletSpeed;
-    if (!std::isfinite(LeadScale)) LeadScale = 1.0f;
-    LeadScale = std::clamp(LeadScale, 0.0f, 5.0f);
-    if (!std::isfinite(ExtraTimeMs)) ExtraTimeMs = 0.0f;
-    ExtraTimeMs = std::clamp(ExtraTimeMs, 0.0f, 300.0f);
-    const float Distance = Pos.Distance(Location);
-    const float FlyTime = Distance / BulletSpeed;
-    if (!std::isfinite(FlyTime) || FlyTime < 0.0f || FlyTime > 5.0f) return Pos;
-    const float LeadTime = FlyTime * LeadScale + ExtraTimeMs * 0.001f;
-    if (!std::isfinite(LeadTime) || LeadTime < 0.0f) return Pos;
-    FVector Vel = {
-        Pos.X + target.Velocity.X * LeadTime,
-        Pos.Y + target.Velocity.Y * LeadTime,
-        Pos.Z + (target.Velocity.Z * LeadTime) + (230.f * FlyTime * FlyTime)
+    return TargetPair{
+        MakeTargetSnapshot(目标玩家),
+        MakeTargetSnapshot(扳机目标玩家),
     };
-    if (!std::isfinite(Vel.X) || !std::isfinite(Vel.Y) || !std::isfinite(Vel.Z)) return Pos;
-    return Vel;
+}
+
+FVector PredictPosition(
+    const TargetSnapshot& target,
+    FVector Pos,
+    FVector Location,
+    float BulletSpeed,
+    float LeadDelayMs) {
+    using afg::features::aiming::WorldPoint3;
+    const WorldPoint3 predicted = afg::features::aiming::PredictTargetPosition(
+        WorldPoint3{ Pos.X, Pos.Y, Pos.Z },
+        WorldPoint3{
+            target.Velocity.X,
+            target.Velocity.Y,
+            target.Velocity.Z,
+        },
+        WorldPoint3{ Location.X, Location.Y, Location.Z },
+        BulletSpeed,
+        LeadDelayMs);
+    if (!std::isfinite(predicted.x) ||
+        !std::isfinite(predicted.y) ||
+        !std::isfinite(predicted.z)) {
+        return Pos;
+    }
+    return FVector{
+        static_cast<float>(predicted.x),
+        static_cast<float>(predicted.y),
+        static_cast<float>(predicted.z),
+    };
 }
 
 struct BoneLock {
@@ -195,20 +227,31 @@ int PickFirstVisible(const TargetSnapshot& target, const bool* hitbox) {
 int PickNearestVisible(
     const TargetSnapshot& target,
     const bool* hitbox,
-    const CameraSnapshot& camera) {
+    const CameraSnapshot& camera,
+    int preferredBone = -1,
+    float switchMarginPx = 0.0f) {
     if (!target.Objaddr) return -1;
     int best = -1;
     float bestDist = FLT_MAX;
+    float preferredDist = FLT_MAX;
     for (int d = 0; d < target.BoneCount && d < kMaxBones; ++d) {
         if (hitbox && !hitbox[d]) continue;
         if (!RTModel::GetBoneVis(target.Objaddr, d)) continue;
         const float dist = DistanceToCrosshairWithCamera(
             target.BonePos[d],
             camera);
+        if (d == preferredBone) preferredDist = dist;
         if (dist < bestDist) {
             bestDist = dist;
             best = d;
         }
+    }
+    // 已锁部位仍可见且没有被明显更近的部位取代时保持不动，避免头/胸抖动。
+    if (preferredBone >= 0 &&
+        preferredDist < FLT_MAX &&
+        best != preferredBone &&
+        preferredDist <= bestDist + (std::max)(0.0f, switchMarginPx)) {
+        return preferredBone;
     }
     return best;
 }
@@ -239,7 +282,12 @@ int SelectAimBone(
     }
     else if (cfg.命中框逻辑 == 1) {
         if (!firing) {
-            selected = PickNearestVisible(target, cfg.hitbox2, camera);
+            selected = PickNearestVisible(
+                target,
+                cfg.hitbox2,
+                camera,
+                lock.bone,
+                kAimBoneSwitchMarginPx);
             lock.bone = selected;
         }
         else if (IsBoneVisible(target, lock.bone)) {
@@ -247,7 +295,12 @@ int SelectAimBone(
         }
         else {
             // 锁定部位不可见，或开火时尚未建立锁定（lock.bone == -1）→ 重新选择
-            selected = PickNearestVisible(target, cfg.hitbox2, camera);
+            selected = PickNearestVisible(
+                target,
+                cfg.hitbox2,
+                camera,
+                lock.bone,
+                kAimBoneSwitchMarginPx);
             lock.bone = selected;
         }
     }
@@ -258,14 +311,24 @@ int SelectAimBone(
             lock.bone = selected;
         }
         else if (!firing) {
-            selected = PickNearestVisible(target, nullptr, camera);
+            selected = PickNearestVisible(
+                target,
+                nullptr,
+                camera,
+                lock.bone,
+                kAimBoneSwitchMarginPx);
             lock.bone = selected;
         }
         else if (IsBoneVisible(target, lock.bone)) {
             selected = lock.bone;
         }
         else {
-            selected = PickNearestVisible(target, nullptr, camera);
+            selected = PickNearestVisible(
+                target,
+                nullptr,
+                camera,
+                lock.bone,
+                kAimBoneSwitchMarginPx);
             lock.bone = selected;
         }
     }
@@ -298,7 +361,12 @@ int SelectTriggerBone(
     }
     else if (cfg.扳机命中框逻辑 == 1) {
         if (!firing && !triggerLockedBefore) {
-            selected = PickNearestVisible(target, cfg.扳机hitbox2, camera);
+            selected = PickNearestVisible(
+                target,
+                cfg.扳机hitbox2,
+                camera,
+                lock.bone,
+                kAimBoneSwitchMarginPx);
             lock.bone = selected;
         }
         else if (IsBoneVisible(target, lock.bone)) {
@@ -306,7 +374,12 @@ int SelectTriggerBone(
         }
         else {
             // 不可见或开火时尚未建立锁定（lock.bone == -1）→ 用与初次选择相同的 hitbox2 重选
-            selected = PickNearestVisible(target, cfg.扳机hitbox2, camera);
+            selected = PickNearestVisible(
+                target,
+                cfg.扳机hitbox2,
+                camera,
+                lock.bone,
+                kAimBoneSwitchMarginPx);
             lock.bone = selected;
         }
     }
@@ -317,14 +390,24 @@ int SelectTriggerBone(
             lock.bone = selected;
         }
         else if (!firing) {
-            selected = PickNearestVisible(target, nullptr, camera);
+            selected = PickNearestVisible(
+                target,
+                nullptr,
+                camera,
+                lock.bone,
+                kAimBoneSwitchMarginPx);
             lock.bone = selected;
         }
         else if (IsBoneVisible(target, lock.bone)) {
             selected = lock.bone;
         }
         else {
-            selected = PickNearestVisible(target, nullptr, camera);
+            selected = PickNearestVisible(
+                target,
+                nullptr,
+                camera,
+                lock.bone,
+                kAimBoneSwitchMarginPx);
             lock.bone = selected;
         }
     }
@@ -351,12 +434,23 @@ enum class MouseBackend {
     Local,
     KmBoxNet,
     KmBoxBPro,
+    AtkHid,
 };
 
 MouseBackend CurrentBackend() {
-    if (KmBoxNet状态) return MouseBackend::KmBoxNet;
-    if (KmBoxBPro状态) return MouseBackend::KmBoxBPro;
-    return MouseBackend::Local;
+    switch (开关.输入设备) {
+    case 输入设备模式::AtkHid:
+        return atk_features::InputReady() ? MouseBackend::AtkHid
+                                          : MouseBackend::Local;
+    case 输入设备模式::KmBoxNet:
+        return KmBoxNet状态 ? MouseBackend::KmBoxNet
+                            : MouseBackend::Local;
+    case 输入设备模式::KmBoxBPro:
+        return KmBoxBPro状态 ? MouseBackend::KmBoxBPro
+                             : MouseBackend::Local;
+    default:
+        return MouseBackend::Local;
+    }
 }
 
 // 返回 true 表示移动确实已提交；false 表示被节流/发送失败（调用方应保留余数与门控状态）。
@@ -366,14 +460,18 @@ bool MoveInternal(int x, int y) {
 
     std::lock_guard<std::mutex> lk(g_inputLock);
 
-    if (KmBoxNet状态) {
+    switch (CurrentBackend()) {
+    case MouseBackend::AtkHid:
+        return atk_features::MouseMove(x, y);
+
+    case MouseBackend::KmBoxNet: {
         // kmNet_mouse_move 参数是 short，先夹紧避免大位移溢出成反向移动。
         const int sx = std::clamp(x, static_cast<int>(SHRT_MIN), static_cast<int>(SHRT_MAX));
         const int sy = std::clamp(y, static_cast<int>(SHRT_MIN), static_cast<int>(SHRT_MAX));
         return kmNet_mouse_move(static_cast<short>(sx), static_cast<short>(sy)) == 0;
     }
 
-    if (KmBoxBPro状态) {
+    case MouseBackend::KmBoxBPro: {
         const auto now = std::chrono::steady_clock::now();
         const auto elapsed = std::chrono::duration_cast<std::chrono::milliseconds>(now - g_lastMoveTime).count();
         float delay = 开关.Bpro延迟;
@@ -386,12 +484,16 @@ bool MoveInternal(int x, int y) {
         return true;
     }
 
-    INPUT in = {};
-    in.type = INPUT_MOUSE;
-    in.mi.dx = x;
-    in.mi.dy = y;
-    in.mi.dwFlags = MOUSEEVENTF_MOVE;
-    return SendInput(1, &in, sizeof(INPUT)) != 0;
+    case MouseBackend::Local:
+    default: {
+        INPUT in = {};
+        in.type = INPUT_MOUSE;
+        in.mi.dx = x;
+        in.mi.dy = y;
+        in.mi.dwFlags = MOUSEEVENTF_MOVE;
+        return SendInput(1, &in, sizeof(INPUT)) != 0;
+    }
+    }
 }
 
 struct LeftButtonState {
@@ -406,6 +508,11 @@ bool SendLeftEvent(MouseBackend backend, bool down) {
     std::lock_guard<std::mutex> lk(g_inputLock);
 
     switch (backend) {
+    case MouseBackend::AtkHid:
+        return atk_features::MouseButton(
+            down ? atk_features::kMouseBtnLeftDown
+                 : atk_features::kMouseBtnLeftUp);
+
     case MouseBackend::KmBoxNet:
         return kmNet_mouse_left(down ? 1 : 0) == 0;
 
@@ -463,102 +570,115 @@ struct LeftButtonGuard {
 };
 
 // ---------------------------------------------------------------------------
-// 瞄准输出（按通道保存门控/余数状态）
+// 控制面辅助：观测适配、角度换算与触发窗口归一化
 // ---------------------------------------------------------------------------
 
-struct AimOutputState {
-    float remainX = 0.0f;
-    float remainY = 0.0f;
-    FRotator lastCamRot{};
-    FRotator lastRecoil{};
-    bool haveLastCam = false;
-    std::chrono::steady_clock::time_point lastSend{};
-};
-
-AimOutputState g_aimOutputState;
-AimOutputState g_triggerOutputState;
-
-float WrappedAngleDelta(float a, float b) {
-    float d = std::fmod(a - b + 540.0f, 360.0f);
-    if (d < 0.0f) d += 360.0f;
-    return d - 180.0f;
+afg::features::aiming::AimTuning MakeAimTuning(
+    float maxStepX,
+    float maxStepY) {
+    afg::features::aiming::AimTuning tuning;
+    tuning.max_step_x = maxStepX;
+    tuning.max_step_y = maxStepY;
+    return tuning;
 }
 
-void AimBotAPI3WithState(
-    AimOutputState& state,
-    FVector2D MoveXY,
-    float 平滑X,
-    float 平滑Y,
-    const FMinimalViewInfo& camNow) {
-    // 积分数值保存在按通道隔离的状态中。输入未真正提交时保留余数和门控，
-    // 避免 KmBox 节流或发送失败造成瞄准量永久丢失。
-    if (!std::isfinite(MoveXY.X) || !std::isfinite(MoveXY.Y) ||
-        !std::isfinite(平滑X) || !std::isfinite(平滑Y) ||
-        平滑X < 0.0f || 平滑Y < 0.0f) {
-        state.remainX = state.remainY = 0.0f;
-        return;
+afg::features::aiming::PixelPoint ComputeAimErrorPixels(
+    const FVector& targetPosition,
+    bool compensateRecoil,
+    const PlayerSnapshot& player,
+    const CameraSnapshot& camera) {
+    using afg::features::aiming::PixelPoint;
+    if (!camera.available) return {};
+
+    FVector2D targetScreen{};
+    if (!WorldToScreen2D(
+            targetPosition,
+            targetScreen,
+            camera.matrix,
+            camera.view) ||
+        !std::isfinite(targetScreen.X) ||
+        !std::isfinite(targetScreen.Y)) {
+        return {};
     }
 
-    const float length = std::sqrt(MoveXY.X * MoveXY.X + MoveXY.Y * MoveXY.Y);
-    if (!(length > 0.0f) || !std::isfinite(length)) {
-        state.remainX = state.remainY = 0.0f;
-        return;
+    FVector2D crosshair{ px, py };
+    if (compensateRecoil) {
+        FRotator crosshairRotation = camera.view.Rotation;
+        crosshairRotation.Yaw += player.recoil.Yaw;
+        crosshairRotation.Pitch += player.recoil.Pitch;
+        crosshairRotation.Clamp();
+        const float yawRadians = ConvertToRadians(crosshairRotation.Yaw);
+        const float pitchRadians = ConvertToRadians(crosshairRotation.Pitch);
+        const FVector direction{
+            std::cos(yawRadians) * std::cos(pitchRadians),
+            std::sin(yawRadians) * std::cos(pitchRadians),
+            std::sin(pitchRadians),
+        };
+        const FVector endpoint{
+            camera.view.Location.X + direction.X * 100000.0f,
+            camera.view.Location.Y + direction.Y * 100000.0f,
+            camera.view.Location.Z + direction.Z * 100000.0f,
+        };
+        FVector2D projectedCrosshair{};
+        if (WorldToScreen2D(
+                endpoint,
+                projectedCrosshair,
+                camera.matrix,
+                camera.view) &&
+            std::isfinite(projectedCrosshair.X) &&
+            std::isfinite(projectedCrosshair.Y)) {
+            crosshair = projectedCrosshair;
+        }
     }
 
-    // 平滑值表示每个轴单次修正的像素上限（沿用现有移动接口的参数语义）：
-    // - 两轴都使用完整配置值，不再只把 X 除以 2；
-    // - 逐轴 clamp 而不是对归一化方向乘不同系数，避免 X/Y 不同平滑时路径偏向；
-    // - 负值/非法值不会造成反向移动。
-    const float smoothX = (std::max)(0.0f, 平滑X);
-    const float smoothY = (std::max)(0.0f, 平滑Y);
-    const float stepX = std::clamp(MoveXY.X, -smoothX, smoothX);
-    const float stepY = std::clamp(MoveXY.Y, -smoothY, smoothY);
-    const float rawTotalX = state.remainX + stepX;
-    const float rawTotalY = state.remainY + stepY;
-    if (!std::isfinite(rawTotalX) || !std::isfinite(rawTotalY)) {
-        state.remainX = state.remainY = 0.0f;
-        return;
+    const float dx = targetScreen.X - crosshair.X;
+    const float dy = targetScreen.Y - crosshair.Y;
+    if (!std::isfinite(dx) || !std::isfinite(dy)) return {};
+    return PixelPoint{ dx, dy };
+}
+
+double ComputeTriggerErrorRatio(
+    const FVector& targetPosition,
+    int bone,
+    float firingMode,
+    const CameraSnapshot& camera) {
+    const double no_window = std::numeric_limits<double>::infinity();
+    if (!camera.available) return no_window;
+
+    FQuat box{};
+    if (!WorldToScreen4D(
+            targetPosition,
+            box,
+            camera.matrix,
+            camera.view) ||
+        !std::isfinite(box.W)) {
+        return no_window;
     }
 
-    // 限制在安全范围，避免 lround 溢出；正常瞄准不会接近这个上限。
-    const float totalX = std::clamp(rawTotalX, -1000000.0f, 1000000.0f);
-    const float totalY = std::clamp(rawTotalY, -1000000.0f, 1000000.0f);
-    const int sendX = static_cast<int>(std::lround(totalX));
-    const int sendY = static_cast<int>(std::lround(totalY));
-    const float newRemainX = totalX - static_cast<float>(sendX);
-    const float newRemainY = totalY - static_cast<float>(sendY);
+    float tolerance = box.W / TriggerToleranceDivisor(bone);
+    if (firingMode == 0.0f) tolerance *= 2.0f;
+    if (!std::isfinite(tolerance) || tolerance <= 0.0f) return no_window;
+    tolerance = std::clamp(tolerance, 1.0f, 2000.0f);
 
-    if (sendX == 0 && sendY == 0) {
-        // 还没有形成整像素位移：只累计余数，不占用相机帧门控。
-        state.remainX = newRemainX;
-        state.remainY = newRemainY;
-        return;
+    FVector2D targetScreen{};
+    if (!WorldToScreen2D(
+            targetPosition,
+            targetScreen,
+            camera.matrix,
+            camera.view) ||
+        !std::isfinite(targetScreen.X) ||
+        !std::isfinite(targetScreen.Y)) {
+        return no_window;
     }
 
-    // 相机/后坐力以离散帧更新。只有游戏处理完上一帧（角度或后坐力变化）后才允许下一次修正，
-    // 避免单个游戏帧内重复叠加导致过冲；40ms 作为异常情况下的兜底。
-    const FRotator recoilNow = PlayerRecoilSnapshot();
-    const auto now = std::chrono::steady_clock::now();
-    const bool camChanged = !state.haveLastCam ||
-        std::fabs(WrappedAngleDelta(camNow.Rotation.Yaw, state.lastCamRot.Yaw)) > 0.02f ||
-        std::fabs(camNow.Rotation.Pitch - state.lastCamRot.Pitch) > 0.02f ||
-        std::fabs(WrappedAngleDelta(recoilNow.Yaw, state.lastRecoil.Yaw)) > 0.005f ||
-        std::fabs(recoilNow.Pitch - state.lastRecoil.Pitch) > 0.005f;
-    if (!camChanged && now - state.lastSend < std::chrono::milliseconds(40)) {
-        return;
-    }
-
-    // 只有实际成功提交移动后才消费余数和门控状态；BPro 节流或输入提交失败时下一轮重试。
-    if (!MoveInternal(sendX, sendY)) {
-        return;
-    }
-
-    state.remainX = newRemainX;
-    state.remainY = newRemainY;
-    state.lastCamRot = camNow.Rotation;
-    state.lastRecoil = recoilNow;
-    state.haveLastCam = true;
-    state.lastSend = now;
+    const FVector2D crosshair = CurrentCrosshairSnapshot();
+    const double dx = std::fabs(
+        static_cast<double>(targetScreen.X) -
+        static_cast<double>(crosshair.X));
+    const double dy = std::fabs(
+        static_cast<double>(targetScreen.Y) -
+        static_cast<double>(crosshair.Y));
+    return (std::max)(dx, dy) / static_cast<double>(tolerance);
 }
 
 } // namespace
@@ -579,68 +699,6 @@ float 计算距离到准星(FVector 部位坐标) {
     return DistanceToCrosshairWithCamera(部位坐标, SnapshotCameraFrame());
 }
 
-static FVector2D GetMoveXYWithCamera(
-    FVector 自瞄对象坐标,
-    bool 是否压枪,
-    float 压枪强度,
-    float 自瞄强度,
-    const FMinimalViewInfo& camSnap) {
-    if (!std::isfinite(自瞄强度) || 自瞄强度 <= 0.0001f) return FVector2D{ 0.0f, 0.0f };
-    if (!std::isfinite(压枪强度)) 压枪强度 = 0.0f;
-    压枪强度 = (std::max)(0.0f, 压枪强度);
-    if (!std::isfinite(自瞄对象坐标.X) || !std::isfinite(自瞄对象坐标.Y) ||
-        !std::isfinite(自瞄对象坐标.Z)) {
-        return FVector2D{ 0.0f, 0.0f };
-    }
-
-    const float screenX = GameCamera.ScreenSize.X;
-    if (!(screenX > 0.0f)) return FVector2D{ 0.0f, 0.0f };
-
-    const FVector 相机位置 = camSnap.Location;
-    FRotator 相机旋转 = camSnap.Rotation;
-    if (!std::isfinite(camSnap.FOV) || camSnap.FOV <= 0.001f) return FVector2D{ 0.0f, 0.0f };
-
-    // 如需进行弹道补偿，调整旋转：Yaw/Pitch 都使用同一个补偿强度缩放
-    if (是否压枪) {
-        const FRotator recoil = PlayerRecoilSnapshot();
-        相机旋转.Yaw += recoil.Yaw * 压枪强度;
-        相机旋转.Pitch += recoil.Pitch * 压枪强度;
-    }
-
-    const FVector toTarget = 自瞄对象坐标 - 相机位置;
-    if (!std::isfinite(toTarget.X) || !std::isfinite(toTarget.Y) ||
-        !std::isfinite(toTarget.Z) || toTarget.Length() <= 0.0001f) {
-        return FVector2D{ 0.0f, 0.0f };
-    }
-
-    // 计算目标方向与当前相机方向的角度差
-    FRotator RotationInput = toTarget.GetDirectionRotator() - 相机旋转;
-    RotationInput.Clamp();
-
-    const float strength = 自瞄强度 * 0.1f;
-    if (!(strength > 0.0001f) || !std::isfinite(strength)) return FVector2D{ 0.0f, 0.0f };
-
-    // 将角度差转换为鼠标移动量
-    auto GetMouseXY = [&](FRotator input) {
-        input.Clamp();
-        return FVector2D{
-            static_cast<float>(input.Yaw / strength * (screenX / camSnap.FOV)),
-            static_cast<float>(-input.Pitch / strength * (screenX / camSnap.FOV))
-        };
-    };
-
-    return GetMouseXY(RotationInput);
-}
-
-FVector2D GetMoveXY(FVector 自瞄对象坐标, bool 是否压枪, float 压枪强度, float 自瞄强度) {
-    return GetMoveXYWithCamera(
-        自瞄对象坐标,
-        是否压枪,
-        压枪强度,
-        自瞄强度,
-        SnapshotCamera());
-}
-
 void LeftClick2() {
     (void)PressLeft();
 }
@@ -649,41 +707,47 @@ void LeftUP2() {
     (void)ReleaseLeft();
 }
 
-void AimBotAPI3(FVector2D MoveXY, float 平滑X, float 平滑Y) {
-    AimBotAPI3WithState(
-        g_aimOutputState,
-        MoveXY,
-        平滑X,
-        平滑Y,
-        SnapshotCamera());
-}
-
 void AimThread() {
-    // 主控制循环按小时间片运行。每轮依次采样快照、选择目标、闭环计算修正、
-    // 执行扳机状态机并处理目标丢失后的短暂弹道补偿，最后按日志级别汇总诊断。
+    using namespace afg::features::aiming;
+
+    // 主控制循环按小时间片运行。每轮依次采样快照、选择目标、计算逐轴限幅修正、
+    // 执行扳机判断，最后按日志级别汇总诊断。
     BoneLock aimLock;
     BoneLock triggerLock;
-    auto startTime2 = std::chrono::steady_clock::now();
+    MotionController motionController;
+    TriggerController triggerController;
+    LeftButtonGuard leftGuard;
+
+    const auto threadStart = std::chrono::steady_clock::now();
+    auto startTime2 = threadStart;
     auto lastSimMove = startTime2 - std::chrono::milliseconds(50);
     bool simWasFiring = false;
-    LeftButtonGuard leftGuard;
 
     uint64_t lastLockedAimObj = 0;
     uint64_t switchCooldownFromObj = 0;
     bool switchCooldownActive = false;
     std::chrono::steady_clock::time_point switchCooldownUntil{};
-    bool aimHoldArmed = false;
-    FVector lastAimTargetPos{};
-    std::chrono::steady_clock::time_point lastAimOutputTime{};
 
     while (!g_exitRequested.load(std::memory_order_relaxed)) {
         const 武器配置 cfg = 开关.武器;
-        const PlayerSnapshot playerState = SnapshotPlayerState();
-        const bool firing = playerState.firing;
-        const TargetSnapshot aimTarget = SnapshotAimTarget();
-        const TargetSnapshot triggerTarget = SnapshotTriggerTarget();
+        const PlayerSnapshot player = SnapshotPlayerState();
+        const bool firing = player.firing;
+        const TargetPair targets = SnapshotTargets();
+        const TargetSnapshot& aimTarget = targets.aim;
+        const TargetSnapshot& triggerTarget = targets.trigger;
         const auto frameNow = std::chrono::steady_clock::now();
         const CameraSnapshot frameCamera = SnapshotCameraFrame();
+        const double nowMs = std::chrono::duration<double, std::milli>(
+            frameNow - threadStart).count();
+
+        MotionRequest motionRequest;
+        if (frameCamera.available) {
+            motionRequest.frame = MotionFrame{
+                frameCamera.epochGeneration,
+                frameCamera.revision,
+                frameCamera.capturedAtSeconds,
+            };
+        }
 
         bool logAimHasPoint = false;
         int logAimBone = -1;
@@ -693,15 +757,22 @@ void AimThread() {
         bool logAimMoveComputed = false;
 
         // ------------------------- 目标跟踪 -------------------------
-        const bool aimKeyHeld = key.IsKeyDown(cfg.自瞄按键1) || key.IsKeyDown(cfg.自瞄按键2);
-        if (!cfg.启用自瞄 || !aimKeyHeld) {
+        const bool normalAimKeyHeld =
+            key.IsKeyDown(cfg.自瞄按键1) || key.IsKeyDown(cfg.自瞄按键2);
+        const bool magnetKeyHeld =
+            cfg.磁性扳机 && key.IsKeyDown(cfg.磁性扳机按键);
+        const bool normalAimActive = cfg.启用自瞄 && normalAimKeyHeld;
+        const bool aimKeyHeld = normalAimActive || magnetKeyHeld;
+        const MotionOwner aimOwner = normalAimActive
+            ? MotionOwner::aim
+            : MotionOwner::trigger_magnet;
+        if (!aimKeyHeld) {
             lastLockedAimObj = 0;
             switchCooldownFromObj = 0;
             switchCooldownActive = false;
-            aimHoldArmed = false;
         }
 
-        if (cfg.启用自瞄 && aimKeyHeld) {
+        if (aimKeyHeld) {
             const auto now = std::chrono::steady_clock::now();
             if (lastLockedAimObj != 0 && aimTarget.Objaddr != lastLockedAimObj) {
                 if (cfg.切换目标延迟 > 0.0f) {
@@ -720,7 +791,9 @@ void AimThread() {
                 }
             }
 
-            if (!switchCooldownActive && aimTarget.Objaddr != 0) {
+            if (!switchCooldownActive &&
+                aimTarget.Objaddr != 0 &&
+                frameCamera.available) {
                 aimLock.Sync(aimTarget.Objaddr);
                 const bool forceHead = key.IsKeyDown(cfg.锁头按键);
                 const int bone = SelectAimBone(
@@ -734,31 +807,28 @@ void AimThread() {
                     const FVector aimBasePos = aimTarget.BonePos[bone];
                     FVector aimPos = aimBasePos;
                     if (cfg.启用预判) {
-                        aimPos = PredictPosition(aimTarget, aimPos, frameCamera.view.Location, LastBulletSpeedSnapshot(), cfg.预判强度, cfg.额外预判时间);
+                        aimPos = PredictPosition(
+                            aimTarget,
+                            aimPos,
+                            frameCamera.view.Location,
+                            player.bulletSpeed,
+                            cfg.玩家预判延迟);
                     }
                     logAimHasPoint = true;
                     logAimBone = bone;
                     logAimBasePos = aimBasePos;
                     logAimFinalPos = aimPos;
+                    logAimMoveComputed = true;
 
-                    const FVector2D moveXY = GetMoveXYWithCamera(
+                    motionRequest.active = true;
+                    motionRequest.owner = aimOwner;
+                    motionRequest.target_id = aimTarget.Objaddr;
+                    motionRequest.error_px = ComputeAimErrorPixels(
                         aimPos,
                         cfg.算法压枪,
-                        cfg.算法压枪强度,
-                        cfg.自瞄强度,
-                        frameCamera.view);
-                    logAimMoveXY = moveXY;
-                    logAimMoveComputed = true;
-                    AimBotAPI3WithState(
-                        g_aimOutputState,
-                        moveXY,
-                        cfg.自瞄平滑X,
-                        cfg.自瞄平滑Y,
-                        frameCamera.view);
+                        player,
+                        frameCamera);
                     lastLockedAimObj = aimTarget.Objaddr;
-                    lastAimTargetPos = aimPos;
-                    lastAimOutputTime = frameNow;
-                    aimHoldArmed = true;
                     锁定.store(true, std::memory_order_relaxed);
                 }
                 else {
@@ -770,45 +840,18 @@ void AimThread() {
                 锁定.store(false, std::memory_order_relaxed);
             }
         }
-        else if (cfg.启用自瞄 && aimTarget.Objaddr != 0) {
-            aimLock.Sync(aimTarget.Objaddr);
-            锁定.store(false, std::memory_order_relaxed);
-        }
         else {
             aimLock.Reset();
             锁定.store(false, std::memory_order_relaxed);
         }
 
-        // 目标丢失后的弹道补偿保持：目标消失后，在设定时长内继续以最后有效目标点为参照做闭环补偿，
-        // 避免脱离目标后每帧重复叠加后坐力偏移导致视角持续偏移。
-        if (aimTarget.Objaddr == 0 && cfg.启用自瞄 && aimKeyHeld && cfg.算法压枪 && aimHoldArmed && firing) {
-            const float holdMsRaw = cfg.压枪保持时间;
-            const double holdMs = (std::isfinite(holdMsRaw) && holdMsRaw > 0.0f)
-                ? static_cast<double>(holdMsRaw) : 0.0;
-            const double lostMs = std::chrono::duration<double, std::milli>(frameNow - lastAimOutputTime).count();
-            if (holdMs > 0.0 && lostMs >= 0.0 && lostMs <= holdMs) {
-                const FVector2D moveXY = GetMoveXYWithCamera(
-                    lastAimTargetPos,
-                    cfg.算法压枪,
-                    cfg.算法压枪强度,
-                    cfg.自瞄强度,
-                    frameCamera.view);
-                AimBotAPI3WithState(
-                    g_aimOutputState,
-                    moveXY,
-                    cfg.自瞄平滑X,
-                    cfg.自瞄平滑Y,
-                    frameCamera.view);
-            }
-            else if (lostMs > holdMs) {
-                aimHoldArmed = false;
-            }
-        }
-
         // ------------------------- 触发控制 -------------------------
-        bool wantFire = false;
+        const bool triggerKeyHeld = cfg.启用扳机 &&
+            key.IsKeyDown(cfg.扳机按键1);
+        bool triggerTargetValid = false;
+        double triggerErrorRatio = std::numeric_limits<double>::infinity();
         if (cfg.启用扳机) {
-            if (triggerTarget.Objaddr != 0) {
+            if (triggerTarget.Objaddr != 0 && frameCamera.available) {
                 triggerLock.Sync(triggerTarget.Objaddr);
                 const bool triggerLockedBefore = 扳机锁定.load(std::memory_order_relaxed);
                 const bool forceHead = key.IsKeyDown(cfg.扳机锁头按键);
@@ -823,92 +866,82 @@ void AimThread() {
 
                 if (bone >= 0) {
                     FVector triggerPos = triggerTarget.BonePos[bone];
-                    if (cfg.扳机启用预判) {
-                        triggerPos = PredictPosition(triggerTarget, triggerPos, frameCamera.view.Location, LastBulletSpeedSnapshot(), cfg.预判强度, cfg.额外预判时间);
+                    if (cfg.启用预判) {
+                        triggerPos = PredictPosition(
+                            triggerTarget,
+                            triggerPos,
+                            frameCamera.view.Location,
+                            player.bulletSpeed,
+                            cfg.玩家预判延迟);
                     }
-                    const float toleranceDivisor = TriggerToleranceDivisor(bone);
-                    const bool triggerKeyHeld = key.IsKeyDown(cfg.扳机按键1);
-                    bool inBox = false;
-
+                    triggerTargetValid = true;
                     if (triggerKeyHeld) {
-                        FQuat Box;
-                        if (WorldToScreen4D(triggerPos, Box, frameCamera.matrix, frameCamera.view) && std::isfinite(Box.W)) {
-                            float tolerance = Box.W / toleranceDivisor;
-                            if (playerState.firingMode == 0.0f) tolerance *= 2.0f;
-                            if (std::isfinite(tolerance) && tolerance >= 0.0f) {
-                                FVector2D triggerScreen;
-                                if (WorldToScreen2D(triggerPos, triggerScreen, frameCamera.matrix, frameCamera.view) &&
-                                    std::isfinite(triggerScreen.X) && std::isfinite(triggerScreen.Y)) {
-                                    const FVector2D crosshair = CurrentCrosshairSnapshot();
-                                    inBox = triggerScreen.X >= crosshair.X - tolerance &&
-                                            triggerScreen.X <= crosshair.X + tolerance &&
-                                            triggerScreen.Y >= crosshair.Y - tolerance &&
-                                            triggerScreen.Y <= crosshair.Y + tolerance;
-                                }
-                            }
-                        }
-
-                        if (cfg.磁性扳机) {
-                            const FVector2D moveXY = GetMoveXYWithCamera(
-                                triggerPos,
-                                cfg.扳机算法压枪,
-                                cfg.扳机算法压枪强度,
-                                cfg.扳机强度,
-                                frameCamera.view);
-                            AimBotAPI3WithState(
-                                g_triggerOutputState,
-                                moveXY,
-                                cfg.扳机平滑X,
-                                cfg.扳机平滑Y,
-                                frameCamera.view);
-                        }
+                        triggerErrorRatio = ComputeTriggerErrorRatio(
+                            triggerPos,
+                            bone,
+                            player.firingMode,
+                            frameCamera);
                     }
-
-                    扳机锁定.store(triggerKeyHeld, std::memory_order_relaxed);
-                    wantFire = triggerKeyHeld && inBox;
-                }
-                else {
-                    扳机锁定.store(false, std::memory_order_relaxed);
                 }
             }
-            else {
+            else if (triggerTarget.Objaddr == 0) {
                 triggerLock.Reset();
-                扳机锁定.store(false, std::memory_order_relaxed);
             }
         }
         else {
             triggerLock.Reset();
-            扳机锁定.store(false, std::memory_order_relaxed);
         }
 
-        // 左键状态机：按下时记录后端与时刻；不满足开火条件立即释放；持续到设定时长后释放以支持连发。
-        if (wantFire) {
-            if (!g_leftButton.down) {
-                (void)PressLeft();
-            }
-            else {
-                const float holdMsRaw = cfg.持续按住时间;
-                const double holdMs = (std::isfinite(holdMsRaw) && holdMsRaw > 0.0f)
-                    ? static_cast<double>(holdMsRaw) : 0.0;
-                const double elapsedMs = std::chrono::duration<double, std::milli>(
-                    std::chrono::steady_clock::now() - g_leftButton.pressedAt).count();
-                if (elapsedMs >= holdMs) {
-                    (void)ReleaseLeft();
-                }
-            }
+        TriggerPolicy triggerPolicy;
+        triggerPolicy.minimum_hold_ms = cfg.扳机最小持续时间;
+        triggerController.Configure(triggerPolicy);
+        TriggerSample triggerSample;
+        triggerSample.key_held = triggerKeyHeld;
+        triggerSample.target_valid = triggerTargetValid;
+        triggerSample.error_ratio = triggerErrorRatio;
+        triggerSample.now_ms = nowMs;
+        const TriggerDecision triggerDecision =
+            triggerController.Update(triggerSample);
+        if (triggerDecision.command == FireCommand::press) {
+            const bool sent = PressLeft();
+            triggerController.AcknowledgePress(sent, nowMs);
         }
-        else if (g_leftButton.down) {
-            (void)ReleaseLeft();
+        else if (triggerDecision.command == FireCommand::release) {
+            const bool sent = ReleaseLeft();
+            triggerController.AcknowledgeRelease(sent, nowMs);
+        }
+        扳机锁定.store(triggerDecision.locked, std::memory_order_relaxed);
+
+        // 自瞄与磁性扳机共用同一逐轴限幅通道；同一相机帧只提交一次。
+        motionController.Configure(MakeAimTuning(
+            cfg.单次移动最大值X,
+            cfg.单次移动最大值Y));
+        const MotionCommand motionCommand =
+            motionController.Update(motionRequest);
+        if (motionCommand.has_command) {
+            const bool sent = MoveInternal(
+                motionCommand.dx,
+                motionCommand.dy);
+            motionController.Acknowledge(sent);
+            if (motionRequest.owner == MotionOwner::aim ||
+                motionRequest.owner == MotionOwner::trigger_magnet) {
+                logAimMoveXY = FVector2D{
+                    static_cast<float>(motionCommand.dx),
+                    static_cast<float>(motionCommand.dy),
+                };
+            }
         }
 
         // ------------------------- 模拟弹道补偿 -------------------------
-        const bool simRecoilEnabled = 开关.模拟压枪 && getWeaponType(LastWeaponIDSnapshot()) != 8;
+        const bool simRecoilEnabled =
+            开关.模拟压枪 && getWeaponType(player.weaponId) != 8;
         const bool debugTiming = 开关.调试计时;
         if (simRecoilEnabled) {
             const auto now = std::chrono::steady_clock::now();
             if (firing) {
                 simWasFiring = true;
-                if (now - lastSimMove >= std::chrono::milliseconds(50)) {
+                if (!motionRequest.active &&
+                    now - lastSimMove >= std::chrono::milliseconds(50)) {
                     lastSimMove = now;
                     const auto durationMs = std::chrono::duration_cast<std::chrono::milliseconds>(
                         now - startTime2).count();
@@ -943,51 +976,58 @@ void AimThread() {
             static auto debugLast = std::chrono::steady_clock::now() - std::chrono::seconds(1);
             static bool debugPrimed = false;
             static bool prevAimPre = false;
-            static float prevAimPredScale = 1.15f;
-            static float prevExtraLeadMs = 0.0f;
+            static float prevLeadDelayMs = 0.0f;
             static bool prevAimRecoil = false;
-            static bool prevTriggerPre = false;
-            static bool prevTriggerRecoil = false;
+            static bool prevMagnet = false;
+            static float prevMaxStepX = 70.0f;
+            static float prevMaxStepY = 50.0f;
+            static float prevTriggerMinMs = 120.0f;
             static bool prevFiring = false;
 
             const auto debugNow = std::chrono::steady_clock::now();
             const bool togglesChanged = !debugPrimed ||
                 prevAimPre != cfg.启用预判 ||
-                std::fabs(prevAimPredScale - cfg.预判强度) > 0.001f ||
-                std::fabs(prevExtraLeadMs - cfg.额外预判时间) > 0.5f ||
+                std::fabs(prevLeadDelayMs - cfg.玩家预判延迟) > 0.5f ||
                 prevAimRecoil != cfg.算法压枪 ||
-                prevTriggerPre != cfg.扳机启用预判 ||
-                prevTriggerRecoil != cfg.扳机算法压枪 ||
+                prevMagnet != cfg.磁性扳机 ||
+                std::fabs(prevMaxStepX - cfg.单次移动最大值X) > 0.01f ||
+                std::fabs(prevMaxStepY - cfg.单次移动最大值Y) > 0.01f ||
+                std::fabs(prevTriggerMinMs - cfg.扳机最小持续时间) > 0.5f ||
                 prevFiring != firing;
 
             if (togglesChanged || debugNow - debugLast >= std::chrono::seconds(1)) {
                 debugLast = debugNow;
                 debugPrimed = true;
                 prevAimPre = cfg.启用预判;
-                prevAimPredScale = cfg.预判强度;
-                prevExtraLeadMs = cfg.额外预判时间;
+                prevLeadDelayMs = cfg.玩家预判延迟;
                 prevAimRecoil = cfg.算法压枪;
-                prevTriggerPre = cfg.扳机启用预判;
-                prevTriggerRecoil = cfg.扳机算法压枪;
+                prevMagnet = cfg.磁性扳机;
+                prevMaxStepX = cfg.单次移动最大值X;
+                prevMaxStepY = cfg.单次移动最大值Y;
+                prevTriggerMinMs = cfg.扳机最小持续时间;
                 prevFiring = firing;
 
                 const FMinimalViewInfo& camNow = frameCamera.view;
-                const FRotator recoilNow = PlayerRecoilSnapshot();
-                const uint64_t weaponId = LastWeaponIDSnapshot();
+                const FRotator recoilNow = player.recoil;
+                const uint64_t weaponId = player.weaponId;
                 const int weaponType = getWeaponType(weaponId);
 
                 LOG_DEBUG("瞄准统计",
-                    "自瞄=%d 扳机=%d 磁性扳机=%d | 预判=%d(强度=%.2f 额外=%.0fms) "
-                    "算法压枪=%d(强度=%.2f) | 扳机预判=%d 扳机算法压枪=%d(%.2f) | "
-                    "模拟压枪=%d | 平滑=(%.0f,%.0f) 强度=%.1f | 开火=%d 模式=%.1f | "
-                    "目标=0x%llX 武器类型=%d | 相机(俯仰=%.3f 偏航=%.3f 视野=%.1f) "
+                    "自瞄=%d 扳机=%d 磁性扳机=%d(按键=%d) | 预判=%d(玩家延迟=%.0fms) "
+                    "算法压枪=%d | 步长=(%.0f,%.0f) | 扳机最小持续=%.0fms | "
+                    "模拟压枪=%d | 开火=%d 模式=%.1f | "
+                    "动作=%s 触发窗=%d 扳机按下=%d | 目标=0x%llX 武器类型=%d | "
+                    "相机(俯仰=%.3f 偏航=%.3f 视野=%.1f) "
                     "后坐力(俯仰=%.4f 偏航=%.4f)。",
                     static_cast<int>(cfg.启用自瞄), static_cast<int>(cfg.启用扳机), static_cast<int>(cfg.磁性扳机),
-                    static_cast<int>(cfg.启用预判), cfg.预判强度, cfg.额外预判时间, static_cast<int>(cfg.算法压枪), cfg.算法压枪强度,
-                    static_cast<int>(cfg.扳机启用预判), static_cast<int>(cfg.扳机算法压枪), cfg.扳机算法压枪强度,
+                    cfg.磁性扳机按键,
+                    static_cast<int>(cfg.启用预判), cfg.玩家预判延迟, static_cast<int>(cfg.算法压枪),
+                    cfg.单次移动最大值X, cfg.单次移动最大值Y, cfg.扳机最小持续时间,
                     static_cast<int>(开关.模拟压枪),
-                    cfg.自瞄平滑X, cfg.自瞄平滑Y, cfg.自瞄强度,
-                    static_cast<int>(firing), playerState.firingMode,
+                    static_cast<int>(firing), player.firingMode,
+                    MotionOwnerName(motionRequest.owner),
+                    static_cast<int>(triggerController.in_window()),
+                    static_cast<int>(triggerController.down()),
                     static_cast<unsigned long long>(aimTarget.Objaddr), weaponType,
                     camNow.Rotation.Pitch, camNow.Rotation.Yaw, camNow.FOV,
                     recoilNow.Pitch, recoilNow.Yaw);
@@ -1028,7 +1068,7 @@ void AimThread() {
                         logAimBone, distM, predDx, predDy, finalErrX, finalErrY,
                         finalOk ? finalScr.X : 0.0f, finalOk ? finalScr.Y : 0.0f,
                         crosshair.X, crosshair.Y, logAimMoveXY.X, logAimMoveXY.Y,
-                        logAimMoveComputed ? "" : "（未按住瞄准键）");
+                        logAimMoveComputed ? "" : "（未激活自瞄/磁性扳机）");
                 }
             }
         }

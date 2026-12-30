@@ -23,6 +23,9 @@
 #include "Acquisition/Pipelines/CameraPipeline.h"
 #include "App/ObservationAccess.h"
 #include "App/ObservationRuntime.h"
+#include "Platform/Atk/AtkEventBus.h"
+#include "Platform/Atk/AtkFeatureRuntime.h"
+#include "Platform/Atk/AtkVmExitClient.h"
 #include "Platform/Memory/Atk/AtkMemorySession.h"
 
 // ---- Little Code Sauce: 启动即提权到 High（读 ACE 保护进程必需）----
@@ -46,6 +49,45 @@ static bool ElevateToHigh(){
     else { LOG_WARN("权限", "提权到 High 失败，Win32 错误码=%lu（请以管理员身份启动）。", e); }
     return ok;
 }
+
+static void UseExecutableDirectoryAsWorkingDirectory() {
+    wchar_t exePath[MAX_PATH]{};
+    const DWORD length =
+        GetModuleFileNameW(nullptr, exePath, static_cast<DWORD>(std::size(exePath)));
+    if (length == 0u || length >= std::size(exePath)) return;
+    std::error_code error;
+    std::filesystem::current_path(
+        std::filesystem::path(exePath).parent_path(), error);
+}
+
+static HANDLE g_singleInstanceMutex = nullptr;
+
+static bool AcquireSingleInstance() {
+    HANDLE mutex = CreateMutexW(
+        nullptr, FALSE, L"Local\\AFG-Cheat-SJZ.SingleInstance");
+    if (!mutex) return true;
+    if (GetLastError() != ERROR_ALREADY_EXISTS) {
+        g_singleInstanceMutex = mutex;
+        return true;
+    }
+
+    CloseHandle(mutex);
+    for (int attempt = 0; attempt < 30; ++attempt) {
+        HWND existing = FindWindowW(
+            kAfgOverlayClassName, kAfgOverlayWindowTitle);
+        if (existing) {
+            ShowWindow(existing, SW_SHOW);
+            SetWindowPos(existing, HWND_TOPMOST, 0, 0, 0, 0,
+                         SWP_NOMOVE | SWP_NOSIZE | SWP_SHOWWINDOW);
+            PostMessageW(existing, kAfgShowMenuMessage, 0, 0);
+            SetForegroundWindow(existing);
+            break;
+        }
+        Sleep(100);
+    }
+    return false;
+}
+
 static const char* Process = "DeltaForceClient-Win64-Shipping.exe";
 std::filesystem::path currentDir;
 
@@ -69,16 +111,17 @@ namespace {
 // 以下辅助函数只处理命令行、交互式 ATK 模式选择和 Backend.ini 兼容解析，
 // 不在函数内部启动采集线程。
 void PrintUsage() {
-    std::cout << "用法：AFG-Cheat-SJZ.exe [--backend atk|local|quic|l2] [--atk-device <设备串>] [--probe]\n"
+    std::cout << "用法：AFG-Cheat-SJZ.exe [--backend atk|local|quic|l2|vmcall] [--atk-device <设备串>] [--probe]\n"
                  "  --backend atk              使用 Backend.ini 中保存的 ATK 连接方式\n"
                  "  --backend local            本地命名管道 \\\\.\\pipe\\ATK_Control_v1（设备串：atk）\n"
                  "  --backend quic             远程 ATKd.exe（设备串：atk://quic=HOST:PORT[,...]）\n"
                  "  --backend l2               以太网 / Npcap（设备串：atk://l2=<auto|MAC>,backend=npcap[,...]）\n"
+                 "  --backend vmcall           本地 ATKd 管理 + 鉴权 VMCALL 功能直调\n"
                  "  --atk-device <设备串>      直接指定 ATK 设备串\n"
-                 "  --probe                    只验证设备连接，不进入采集与界面\n"
+                 "  --probe                    验证设备连接、VMCALL 数据面与环形事件总线，不进入采集与界面\n"
                  "  --log-level <级别>         trace|debug|info|warn|error|fatal|off；默认读取 Config.ini，否则为 info\n"
                  "  --help, -h                 显示本帮助\n"
-                 "Backend.ini 可使用 AtkMode=local|quic|l2、AtkLocal、AtkQuic、AtkL2、AtkDevice。\n"
+                 "Backend.ini 可使用 AtkMode=local|quic|l2|vmcall、AtkLocal、AtkQuic、AtkL2、AtkVmcall、AtkDevice。\n"
                  "兼容旧参数：--backend atkf1、--atkf1-device、Backend=atkf1、Atkf1Device。\n";
 }
 
@@ -121,6 +164,11 @@ bool ParseModeValue(const std::string& text, atk_backend::Mode& mode) {
         mode = atk_backend::Mode::L2;
         return true;
     }
+    if (value == "vmcall" || value == "vmexit" ||
+        value == "atk-vmcall" || value == "atk_vmcall") {
+        mode = atk_backend::Mode::Vmcall;
+        return true;
+    }
     return false;
 }
 
@@ -131,6 +179,7 @@ bool PromptMode(atk_backend::Mode& mode) {
                      " 1. ATK 本地模式 (命名管道 \\\\.\\pipe\\ATK_Control_v1)\n"
                      " 2. ATK QUIC 模式 (远程 ATKd.exe)\n"
                      " 3. ATK L2 模式 (以太网 / Npcap)\n"
+                     " 4. ATK VMCALL 模式 (本地 ATKd 管理 + 鉴权 VMCALL 功能直调)\n"
                      "> " << std::flush;
         std::string line;
         if (!std::getline(std::cin, line)) {
@@ -150,8 +199,12 @@ bool PromptMode(atk_backend::Mode& mode) {
             mode = atk_backend::Mode::L2;
             return true;
         }
+        if (line == "4") {
+            mode = atk_backend::Mode::Vmcall;
+            return true;
+        }
         if (ParseModeValue(line, mode)) return true;
-        std::cout << "无效选择，请输入 1/2/3。\n";
+        std::cout << "无效选择，请输入 1/2/3/4。\n";
     }
 }
 
@@ -164,6 +217,9 @@ bool LooksLikeAtkSpec(const std::string& line) {
 std::string PromptDeviceSpec(atk_backend::Mode mode, const std::string& saved) {
     // 允许用户输入简写；统一补全为 atk:// 设备串后再交给后端校验，
     // 避免同一配置在交互输入与配置文件两条路径出现不同格式。
+    if (mode == atk_backend::Mode::Vmcall) {
+        return atk_backend::kDefaultVmcallDeviceSpec;
+    }
     const std::string fallback = saved.empty()
         ? (mode == atk_backend::Mode::Local ? "atk"
            : mode == atk_backend::Mode::L2 ? "atk://l2=auto,backend=npcap"
@@ -212,7 +268,7 @@ std::string PromptDeviceSpec(atk_backend::Mode mode, const std::string& saved) {
             continue;
         }
         if (!atk_backend::ModeMatchesDeviceSpec(mode, spec.c_str())) {
-            std::cout << "设备串与所选模式不匹配（本地=atk，QUIC=quic=/host=，L2=l2=）。\n";
+            std::cout << "设备串与所选模式不匹配（本地=atk，QUIC=quic=/host=，L2=l2=，VMCALL=transport=vmcall）。\n";
             continue;
         }
         std::string error;
@@ -233,6 +289,8 @@ const std::string* DeviceForMode(const backend_config::Values& values,
             return values.hasQuicDevice ? &values.quicDevice : nullptr;
         case atk_backend::Mode::L2:
             return values.hasL2Device ? &values.l2Device : nullptr;
+        case atk_backend::Mode::Vmcall:
+            return values.hasVmcallDevice ? &values.vmcallDevice : nullptr;
     }
     return nullptr;
 }
@@ -249,6 +307,9 @@ std::string* MutableDeviceForMode(backend_config::Values& values,
         case atk_backend::Mode::L2:
             values.hasL2Device = true;
             return &values.l2Device;
+        case atk_backend::Mode::Vmcall:
+            values.hasVmcallDevice = true;
+            return &values.vmcallDevice;
     }
     return nullptr;
 }
@@ -333,6 +394,21 @@ bool ConnectAtk(const std::string& spec, std::string* error) {
         }
         return false;
     }
+    atk_backend::Mode mode = atk_backend::Mode::Local;
+    if (atk_backend::ClassifyDeviceSpec(spec.c_str(), &mode) &&
+        mode == atk_backend::Mode::Vmcall) {
+        std::string vmexit_error;
+        if (!atk_vmexit::Probe(&vmexit_error)) {
+            VMMDLL_Close(DmaData::vHandle);
+            DmaData::vHandle = nullptr;
+            if (error) {
+                *error = "VMCALL/VMEXIT 直调通道验证失败：" + vmexit_error;
+            }
+            return false;
+        }
+        LOG_INFO("设备",
+                 "VMCALL/VMEXIT 数据面自检成功（PING + GET_MEMMAP + READ_PHYS + READ_CHAIN）。");
+    }
     return true;
 }
 
@@ -361,6 +437,7 @@ int main(int argc,char** argv)
 {
     // 关闭 stdout 缓冲，保证交互提示与日志在任意退出路径上都能立即显示。
     setvbuf(stdout, nullptr, _IONBF, 0);
+    UseExecutableDirectoryAsWorkingDirectory();
     SetConsoleOutputCP(CP_UTF8);
     SetConsoleCP(CP_UTF8);
     bool terminal_color_available = true;
@@ -403,7 +480,7 @@ int main(int argc,char** argv)
             } else {
                 atk_backend::Mode mode{};
                 if (!ParseModeValue(value, mode)) {
-                    LOG_ERROR("命令行", "不支持的 --backend 值“%s”；当前仅支持 local|quic|l2。",
+                    LOG_ERROR("命令行", "不支持的 --backend 值“%s”；当前仅支持 local|quic|l2|vmcall。",
                               value.c_str());
                     PrintUsage();return 2;
                 }
@@ -433,6 +510,10 @@ int main(int argc,char** argv)
             LOG_ERROR("命令行", "--atk-device 与 --backend 指定的模式不匹配。");
             return 2;
         }
+    }
+    if (!probe && !AcquireSingleInstance()) {
+        LOG_INFO("启动", "检测到已有 AFG 实例，已唤出现有界面。");
+        return 0;
     }
 
     // 优先使用当前目录的 Backend.ini，找不到时回退到可执行文件所在目录。
@@ -466,7 +547,7 @@ int main(int argc,char** argv)
     if (!mem::SelectBackend(mem::ReaderBackend::Atk)) return 1;
     mem::isCr3=false;mem::NewisCr3=false;
 
-    std::array<bool, 3> needsInput{false, false, false};
+    std::array<bool, 4> needsInput{false, false, false, false};
     atk_backend::Mode activeMode = atk_backend::Mode::Local;
     std::string activeSpec;
     bool connected = false;
@@ -580,15 +661,33 @@ int main(int argc,char** argv)
     }
 
     if (probe) {
-        // 探针模式只验证驱动链路，不进入提权后长驻采集与窗口初始化。
+        // 探针模式验证驱动链路、VMCALL 数据面和唯一 EventHub 共享视图。
         LOG_INFO("设备", "设备连接成功（探针模式）。");
+        bool event_bus_ok = true;
+        if (activeMode == atk_backend::Mode::Local ||
+            activeMode == atk_backend::Mode::Vmcall) {
+            atk_event_bus::Start();
+            for (int attempt = 0; attempt < 50; ++attempt) {
+                if (atk_event_bus::GetStatus().hub_active) break;
+                Sleep(100);
+            }
+            const atk_event_bus::Status bus = atk_event_bus::GetStatus();
+            event_bus_ok = bus.hub_active;
+            if (event_bus_ok) {
+                LOG_INFO("ATK事件", "EventHub 探针通过：%s", bus.state.c_str());
+            } else {
+                LOG_ERROR("ATK事件", "EventHub 探针失败：%s", bus.state.c_str());
+            }
+            atk_event_bus::Stop();
+        }
         VMMDLL_Close(DmaData::vHandle);
         DmaData::vHandle = nullptr;
-        return 0;
+        return event_bus_ok ? 0 : 1;
     }
     (void)activeMode;
     (void)activeSpec;
 
+    atk_event_bus::Start();
     EnableDebugPrivilege();
     DmaData::PID=mem::Get_Process_Id(Process);
     mem::Baseaddr=mem::Get_Moduleaddr(DmaData::vHandle,DmaData::PID,Process);
@@ -625,6 +724,7 @@ int main(int argc,char** argv)
     if (!observation_runtime.start(mem::ReaderIdentity(), 0, 0) ||
         !afg::runtime::install_observation(observation_runtime)) {
         LOG_FATAL("观测", "统一观测数据面初始化失败。");
+        atk_event_bus::Stop();
         return 1;
     }
     afg::acquisition::CameraPipeline camera_pipeline(
@@ -661,6 +761,7 @@ int main(int argc,char** argv)
     std::thread G(雷达线程);
     // 内存会话监测线程：跟踪 PML4/CR3 有效性，并在页表状态变化时刷新 TLB。
     std::thread H(CR3线程);
+    atk_features::Start();
     ImGUI_Init(GameCamera.ScreenSize.X,GameCamera.ScreenSize.Y);
 
     // ImGUI_Init 在窗口关闭或 D3D 初始化失败时返回。先广播停止信号，
@@ -675,8 +776,10 @@ int main(int argc,char** argv)
     joinWorker(F);
     joinWorker(G);
     joinWorker(H);
+    atk_features::Stop();
     // 所有工作线程退出后再销毁其共享依赖，最后卸下全局观测入口。
     position_capture::Shutdown();
+    atk_event_bus::Stop();
     RTModel::StopRayThread();
     afg::runtime::clear_observation(observation_runtime);
     return 0;

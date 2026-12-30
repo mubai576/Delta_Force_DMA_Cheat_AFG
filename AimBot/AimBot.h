@@ -7,8 +7,9 @@
 #include <atomic>
 #include <shared_mutex>
 
-// AimBot 是控制面的执行器：消费 Draw 发布的目标与相机视图，结合可见性模型
-// 计算鼠标修正量，再通过 KmBox 后端输出。它不读取游戏内存，也不是观测数据生产者。
+// AimBot 是控制面的执行器：消费 Draw 发布的目标与统一相机视图，将观测适配到
+// Features/Aiming 的纯算法核心，再通过 KmBox/ATK HID 后端输出。
+// 它不读取游戏内存，也不是观测数据生产者。
 
 // 向当前选定的鼠标后端提交相对移动（像素），不负责目标选择或弹道计算。
 void Move(int x, int y);
@@ -28,7 +29,6 @@ extern Character 扳机目标玩家;
 extern bool 左键已按下;
 extern std::atomic_bool 锁定;
 extern std::atomic_bool 扳机锁定;
-extern bool 已经有过磁性目标;
 
 // 由 Draw 线程发布当前实际准星屏幕坐标（相机 + 后坐力偏移）。
 void SetActualCrosshair(float x, float y);
@@ -117,9 +117,3 @@ inline FVector predictTarget(FVector enemy, FVector self, FVector enemySpeedOffs
 }
 
 float 计算距离到准星(FVector 部位坐标);
-
-// 给定本帧期望的屏幕位移与各轴最大步长，执行平滑、余数累计和帧门控后提交输入。
-void AimBotAPI3(FVector2D MoveXY, float 平滑X, float 平滑Y);
-
-// 根据目标与当前相机计算本帧应输出的鼠标修正量；是否压枪由调用方状态决定。
-FVector2D GetMoveXY(FVector 自瞄对象坐标, bool 是否压枪, float 压枪强度, float 自瞄强度);

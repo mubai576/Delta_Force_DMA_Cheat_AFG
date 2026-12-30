@@ -2317,6 +2317,22 @@ void ScatterData() {
                     "准备=%.0f 执行数据=%.0f 中间=%.0f 读取=%.0f "
                     "执行骨骼=%.0f 收尾=%.0f（批次/周期）",
                     _iO1 / _rdN, _iO2 / _rdN, _iO3 / _rdN, _iOS / _rdN, _iO4 / _rdN, _iO5 / _rdN);
+                if (atk_chain::DirectVmExitEnabled()) {
+                    static atk_chain::DirectStats _dsLast{};
+                    const atk_chain::DirectStats _ds = atk_chain::GetDirectStats();
+                    LOG_DEBUG("VMCALL直调",
+                        "READ_CHAIN 请求=+%llu 成功=+%llu 失败=+%llu 项=+%llu 字节=+%llu "
+                        "READ_PHYS 请求=+%llu 失败=+%llu DTB查询累计=%llu（每秒增量）",
+                        static_cast<unsigned long long>(_ds.chain_requests - _dsLast.chain_requests),
+                        static_cast<unsigned long long>(_ds.chain_successes - _dsLast.chain_successes),
+                        static_cast<unsigned long long>(_ds.chain_failures - _dsLast.chain_failures),
+                        static_cast<unsigned long long>(_ds.chain_items - _dsLast.chain_items),
+                        static_cast<unsigned long long>(_ds.chain_bytes - _dsLast.chain_bytes),
+                        static_cast<unsigned long long>(_ds.physical_requests - _dsLast.physical_requests),
+                        static_cast<unsigned long long>(_ds.physical_failures - _dsLast.physical_failures),
+                        static_cast<unsigned long long>(_ds.dtb_queries));
+                    _dsLast = _ds;
+                }
                 _rdLast = _rd1; _s1 = _s2 = _s3 = _s4 = _s5 = _sS = 0; _rdN = 0; _iO1=_iO2=_iO3=_iO4=_iO5=_iOS=0;
             }
         }
@@ -3389,8 +3405,9 @@ void CR3线程()
 
         uint64_t dtb = 0;
         uint64_t pml4 = 0;
-        VMMDLL_MemReadEx(DmaData::vHandle, 4, info.win.vaEPROCESS + 0x28, (PBYTE)&dtb, 8, 0, VMMDLL_FLAG_NOCACHE);
-        VMMDLL_MemReadEx(DmaData::vHandle, -1, dtb, (PBYTE)&pml4, 8, 0, VMMDLL_FLAG_NOCACHE);
+        mem::ReadVirtualForPid(
+            4, info.win.vaEPROCESS + 0x28, &dtb, sizeof(dtb));
+        mem::ReadPhysical(dtb, &pml4, sizeof(pml4));
 
         uint64_t Base = mem::Get_Moduleaddr(DmaData::vHandle, DmaData::PID, "DeltaForceClient-Win64-Shipping.exe");
         //printf("dtb:%llX | pml4:%llX | last_pml4:%llX | Modulea:%llX | GameState:%llX | Ulevels:%llX | ULevelsCount:%d\n", dtb, pml4, last_pml4, Base, GData::Game.ADFMGameState, GData::Game.ULevels, GData::Game.ULevelsCount);

@@ -10,6 +10,7 @@
 #include "../KmBox/Net/kmboxNet.h"
 #include "../Memory/Mem.h"
 #include "../Memory/AtkBackend.h"
+#include "../Platform/Atk/AtkFeatureRuntime.h"
 #include "../Radar/Radar.h"
 #include "../Read/Positions.h"
 #include "../RTModel/RTModel.h"
@@ -794,7 +795,8 @@ void RenderAimPage(int subtab, float availWidth) {
         MenuUI::Toggle(u8"绘制自瞄范围", &cfg.显示范围);
         MenuUI::Toggle(u8"动态范围（随倍镜）", &cfg.自瞄动态范围);
         MenuUI::Toggle(u8"绘制锁定射线", &cfg.自瞄射线);
-        MenuUI::Toggle(u8"启用弹道预判", &cfg.启用预判);
+        MenuUI::Toggle(u8"启用目标预判", &cfg.启用预判,
+                       u8"自瞄与扳机共用：按玩家预判延迟外推目标移动；子弹飞行时间只参与竖直下坠");
         MenuUI::Toggle(u8"无视掩体", &cfg.忽略障碍, u8"跳过掩体可见性判断");
         MenuUI::Toggle(u8"忽略人机", &cfg.忽略人机);
         MenuUI::Toggle(u8"忽略倒地", &cfg.忽略倒地);
@@ -803,17 +805,14 @@ void RenderAimPage(int subtab, float availWidth) {
         MenuUI::Toggle(u8"判断开镜", &cfg.判断开镜);
         MenuUI::Toggle(u8"算法压枪", &cfg.算法压枪);
 
-        MenuUI::SectionLabel(u8"参数调节");
-        MenuUI::SliderFloat(u8"预判强度", &cfg.预判强度, 0.0f, 3.0f, "%.2f", " x",
-                            u8"目标移动提前量倍率，越大拉枪越靠前；1.0 为原始弹道预判");
-        MenuUI::SliderFloat(u8"额外预判时间", &cfg.额外预判时间, 0.0f, 200.0f, "%.0f", " ms",
-                            u8"在子弹飞行时间之外，额外预测目标未来多少毫秒的位置");
-        MenuUI::SliderFloat(u8"压枪保持时间", &cfg.压枪保持时间, 0.0f, 2000.0f, "%.0f", " ms",
-                            u8"自瞄目标丢失后，继续按当前后坐力压枪的时长；0 为关闭");
+        MenuUI::SectionLabel(u8"核心参数");
+        MenuUI::SliderFloat(u8"单次移动最大值 X", &cfg.单次移动最大值X, 0.0f, 640.0f, "%.0f", " px",
+                            u8"每个新相机帧最多发送的水平像素；X 轴独立限幅");
+        MenuUI::SliderFloat(u8"单次移动最大值 Y", &cfg.单次移动最大值Y, 0.0f, 640.0f, "%.0f", " px",
+                            u8"每个新相机帧最多发送的垂直像素；Y 轴独立限幅");
+        MenuUI::SliderFloat(u8"玩家预判延迟", &cfg.玩家预判延迟, 0.0f, 300.0f, "%.0f", " ms",
+                            u8"只按目标玩家速度外推该时长；与子弹飞行时间无关");
         MenuUI::SliderFloat(u8"自瞄范围", &cfg.自瞄范围, 32.0f, 640.0f, "%.0f", " px");
-        MenuUI::SliderFloat(u8"X 轴平滑", &cfg.自瞄平滑X, 32.0f, 640.0f, "%.0f");
-        MenuUI::SliderFloat(u8"Y 轴平滑", &cfg.自瞄平滑Y, 32.0f, 640.0f, "%.0f");
-        MenuUI::SliderFloat(u8"自瞄频率", &cfg.自瞄强度, 0.0f, 100.0f, "%.0f");
         MenuUI::SliderFloat(u8"最大距离", &cfg.自瞄距离, 20.0f, 350.0f, "%.0f", " m");
         cfg.扳机距离 = cfg.自瞄距离;
         MenuUI::SliderFloat(u8"切目标延迟", &cfg.切换目标延迟, 0.0f, 3000.0f, "%.0f", " ms");
@@ -855,8 +854,8 @@ void RenderAimPage(int subtab, float availWidth) {
         }
 
         MenuUI::SectionLabel(u8"基础参数");
-        MenuUI::SliderFloat(u8"持续按住时间", &cfg.持续按住时间, 0.0f, 2000.0f, "%.0f", " ms",
-                            u8"触发开火后按住左键的持续时长");
+        MenuUI::SliderFloat(u8"扳机最小持续时间", &cfg.扳机最小持续时间, 0.0f, 2000.0f, "%.0f", " ms",
+                            u8"触发后至少保持按下该时长；目标离窗或失效时到时长才释放，松开扳机键立即释放");
 
         MenuUI::SectionLabel(u8"过滤条件");
         MenuUI::Toggle(u8"忽略人机##trg", &cfg.扳机忽略人机);
@@ -864,13 +863,11 @@ void RenderAimPage(int subtab, float availWidth) {
         MenuUI::Toggle(u8"仅开镜触发##trg", &cfg.扳机判断开镜);
 
         MenuUI::SectionLabel(u8"磁性吸附");
-        MenuUI::Toggle(u8"启用磁性扳机", &cfg.磁性扳机, u8"按住扳机键时附带准星吸附效果");
+        MenuUI::Toggle(u8"启用磁性扳机", &cfg.磁性扳机,
+                       u8"长按自定义按键时直接进入自瞄，沿用左侧步长、预判与范围，不参与开火判定");
         if (cfg.磁性扳机) {
-            MenuUI::Toggle(u8"绘制吸附范围", &cfg.扳机显示范围);
-            MenuUI::SliderFloat(u8"吸附范围", &cfg.扳机范围, 32.0f, 640.0f, "%.0f", " px");
-            MenuUI::SliderFloat(u8"X 轴平滑##trg", &cfg.扳机平滑X, 32.0f, 640.0f, "%.0f");
-            MenuUI::SliderFloat(u8"Y 轴平滑##trg", &cfg.扳机平滑Y, 32.0f, 640.0f, "%.0f");
-            MenuUI::SliderFloat(u8"吸附频率", &cfg.扳机强度, 0.0f, 100.0f, "%.0f");
+            MenuUI::Keybind(u8"磁性扳机按键", &cfg.磁性扳机按键,
+                            u8"长按此键等效于开启自瞄；默认左 Shift");
         }
         MenuUI::EndCard();
         ImGui::EndGroup();
@@ -879,18 +876,29 @@ void RenderAimPage(int subtab, float availWidth) {
         ImGui::BeginGroup();
         MenuUI::BeginCard("aim_hw", u8"键鼠输出外设", colW, nullptr, MenuUI::Icon::Mouse);
         {
-            if (KmBoxNet状态)
+            const bool hid_selected =
+                开关.输入设备 == 输入设备模式::AtkHid;
+            if (hid_selected && atk_features::InputReady())
+                MenuUI::StatusPill(u8"当前输出：ATK HID", MenuTheme::kSuccessSoft, MenuTheme::kSuccess);
+            else if (开关.输入设备 == 输入设备模式::KmBoxNet && KmBoxNet状态)
                 MenuUI::StatusPill(u8"当前输出：KmBox-NET", MenuTheme::kSuccessSoft, MenuTheme::kSuccess);
-            else if (KmBoxBPro状态)
+            else if (开关.输入设备 == 输入设备模式::KmBoxBPro && KmBoxBPro状态)
                 MenuUI::StatusPill(u8"当前输出：KmBox-Bpro 串口", MenuTheme::kSuccessSoft, MenuTheme::kSuccess);
             else
                 MenuUI::StatusPill(u8"当前输出：本地 SendInput 回退", MenuTheme::kWarningSoft, MenuTheme::kWarning);
 
-            static int hwTab = 0;
-            static const char* const kHwTabs[] = { "KmBox-NET", u8"串口 / Bpro" };
-            MenuUI::SegmentedControl("hw_tab", kHwTabs, 2, hwTab, ImGui::CalcItemWidth());
+            static const char* const kInputDevices[] = {
+                "KmBox-NET", u8"KmBox-Bpro 串口", u8"ATK HID"
+            };
+            int inputDevice = static_cast<int>(开关.输入设备);
+            if (MenuUI::Dropdown(u8"选择输入设备", &inputDevice, kInputDevices,
+                                 IM_ARRAYSIZE(kInputDevices),
+                                 u8"HID 模式无额外参数")) {
+                inputDevice = std::clamp(inputDevice, 0, 2);
+                开关.输入设备 = static_cast<输入设备模式>(inputDevice);
+            }
 
-            if (hwTab == 0) {
+            if (开关.输入设备 == 输入设备模式::KmBoxNet) {
                 MenuUI::TextInput("##km_ip", u8"IP 地址", "192.168.2.188", 开关.IP, sizeof(开关.IP));
                 MenuUI::TextInput("##km_port", u8"端口", "88888", 开关.Port, sizeof(开关.Port));
                 MenuUI::TextInput("##km_uuid", "UUID", "888888", 开关.UUID, sizeof(开关.UUID));
@@ -920,7 +928,7 @@ void RenderAimPage(int subtab, float availWidth) {
                         }
                     }
                 }
-            } else {
+            } else if (开关.输入设备 == 输入设备模式::KmBoxBPro) {
                 MenuUI::TextInput("##km_baud", u8"波特率", "115200", 开关.波特率, sizeof(开关.波特率));
                 MenuUI::SliderFloat(u8"Bpro 调用延迟", &开关.Bpro延迟, 0.0f, 30.0f, "%.0f", " ms",
                                     u8"过小可能导致盒子卡死");
@@ -1072,6 +1080,13 @@ void RenderSystemPage(float availWidth) {
     MenuUI::SliderFloat(u8"水印顶边距", &开关.信息显示顶边, 0.0f,
                         (std::max)(1080.0f, GameCamera.ScreenSize.Y), "%.0f", " px");
     MenuUI::SliderFloat(u8"水印字体大小", &开关.信息字体大小, 10.0f, 36.0f, "%.0f", " px");
+    MenuUI::EndCard();
+
+    MenuUI::BeginCard("sys_protect", u8"系统保护", colW, nullptr,
+                      MenuUI::Icon::Shield, &MenuTheme::kAccent,
+                      &MenuTheme::kAccentSoft);
+    MenuUI::Toggle(u8"反截图", &开关.反截图,
+                   u8"仅保护 AFG 覆盖层；不会写入配置文件。");
     MenuUI::EndCard();
 
     MenuUI::BeginCard("sys_logs", u8"日志输出", colW, u8"立即生效，保存全部配置后保留", MenuUI::Icon::Activity);

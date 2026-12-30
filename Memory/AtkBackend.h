@@ -11,32 +11,39 @@
 //   * ATK.dll                     unified client library (pipe / MsQuic / L2)
 //   * leechcore_device_atk.dll    LeechCore device provider backed by ATK.dll
 //
-// This backend therefore reuses the existing MemProcFS/VMM virtual-memory
-// stack: VMM -> leechcore.dll -> leechcore_device_atk.dll -> ATK.dll ->
-// ATKd.exe -> \Device\ATK. Everything above the physical device layer
-// (process/module discovery, DTB handling, scatter, registry, PDB helpers)
-// keeps using the same VMMDLL paths as the FPGA DMA backend.
+// This backend reuses the MemProcFS/VMM virtual-memory stack through
+// leechcore_device_atk.dll. In local/QUIC/L2 modes the adapter reaches the
+// driver through ATKd.exe; in VMCALL mode the adapter and AFG's direct data
+// path both use ATK.dll's ATKConnectVmExit export, so physical reads stay on
+// the authenticated VMCALL/VMEXIT mailbox without an ATKd IOCTL fallback.
+// Process/module discovery, DTB handling and scatter keep using VMMDLL.
 //
 // Supported ATK channels via the LeechCore device spec:
 //   * atk                                  local named pipe
 //   * atk://quic=HOST:PORT[,name=,id=...]  LAN MsQuic (TLS 1.3 / UDP)
 //   * atk://l2=<mac|auto>,backend=npcap     L2 Ethernet via Npcap (wpcap.dll)
-// ATK 设备串与运行库管理：校验本地管道、QUIC 和 L2 三种模式，并准备 VMM 初始化参数。
+//   * atk://transport=vmcall               authenticated direct VMCALL/VMEXIT (ATKConnectVmExit)
+// ATK 设备串与运行库管理：校验本地管道、QUIC、L2 和 VMCALL 四种模式，并准备 VMM 初始化参数。
 namespace atk_backend {
 
 // LeechCore device spec for a locally running ATK agent (named pipe).
 inline constexpr const char* kDefaultDeviceSpec = "atk";
 
-// Connection modes exposed by the AFG driver selection page.
-enum class Mode { Local, Quic, L2 };
+// Canonical device spec for ATKd-managed sessions whose AFG functional calls
+// use the authenticated VMCALL transport.
+inline constexpr const char* kDefaultVmcallDeviceSpec =
+    "atk://transport=vmcall";
 
-// Classifies a valid ATK device spec into one of the three modes.
+// Connection modes exposed by the AFG driver selection page.
+enum class Mode { Local, Quic, L2, Vmcall };
+
+// Classifies a valid ATK device spec into one of the four modes.
 // Returns false when spec is not a valid ATK LeechCore device spec.
 bool ClassifyDeviceSpec(const char* spec, Mode* mode);
 bool ModeMatchesDeviceSpec(Mode mode, const char* spec);
 
-// Stable config/label names for a mode: "local"/"quic"/"l2" and
-// "ATK Local"/"ATK QUIC"/"ATK L2".
+// Stable config/label names for a mode: "local"/"quic"/"l2"/"vmcall" and
+// "ATK Local"/"ATK QUIC"/"ATK L2"/"ATK VMCALL".
 const char* ModeKey(Mode mode);
 const char* ModeLabel(Mode mode);
 // Human-readable label for the currently selected device spec.

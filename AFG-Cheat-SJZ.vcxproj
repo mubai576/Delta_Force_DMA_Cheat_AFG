@@ -54,6 +54,7 @@
   </PropertyGroup>
   <Import Project="$(VCTargetsPath)\Microsoft.Cpp.props" />
   <ImportGroup Label="ExtensionSettings">
+    <Import Project="$(VCTargetsPath)\BuildCustomizations\masm.props" />
   </ImportGroup>
   <ImportGroup Label="Shared">
   </ImportGroup>
@@ -170,6 +171,9 @@
   <ItemGroup>
     <ClCompile Include="Acquisition\Pipelines\CameraPipeline.cpp" />
     <ClCompile Include="AimBot\AimBot.cpp" />
+    <ClCompile Include="Features\Aiming\MotionControl.cpp" />
+    <ClCompile Include="Features\Aiming\TargetPrediction.cpp" />
+    <ClCompile Include="Features\Aiming\TriggerControl.cpp" />
     <ClCompile Include="App\LegacyCameraAccess.cpp" />
     <ClCompile Include="App\ObservationAccess.cpp" />
     <ClCompile Include="App\ObservationRuntime.cpp" />
@@ -198,6 +202,9 @@
     <ClCompile Include="Memory\MemIO.cpp" />
     <ClCompile Include="Memory\pch.cpp" />
     <ClCompile Include="Platform\Memory\Atk\AtkMemorySession.cpp" />
+    <ClCompile Include="Platform\Atk\AtkEventBus.cpp" />
+    <ClCompile Include="Platform\Atk\AtkFeatureRuntime.cpp" />
+    <ClCompile Include="Platform\Atk\AtkVmExitClient.cpp" />
     <ClCompile Include="Menu\Menu.cpp" />
     <ClCompile Include="Menu\MenuWidgets.cpp" />
     <ClCompile Include="Menu\MenuPages.cpp" />
@@ -216,6 +223,9 @@
   </ItemGroup>
   <ItemGroup>
     <ClInclude Include="AimBot\AimBot.h" />
+    <ClInclude Include="Features\Aiming\MotionControl.h" />
+    <ClInclude Include="Features\Aiming\TargetPrediction.h" />
+    <ClInclude Include="Features\Aiming\TriggerControl.h" />
     <ClInclude Include="Draw\Draw.h" />
     <ClInclude Include="Draw\PlayerArmorDisplay.h" />
     <ClInclude Include="Game\Offsets.h" />
@@ -256,6 +266,13 @@
     <ClInclude Include="Memory\AtkChainWire.h" />
     <ClInclude Include="Memory\AtkThreadXState.h" />
     <ClInclude Include="Memory\AtkThreadXStateWire.h" />
+    <ClInclude Include="Platform\Atk\AtkEventBus.h" />
+    <ClInclude Include="Platform\Atk\AtkEventBusWire.h" />
+    <ClInclude Include="Platform\Atk\AtkFeatureRuntime.h" />
+    <ClInclude Include="Platform\Atk\AtkFeatureSettings.h" />
+    <ClInclude Include="Platform\Atk\AtkFeatureWire.h" />
+    <ClInclude Include="Platform\Atk\AtkVmExitClient.h" />
+    <ClInclude Include="Platform\Atk\AtkVmExitWire.h" />
     <ClInclude Include="Memory\BackendConfig.h" />
     <ClInclude Include="Function\NamePool.hpp" />
     <ClInclude Include="Memory\MemIO.h" />
@@ -292,6 +309,7 @@
   </ItemGroup>
   <Import Project="$(VCTargetsPath)\Microsoft.Cpp.targets" />
   <ImportGroup Label="ExtensionTargets">
+    <Import Project="$(VCTargetsPath)\BuildCustomizations\masm.targets" />
   </ImportGroup>
   <Target Name="CopySharedAvatarAssets" AfterTargets="Build" Condition="'$(Platform)'=='x64'">
     <ItemGroup>
